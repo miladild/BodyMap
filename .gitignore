@@ -1,0 +1,12 @@
+node_modules/
+pipeline/raw/
+pipeline/cache/
+pipeline/__pycache__/
+*.pkl
+bin/
+obj/
+.vs/
+*.user
+.copilot-tracking/
+shots/
+artifacts/

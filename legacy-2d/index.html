@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fascia body map</title>
+<meta name="claude:search" content="An interactive anatomy atlas of the body's fascial chains. Switch between male and female figures, front and back views and superficial or deep layers, then select one of eleven Anatomy Trains myofascial lines to see the muscles it links. Dark scientific-plate style with glowing line overlays.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0e16;
+  --stage:#0e1522;
+  --bone:#efe6d6;
+  --muted:#939cab;
+  --rule:rgba(239,230,214,.14);
+  --gold:#d6b88a;
+  --display:'Cormorant Garamond','Iowan Old Style','Palatino Linotype',Georgia,serif;
+  --body:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--bone);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0;letter-spacing:.01em}
+a{color:var(--gold)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:18px 20px 10px;border-bottom:1px solid var(--rule)}
+header.top h1{font-size:clamp(28px,3.4vw,42px);line-height:1}
+header.top h1 em{font-style:italic;color:var(--gold);font-weight:500}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.plate-no{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--muted);text-align:right;white-space:nowrap}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16px 16px 8px}
+.stage{position:relative;display:flex;flex-direction:column;min-width:0;height:calc(100vh - 128px);min-height:640px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;
+  background:
+   radial-gradient(ellipse 60% 55% at 50% 42%,rgba(64,86,120,.30),rgba(14,21,34,0) 70%),
+   radial-gradient(ellipse 90% 40% at 50% 100%,rgba(0,0,0,.45),rgba(0,0,0,0) 70%),
+   linear-gradient(180deg,#111a29,#0b111c);}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(239,230,214,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(239,230,214,.035) 1px,transparent 1px);
+  background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%)}
+#plate{position:relative;flex:1 1 auto;min-height:0;width:100%;display:block;touch-action:manipulation}
+.controls{position:relative;padding:12px 12px 0;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start;z-index:5;pointer-events:none}
+.ctl{pointer-events:auto;display:flex;flex-direction:column;gap:4px}
+.ctl-label{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-left:2px}
+.seg{display:inline-flex;background:rgba(10,14,22,.78);border:1px solid var(--rule);border-radius:3px;padding:3px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.seg button{border:0;background:transparent;min-height:36px;min-width:44px;padding:0 12px;border-radius:2px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.02em;transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{background:var(--bone);color:var(--ink)}
+.seg button:hover:not([aria-pressed="true"]){color:var(--bone)}
+.seg.sex button{min-width:78px;font-family:var(--display);font-size:17px;font-weight:600}
+.sexnote{font-size:11.5px;color:var(--muted);max-width:250px;line-height:1.35;padding-left:2px}
+.caption{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(680px,92%);background:rgba(10,14,22,.86);border:1px solid var(--rule);border-left:3px solid var(--lc,#fff);padding:8px 14px;border-radius:3px;font-size:14px;z-index:6;opacity:0;transition:opacity .25s;pointer-events:none}
+.caption.on{opacity:1}
+.caption b{font-family:var(--mono);font-weight:500;margin-right:8px;color:var(--lc)}
+
+.tip{position:fixed;z-index:30;pointer-events:none;background:#f3ead9;color:#151820;font-size:13px;font-weight:600;padding:5px 9px;border-radius:2px;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;transform:translate(-50%,-130%);transition:opacity .12s;white-space:nowrap}
+.tip.on{opacity:1}
+.card{position:absolute;left:12px;bottom:12px;width:min(340px,calc(100% - 24px));z-index:7;background:rgba(12,17,27,.95);border:1px solid var(--rule);border-radius:4px;padding:14px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5);display:none}
+.card.on{display:block}
+.card h3{font-size:24px;line-height:1.1;margin-right:40px}
+.card .act{color:#cdc5b6;font-size:13.5px;margin:6px 0 8px}
+.card ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.card li{font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
+.card li button{border:1px solid var(--rule);background:transparent;border-radius:2px;padding:2px 7px;cursor:pointer;font-family:var(--mono);font-size:11.5px;min-height:28px}
+.card .x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:transparent;cursor:pointer;font-size:22px;color:var(--muted)}
+.card .none{font-size:13px;color:var(--muted)}
+
+aside.panel{min-width:0;height:calc(100vh - 128px);min-height:640px;overflow:auto;border:1px solid var(--rule);border-radius:4px;background:linear-gradient(180deg,#0f1520,#0c111a);scrollbar-width:thin}
+.panel section{padding:14px 16px;border-bottom:1px solid var(--rule)}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ph h2{font-size:21px}
+.mini{display:flex;gap:6px}
+.mini button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:34px;padding:0 10px;font-size:12px;cursor:pointer;color:var(--bone)}
+.mini button:hover{border-color:var(--gold)}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.lrow{display:grid;grid-template-columns:1fr 40px;align-items:stretch;border-radius:2px}
+.lrow .pick{display:grid;grid-template-columns:34px 48px 1fr auto;align-items:center;gap:8px;text-align:left;border:0;background:transparent;cursor:pointer;min-height:40px;padding:2px 6px;border-radius:2px}
+.lrow .pick:hover{background:rgba(239,230,214,.05)}
+.lrow.sel .pick{background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 18%,transparent),transparent 85%)}
+.lrow.primary .pick{box-shadow:inset 2px 0 0 var(--lc)}
+.sw{width:30px;height:12px;display:block}
+.ab{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--lc)}
+.nm{font-size:13.5px;line-height:1.2}
+.ev{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 5px;border-radius:2px;border:1px solid currentColor;white-space:nowrap}
+.ev.strong{color:#7fe0a8}.ev.partial{color:#e8c46a}.ev.none{color:#f08a7a}.ev.na{color:#8e98a9}
+.lrow .add{border:1px solid transparent;background:transparent;cursor:pointer;border-radius:2px;display:grid;place-items:center;color:var(--muted)}
+.lrow .add:hover{border-color:var(--rule)}
+.lrow .add .bx{width:16px;height:16px;border:1.5px solid var(--muted);border-radius:2px;display:grid;place-items:center;font-size:12px;line-height:1}
+.lrow .add[aria-pressed="true"] .bx{background:var(--lc);border-color:var(--lc);color:var(--ink)}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+
+.detail .dh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.detail h2{font-size:30px;line-height:1.05}
+.detail .abbr{font-family:var(--mono);color:var(--lc);font-size:13px}
+.detail .sum{font-size:15px;color:#ddd5c6;margin:8px 0 10px}
+.evbox{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--rule);padding:8px 10px;border-radius:3px;font-size:12.5px;color:#cfc8ba;margin-bottom:12px}
+.evbox .ev{flex:none;margin-top:1px}
+.playrow{display:flex;gap:8px;align-items:center;margin:4px 0 10px}
+.play{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--lc);background:color-mix(in srgb,var(--lc) 14%,transparent);color:var(--bone);border-radius:2px;min-height:40px;padding:0 16px;cursor:pointer;font-weight:600;font-size:13px;letter-spacing:.04em}
+.play svg{width:12px;height:12px}
+.steps{list-style:none;margin:0 0 12px;padding:0;counter-reset:st;position:relative}
+.steps::before{content:"";position:absolute;left:15px;top:14px;bottom:14px;width:1px;background:linear-gradient(var(--lc),color-mix(in srgb,var(--lc) 20%,transparent))}
+.steps li{position:relative}
+.steps button{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:start;width:100%;text-align:left;background:transparent;border:0;cursor:pointer;padding:5px 4px 5px 0;border-radius:2px;min-height:40px}
+.steps button:hover{background:rgba(239,230,214,.04)}
+.steps .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ink);border:1.5px solid var(--lc);font-family:var(--mono);font-size:11.5px;position:relative;z-index:1;margin-left:1px}
+.steps .t{font-size:13.5px;font-weight:500;line-height:1.25;padding-top:4px}
+.steps .r{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
+.steps li.on .n{background:var(--lc);color:var(--ink)}
+.steps li.on .r{color:#d9d1c2}
+.vw{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--muted);margin-left:6px;text-transform:uppercase}
+.kv h3{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:12px 0 4px}
+.kv p{margin:0;font-size:13.5px;color:#d8d0c1}
+.multi{font-size:12.5px;color:var(--muted);margin-top:10px}
+.search label{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.search input{width:100%;margin-top:6px;min-height:40px;border:1px solid var(--rule);background:#0a0e16;border-radius:2px;padding:0 12px}
+.results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.results button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:32px;padding:0 9px;font-size:12.5px;cursor:pointer}
+.results .none{font-size:12.5px;color:var(--muted)}
+footer.foot{padding:10px 20px 22px;color:var(--muted);font-size:12px;line-height:1.55;display:grid;grid-template-columns:1fr auto;gap:16px;border-top:1px solid var(--rule);margin:8px 16px 0}
+footer.foot p{margin:0 0 4px;max-width:880px}
+
+/* SVG */
+.fig .shape{cursor:pointer;transition:opacity .35s}
+.fig .shape.dim{opacity:.42}
+.fig .shape .ol{stroke:rgba(20,2,6,.75);stroke-width:.8}
+.fig .shape.lit .ol{stroke:var(--lc);stroke-width:1.5}
+.fig .shape.found .ol{stroke:#fff6e0;stroke-width:2.2}
+.fig .shape:focus{outline:none}
+.fig .shape:focus-visible .ol{stroke:#ffe9a8;stroke-width:2.6}
+.layer{transition:opacity .7s ease}
+.layer.off{opacity:0;pointer-events:none}
+.layer.ghost{opacity:.08;pointer-events:none}
+.fiber{fill:none;stroke:rgba(30,2,8,.34);stroke-width:.55;pointer-events:none}
+.fiber.lt{stroke:rgba(255,226,214,.22)}
+.shd{fill:none;stroke:rgba(0,0,0,.42);stroke-width:4;pointer-events:none}
+.flow{animation:flow 1.6s linear infinite}
+.flow.slow{animation-duration:2.4s}
+@keyframes flow{to{stroke-dashoffset:-48}}
+.node{cursor:pointer}
+.node .ring{transition:r .2s}
+.node.pulse .halo{animation:halo 1.1s ease-out 2}
+@keyframes halo{from{r:10;opacity:.9}to{r:34;opacity:0}}
+.lbl{font-family:var(--body);fill:#e9e0cf;paint-order:stroke;stroke:#0b111b;stroke-width:4px;stroke-linejoin:round}
+.lbl.on{fill:#fff;font-weight:600}
+.lead{fill:none;stroke:rgba(239,230,214,.35);stroke-width:.8}
+.figcap{font-family:var(--display);font-style:italic;font-size:30px;fill:#d7cdbb}
+.figcap tspan.k{font-family:var(--mono);font-style:normal;font-size:14px;letter-spacing:.2em;fill:#8e98a9}
+.lmk circle{transition:opacity .3s}
+.lmk text{font-family:var(--mono);font-size:11px;fill:#e9dfcb;letter-spacing:.04em;paint-order:stroke;stroke:#0b111b;stroke-width:3px}
+.inset-t{font-family:var(--display);font-style:italic;font-size:20px;fill:#e2d8c6}
+.inset-s{font-family:var(--mono);font-size:10px;fill:#9aa3b2;letter-spacing:.08em}
+.wrapmk text{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em}
+@media (prefers-reduced-motion: reduce){
+  .flow{animation:none}
+  .node.pulse .halo{animation:none;opacity:0}
+  .layer,.fig .shape{transition:none}
+}
+@media (max-width:900px){
+  main{grid-template-columns:minmax(0,1fr)}
+  .stage{height:auto;min-height:0;display:flex;flex-direction:column}
+  .controls{padding:10px 10px 0}
+  #plate{flex:none;height:auto;aspect-ratio:var(--ar,1);max-height:88vh}
+  aside.panel{height:auto;min-height:0;overflow:visible}
+  .caption{bottom:8px}
+  footer.foot{grid-template-columns:1fr}
+  .plate-no{display:none}
+}
+@media (max-width:480px){
+  header.top{padding:14px 16px 8px}
+  main{padding:12px 16px 8px}
+  .seg button{padding:0 9px;min-width:40px}
+  .seg.sex button{min-width:66px}
+  .sexnote{max-width:none}
+  .lrow .pick{grid-template-columns:30px 44px 1fr;}
+  .lrow .pick .ev{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="kicker">Plate IV · Myofascial continuity</div>
+    <h1>Fascia <em>body map</em></h1>
+  </div>
+  <div class="plate-no">AFTER THE ANATOMY TRAINS MODEL<br>11 MERIDIANS · 2 FORMS · 2 LAYERS</div>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <div class="controls" role="toolbar" aria-label="Figure controls">
+      <div class="ctl">
+        <span class="ctl-label" id="lab-sex">Form</span>
+        <div class="seg sex" role="group" aria-labelledby="lab-sex">
+          <button type="button" data-sex="m" aria-pressed="true">Male</button>
+          <button type="button" data-sex="f" aria-pressed="false">Female</button>
+        </div>
+        <span class="sexnote">The myofascial lines are the same in both sexes; only proportions and muscle bulk differ.</span>
+      </div>
+      <div class="ctl">
+        <span class="ctl-label" id="lab-view">View</span>
+        <div class="seg" role="group" aria-labelledby="lab-view">
+          <button type="button" data-view="front" aria-pressed="false">Front</button>
+          <button type="button" data-view="back" aria-pressed="false">Back</button>
+          <button type="button" data-view="both" aria-pressed="true">Both</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span class="ctl-label" id="lab-depth">Depth</span>
+        <div class="seg" role="group" aria-labelledby="lab-depth">
+          <button type="button" data-depth="s" aria-pressed="true">Superficial</button>
+          <button type="button" data-depth="d" aria-pressed="false">Deep</button>
+        </div>
+      </div>
+    </div>
+    <svg id="plate" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="plate-title">
+      <title id="plate-title">Muscular figure with fascial lines</title>
+      <defs id="defs"></defs>
+    </svg>
+    <div class="caption" id="caption" aria-hidden="true"></div>
+    <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-h">
+      <button class="x" type="button" aria-label="Close muscle card">×</button>
+      <h3 id="card-h"></h3>
+      <p class="act"></p>
+      <div class="cl"></div>
+    </div>
+  </div>
+  <aside class="panel" aria-label="Fascial lines">
+    <section>
+      <div class="ph"><h2>Fascial lines</h2>
+        <div class="mini"><button type="button" id="all">Show all</button><button type="button" id="clear">Clear</button></div>
+      </div>
+      <ul class="lines" id="lines"></ul>
+      <p class="hint">Click a line to view it. Tick the box (or Shift-click) to compare several.</p>
+    </section>
+    <section class="detail" id="detail" aria-live="off"></section>
+    <section class="search">
+      <label for="find">Find a muscle</label>
+      <input id="find" type="search" placeholder="e.g. psoas, gastrocnemius" autocomplete="off">
+      <div class="results" id="results"></div>
+    </section>
+  </aside>
+</main>
+<footer class="foot">
+  <div>
+    <p><strong style="color:var(--bone)">Read with care.</strong> This plate draws the <a href="https://www.anatomytrains.com/" target="_blank" rel="noopener">Anatomy Trains</a> model of myofascial meridians (T. Myers). It is a model, not settled anatomy: some links are well supported by dissection studies and others are not. Evidence badges follow Wilke J, Krause F, Vogt L, Banzer W. <em>What is evidence-based about myofascial chains: a systematic review.</em> Arch Phys Med Rehabil 2016;97(3):454–461 (<a href="https://pubmed.ncbi.nlm.nih.gov/26281953/" target="_blank" rel="noopener">PubMed</a>, <a href="https://doi.org/10.1016/j.apmr.2015.07.023" target="_blank" rel="noopener">doi:10.1016/j.apmr.2015.07.023</a>). The review assessed six lines; the arm lines and the Deep Front Line were not assessed.</p>
+    <p>Educational illustration only, not medical advice. Figures are stylised; shapes and positions are simplified.</p>
+  </div>
+</footer>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+"use strict";
+/* ============================================================
+   GEOMETRY. All coordinates are authored for the MALE form, on
+   the viewer-left half of a 600 x 1530 figure box (midline x=300).
+   Female coordinates are produced by a smooth anatomical warp
+   (same topology), and the morph interpolates the two.
+   view: f=front b=back ; layer: s=superficial d=deep c=common
+   region: t=trunk/legs/head, a=arm, n=no warp
+   ============================================================ */
+const MID = 300;
+const D = [];
+function M(k, view, layer, reg, a, b, o) { D.push(Object.assign({ type: 'band', k, view, layer, reg, a, b }, o || {})); }
+function P(k, view, layer, reg, p, o) { D.push(Object.assign({ type: 'poly', k, view, layer, reg, p }, o || {})); }
+function R(k, view, layer, reg, cx, cy, rx, ry, irx, iry, o) { D.push(Object.assign({ type: 'ring', k, view, layer, reg, cx, cy, rx, ry, irx, iry }, o || {})); }
+function L(k, view, layer, reg, lines, o) { D.push(Object.assign({ type: 'strokes', k, view, layer, reg, lines }, o || {})); }
+function ell(cx, cy, rx, ry, n, rot) { n = n || 14; rot = rot || 0; const o = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; const x = Math.cos(t) * rx, y = Math.sin(t) * ry; o.push([cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]); } return o; }
+function mirrorPts(p) { return p.map(q => [600 - q[0], q[1]]); }
+function full(left) { return left.concat(mirrorPts(left).reverse()); }
+function digit(k, view, layer, base, tip, w, o) {
+  const dx = tip[0] - base[0], dy = tip[1] - base[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  const h = w / 2, at = (t, s, sh) => [base[0] + dx * t + nx * h * s - ux * sh, base[1] + dy * t + ny * h * s - uy * sh];
+  M(k, view, layer, 'a', [at(0, 1, 0), at(.35, .97, 0), at(.68, .9, 0), at(1, .8, h * .55)], [at(0, -1, 0), at(.35, -.97, 0), at(.68, -.9, 0), at(1, -.8, h * .55)],
+    Object.assign({ c1: [at(1, 0, -h * .35)], tone: 'skin', n: 7, fib: 3 }, o || {}));
+}
+
+/* ---------- silhouette (left half, from crown down to crotch) ---------- */
+const SIL = [
+  [300, 38, 't'], [276, 40, 't'], [256, 50, 't'], [242, 66, 't'], [235, 88, 't'], [233, 112, 't'], [234, 136, 't'], [238, 158, 't'], [243, 176, 't'], [250, 192, 't'],
+  [254, 212, 't'], [254, 236, 't'], [249, 255, 't'], [234, 264, 't'], [212, 272, 't'], [192, 279, 't'],
+  [176, 287, 'a'], [161, 297, 'a'], [151, 315, 'a'], [147, 338, 'a'], [146, 364, 'a'], [142, 400, 'a'], [136, 442, 'a'], [128, 490, 'a'], [120, 535, 'a'], [115, 572, 'a'], [110, 602, 'a'], [104, 642, 'a'], [100, 690, 'a'], [98, 740, 'a'], [99, 780, 'a'], [100, 800, 'a'],
+  [95, 816, 'a'], [87, 836, 'a'], [79, 858, 'a'], [73, 882, 'a'], [71, 900, 'a'], [75, 912, 'a'], [84, 910, 'a'], [92, 896, 'a'], [97, 884, 'a'],
+  [96, 920, 'a'], [96, 950, 'a'], [102, 966, 'a'], [114, 976, 'a'], [126, 970, 'a'], [136, 958, 'a'], [142, 936, 'a'], [145, 900, 'a'], [144, 862, 'a'], [141, 826, 'a'], [139, 802, 'a'],
+  [142, 780, 'a'], [156, 722, 'a'], [168, 662, 'a'], [177, 612, 'a'], [177, 584, 'a'], [173, 552, 'a'], [178, 502, 'a'], [184, 452, 'a'], [190, 412, 'a'], [194, 386, 'a'],
+  [198, 420, 't'], [202, 470, 't'], [206, 520, 't'], [208, 560, 't'], [207, 592, 't'], [204, 622, 't'], [198, 650, 't'], [190, 684, 't'], [185, 718, 't'], [186, 760, 't'], [190, 820, 't'], [197, 900, 't'], [208, 980, 't'], [216, 1030, 't'],
+  [218, 1060, 't'], [212, 1100, 't'], [206, 1150, 't'], [208, 1200, 't'], [216, 1262, 't'], [226, 1322, 't'], [232, 1370, 't'], [234, 1394, 't'],
+  [226, 1418, 't'], [219, 1444, 't'], [216, 1466, 't'], [222, 1477, 't'], [246, 1481, 't'], [268, 1481, 't'], [285, 1476, 't'], [289, 1460, 't'], [283, 1432, 't'], [273, 1410, 't'], [266, 1393, 't'],
+  [268, 1340, 't'], [274, 1272, 't'], [280, 1202, 't'], [284, 1132, 't'], [280, 1082, 't'], [277, 1050, 't'], [281, 1010, 't'], [285, 950, 't'], [288, 880, 't'], [292, 820, 't'], [296, 784, 't'], [300, 778, 't']
+];
+
+/* ====================== FRONT · SUPERFICIAL ====================== */
+const F = 'f', B = 'b';
+// head
+M('galea', F, 's', 't', [[236, 88], [246, 61], [268, 45], [300, 40]], [[245, 92], [255, 72], [275, 61], [300, 58]], { tone: 'fasciaSheet' });
+M('frontalis', F, 's', 't', [[298, 58], [298, 88], [298, 115]], [[258, 67], [248, 90], [252, 115]], { c1: [[276, 119]] });
+M('temporalis', F, 's', 't', [[237, 94], [235, 118], [240, 144]], [[250, 98], [250, 122], [249, 146]]);
+P('ear', F, 's', 't', [[238, 118], [230, 122], [226, 138], [227, 154], [233, 164], [240, 160], [241, 138]], { tone: 'cart' });
+R('orbOculi', F, 's', 't', 268, 137, 19, 13, 9, 4.2);
+P('eye', F, 's', 't', ell(268, 137, 9, 4.2, 12), { tone: 'eye', inert: 1 });
+M('masseter', F, 's', 't', [[244, 158], [246, 182], [256, 203]], [[259, 156], [263, 182], [268, 208]], { c0: [[251, 154]] });
+M('zygomaticus', F, 's', 't', [[245, 154], [263, 177], [281, 196]], [[253, 149], [269, 171], [285, 191]], { fib: 3 });
+M('nose', F, 's', 't', [[300, 122], [300, 150], [300, 186]], [[294, 126], [290, 152], [281, 180]], { c1: [[290, 188]], fib: 4 });
+P('nose', F, 's', 't', ell(291, 182, 3.4, 1.8, 10), { tone: 'shade', inert: 1 });
+R('orbOris', F, 's', 't', 300, 202, 22, 11, 12, 2.2, { mid: 1 });
+M('mentalis', F, 's', 't', [[300, 211], [300, 225]], [[287, 211], [287, 221]], { fib: 3 });
+// neck
+M('trapezius', F, 's', 't', [[250, 224], [248, 248], [232, 262], [206, 272], [182, 284]], [[257, 232], [257, 252], [243, 266], [216, 278], [192, 290]]);
+M('hyoid', F, 's', 't', [[298, 216], [298, 240], [298, 268]], [[288, 218], [285, 242], [291, 268]]);
+M('scm', F, 's', 't', [[244, 166], [257, 204], [275, 240], [292, 270]], [[235, 172], [244, 206], [258, 243], [270, 273]], { t1: .12, bulk: .88 });
+M('clavicle', F, 's', 't', [[293, 268], [260, 265], [226, 271], [200, 277], [182, 283]], [[293, 275], [260, 272], [228, 278], [202, 284], [186, 290]], { tone: 'boneSoft' });
+// shoulder & chest
+M('serratus', F, 's', 't', [[211, 426], [224, 430], [238, 438]], [[211, 442], [224, 443], [236, 444]], { fib: 3 });
+M('serratus', F, 's', 't', [[211, 448], [225, 452], [240, 460]], [[211, 464], [225, 465], [238, 466]], { fib: 3 });
+M('serratus', F, 's', 't', [[211, 470], [226, 474], [241, 482]], [[211, 486], [226, 487], [239, 488]], { fib: 3 });
+M('serratus', F, 's', 't', [[211, 492], [226, 496], [240, 504]], [[211, 507], [226, 508], [238, 509]], { fib: 3 });
+M('lat', F, 's', 't', [[194, 388], [198, 430], [202, 480], [206, 530]], [[205, 392], [211, 436], [213, 484], [212, 530]], { fib: 3, bulk: .94 });
+M('rectusAbd', F, 's', 't', [[296, 418], [296, 520], [296, 620], [296, 700], [296, 752]], [[252, 424], [254, 500], [258, 580], [266, 660], [286, 750]], { fib: 6 });
+M('rectusAbd', F, 's', 't', [[296, 467], [274, 465], [254, 469]], [[296, 474], [274, 472], [254, 476]], { tone: 'tendon', fib: 1, inert: 1 });
+M('rectusAbd', F, 's', 't', [[296, 520], [274, 518], [255, 522]], [[296, 527], [274, 525], [255, 529]], { tone: 'tendon', fib: 1, inert: 1 });
+M('rectusAbd', F, 's', 't', [[296, 575], [274, 574], [256, 578]], [[296, 582], [274, 581], [256, 585]], { tone: 'tendon', fib: 1, inert: 1 });
+M('extOblique', F, 's', 't', [[214, 452], [232, 462], [248, 474]], [[206, 612], [217, 636], [229, 656]], { c1: [[249, 520], [245, 580], [237, 630]], c0: [[208, 560], [210, 500]], fib: 9 });
+M('abdAponeurosis', F, 's', 't', [[249, 476], [249, 520], [245, 580], [237, 630], [229, 657]], [[254, 476], [256, 520], [259, 590], [268, 670], [288, 752]], { c1: [[246, 692], [266, 726]], tone: 'veil' });
+M('lineaAlba', F, 's', 't', [[296.5, 418], [298, 752]], [[303.5, 418], [302, 752]], { mid: 1, tone: 'fascia', fib: 1 });
+P('lineaAlba', F, 's', 't', ell(300, 592, 3.6, 5.5, 10), { mid: 1, tone: 'shade', inert: 1 });
+M('inguinal', F, 's', 't', [[224, 654], [256, 703], [290, 749]], [[228, 661], [258, 710], [290, 756]], { tone: 'tendon', fib: 1 });
+M('pecMajor', F, 's', 't', [[282, 282], [252, 280], [228, 288], [212, 306], [200, 334], [192, 356]], [[296, 302], [268, 308], [242, 318], [218, 336], [200, 354], [192, 362]], { c0: [[291, 290]], t1: .08, bulk: .92 });
+M('pecMajor', F, 's', 't', [[296, 302], [268, 308], [242, 318], [218, 336], [200, 354], [192, 362]], [[296, 438], [272, 446], [246, 442], [224, 428], [206, 406], [194, 382], [190, 368]], { c0: [[297.5, 400], [297.5, 350]], t1: .08, bulk: .92 });
+M('deltoid', F, 's', 'a', [[198, 284], [182, 312], [172, 352], [168, 388], [170, 414]], [[180, 286], [161, 297], [151, 316], [147, 340], [148, 370], [158, 400], [168, 414]], { t1: .08, bulk: .9 });
+M('deltoid', F, 's', 'a', [[226, 282], [214, 302], [202, 332], [190, 372], [173, 412]], [[198, 284], [182, 312], [172, 352], [168, 388], [170, 414]], { c0: [[212, 280]], t1: .08, bulk: .9 });
+// arm
+M('triceps', F, 's', 'a', [[193, 398], [187, 460], [181, 520], [175, 566]], [[185, 396], [179, 458], [173, 518], [167, 560]], { fib: 3 });
+M('brachialis', F, 's', 'a', [[136, 462], [129, 520], [134, 568]], [[149, 460], [145, 520], [146, 570]], { fib: 4 });
+M('biceps', F, 's', 'a', [[162, 382], [152, 440], [146, 500], [148, 550], [152, 588]], [[185, 392], [180, 450], [172, 510], [164, 556], [157, 592]], { t0: .06, t1: .16, bulk: .9 });
+M('brachioradialis', F, 's', 'a', [[127, 500], [115, 560], [107, 622], [102, 700], [102, 784]], [[139, 520], [137, 580], [129, 642], [118, 712], [108, 792]], { t1: .32 });
+M('fds', F, 's', 'a', [[150, 664], [136, 724], [122, 794]], [[165, 684], [151, 744], [135, 798]], { t1: .3, fib: 4 });
+M('fcu', F, 's', 'a', [[178, 600], [170, 660], [156, 724], [140, 798]], [[171, 620], [163, 680], [150, 742], [135, 800]], { t1: .25, fib: 3 });
+M('fcr', F, 's', 'a', [[167, 598], [150, 662], [130, 734], [114, 800]], [[174, 612], [158, 672], [140, 742], [122, 800]], { t1: .45, fib: 3 });
+M('palmaris', F, 's', 'a', [[176, 610], [162, 682], [144, 752], [125, 804]], [[179, 620], [166, 690], [150, 760], [129, 804]], { t1: .55, fib: 2 });
+M('pronatorTeres', F, 's', 'a', [[170, 582], [150, 622], [130, 664]], [[177, 598], [158, 640], [137, 676]], { t1: .15, fib: 4 });
+M('biceps', F, 's', 'a', [[152, 584], [158, 600], [170, 612]], [[157, 588], [160, 598], [172, 606]], { tone: 'fascia', fib: 2, inert: 1 });
+// pelvis & thigh
+M('tfl', F, 's', 't', [[226, 654], [216, 690], [206, 730], [198, 766]], [[205, 652], [196, 680], [190, 716], [190, 760]], { t1: .1 });
+M('vastLat', F, 's', 't', [[196, 750], [198, 830], [204, 910], [216, 990], [234, 1028]], [[216, 760], [216, 850], [226, 940], [244, 1016]], { t1: .1 });
+M('itb', F, 's', 't', [[187, 748], [190, 820], [198, 920], [210, 1010], [222, 1058]], [[200, 758], [204, 830], [210, 920], [222, 1004], [232, 1052]], { tone: 'fascia' });
+M('rectusFem', F, 's', 't', [[222, 690], [214, 760], [214, 850], [224, 940], [238, 1012]], [[234, 688], [240, 760], [250, 850], [256, 940], [256, 1012]], { t0: .07, t1: .12 });
+M('vastMed', F, 's', 't', [[254, 904], [252, 960], [250, 1010], [254, 1030]], [[266, 890], [278, 946], [275, 1004], [262, 1032]], { t1: .12 });
+M('psoas', F, 's', 't', [[238, 698], [244, 740], [250, 778]], [[252, 700], [258, 740], [262, 782]], { fib: 4 });
+M('pectineus', F, 's', 't', [[264, 742], [256, 770], [252, 796]], [[280, 750], [270, 784], [262, 804]], { fib: 4 });
+M('adductorLongus', F, 's', 't', [[284, 754], [274, 800], [264, 850], [258, 892]], [[292, 766], [286, 820], [276, 870], [266, 900]], { t0: .1 });
+M('gracilis', F, 's', 't', [[297, 780], [292, 850], [288, 930], [282, 1010], [276, 1066]], [[290, 774], [284, 850], [280, 930], [274, 1010], [270, 1060]], { fib: 3, t1: .2 });
+M('sartorius', F, 's', 't', [[224, 656], [232, 712], [248, 790], [262, 860], [272, 930], [274, 1000], [270, 1070]], [[234, 654], [244, 708], [262, 784], [278, 852], [286, 920], [286, 1000], [280, 1072]], { t1: .12, fib: 5 });
+P('patella', F, 's', 't', ell(248, 1036, 14, 17, 14), { tone: 'bone' });
+M('patellarTendon', F, 's', 't', [[241, 1050], [244, 1072], [246, 1094]], [[256, 1050], [254, 1072], [254, 1094]], { tone: 'tendon', fib: 4 });
+// leg
+M('gastrocnemius', F, 's', 't', [[276, 1056], [286, 1110], [286, 1180], [276, 1236]], [[266, 1080], [270, 1140], [270, 1200], [270, 1240]], { fib: 4 });
+M('soleus', F, 's', 't', [[282, 1180], [278, 1250], [270, 1322]], [[270, 1200], [268, 1260], [264, 1322]], { fib: 3 });
+M('tibia', F, 's', 't', [[262, 1096], [262, 1200], [264, 1300], [267, 1382]], [[252, 1096], [251, 1200], [253, 1300], [258, 1382]], { tone: 'boneSoft', fib: 2 });
+M('fibularis', F, 's', 't', [[222, 1070], [216, 1140], [218, 1240], [228, 1330], [236, 1384]], [[218, 1062], [210, 1110], [206, 1160], [210, 1240], [222, 1320], [232, 1380]], { t1: .35, fib: 3 });
+M('extDigLong', F, 's', 't', [[232, 1100], [232, 1180], [240, 1280], [250, 1366]], [[222, 1104], [220, 1180], [228, 1280], [242, 1370]], { t1: .35, fib: 3 });
+M('tibAnt', F, 's', 't', [[251, 1094], [249, 1180], [252, 1270], [256, 1340], [264, 1404]], [[234, 1096], [234, 1180], [242, 1270], [250, 1340], [258, 1404]], { t1: .36 });
+
+/* ---------- hands & feet (common) ---------- */
+function handFront(view) {
+  M('thenar', view, 'c', 'a', [[104, 808], [96, 830], [90, 852]], [[116, 816], [111, 842], [103, 866]], { c1: [[95, 866]], fib: 4 });
+  M('hypothenar', view, 'c', 'a', [[139, 812], [143, 842], [142, 880]], [[128, 816], [131, 848], [132, 882]], { fib: 4 });
+  M('palmarFascia', view, 'c', 'a', [[118, 810], [106, 846], [99, 884]], [[124, 810], [134, 846], [140, 882]], { c1: [[112, 891], [128, 889]], tone: 'fascia', fib: 6 });
+  M('flexRetinaculum', view, 'c', 'a', [[101, 799], [139, 799]], [[101, 812], [139, 812]], { tone: 'tendon', fib: 2 });
+}
+function handBack(view) {
+  M('thenar', view, 'c', 'a', [[101, 812], [93, 836], [88, 856]], [[107, 818], [101, 842], [96, 862]], { fib: 3 });
+  M('dorsalHand', view, 'c', 'a', [[104, 812], [98, 850], [98, 886]], [[138, 812], [142, 850], [142, 880]], { c1: [[120, 891]], tone: 'fascia', fib: 6 });
+  L('extDigitorum', view, 'c', 'a', [[[122, 812], [110, 850], [104, 886]], [[123, 812], [118, 850], [116, 890]], [[125, 812], [128, 850], [128, 888]], [[127, 812], [136, 850], [138, 882]]], { tone: 'tendonline' });
+  M('extRetinaculumHand', view, 'c', 'a', [[101, 798], [139, 798]], [[101, 811], [139, 811]], { tone: 'tendon', fib: 2 });
+}
+function fingers(view) {
+  const k = view === F ? 'fingersPalm' : 'fingersBack';
+  digit(k, view, 'c', [104, 884], [101, 958], 11.5);
+  digit(k, view, 'c', [116, 888], [114, 972], 12);
+  digit(k, view, 'c', [128, 886], [128, 962], 11);
+  digit(k, view, 'c', [139, 880], [141, 936], 9.5);
+  digit('thumb', view, 'c', [96, 852], [79, 906], 13);
+}
+handFront(F); fingers(F);
+// foot (front)
+P('footDorsum', F, 'c', 't', [[234, 1392], [226, 1418], [220, 1444], [221, 1458], [284, 1458], [285, 1440], [277, 1416], [266, 1393]], { tone: 'fascia' });
+M('extDigBrevis', F, 'c', 't', [[229, 1418], [238, 1440]], [[239, 1412], [251, 1436]], { fib: 3 });
+L('extDigLong', F, 'c', 't', [[[250, 1398], [262, 1430], [278, 1456]], [[247, 1398], [254, 1430], [262, 1458]], [[245, 1398], [246, 1430], [250, 1460]], [[243, 1398], [238, 1430], [238, 1460]], [[241, 1398], [230, 1430], [227, 1460]]], { tone: 'tendonline' });
+M('extRetinaculum', F, 'c', 't', [[233, 1382], [267, 1382]], [[234, 1396], [266, 1396]], { tone: 'tendon', fib: 2 });
+digit('toes', F, 'c', [277, 1452], [279, 1479], 14, { reg: 't' });
+digit('toes', F, 'c', [263, 1456], [263, 1481], 10, { reg: 't' });
+digit('toes', F, 'c', [251, 1458], [250, 1480], 9.5, { reg: 't' });
+digit('toes', F, 'c', [240, 1459], [238, 1478], 9, { reg: 't' });
+digit('toes', F, 'c', [229, 1458], [226, 1474], 8.5, { reg: 't' });
+
+/* bust overlay (female only; opacity follows morph) */
+P('bust', F, 's', 't', [[262, 374], [238, 386], [228, 410], [234, 434], [256, 446], [279, 440], [287, 418], [282, 390]], {
+  tone: 'skinveil', inert: 1,
+  pf: [[264, 368], [240, 380], [229, 408], [236, 438], [260, 452], [282, 444], [289, 420], [283, 386]]
+});
+
+/* ====================== BACK · SUPERFICIAL ====================== */
+M('galea', B, 's', 't', [[300, 40], [300, 92], [300, 140]], [[262, 48], [240, 82], [236, 118], [244, 140]], { c0: [[280, 41]], tone: 'fasciaSheet', fib: 9 });
+M('occipitalis', B, 's', 't', [[252, 140], [274, 142], [296, 145]], [[256, 160], [276, 162], [296, 164]], { fib: 4 });
+P('ear', B, 's', 't', [[240, 118], [231, 122], [226, 138], [227, 154], [233, 164], [240, 160]], { tone: 'cart' });
+M('splenius', B, 's', 't', [[286, 226], [268, 196], [250, 172]], [[291, 212], [277, 188], [263, 166]], { fib: 4 });
+M('scm', B, 's', 't', [[244, 168], [248, 196], [254, 222]], [[236, 172], [242, 200], [248, 226]], { fib: 3 });
+M('lat', B, 's', 't', [[300, 424], [266, 418], [236, 412], [212, 400], [196, 388]], [[226, 626], [210, 570], [204, 510], [200, 450], [194, 398]], { c0: [[252, 560], [278, 494], [300, 462]], t1: .1, bulk: .94 });
+M('extOblique', B, 's', 't', [[202, 500], [206, 560], [208, 600], [212, 632]], [[209, 500], [215, 560], [223, 600], [231, 628]], { fib: 3 });
+M('erector', B, 's', 't', [[296, 700], [296, 600], [296, 500], [296, 400], [294, 300]], [[258, 690], [254, 600], [262, 500], [272, 400], [284, 300]], { fib: 8 });
+M('tlf', B, 's', 't', [[300, 448], [270, 520], [246, 610], [262, 662], [300, 704]], [[300, 448], [330, 520], [354, 610], [338, 662], [300, 704]], { mid: 1, tone: 'fasciaSheet', fib: 10 });
+M('infraspinatus', B, 's', 't', [[240, 330], [220, 322], [198, 318]], [[234, 412], [220, 386], [206, 358], [196, 336]], { c0: [[246, 372]], t1: .12 });
+M('teresMinor', B, 's', 't', [[232, 402], [214, 380], [198, 356]], [[230, 414], [212, 396], [196, 370]], { fib: 3 });
+M('teresMajor', B, 's', 't', [[236, 412], [218, 398], [198, 384]], [[232, 432], [214, 418], [194, 400]], { fib: 4 });
+M('trapezius', B, 's', 't', [[300, 330], [270, 328], [238, 324]], [[300, 492], [284, 440], [266, 390], [250, 348], [240, 330]], { c0: [[300, 410]], t1: .16, bulk: .94 });
+M('trapezius', B, 's', 't', [[300, 262], [272, 270], [244, 282], [214, 292], [198, 300]], [[300, 330], [276, 330], [252, 326], [232, 318], [214, 312]], { c0: [[300, 296]], t1: .12, bulk: .94 });
+M('trapezius', B, 's', 't', [[296, 164], [276, 174], [262, 204], [254, 234], [234, 260], [204, 274], [184, 286]], [[300, 262], [272, 270], [244, 282], [214, 292], [194, 298]], { c0: [[300, 210]], t1: .06, bulk: .94 });
+P('trapezius', B, 's', 't', [[300, 242], [289, 262], [300, 290], [311, 262]], { mid: 1, tone: 'fascia', inert: 1 });
+M('deltoid', B, 's', 'a', [[198, 284], [182, 312], [172, 352], [168, 388], [170, 414]], [[180, 286], [161, 297], [151, 316], [147, 340], [148, 370], [158, 400], [168, 414]], { t1: .08, bulk: .9 });
+M('deltoid', B, 's', 'a', [[232, 306], [218, 332], [202, 364], [186, 394], [174, 416]], [[198, 294], [182, 318], [172, 352], [168, 388], [170, 414]], { c0: [[216, 298]], t1: .08, bulk: .9 });
+// back arm
+M('triceps', B, 's', 'a', [[150, 372], [138, 430], [132, 490], [136, 530]], [[166, 380], [160, 440], [154, 494], [148, 528]], { bulk: .92 });
+M('triceps', B, 's', 'a', [[168, 380], [164, 440], [158, 496], [150, 534]], [[191, 392], [185, 450], [177, 510], [165, 548]], { bulk: .92 });
+M('triceps', B, 's', 'a', [[132, 496], [134, 540], [140, 572]], [[166, 512], [160, 548], [152, 574]], { tone: 'tendon', fib: 4 });
+P('olecranon', B, 's', 'a', ell(146, 583, 8, 7, 10), { tone: 'bone' });
+M('anconeus', B, 's', 'a', [[129, 580], [137, 602]], [[142, 582], [147, 604]], { fib: 3 });
+M('brachioradialis', B, 's', 'a', [[124, 520], [114, 580], [106, 650], [102, 730], [102, 790]], [[134, 540], [126, 600], [118, 660], [112, 730], [108, 792]], { t1: .3, fib: 3 });
+M('wristExtensors', B, 's', 'a', [[134, 560], [124, 620], [116, 690], [112, 760], [112, 798]], [[146, 566], [138, 630], [130, 700], [122, 760], [118, 798]], { t1: .4, fib: 3 });
+M('fcu', B, 's', 'a', [[172, 600], [168, 660], [156, 724], [140, 800]], [[178, 602], [172, 660], [160, 726], [142, 800]], { fib: 2 });
+M('wristExtensors', B, 's', 'a', [[158, 592], [156, 652], [148, 722], [136, 798]], [[171, 598], [169, 654], [158, 724], [142, 798]], { t1: .3, fib: 3 });
+M('extDigitorum', B, 's', 'a', [[146, 584], [140, 644], [132, 714], [124, 796]], [[158, 588], [152, 652], [142, 722], [130, 798]], { t1: .35, fib: 3 });
+handBack(B); fingers(B);
+// back hip & thigh
+M('gluteMed', B, 's', 't', [[240, 636], [226, 668], [212, 700], [198, 724]], [[200, 644], [194, 672], [190, 700], [190, 724]], { c0: [[220, 630]], t1: .1 });
+M('gluteMax', B, 's', 't', [[270, 640], [244, 656], [218, 682], [200, 716], [192, 752]], [[298, 744], [278, 788], [250, 800], [222, 794], [202, 778], [194, 764]], { c0: [[297, 700], [287, 666]], t1: .1, bulk: 1.05 });
+L('cleft', B, 's', 't', [[[300, 704], [300, 742], [300, 782]]], { mid: 1, tone: 'shadeline' });
+M('vastLat', B, 's', 't', [[194, 770], [198, 850], [206, 940], [216, 1010]], [[206, 780], [210, 860], [216, 940], [224, 1000]], { fib: 3 });
+M('itb', B, 's', 't', [[188, 750], [192, 820], [200, 920], [212, 1010], [222, 1052]], [[198, 770], [202, 830], [208, 920], [219, 1000], [228, 1046]], { tone: 'fascia', fib: 3 });
+M('adductorMagnus', B, 's', 't', [[296, 792], [292, 860], [288, 930], [282, 980]], [[282, 798], [278, 860], [274, 920], [272, 960]], { fib: 3 });
+M('gracilis', B, 's', 't', [[297, 790], [292, 880], [286, 960], [280, 1030], [274, 1070]], [[292, 800], [286, 880], [280, 960], [274, 1030], [268, 1068]], { fib: 2, t1: .25 });
+M('semimem', B, 's', 't', [[288, 800], [284, 880], [278, 960], [274, 1040]], [[282, 800], [274, 880], [266, 960], [264, 1040]], { t0: .1, t1: .2, fib: 3 });
+M('bicepsFem', B, 's', 't', [[212, 900], [208, 960], [214, 1030]], [[223, 912], [223, 970], [222, 1030]], { fib: 3 });
+M('semitend', B, 's', 't', [[280, 792], [268, 870], [258, 940], [258, 1000], [264, 1064]], [[270, 792], [256, 866], [242, 936], [244, 1000], [256, 1060]], { t0: .06, t1: .36 });
+M('bicepsFem', B, 's', 't', [[268, 790], [252, 860], [238, 930], [228, 1000], [224, 1056]], [[258, 784], [236, 850], [220, 920], [212, 990], [216, 1050]], { t0: .06, t1: .2 });
+P('fossa', B, 's', 't', [[244, 1030], [253, 1047], [244, 1068], [235, 1047]], { tone: 'shade', inert: 1 });
+// back leg
+M('soleus', B, 's', 't', [[208, 1150], [212, 1230], [226, 1300], [242, 1340]], [[286, 1160], [280, 1240], [268, 1300], [258, 1340]], { fib: 8 });
+M('fibularis', B, 's', 't', [[212, 1100], [206, 1160], [210, 1240], [222, 1320], [232, 1384]], [[218, 1112], [214, 1170], [218, 1240], [228, 1320], [236, 1384]], { t1: .35, fib: 2 });
+M('gastrocnemius', B, 's', 't', [[228, 1040], [214, 1100], [210, 1160], [220, 1222], [244, 1262]], [[246, 1046], [248, 1110], [248, 1180], [248, 1250]], { t0: .05, t1: .06 });
+M('gastrocnemius', B, 's', 't', [[252, 1046], [252, 1110], [252, 1180], [254, 1254]], [[270, 1046], [284, 1100], [284, 1170], [274, 1232], [258, 1268]], { t0: .05, t1: .06 });
+M('achilles', B, 's', 't', [[239, 1258], [243, 1340], [244, 1400], [242, 1446]], [[259, 1258], [256, 1340], [256, 1400], [258, 1446]], { tone: 'tendon', fib: 5 });
+P('heel', B, 'c', 't', [[236, 1414], [233, 1446], [238, 1474], [250, 1481], [262, 1474], [267, 1446], [264, 1414]], { tone: 'fascia' });
+
+/* ====================== DEEP · SKELETON ====================== */
+function skeleton(view) {
+  const v = view;
+  // skull
+  if (v === F) {
+    P('skull', v, 'd', 't', full([[300, 42], [272, 45], [252, 56], [240, 76], [236, 104], [238, 132], [244, 156], [250, 176], [262, 186], [282, 192], [300, 194]]), { mid: 1, tone: 'bone' });
+    P('skull', v, 'd', 't', ell(268, 136, 15, 13, 14), { tone: 'shade', inert: 1 });
+    P('skull', v, 'd', 't', full([[300, 152], [293, 160], [289, 174], [294, 182], [300, 183]]), { mid: 1, tone: 'shade', inert: 1 });
+    P('mandible', v, 'd', 't', [[264, 196], [272, 210], [286, 220], [300, 224], [314, 220], [328, 210], [336, 196], [326, 200], [312, 206], [300, 207], [288, 206], [274, 200]], { mid: 1, tone: 'bone' });
+    P('mandible', v, 'd', 't', full([[300, 190], [284, 190], [274, 194], [276, 199], [300, 200]]), { mid: 1, tone: 'teeth', inert: 1 });
+    for (let i = 0; i < 5; i++) P('cervical', v, 'd', 't', full([[300, 236 + i * 13], [290, 237 + i * 13], [289, 245 + i * 13], [300, 246 + i * 13]]), { mid: 1, tone: 'bone' });
+    P('sternum', v, 'd', 't', full([[300, 272], [286, 274], [284, 294], [290, 304], [289, 420], [294, 436], [300, 452]]), { mid: 1, tone: 'bone' });
+    for (let i = 0; i < 10; i++) {
+      const ys = 292 + i * 15.5, drop = 14 + i * 4.5, lx = 214 - Math.min(i, 5) * 1.2 + Math.max(0, i - 6) * 4;
+      const a = [[290, ys], [266, ys - 3 + i * .5], [238, ys + 4 + i * 2], [lx, ys + drop], [lx + 2, ys + drop + 26]];
+      M('ribs', v, 'd', 't', a, a.map(p => [p[0], p[1] + 7]), { tone: 'bone', t0: i < 7 ? .22 : .42, fib: 2 });
+    }
+    for (let i = 0; i < 5; i++) P('lumbar', v, 'd', 't', full([[300, 474 + i * 33], [286, 476 + i * 33], [284, 498 + i * 33], [300, 500 + i * 33]]), { mid: 1, tone: 'bone' });
+    P('pelvis', v, 'd', 't', [[290, 664], [276, 632], [254, 614], [232, 614], [218, 632], [222, 656], [232, 676], [244, 700], [258, 712], [274, 708], [286, 690]], { tone: 'bone' });
+    P('pelvis', v, 'd', 't', [[258, 712], [274, 724], [290, 742], [298, 747], [298, 764], [286, 768], [272, 780], [258, 778], [252, 758], [250, 734]], { tone: 'bone' });
+    P('pelvis', v, 'd', 't', ell(272, 752, 9, 11, 10), { tone: 'shade', inert: 1 });
+    P('sacrum', v, 'd', 't', full([[300, 640], [284, 642], [288, 690], [300, 712]]), { mid: 1, tone: 'bone' });
+  } else {
+    P('skull', v, 'd', 't', full([[300, 42], [272, 45], [252, 56], [240, 76], [236, 104], [238, 132], [244, 156], [254, 176], [272, 186], [300, 190]]), { mid: 1, tone: 'bone' });
+    P('mastoid', v, 'd', 't', ell(246, 176, 6, 9, 10), { tone: 'bone' });
+    for (let i = 0; i < 24; i++) { const y = 200 + i * 19.5, w = i < 7 ? 7 : i < 19 ? 8 : 11; P('spine', v, 'd', 't', full([[300, y], [300 - w, y + 2], [300 - w + 2, y + 13], [300, y + 15]]), { mid: 1, tone: 'bone' }); }
+    for (let i = 0; i < 10; i++) {
+      const ys = 296 + i * 19, a = [[292, ys], [264, ys + 4], [234, ys + 16], [214, ys + 34], [210, ys + 52]];
+      M('ribs', v, 'd', 't', a, a.map(p => [p[0], p[1] + 7]), { tone: 'bone', fib: 2 });
+    }
+    P('scapula', v, 'd', 't', [[248, 298], [251, 330], [248, 380], [234, 426], [220, 404], [204, 370], [196, 340], [193, 318], [206, 306], [230, 300]], { tone: 'bone' });
+    P('pelvis', v, 'd', 't', [[222, 632], [240, 614], [266, 616], [286, 640], [290, 676], [278, 700], [262, 706], [244, 700], [228, 680], [218, 656]], { tone: 'bone' });
+    P('pelvis', v, 'd', 't', [[262, 706], [278, 712], [282, 740], [278, 772], [266, 786], [254, 776], [256, 746], [250, 722]], { tone: 'bone' });
+    P('sacrum', v, 'd', 't', full([[300, 646], [274, 646], [282, 700], [300, 736]]), { mid: 1, tone: 'bone' });
+  }
+  M('clavicle', v, 'd', 't', [[293, 268], [260, 265], [226, 271], [200, 277], [182, 283]], [[293, 277], [260, 274], [228, 280], [202, 286], [186, 292]], { tone: 'bone', fib: 2 });
+  P('humerus', v, 'd', 'a', [[176, 296], [194, 297], [198, 316], [186, 340], [180, 400], [170, 480], [164, 540], [176, 566], [170, 580], [126, 580], [124, 566], [146, 540], [150, 480], [158, 400], [166, 340], [170, 312]], { tone: 'bone' });
+  P('radius', v, 'd', 'a', [[126, 590], [140, 590], [138, 612], [124, 680], [116, 760], [117, 796], [101, 798], [104, 760], [112, 680], [124, 612]], { tone: 'bone' });
+  P('ulna', v, 'd', 'a', [[150, 580], [171, 582], [166, 606], [151, 680], [141, 760], [137, 798], [124, 798], [128, 760], [139, 680], [150, 608]], { tone: 'bone' });
+  P('femur', v, 'd', 't', [[244, 720], [252, 711], [263, 719], [261, 734], [250, 745], [245, 770], [246, 840], [244, 920], [245, 990], [255, 1012], [256, 1030], [232, 1038], [221, 1028], [226, 1006], [230, 980], [228, 900], [226, 820], [222, 772], [206, 742], [200, 724], [210, 712], [228, 722]], { tone: 'bone' });
+  P('tibia', v, 'd', 't', [[226, 1046], [267, 1046], [268, 1066], [258, 1090], [258, 1200], [262, 1320], [268, 1396], [250, 1400], [246, 1320], [242, 1200], [238, 1090], [228, 1068]], { tone: 'bone' });
+  P('fibula', v, 'd', 't', [[213, 1062], [223, 1062], [222, 1100], [224, 1250], [232, 1380], [236, 1402], [227, 1405], [218, 1380], [214, 1250], [214, 1100]], { tone: 'bone' });
+}
+skeleton(F); skeleton(B);
+
+/* ====================== FRONT · DEEP MUSCLES ====================== */
+M('intercostals', F, 'd', 't', [[290, 290], [290, 360], [292, 440]], [[218, 316], [208, 400], [212, 470]], { fib: 10, under: 1 });
+M('diaphragm', F, 'd', 't', [[298, 436], [272, 416], [244, 418], [224, 436], [214, 470], [214, 500]], [[298, 448], [280, 456], [258, 470], [238, 488], [224, 506], [218, 520]], { fib: 6, under: 1 });
+P('diaphragm', F, 'd', 't', full([[300, 418], [284, 422], [278, 432], [288, 444], [300, 446]]), { mid: 1, tone: 'tendon', inert: 1, under: 1 });
+M('diaphragm', F, 'd', 't', [[293, 452], [291, 500], [293, 546]], [[284, 456], [282, 500], [288, 546]], { fib: 3, t1: .3 });
+M('intOblique', F, 'd', 't', [[208, 570], [226, 530], [252, 500]], [[226, 660], [256, 650], [288, 640]], { c1: [[262, 560], [278, 610]], c0: [[214, 622]], t1: .32 });
+M('quadLumb', F, 'd', 't', [[282, 512], [270, 570], [262, 622]], [[290, 514], [288, 570], [286, 620]], { fib: 3 });
+M('iliacus', F, 'd', 't', [[226, 636], [232, 690], [242, 740], [250, 786]], [[266, 622], [258, 670], [252, 730], [253, 786]], { c0: [[246, 616]], t1: .1 });
+M('psoas', F, 'd', 't', [[292, 476], [292, 560], [286, 640], [270, 712], [256, 786]], [[281, 480], [271, 560], [257, 640], [245, 712], [249, 786]], { t1: .1 });
+M('pelvicFloor', F, 'd', 't', [[297, 742], [283, 734], [268, 722]], [[297, 759], [283, 755], [266, 744]], { fib: 4 });
+M('longusColli', F, 'd', 't', [[297, 214], [295, 240], [295, 272], [297, 300]], [[287, 216], [283, 240], [285, 272], [290, 300]], { fib: 3 });
+M('scalenes', F, 'd', 't', [[282, 214], [270, 250], [256, 290]], [[276, 216], [262, 252], [246, 290]], { fib: 3 });
+M('scalenes', F, 'd', 't', [[273, 212], [258, 250], [240, 292]], [[266, 214], [250, 252], [230, 294]], { fib: 3 });
+M('hyoid', F, 'd', 't', [[298, 206], [298, 226]], [[266, 200], [286, 228]], { fib: 4 });
+M('hyoid', F, 'd', 't', [[298, 232], [298, 272]], [[288, 232], [290, 272]], { fib: 3 });
+P('hyoid', F, 'd', 't', full([[300, 225], [285, 225], [287, 232], [300, 232]]), { mid: 1, tone: 'bone', inert: 1 });
+M('pecMinor', F, 'd', 't', [[244, 340], [226, 322], [206, 304]], [[258, 404], [238, 362], [212, 312]], { c0: [[254, 372]], t1: .12 });
+M('coracobrachialis', F, 'd', 'a', [[200, 308], [192, 360], [184, 420]], [[208, 310], [198, 364], [190, 424]], { fib: 3 });
+M('brachialis', F, 'd', 'a', [[146, 440], [138, 500], [140, 572]], [[166, 440], [166, 500], [154, 576]]);
+M('fdp', F, 'd', 'a', [[154, 612], [142, 680], [126, 760], [118, 796]], [[166, 620], [156, 690], [140, 766], [130, 796]], { t1: .35 });
+M('pronatorQuad', F, 'd', 'a', [[112, 770], [114, 786]], [[138, 768], [137, 784]], { fib: 4 });
+M('adductorMagnus', F, 'd', 't', [[294, 768], [286, 850], [274, 930], [262, 1010]], [[270, 762], [254, 820], [244, 880], [244, 950], [252, 1010]], { t1: .08 });
+M('adductorBrevis', F, 'd', 't', [[284, 754], [272, 790], [260, 830]], [[292, 764], [282, 800], [268, 840]]);
+M('adductorLongus', F, 'd', 't', [[284, 754], [274, 800], [264, 850], [258, 892]], [[292, 766], [286, 820], [276, 870], [266, 900]], { t0: .1 });
+M('pectineus', F, 'd', 't', [[264, 742], [256, 770], [252, 796]], [[280, 750], [270, 784], [262, 804]], { fib: 4 });
+M('vastInt', F, 'd', 't', [[228, 764], [226, 860], [233, 960], [240, 1020]], [[244, 764], [246, 860], [250, 960], [250, 1020]], { fib: 4 });
+M('interosseous', F, 'd', 't', [[226, 1100], [228, 1250], [236, 1380]], [[240, 1100], [244, 1250], [250, 1380]], { tone: 'fascia', fib: 3 });
+
+/* ====================== BACK · DEEP MUSCLES ====================== */
+M('multifidus', B, 'd', 't', [[298, 700], [298, 560], [298, 420], [298, 280]], [[286, 690], [284, 560], [288, 420], [292, 280]], { fib: 4 });
+M('erector', B, 'd', 't', [[284, 690], [282, 600], [284, 500], [286, 400], [290, 300]], [[254, 680], [252, 600], [260, 500], [268, 400], [280, 300]], { fib: 6 });
+M('quadLumb', B, 'd', 't', [[262, 520], [250, 580], [240, 620]], [[278, 520], [272, 580], [270, 616]], { fib: 3 });
+M('levator', B, 'd', 't', [[288, 196], [276, 240], [256, 296]], [[280, 196], [266, 240], [246, 298]], { fib: 3 });
+M('splenius', B, 'd', 't', [[298, 300], [286, 250], [270, 200], [256, 170]], [[298, 250], [290, 220], [280, 190], [268, 168]], { fib: 4 });
+M('rhomboids', B, 'd', 't', [[300, 270], [276, 284], [250, 300]], [[300, 288], [276, 300], [250, 318]], { fib: 3 });
+M('rhomboids', B, 'd', 't', [[300, 292], [276, 306], [250, 324]], [[300, 372], [276, 392], [244, 414]], { c1: [[249, 370]] });
+M('supraspinatus', B, 'd', 't', [[246, 302], [222, 298], [196, 304]], [[246, 318], [222, 312], [198, 316]], { fib: 4, t1: .15 });
+M('infraspinatus', B, 'd', 't', [[240, 330], [220, 322], [198, 318]], [[234, 412], [220, 386], [206, 358], [196, 336]], { c0: [[246, 372]], t1: .12 });
+M('teresMinor', B, 'd', 't', [[232, 402], [214, 380], [198, 356]], [[230, 414], [212, 396], [196, 370]], { fib: 3 });
+M('scapula', B, 'd', 't', [[246, 328], [222, 314], [200, 302], [184, 292]], [[246, 336], [224, 322], [202, 310], [188, 302]], { tone: 'bone', fib: 2, inert: 1 });
+M('triceps', B, 'd', 'a', [[150, 372], [138, 430], [132, 490], [136, 530]], [[166, 380], [160, 440], [154, 494], [148, 528]]);
+M('triceps', B, 'd', 'a', [[168, 380], [164, 440], [158, 496], [150, 534]], [[191, 392], [185, 450], [177, 510], [165, 548]]);
+M('triceps', B, 'd', 'a', [[132, 496], [134, 540], [140, 572]], [[166, 512], [160, 548], [152, 574]], { tone: 'tendon', fib: 4 });
+M('supinator', B, 'd', 'a', [[128, 598], [122, 630]], [[146, 600], [132, 640]], { fib: 3 });
+M('gluteMin', B, 'd', 't', [[236, 640], [222, 668], [204, 706]], [[214, 636], [202, 664], [196, 704]]);
+M('piriformis', B, 'd', 't', [[290, 672], [250, 684], [204, 712]], [[288, 694], [250, 700], [206, 722]], { t1: .12 });
+M('deepRotators', B, 'd', 't', [[282, 720], [244, 724], [204, 728]], [[282, 734], [244, 736], [206, 736]], { fib: 3 });
+M('quadFemoris', B, 'd', 't', [[276, 748], [240, 746], [206, 742]], [[278, 762], [240, 760], [208, 754]], { fib: 3 });
+M('sacrotuberous', B, 'd', 't', [[296, 690], [286, 730], [276, 778]], [[288, 680], [276, 724], [268, 776]], { tone: 'tendon', fib: 4 });
+M('adductorMagnus', B, 'd', 't', [[294, 790], [284, 880], [270, 960], [258, 1020]], [[274, 786], [256, 860], [244, 940], [246, 1010]]);
+M('bicepsFem', B, 'd', 't', [[212, 900], [208, 960], [214, 1030]], [[223, 912], [223, 970], [222, 1030]], { fib: 3 });
+M('popliteus', B, 'd', 't', [[226, 1056], [244, 1078], [262, 1100]], [[226, 1070], [248, 1096], [262, 1112]], { fib: 4 });
+M('fhl', B, 'd', 't', [[224, 1180], [228, 1280], [244, 1380], [254, 1412]], [[236, 1180], [240, 1280], [250, 1380], [258, 1412]], { t1: .3, fib: 3 });
+M('fdl', B, 'd', 't', [[262, 1120], [268, 1220], [266, 1310], [264, 1398]], [[254, 1120], [256, 1220], [258, 1310], [260, 1398]], { t1: .3, fib: 3 });
+M('tibPost', B, 'd', 't', [[252, 1110], [248, 1200], [252, 1300], [262, 1394]], [[238, 1110], [236, 1200], [244, 1300], [258, 1394]], { t1: .26 });
+
+/* plantar inset (back figure, static, no warp) */
+const INSET = { x: 18, y: 1262, w: 176, h: 236 };
+P('soleOutline', B, 'c', 'n', [[108, 1484], [90, 1476], [82, 1452], [84, 1420], [80, 1392], [76, 1360], [78, 1332], [90, 1318], [106, 1314], [124, 1318], [136, 1330], [138, 1356], [132, 1392], [130, 1424], [130, 1456], [124, 1476]], { mid: 1, tone: 'skinpad', inert: 1 });
+M('shortToeFlexors', B, 'c', 'n', [[100, 1450], [96, 1400], [96, 1352]], [[116, 1450], [122, 1400], [124, 1352]], { mid: 1, fib: 6, t1: .18 });
+M('abductorHallucis', B, 'c', 'n', [[126, 1462], [132, 1410], [132, 1350]], [[118, 1462], [124, 1410], [126, 1350]], { mid: 1, fib: 3 });
+M('abductorDigMin', B, 'c', 'n', [[92, 1462], [84, 1420], [84, 1368]], [[100, 1462], [94, 1420], [92, 1368]], { mid: 1, fib: 3 });
+M('plantarFascia', B, 'c', 'n', [[104, 1466], [92, 1400], [84, 1340]], [[112, 1466], [126, 1400], [132, 1340]], { mid: 1, tone: 'fasciaSheet', fib: 9, c1: [[108, 1334]] });
+for (const t of [[128, 1318, 8], [114, 1312, 6.5], [101, 1314, 6], [90, 1320, 5.5], [81, 1330, 5]]) P('toesPad', B, 'c', 'n', ell(t[0], t[1] - 6, t[2], t[2] * 1.15, 10), { mid: 1, tone: 'skinpad', inert: 1 });
+
+/* ---------- landmarks (bone markers) ---------- */
+const LMK = [
+  { id: 'brow', name: 'Brow ridge', v: F, p: [270, 118] },
+  { id: 'mastoid', name: 'Mastoid process', v: F, p: [240, 166] },
+  { id: 'sternum', name: 'Sternum', v: F, p: [300, 340] },
+  { id: 'asis', name: 'ASIS', v: F, p: [224, 654] },
+  { id: 'pubic', name: 'Pubic symphysis', v: F, p: [300, 754] },
+  { id: 'occiput', name: 'Occiput', v: B, p: [300, 162] },
+  { id: 'sacrum', name: 'Sacrum', v: B, p: [300, 680] },
+  { id: 'ischial', name: 'Ischial tuberosity', v: B, p: [274, 786] },
+  { id: 'calcaneus', name: 'Calcaneus', v: B, p: [250, 1452] },
+  { id: 'medEpi', name: 'Medial epicondyle', v: F, p: [175, 578] },
+  { id: 'latEpi', name: 'Lateral epicondyle', v: B, p: [119, 578] },
+  { id: 'patellaL', name: 'Patella', v: F, p: [248, 1036] }
+];
+
+/* ====================== MUSCLE / STRUCTURE DICTIONARY ====================== */
+const MUS = {
+  galea: ['Epicranial aponeurosis (galea)', 'Tough fascial cap over the skull linking frontalis and occipitalis.'],
+  frontalis: ['Frontalis', 'Raises the eyebrows and wrinkles the forehead.'],
+  occipitalis: ['Occipitalis', 'Draws the scalp backward; anchors the galea at the back of the skull.'],
+  temporalis: ['Temporalis', 'Closes the jaw and pulls it back.'],
+  orbOculi: ['Orbicularis oculi', 'Closes the eyelids.'],
+  orbOris: ['Orbicularis oris', 'Closes and purses the lips.'],
+  zygomaticus: ['Zygomaticus major', 'Draws the corner of the mouth up and out (smiling).'],
+  masseter: ['Masseter', 'Powerful jaw closer for chewing.'],
+  mentalis: ['Mentalis', 'Raises and wrinkles the chin.'],
+  nose: ['Nasal cartilages', 'Shape the nose.'], ear: ['Auricle (ear)', 'Collects sound.'], eye: ['Eye', ''],
+  scm: ['Sternocleidomastoid', 'Turns the head to the opposite side and flexes the neck.'],
+  trapezius: ['Trapezius', 'Elevates, retracts and rotates the shoulder blade; extends the neck.'],
+  splenius: ['Splenius capitis & cervicis', 'Extends the head and turns it to the same side.'],
+  levator: ['Levator scapulae', 'Lifts the shoulder blade; side-bends the neck.'],
+  hyoid: ['Hyoid muscles', 'Supra- and infrahyoid muscles that move the hyoid, larynx and jaw.'],
+  longusColli: ['Longus colli', 'Flexes and stabilises the cervical spine from the front.'],
+  scalenes: ['Scalenes', 'Lift the upper ribs in breathing; side-bend the neck.'],
+  clavicle: ['Clavicle', 'Strut between sternum and shoulder.'],
+  deltoid: ['Deltoid', 'Lifts the arm forward, sideways and back (three heads).'],
+  pecMajor: ['Pectoralis major', 'Draws the arm across and toward the body; rotates it inward.'],
+  pecMinor: ['Pectoralis minor', 'Draws the shoulder blade forward and down; lifts ribs.'],
+  serratus: ['Serratus anterior', 'Holds the shoulder blade to the ribs and draws it forward (punching).'],
+  lat: ['Latissimus dorsi', 'Pulls the arm down and back; extends and rotates it inward.'],
+  rectusAbd: ['Rectus abdominis', 'Flexes the trunk; draws the ribs toward the pelvis.'],
+  extOblique: ['External oblique', 'Rotates the trunk to the opposite side; side-bends and compresses the abdomen.'],
+  intOblique: ['Internal oblique', 'Rotates the trunk to the same side; works with the opposite external oblique.'],
+  abdAponeurosis: ['Abdominal aponeurosis', 'Flat tendinous sheets of the oblique and transverse muscles that form the rectus sheath.'],
+  lineaAlba: ['Linea alba', 'Midline seam of the abdominal aponeuroses from sternum to pubis.'],
+  inguinal: ['Inguinal ligament', 'Lower edge of the external oblique aponeurosis, ASIS to pubic tubercle.'],
+  intercostals: ['Intercostals', 'Muscles between the ribs that move the rib cage in breathing.'],
+  diaphragm: ['Diaphragm', 'Main breathing muscle; its crura attach to the front of the lumbar spine.'],
+  quadLumb: ['Quadratus lumborum', 'Side-bends the trunk and hitches the hip.'],
+  psoas: ['Psoas major', 'Flexes the hip and stabilises the lumbar spine.'],
+  iliacus: ['Iliacus', 'Flexes the hip together with psoas.'],
+  pelvicFloor: ['Pelvic floor (levator ani)', 'Supports the pelvic organs; works with the diaphragm in breathing.'],
+  biceps: ['Biceps brachii', 'Bends the elbow and turns the palm up (supination).'],
+  brachialis: ['Brachialis', 'Main elbow flexor.'],
+  coracobrachialis: ['Coracobrachialis', 'Flexes and draws the arm toward the body.'],
+  triceps: ['Triceps brachii', 'Straightens the elbow.'],
+  anconeus: ['Anconeus', 'Assists elbow extension.'],
+  brachioradialis: ['Brachioradialis', 'Flexes the elbow in a thumb-up position.'],
+  pronatorTeres: ['Pronator teres', 'Turns the palm down; assists elbow flexion.'],
+  pronatorQuad: ['Pronator quadratus', 'Turns the palm down.'],
+  fcr: ['Flexor carpi radialis', 'Flexes the wrist and tilts it toward the thumb.'],
+  fcu: ['Flexor carpi ulnaris', 'Flexes the wrist and tilts it toward the little finger.'],
+  palmaris: ['Palmaris longus', 'Tenses the palmar fascia; flexes the wrist.'],
+  fds: ['Flexor digitorum superficialis', 'Flexes the fingers at the middle joints.'],
+  fdp: ['Flexor digitorum profundus', 'Flexes the fingertips.'],
+  wristExtensors: ['Wrist extensors (ECRL, ECRB, ECU)', 'Extend the wrist and steady it for grip.'],
+  extDigitorum: ['Extensor digitorum', 'Extends the fingers.'],
+  supinator: ['Supinator', 'Turns the palm up.'],
+  flexRetinaculum: ['Flexor retinaculum', 'Roof of the carpal tunnel.'],
+  extRetinaculumHand: ['Extensor retinaculum (wrist)', 'Holds the extensor tendons at the wrist.'],
+  palmarFascia: ['Palmar fascia', 'Tough fascial sheet of the palm, continuous with palmaris longus.'],
+  dorsalHand: ['Dorsal hand fascia', 'Fascial layer over the back of the hand and extensor tendons.'],
+  thenar: ['Thenar muscles', 'Move and oppose the thumb.'],
+  hypothenar: ['Hypothenar muscles', 'Move the little finger.'],
+  fingersPalm: ['Finger flexor sheaths', 'Fibrous tunnels guiding the flexor tendons along the palm side of the fingers.'],
+  fingersBack: ['Extensor expansions', 'Fascial hoods carrying the extensor tendons over the back of the fingers.'],
+  thumb: ['Thumb', 'Thenar and long thumb tendons insert here.'],
+  supraspinatus: ['Supraspinatus', 'Starts arm abduction; rotator cuff.'],
+  infraspinatus: ['Infraspinatus', 'Rotates the arm outward; rotator cuff.'],
+  teresMinor: ['Teres minor', 'Rotates the arm outward; rotator cuff.'],
+  teresMajor: ['Teres major', 'Pulls the arm down and back with the latissimus.'],
+  rhomboids: ['Rhomboids', 'Draw the shoulder blade toward the spine.'],
+  erector: ['Erector spinae', 'Extends and steadies the spine.'],
+  multifidus: ['Multifidus', 'Segmental stabiliser of the spine.'],
+  tlf: ['Thoracolumbar fascia', 'Diamond-shaped fascial sheet linking latissimus, gluteus maximus and the spine.'],
+  gluteMax: ['Gluteus maximus', 'Extends and rotates the hip outward; tensions the IT tract.'],
+  gluteMed: ['Gluteus medius', 'Abducts the hip; keeps the pelvis level when standing on one leg.'],
+  gluteMin: ['Gluteus minimus', 'Abducts and stabilises the hip.'],
+  piriformis: ['Piriformis', 'Rotates the hip outward.'],
+  deepRotators: ['Gemelli & obturator internus', 'Deep outward rotators of the hip.'],
+  quadFemoris: ['Quadratus femoris', 'Rotates the hip outward.'],
+  sacrotuberous: ['Sacrotuberous ligament', 'Strong ligament from sacrum to ischial tuberosity, continuous with the hamstrings.'],
+  tfl: ['Tensor fasciae latae', 'Flexes and abducts the hip; tensions the IT tract.'],
+  itb: ['Iliotibial tract', 'Thick lateral band of the fascia lata from the hip to below the knee.'],
+  sartorius: ['Sartorius', 'Flexes, abducts and outward-rotates the hip; flexes the knee.'],
+  rectusFem: ['Rectus femoris', 'Straightens the knee and flexes the hip.'],
+  vastLat: ['Vastus lateralis', 'Straightens the knee.'],
+  vastMed: ['Vastus medialis', 'Straightens the knee; steadies the kneecap.'],
+  vastInt: ['Vastus intermedius', 'Straightens the knee.'],
+  adductorLongus: ['Adductor longus', 'Draws the thigh inward; inserts on the linea aspera.'],
+  adductorBrevis: ['Adductor brevis', 'Draws the thigh inward.'],
+  adductorMagnus: ['Adductor magnus', 'Draws the thigh inward and extends the hip.'],
+  pectineus: ['Pectineus', 'Adducts and flexes the hip.'],
+  gracilis: ['Gracilis', 'Adducts the hip and flexes the knee.'],
+  bicepsFem: ['Biceps femoris', 'Flexes the knee and extends the hip (lateral hamstring).'],
+  semitend: ['Semitendinosus', 'Flexes the knee and extends the hip (medial hamstring).'],
+  semimem: ['Semimembranosus', 'Flexes the knee and extends the hip (medial hamstring).'],
+  patella: ['Patella', 'Kneecap, a sesamoid bone in the quadriceps tendon.'],
+  patellarTendon: ['Patellar tendon', 'Continues the quadriceps from the kneecap to the tibial tuberosity.'],
+  gastrocnemius: ['Gastrocnemius', 'Points the foot and assists knee flexion.'],
+  soleus: ['Soleus', 'Points the foot; key postural calf muscle.'],
+  achilles: ['Achilles tendon', 'Joins the calf muscles to the calcaneus.'],
+  tibAnt: ['Tibialis anterior', 'Lifts the foot and raises the inner arch.'],
+  extDigLong: ['Extensor digitorum longus', 'Lifts the toes and the foot.'],
+  extDigBrevis: ['Extensor digitorum brevis', 'Extends the toes.'],
+  fibularis: ['Fibularis (peroneus) longus & brevis', 'Evert the foot and support the outer and transverse arch.'],
+  tibia: ['Tibia', 'Shin bone.'],
+  tibPost: ['Tibialis posterior', 'Supports the inner arch; inverts the foot.'],
+  fhl: ['Flexor hallucis longus', 'Flexes the big toe; push-off.'],
+  fdl: ['Flexor digitorum longus', 'Flexes the lesser toes.'],
+  popliteus: ['Popliteus', 'Unlocks the knee by rotating the tibia.'],
+  interosseous: ['Interosseous membrane', 'Fascial sheet between tibia and fibula.'],
+  extRetinaculum: ['Extensor retinaculum (ankle)', 'Holds the extensor tendons at the ankle.'],
+  footDorsum: ['Dorsal foot fascia', 'Fascia over the top of the foot.'],
+  toes: ['Toes (dorsal)', 'Extensor tendons insert on the toes.'],
+  heel: ['Heel pad', 'Fat pad over the calcaneus.'],
+  plantarFascia: ['Plantar fascia', 'Tough fascial band from heel to toes that supports the arch.'],
+  shortToeFlexors: ['Flexor digitorum brevis', 'Short toe flexors under the plantar fascia; support the arch.'],
+  abductorHallucis: ['Abductor hallucis', 'Moves the big toe away; supports the inner arch.'],
+  abductorDigMin: ['Abductor digiti minimi (foot)', 'Moves the little toe; supports the outer arch.'],
+  skull: ['Skull', ''], mandible: ['Mandible (jaw)', 'Jaw bone; hyoid muscles and masseter attach here.'], mastoid: ['Mastoid process', ''],
+  cervical: ['Cervical vertebrae', ''], sternum: ['Sternum', 'Breastbone.'], ribs: ['Ribs', ''], lumbar: ['Lumbar vertebrae', ''], spine: ['Vertebral column', ''],
+  pelvis: ['Pelvis', ''], sacrum: ['Sacrum', ''], scapula: ['Scapula', 'Shoulder blade.'], humerus: ['Humerus', ''], radius: ['Radius', 'Thumb-side forearm bone.'],
+  ulna: ['Ulna', 'Little-finger-side forearm bone.'], femur: ['Femur', ''], fibula: ['Fibula', ''], olecranon: ['Olecranon', 'Point of the elbow (ulna).'],
+  bust: ['Breast tissue', ''], fossa: ['Popliteal fossa', ''], cleft: ['Gluteal cleft', ''], soleOutline: ['Sole', ''], toesPad: ['Toe pads', '']
+};
+
+/* ====================== FASCIAL LINES ====================== */
+/* route entries: [view, x, y, region, stationIndex(optional)]  (coordinates as authored, full width) */
+const EV = {
+  strong: ['strong', 'Strong evidence'], partial: ['partial', 'Partial evidence'], moderate: ['partial', 'Moderate evidence'],
+  none: ['none', 'Not supported'], na: ['na', 'Not assessed']
+};
+const LINES = [
+  {
+    id: 'SBL', name: 'Superficial Back Line', color: '#ff8b3d', dash: '', node: 'circle', views: ['b', 'f'], ev: 'strong',
+    evText: 'All 3 transitions tested in the 2016 dissection review were verified (plantar fascia–gastrocnemius, gastrocnemius–hamstrings, hamstrings–sacrotuberous ligament–erector spinae).',
+    sum: 'The back-side cable of the body: from the sole of the foot, up the calves and hamstrings, along the spine and over the skull to the brow.',
+    does: 'Holds the body upright and extends the trunk, resists folding forward, and stores elastic energy when walking and running.',
+    tight: 'Tight calves or a tight plantar fascia often travel with tight hamstrings, a tense low back and tight suboccipitals at the base of the skull. A restriction at one end can show up at the other.',
+    cue: 'Gentle forward fold: knees soft, head heavy, and notice the stretch spread along the whole back of the body rather than one spot.',
+    muscles: ['plantarFascia', 'shortToeFlexors', 'gastrocnemius', 'achilles', 'bicepsFem', 'semitend', 'semimem', 'sacrotuberous', 'tlf', 'erector', 'galea', 'occipitalis', 'frontalis'],
+    st: [['Plantar fascia & short toe flexors', 'The line starts under the toes; the plantar fascia wraps around the heel.'],
+    ['Calcaneus & Achilles tendon', 'Heel bone: the plantar fascia and Achilles share a continuous fibrous layer.'],
+    ['Gastrocnemius', 'Calf heads cross the back of the knee to meet the hamstring tendons.'],
+    ['Hamstrings', 'Biceps femoris, semitendinosus and semimembranosus carry the line up the back of the thigh.'],
+    ['Ischial tuberosity', 'Sit bone: the hamstrings anchor here.'],
+    ['Sacrotuberous ligament', 'Continues the hamstrings to the sacrum.'],
+    ['Sacral fascia', 'The line passes onto the back of the sacrum.'],
+    ['Erector spinae & thoracolumbar fascia', 'Long spinal extensors run the line up the back.'],
+    ['Occiput & suboccipitals', 'Erectors attach at the base of the skull.'],
+    ['Epicranial fascia (galea)', 'The fascial cap carries the line over the top of the head.'],
+    ['Brow ridge', 'The line ends at the frontal bone above the eyes.']],
+    routes: [[['b', 250, 1476, 't', 0], ['b', 250, 1428, 't', 1], ['b', 246, 1340, 't'], ['b', 243, 1240, 't'], ['b', 240, 1160, 't', 2], ['b', 238, 1062, 't'], ['b', 246, 980, 't'], ['b', 254, 900, 't', 3], ['b', 266, 832, 't'], ['b', 274, 788, 't', 4], ['b', 284, 744, 't', 5], ['b', 292, 690, 't', 6], ['b', 286, 620, 't'], ['b', 280, 520, 't', 7], ['b', 282, 420, 't'], ['b', 284, 320, 't'], ['b', 288, 240, 't'], ['b', 286, 172, 't', 8], ['b', 280, 120, 't'], ['b', 288, 60, 't', 9], ['b', 300, 44, 't']],
+    [['f', 300, 44, 't'], ['f', 288, 62, 't'], ['f', 280, 90, 't'], ['f', 272, 116, 't', 10]]]
+  },
+  {
+    id: 'SFL', name: 'Superficial Front Line', color: '#ffe14d', dash: '14 6', node: 'square', views: ['f'], ev: 'none',
+    evText: 'None of the transitions of this line were verified in the 2016 dissection review; the continuity between the thigh and the abdomen in particular is mechanical, not a direct fibrous link.',
+    sum: 'A front-side line from the top of the toes up the shin, thigh, belly and chest to the side of the skull.',
+    does: 'Flexes the trunk and hips, straightens the knee and lifts the toes and foot; protects the soft front of the body and balances the back line.',
+    tight: 'Commonly observed with a head-forward posture, a pulled-down chest and tight front thighs: the line shortens like a startle reflex.',
+    cue: 'Kneeling quad stretch: back knee down, tuck the pelvis slightly and lift through the sternum.',
+    muscles: ['extDigLong', 'extDigBrevis', 'extRetinaculum', 'toes', 'tibAnt', 'patellarTendon', 'patella', 'rectusFem', 'vastLat', 'vastMed', 'rectusAbd', 'scm'],
+    st: [['Toe extensors (dorsal toes)', 'Short and long extensors start on the top of the toes.'],
+    ['Tibialis anterior', 'Runs the line up the front of the shin.'],
+    ['Patellar tendon', 'Tibial tuberosity and patellar tendon.'],
+    ['Quadriceps (rectus femoris)', 'Carries the line up the front of the thigh.'],
+    ['ASIS / AIIS', 'Rectus femoris anchors on the front of the pelvis.'],
+    ['Rectus abdominis', 'From the pubic bone the line continues up the belly.'],
+    ['Sternum & sternal fascia', 'Fascia over the breastbone.'],
+    ['Sternocleidomastoid', 'From the top of the sternum to the skull.'],
+    ['Mastoid process', 'Ends behind the ear on the mastoid.']],
+    routes: [[['f', 258, 1462, 't', 0], ['f', 252, 1420, 't'], ['f', 246, 1340, 't'], ['f', 240, 1200, 't', 1], ['f', 244, 1120, 't'], ['f', 248, 1080, 't', 2], ['f', 247, 1036, 't'], ['f', 238, 960, 't'], ['f', 232, 880, 't', 3], ['f', 228, 780, 't'], ['f', 230, 690, 't', 4], ['f', 258, 704, 't'], ['f', 278, 640, 't'], ['f', 276, 560, 't', 5], ['f', 272, 460, 't'], ['f', 288, 400, 't'], ['f', 296, 340, 't', 6], ['f', 290, 280, 't'], ['f', 272, 246, 't'], ['f', 260, 222, 't', 7], ['f', 248, 190, 't'], ['f', 240, 166, 't', 8]]]
+  },
+  {
+    id: 'LL', name: 'Lateral Line', color: '#2fe0a0', dash: '2 7', node: 'diamond', views: ['f', 'b'], ev: 'partial',
+    evText: '2 of 5 transitions were verified in the 2016 review (the links around the hip and IT tract); the others lacked dissection evidence.',
+    sum: 'Runs up each side of the body like a brace: outer foot, outer leg, hip, the woven side of the ribs and the neck to the skull by the ear.',
+    does: 'Side-to-side stability and side bending; brakes sideways and twisting trunk movement; balance on one leg.',
+    tight: 'Often seen with one shoulder higher, the rib cage shifted to one side, an ankle rolling outward or a tight outer thigh.',
+    cue: 'Standing or side-lying side bend: reach overhead and lengthen the whole side from the outer foot to the ear.',
+    muscles: ['fibularis', 'itb', 'tfl', 'gluteMax', 'gluteMed', 'extOblique', 'intOblique', 'intercostals', 'splenius', 'scm'],
+    st: [['Fibularis longus & brevis', 'From the outer foot up the side of the shin.'],
+    ['Fibular head', 'Fibularis joins the IT tract at the outside of the knee.'],
+    ['Iliotibial tract', 'The broad lateral band of the thigh.'],
+    ['TFL & gluteus maximus / medius', 'The muscles that tension the IT tract.'],
+    ['Iliac crest', 'The rim of the pelvis.'],
+    ['Obliques & intercostals', 'A woven basket of crossing fibres along the ribs.'],
+    ['Splenius capitis & SCM', 'Cross in an X on the side of the neck.'],
+    ['Skull near the ear', 'Occipital ridge and mastoid region.']],
+    routes: [[['f', 232, 1430, 't'], ['f', 220, 1340, 't'], ['f', 212, 1250, 't', 0], ['f', 210, 1150, 't'], ['f', 219, 1066, 't', 1], ['f', 206, 990, 't'], ['f', 196, 900, 't', 2], ['f', 190, 800, 't'], ['f', 194, 700, 't', 3], ['f', 202, 642, 't', 4], ['f', 207, 580, 't'], ['f', 205, 520, 't', 5], ['f', 201, 440, 't'], ['f', 204, 390, 't'], ['f', 224, 318, 't'], ['f', 246, 262, 't'], ['f', 252, 226, 't', 6], ['f', 242, 186, 't'], ['f', 236, 152, 't', 7]],
+    [['b', 232, 1430, 't'], ['b', 220, 1340, 't'], ['b', 214, 1250, 't', 0], ['b', 212, 1150, 't'], ['b', 221, 1064, 't', 1], ['b', 207, 990, 't'], ['b', 198, 900, 't', 2], ['b', 192, 800, 't'], ['b', 198, 712, 't', 3], ['b', 206, 640, 't', 4], ['b', 208, 580, 't'], ['b', 206, 520, 't', 5], ['b', 202, 440, 't'], ['b', 204, 390, 't'], ['b', 226, 318, 't'], ['b', 248, 262, 't'], ['b', 254, 224, 't', 6], ['b', 244, 186, 't'], ['b', 238, 152, 't', 7]]],
+    weave: [['f', [[205, 420], [214, 450], [205, 480], [214, 510], [206, 540], [214, 570], [207, 600]]], ['b', [[203, 420], [214, 450], [205, 480], [214, 510], [206, 540], [214, 570], [208, 600]]]]
+  },
+  {
+    id: 'SPL', name: 'Spiral Line', color: '#3fd5ff', dash: '', node: 'circle', views: ['b', 'f'], ev: 'moderate',
+    evText: '5 of 9 transitions were verified in the 2016 review (moderate evidence), including the serratus–external oblique and biceps femoris–sacrotuberous links.',
+    sum: 'A double helix around the body: from one side of the skull across the spine, around the ribs, across the belly to the opposite hip, down the front of the shin, under the arch and back up the back of the leg to the skull.',
+    does: 'Wraps the body in opposing spirals that create and balance rotation, and links the arch of the foot with the knee and pelvis in walking.',
+    tight: 'Look for a rotation pattern: one shoulder forward, rib cage twisted against the pelvis, the head tilted or turned, with a matching pattern at the knee and arch on the same chain.',
+    cue: 'Seated or standing gentle twist: exhale and turn from the ribs with the pelvis level, then repeat to the other side.',
+    muscles: ['splenius', 'rhomboids', 'serratus', 'extOblique', 'lineaAlba', 'abdAponeurosis', 'intOblique', 'tfl', 'itb', 'tibAnt', 'fibularis', 'bicepsFem', 'sacrotuberous', 'erector'],
+    st: [['Splenius capitis & cervicis', 'Starts on one side of the skull and crosses the midline of the neck.'],
+    ['Rhomboids (opposite side)', 'Carries the line to the opposite shoulder blade.'],
+    ['Serratus anterior', 'Continues around the ribs from the shoulder blade.'],
+    ['External oblique', 'Serratus digitations interlace with the external oblique.'],
+    ['Linea alba / abdominal aponeurosis', 'The line crosses the midline of the belly.'],
+    ['Opposite internal oblique', 'Continues to the opposite hip.'],
+    ['TFL & iliotibial tract', 'Down the outside of the hip and thigh.'],
+    ['Tibialis anterior', 'Across the front of the shin to the inner arch.'],
+    ['Fibularis longus', 'Forms a stirrup under the foot with tibialis anterior, then rises on the outer leg.'],
+    ['Biceps femoris', 'Up the back of the thigh.'],
+    ['Sacrotuberous ligament', 'Crosses to the sacrum.'],
+    ['Erector spinae', 'Returns up the back to the skull, closing the loop.']],
+    routes: [[['b', 270, 178, 't', 0], ['b', 284, 220, 't'], ['b', 300, 262, 't'], ['b', 316, 296, 't'], ['b', 330, 338, 't', 1], ['b', 348, 382, 't'], ['b', 374, 420, 't'], ['b', 398, 454, 't']],
+    [['f', 199, 428, 't'], ['f', 214, 446, 't', 2], ['f', 226, 484, 't'], ['f', 234, 522, 't', 3], ['f', 264, 560, 't'], ['f', 300, 582, 't', 4], ['f', 330, 606, 't'], ['f', 348, 632, 't', 5], ['f', 374, 660, 't'], ['f', 396, 692, 't'], ['f', 404, 726, 't', 6], ['f', 402, 810, 't'], ['f', 396, 900, 't'], ['f', 382, 1000, 't'], ['f', 372, 1080, 't'], ['f', 362, 1200, 't', 7], ['f', 352, 1300, 't'], ['f', 340, 1380, 't'], ['f', 332, 1428, 't']],
+    [['b', 234, 1420, 't'], ['b', 222, 1340, 't'], ['b', 214, 1258, 't', 8], ['b', 214, 1150, 't'], ['b', 222, 1066, 't'], ['b', 228, 1000, 't'], ['b', 234, 958, 't', 9], ['b', 250, 880, 't'], ['b', 266, 800, 't'], ['b', 282, 746, 't', 10], ['b', 290, 690, 't'], ['b', 284, 620, 't'], ['b', 282, 520, 't', 11], ['b', 280, 420, 't'], ['b', 276, 320, 't'], ['b', 272, 240, 't'], ['b', 270, 182, 't']]]
+  },
+  {
+    id: 'DFL', name: 'Deep Front Line', color: '#ff5fc8', dash: '9 4 2 4', node: 'hex', views: ['b', 'f'], ev: 'na', deep: true,
+    evText: 'The Deep Front Line was not assessed in the 2016 systematic review, so no dissection-evidence rating is given.',
+    sum: 'The body\u2019s core line: from the deep calf and inner arch, up the inner thigh, through the hip flexors, diaphragm and front of the spine to the throat and jaw.',
+    does: 'Lifts the inner arch, steadies the leg, links hip flexion with breathing and supports the lumbar and cervical spine from the front.',
+    tight: 'Often observed with a collapsed inner arch, knees drifting inward, a tight front of the hip, a short shallow breath or a tense jaw and throat.',
+    cue: 'Supported low lunge with slow, wide breathing into the lower ribs; let the front of the back hip lengthen on each exhale.',
+    muscles: ['tibPost', 'fdl', 'fhl', 'popliteus', 'adductorMagnus', 'adductorLongus', 'adductorBrevis', 'pectineus', 'psoas', 'iliacus', 'diaphragm', 'pelvicFloor', 'longusColli', 'scalenes', 'hyoid', 'quadLumb'],
+    st: [['Tibialis posterior, FDL & FHL', 'Deep calf muscles that start under the inner arch.'],
+    ['Popliteus & back of the knee', 'Fascia of the knee capsule continues the line.'],
+    ['Adductor magnus', 'Posterior part of the adductor group.'],
+    ['Adductors longus & brevis', 'Anterior adductors along the linea aspera.'],
+    ['Pelvic floor', 'A branch runs into the pelvic floor and obturator fascia.'],
+    ['Psoas & iliacus', 'Hip flexors from the lesser trochanter to the lumbar spine.'],
+    ['Diaphragm', 'Psoas meets the diaphragm\u2019s crura at the upper lumbar spine.'],
+    ['Anterior longitudinal ligament & longus colli', 'Up the front of the spine to the neck.'],
+    ['Scalenes', 'Lateral neck muscles from the ribs to the cervical spine.'],
+    ['Hyoid muscles', 'Infra- and suprahyoid muscles.'],
+    ['Jaw (mandible)', 'The line ends at the jaw and floor of the skull.']],
+    routes: [[['b', 262, 1414, 't'], ['b', 256, 1360, 't'], ['b', 251, 1300, 't', 0], ['b', 248, 1200, 't'], ['b', 246, 1082, 't', 1], ['b', 256, 1000, 't'], ['b', 266, 900, 't', 2], ['b', 280, 820, 't']],
+    [['f', 268, 900, 't'], ['f', 276, 832, 't', 3], ['f', 286, 790, 't'], ['f', 290, 752, 't', 4], ['f', 272, 724, 't'], ['f', 264, 672, 't', 5], ['f', 282, 590, 't'], ['f', 287, 520, 't'], ['f', 272, 452, 't', 6], ['f', 290, 380, 't'], ['f', 294, 292, 't', 7], ['f', 266, 262, 't', 8], ['f', 296, 230, 't', 9], ['f', 272, 206, 't', 10]]]
+  },
+  {
+    id: 'SFAL', name: 'Superficial Front Arm Line', color: '#f3e6c8', dash: '18 5', node: 'square', views: ['f'], ev: 'na',
+    evText: 'The arm lines were not assessed in the 2016 systematic review.',
+    sum: 'From the chest and back across the inside of the arm to the palm and the palm side of the fingers.',
+    does: 'Draws the arm across and toward the body and grips: pushing, pulling in and hugging.',
+    tight: 'Rounded, inward-turned shoulders often travel with tense forearm flexors and palm; look from the chest to the fingertips.',
+    cue: 'Wall chest opener: palm on a wall at shoulder height, fingers pointing back, slowly turn the body away.',
+    muscles: ['pecMajor', 'lat', 'fcr', 'palmaris', 'fcu', 'fds', 'pronatorTeres', 'flexRetinaculum', 'palmarFascia', 'fingersPalm'],
+    st: [['Pectoralis major & latissimus dorsi', 'The two great arm movers converge on the front of the humerus.'],
+    ['Medial intermuscular septum', 'Fascial wall on the inside of the upper arm.'],
+    ['Medial epicondyle', 'Common flexor origin at the inside of the elbow.'],
+    ['Wrist & finger flexors', 'Pronator teres, flexor carpi and flexor digitorum superficialis.'],
+    ['Carpal tunnel', 'Flexor tendons pass under the flexor retinaculum.'],
+    ['Palmar fascia', 'Fascial sheet of the palm.'],
+    ['Palm side of the fingers', 'Flexor sheaths to the fingertips.']],
+    routes: [[['f', 282, 322, 'a'], ['f', 250, 334, 'a', 0], ['f', 212, 352, 'a'], ['f', 192, 382, 'a'], ['f', 183, 430, 'a'], ['f', 179, 482, 'a', 1], ['f', 176, 530, 'a'], ['f', 175, 578, 'a', 2], ['f', 162, 630, 'a'], ['f', 152, 680, 'a', 3], ['f', 134, 750, 'a'], ['f', 121, 806, 'a', 4], ['f', 120, 850, 'a', 5], ['f', 118, 900, 'a'], ['f', 115, 962, 'a', 6]]]
+  },
+  {
+    id: 'DFAL', name: 'Deep Front Arm Line', color: '#ff9a8a', dash: '5 5', node: 'diamond', views: ['f'], ev: 'na',
+    evText: 'The arm lines were not assessed in the 2016 systematic review.',
+    sum: 'From the deep chest (pectoralis minor) through the biceps and the radius to the thumb.',
+    does: 'Stabilises the front of the shoulder and controls fine grip and the thumb.',
+    tight: 'A forward-tipped shoulder blade and a pinching thumb grip are often seen together; look from the front of the chest to the thumb.',
+    cue: 'Low doorway stretch: arm low on the frame, thumb turned back, breathing into the upper chest.',
+    muscles: ['pecMinor', 'biceps', 'coracobrachialis', 'brachialis', 'thenar', 'thumb'],
+    st: [['Pectoralis minor', 'Deep chest muscle from the ribs to the coracoid process.'],
+    ['Coracoid & clavipectoral fascia', 'Fascia around pectoralis minor and the coracoid.'],
+    ['Biceps brachii', 'With coracobrachialis, from the coracoid down the front of the arm.'],
+    ['Bicipital aponeurosis & radial tuberosity', 'Biceps inserts on the radius.'],
+    ['Radial periosteum', 'Along the outer edge of the radius.'],
+    ['Radial styloid', 'The wrist end of the radius.'],
+    ['Thenar muscles', 'The muscles of the thumb pad.'],
+    ['Thumb & index', 'The line ends on the thumb.']],
+    routes: [[['f', 238, 352, 'a', 0], ['f', 220, 326, 'a'], ['f', 205, 306, 'a', 1], ['f', 190, 360, 'a'], ['f', 165, 470, 'a', 2], ['f', 154, 560, 'a'], ['f', 148, 600, 'a', 3], ['f', 128, 650, 'a'], ['f', 113, 710, 'a', 4], ['f', 105, 794, 'a', 5], ['f', 99, 836, 'a', 6], ['f', 86, 880, 'a'], ['f', 80, 902, 'a', 7]]]
+  },
+  {
+    id: 'SBAL', name: 'Superficial Back Arm Line', color: '#7aa6ff', dash: '12 4 3 4', node: 'circle', views: ['b'], ev: 'na',
+    evText: 'The arm lines were not assessed in the 2016 systematic review.',
+    sum: 'From the trapezius over the shoulder and down the outer arm to the back of the hand and fingers.',
+    does: 'Lifts and reaches the arm out and away from the body; extends the wrist and fingers.',
+    tight: 'Raised, tense shoulders and tight outer-elbow and wrist extensors are often seen together; look from the neck to the knuckles.',
+    cue: 'Cross-body arm hug with a soft neck, then gentle wrist flexion with the arm long.',
+    muscles: ['trapezius', 'deltoid', 'wristExtensors', 'extDigitorum', 'brachioradialis', 'dorsalHand', 'fingersBack', 'extRetinaculumHand'],
+    st: [['Trapezius', 'From the spine and skull across the top of the shoulder.'],
+    ['Deltoid', 'Shares a fascial continuity with trapezius over the spine of the scapula.'],
+    ['Lateral intermuscular septum', 'Fascial wall on the outside of the upper arm.'],
+    ['Lateral epicondyle', 'Common extensor origin at the outside of the elbow.'],
+    ['Wrist & finger extensors', 'Back of the forearm.'],
+    ['Dorsal hand fascia', 'Over the back of the hand.'],
+    ['Back of the fingers', 'Extensor hoods to the fingertips.']],
+    routes: [[['b', 290, 210, 'a'], ['b', 270, 262, 'a', 0], ['b', 226, 288, 'a'], ['b', 178, 340, 'a', 1], ['b', 152, 400, 'a'], ['b', 139, 478, 'a', 2], ['b', 122, 548, 'a'], ['b', 118, 580, 'a', 3], ['b', 126, 690, 'a', 4], ['b', 120, 780, 'a'], ['b', 119, 850, 'a', 5], ['b', 114, 900, 'a'], ['b', 113, 958, 'a', 6]]]
+  },
+  {
+    id: 'DBAL', name: 'Deep Back Arm Line', color: '#b38cff', dash: '3 4', node: 'hex', views: ['b'], ev: 'na',
+    evText: 'The arm lines were not assessed in the 2016 systematic review.',
+    sum: 'From the rhomboids and rotator cuff down the triceps and ulna to the little finger.',
+    does: 'Steadies the shoulder blade and joint and carries pushing forces from the hand into the trunk (think push-ups and handstands).',
+    tight: 'A stuck or winging shoulder blade, a tight back of the shoulder and stiffness along the outer forearm to the little finger are often seen together.',
+    cue: 'Child\u2019s pose with arms reaching forward, palms down; let the shoulder blades slide wide.',
+    muscles: ['rhomboids', 'levator', 'supraspinatus', 'infraspinatus', 'teresMinor', 'triceps', 'olecranon', 'fcu', 'hypothenar', 'ulna'],
+    st: [['Rhomboids', 'From the spine to the inner border of the shoulder blade.'],
+    ['Levator scapulae', 'From the neck to the top of the shoulder blade.'],
+    ['Rotator cuff', 'Supraspinatus, infraspinatus and teres minor to the head of the humerus.'],
+    ['Triceps brachii', 'Down the back of the arm.'],
+    ['Olecranon', 'Point of the elbow.'],
+    ['Ulnar periosteum', 'Along the ulna on the little-finger side.'],
+    ['Hypothenar muscles', 'The pad on the little-finger side of the hand.'],
+    ['Little finger', 'The line ends on the little finger.']],
+    routes: [[['b', 274, 344, 't', 0], ['b', 270, 296, 't'], ['b', 270, 242, 't', 1], ['b', 248, 286, 't'], ['b', 216, 342, 'a', 2], ['b', 186, 390, 'a'], ['b', 166, 470, 'a', 3], ['b', 156, 540, 'a'], ['b', 147, 583, 'a', 4], ['b', 152, 700, 'a', 5], ['b', 142, 790, 'a'], ['b', 141, 850, 'a', 6], ['b', 141, 932, 'a', 7]]]
+  },
+  {
+    id: 'BFL', name: 'Back Functional Line', color: '#ffb000', dash: '16 4 4 4', node: 'square', views: ['b', 'f'], ev: 'strong',
+    evText: 'All 3 transitions were verified in the 2016 review (latissimus–thoracolumbar fascia, thoracolumbar fascia–gluteus maximus, gluteus maximus–vastus lateralis).',
+    sum: 'A diagonal sling from one latissimus dorsi across the low back and sacrum to the opposite gluteus maximus and outer thigh.',
+    does: 'Transfers force across the back of the body: the power sling of throwing, swimming and climbing, and the arm-leg counter-swing of walking.',
+    tight: 'Look for a diagonal pattern, such as one tight latissimus with the opposite gluteal and outer thigh, and an uneven arm swing in walking.',
+    cue: 'Bird dog: reach the opposite arm and leg long and slow, then switch diagonals.',
+    muscles: ['lat', 'tlf', 'gluteMax', 'vastLat', 'patellarTendon', 'patella'],
+    st: [['Latissimus dorsi', 'From the humerus, the line runs down and in across the back.'],
+    ['Thoracolumbar & sacral fascia', 'Crosses the midline at the sacrum.'],
+    ['Opposite gluteus maximus', 'Continues into the gluteus on the other side.'],
+    ['Vastus lateralis', 'Down the outer thigh.'],
+    ['Patella & patellar tendon', 'Ends below the kneecap.']],
+    routes: [[['b', 406, 392, 't'], ['b', 384, 456, 't', 0], ['b', 356, 530, 't'], ['b', 326, 596, 't'], ['b', 300, 646, 't', 1], ['b', 272, 690, 't'], ['b', 238, 738, 't', 2], ['b', 214, 800, 't'], ['b', 206, 900, 't', 3], ['b', 212, 980, 't']],
+    [['f', 394, 960, 't'], ['f', 372, 1020, 't'], ['f', 352, 1068, 't', 4]]]
+  },
+  {
+    id: 'FFL', name: 'Front Functional Line', color: '#a6f04a', dash: '6 3', node: 'diamond', views: ['f'], ev: 'strong',
+    evText: 'Both transitions were verified in the 2016 review (pectoralis major–rectus sheath, rectus sheath–adductor longus).',
+    sum: 'A diagonal sling across the front: lower pectoralis major, the rectus sheath, the pubic bone and the opposite adductor longus.',
+    does: 'Stabilises and powers diagonal movement across the front of the body: swinging a bat, kicking, the follow-through of a throw.',
+    tight: 'Look for a front diagonal pull: one shoulder drawn down and in toward the opposite hip.',
+    cue: 'Standing diagonal reach: lift one arm up and back while the opposite leg steps back.',
+    muscles: ['pecMajor', 'rectusAbd', 'abdAponeurosis', 'adductorLongus'],
+    st: [['Pectoralis major (lower fibres)', 'From the humerus the lower pectoral fibres reach the rib cage.'],
+    ['Rectus abdominis sheath', 'Down the lateral edge of the rectus sheath.'],
+    ['Pubic symphysis', 'The line crosses the midline at the pubic bone.'],
+    ['Opposite adductor longus', 'Into the inner thigh of the other leg.'],
+    ['Linea aspera', 'Ends on the back of the femur shaft.']],
+    routes: [[['f', 194, 366, 't'], ['f', 230, 420, 't', 0], ['f', 254, 470, 't'], ['f', 266, 528, 't', 1], ['f', 276, 620, 't'], ['f', 290, 700, 't'], ['f', 300, 754, 't', 2], ['f', 316, 790, 't'], ['f', 326, 828, 't', 3], ['f', 334, 880, 't'], ['f', 340, 920, 't', 4]]]
+  }
+];
+
+/* ====================== WARP (male -> female) ====================== */
+const S_TAB = [[0, -.05], [150, -.06], [205, -.09], [235, -.17], [262, -.15], [290, -.13], [420, -.12], [480, -.13], [540, -.16], [585, -.16], [625, -.04], [680, .07], [730, .11], [790, .10], [860, .07], [960, .03], [1040, -.01], [1200, 0], [1600, 0]];
+const ARM_AX = [[290, 184], [575, 146], [800, 118], [1000, 104]];
+const ARM_SH = [[290, 15], [575, 6], [800, 0], [1000, 0]];
+const ARM_TH = [[290, .9], [600, .9], [800, .93], [1000, .93]];
+function tab(t, y) {
+  if (y <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (y <= t[i][0]) { const u = (y - t[i - 1][0]) / (t[i][0] - t[i - 1][0]), s = u * u * (3 - 2 * u); return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * s; }
+  return t[t.length - 1][1];
+}
+function warp(x, y, reg) {
+  if (reg === 'n') return [x, y];
+  const mir = x > MID; if (mir) x = 600 - x;
+  let nx;
+  if (reg === 'a') { const A = tab(ARM_AX, y); nx = A + tab(ARM_SH, y) + (x - A) * tab(ARM_TH, y); }
+  else nx = MID + (x - MID) * (1 + tab(S_TAB, y));
+  if (mir) nx = 600 - nx;
+  return [nx, y];
+}
+/* ====================== helpers ====================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const f1 = v => (Math.round(v * 10) / 10);
+function resample(pts, n) {
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const tot = L[L.length - 1], out = []; let j = 1;
+  for (let i = 0; i < n; i++) {
+    const d = tot * i / (n - 1); while (j < L.length - 1 && L[j] < d) j++;
+    const seg = L[j] - L[j - 1] || 1, t = Math.min(1, Math.max(0, (d - L[j - 1]) / seg));
+    out.push([pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * t, pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * t]);
+  }
+  return out;
+}
+function plen(p) { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; }
+function crClosed(p) {
+  const n = p.length; let d = 'M' + f1(p[0][0]) + ' ' + f1(p[0][1]);
+  for (let i = 0; i < n; i++) {
+    const p0 = p[(i - 1 + n) % n], p1 = p[i], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
+    d += 'C' + f1(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + f1(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + f1(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + f1(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + f1(p2[0]) + ' ' + f1(p2[1]);
+  }
+  return d + 'Z';
+}
+function crOpen(p) {
+  const n = p.length; if (n < 2) return ''; let d = 'M' + f1(p[0][0]) + ' ' + f1(p[0][1]);
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = p[i ? i - 1 : 0], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2 < n ? i + 2 : n - 1];
+    d += 'C' + f1(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + f1(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + f1(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + f1(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + f1(p2[0]) + ' ' + f1(p2[1]);
+  }
+  return d;
+}
+function crPt(p0, p1, p2, p3, t) {
+  const t2 = t * t, t3 = t2 * t;
+  return [0, 1].map(k => .5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3));
+}
+function poly(p) { let d = 'M' + f1(p[0][0]) + ' ' + f1(p[0][1]); for (let i = 1; i < p.length; i++) d += 'L' + f1(p[i][0]) + ' ' + f1(p[i][1]); return d; }
+function hashStr(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+
+/* ====================== tones ====================== */
+function muscleStops(k) {
+  const h = hashStr(k), hue = (352 + (h % 13) - 5 + 360) % 360, s = 56 + (h >> 4) % 12, l = (h >> 8) % 7 - 3;
+  return [[0, `hsl(${hue} ${s}% ${13 + l}%)`], [.32, `hsl(${hue} ${s}% ${31 + l}%)`], [.68, `hsl(${(hue + 4) % 360} ${s + 6}% ${47 + l}%)`], [.88, `hsl(${(hue + 6) % 360} ${s + 4}% ${41 + l}%)`], [1, `hsl(${hue} ${s}% ${22 + l}%)`]];
+}
+const TONES = {
+  fascia: [[0, 'rgba(196,186,180,.55)'], [.6, 'rgba(248,240,230,.88)'], [1, 'rgba(214,204,196,.62)']],
+  fasciaSheet: [[0, 'rgba(206,198,192,.30)'], [.6, 'rgba(250,244,236,.56)'], [1, 'rgba(220,212,204,.34)']],
+  veil: [[0, 'rgba(206,198,192,.14)'], [.6, 'rgba(250,244,236,.36)'], [1, 'rgba(220,212,204,.18)']],
+  tendon: [[0, '#bfa99b'], [.6, '#f4e9de'], [1, '#d3c0b2']],
+  boneSoft: [[0, 'rgba(150,132,110,.55)'], [.55, 'rgba(226,212,188,.62)'], [1, 'rgba(170,150,124,.5)']],
+  bone: [[0, '#9b8b72'], [.55, '#efe4cd'], [.85, '#dccdb0'], [1, '#b5a487']],
+  cart: [[0, '#8f5f5c'], [.6, '#d6aaa0'], [1, '#a9746f']],
+  skin: [[0, '#7e3a3a'], [.6, '#cf8f86'], [1, '#9b5550']],
+  skinpad: [[0, '#4a2427'], [.6, '#8c4f4f'], [1, '#5c2d30']],
+  eye: [[0, '#120708'], [.7, '#2a1416'], [1, '#160809']],
+  teeth: [[0, '#d8cdb8'], [1, '#f6efe2']]
+};
+const LT_FIB = { fascia: 1, fasciaSheet: 1, veil: 1, tendon: 1, cart: 1, skin: 1, skinpad: 1 };
+
+/* ====================== build instances ====================== */
+const INST = [];
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function buildPoints(def) {
+  const reg = def.reg; let pts = [], meta = {};
+  if (def.type === 'band') {
+    const N = def.n || Math.max(5, Math.min(16, Math.round(Math.max(plen(def.a), plen(def.b)) / 14) + 2));
+    const A = resample(def.a, N), Bb = resample(def.b, N), c1 = def.c1 || [], c0 = def.c0 || [];
+    pts = A.concat(Bb, c1, c0); meta = { N, nc1: c1.length, nc0: c0.length };
+    let wsum = 0, wmax = 0; for (let i = 0; i < N; i++) { const w = Math.hypot(A[i][0] - Bb[i][0], A[i][1] - Bb[i][1]); wsum += w; wmax = Math.max(wmax, w); }
+    const tone = def.tone || 'muscle';
+    meta.K = def.fib != null ? def.fib : Math.max(3, Math.min(18, Math.round(wsum / N / 3.4)));
+    if (tone === 'bone' || tone === 'boneSoft') meta.K = 0;
+  } else if (def.type === 'poly') { pts = def.p.slice(); meta = { n: pts.length }; }
+  else if (def.type === 'ring') { const o = ell(def.cx, def.cy, def.rx, def.ry, 18), i = ell(def.cx, def.cy, def.irx, def.iry, 18); pts = o.concat(i); meta = { n: 18 }; }
+  else if (def.type === 'strokes') { meta.lens = def.lines.map(l => l.length); pts = [].concat(...def.lines); }
+  const male = pts;
+  let fem;
+  if (def.pf) fem = def.pf.slice();
+  else fem = pts.map(p => warp(p[0], p[1], reg));
+  if (def.bulk && def.bulk !== 1) {
+    let cx = 0, cy = 0; fem.forEach(p => { cx += p[0]; cy += p[1]; }); cx /= fem.length; cy /= fem.length;
+    fem = fem.map(p => [cx + (p[0] - cx) * def.bulk, cy + (p[1] - cy) * def.bulk]);
+  }
+  const P0 = new Float64Array(male.length * 2), P1 = new Float64Array(male.length * 2);
+  male.forEach((p, i) => { P0[i * 2] = p[0]; P0[i * 2 + 1] = p[1]; P1[i * 2] = fem[i][0]; P1[i * 2 + 1] = fem[i][1]; });
+  return { P0, P1, meta };
+}
+D.forEach((def, di) => {
+  const g = buildPoints(def);
+  const sides = def.mid ? [false] : [false, true];
+  sides.forEach(mir => INST.push({ def, di, mir, P0: g.P0, P1: g.P1, meta: g.meta, id: 'i' + INST.length }));
+});
+function curPts(inst, m) {
+  const P0 = inst.P0, P1 = inst.P1, n = P0.length / 2, out = new Array(n);
+  for (let i = 0; i < n; i++) { let x = P0[i * 2] + (P1[i * 2] - P0[i * 2]) * m; const y = P0[i * 2 + 1] + (P1[i * 2 + 1] - P0[i * 2 + 1]) * m; if (inst.mir) x = 600 - x; out[i] = [x, y]; }
+  return out;
+}
+/* silhouette */
+const SIL_P0 = SIL.map(p => [p[0], p[1]]), SIL_P1 = SIL.map(p => warp(p[0], p[1], p[2]));
+function silPath(m) { const left = SIL_P0.map((p, i) => [p[0] + (SIL_P1[i][0] - p[0]) * m, p[1]]); return crClosed(full(left).filter((p, i, a) => i === 0 || Math.abs(p[0] - a[i - 1][0]) + Math.abs(p[1] - a[i - 1][1]) > .01)); }
+
+/* ====================== SVG scene ====================== */
+const svg = $('#plate'), defs = $('#defs');
+const FIG = {};
+function addStops(g, stops) { stops.forEach(s => el('stop', { offset: s[0], 'stop-color': s[1] }, g)); }
+(function staticDefs() {
+  const sg = el('linearGradient', { id: 'silg', x1: 0, y1: 0, x2: 0, y2: 1 }, defs); addStops(sg, [[0, '#2b0b10'], [.5, '#22080c'], [1, '#1a0609']]);
+  const fl = el('radialGradient', { id: 'floor', cx: .5, cy: .5, r: .5 }, defs); addStops(fl, [[0, 'rgba(0,0,0,.55)'], [.6, 'rgba(0,0,0,.25)'], [1, 'rgba(0,0,0,0)']]);
+  const sp = el('radialGradient', { id: 'spot', cx: .5, cy: .45, r: .55 }, defs); addStops(sp, [[0, 'rgba(120,150,200,.10)'], [1, 'rgba(120,150,200,0)']]);
+  const bu = el('radialGradient', { id: 'bustg', cx: .5, cy: .38, r: .62 }, defs); addStops(bu, [[0, 'rgba(255,222,208,.0)'], [.62, 'rgba(255,214,198,.07)'], [.9, 'rgba(255,226,214,.26)'], [1, 'rgba(255,230,218,.06)']]);
+  const ins = el('linearGradient', { id: 'insetbg', x1: 0, y1: 0, x2: 0, y2: 1 }, defs); addStops(ins, [[0, 'rgba(18,26,40,.92)'], [1, 'rgba(10,14,22,.92)']]);
+})();
+function buildFigure(v) {
+  const g = el('g', { class: 'fig', id: 'fig-' + v }, svg);
+  el('ellipse', { cx: 300, cy: 1488, rx: 170, ry: 16, fill: 'url(#floor)' }, g);
+  const ghost = el('path', { fill: 'none', stroke: 'rgba(240,214,200,.07)', 'stroke-width': 16, 'stroke-linejoin': 'round' }, g);
+  const base = el('path', { fill: 'url(#silg)' }, g);
+  const layers = { d: el('g', { class: 'layer off', 'data-layer': 'd' }, g), s: el('g', { class: 'layer', 'data-layer': 's' }, g), c: el('g', { class: 'layer', 'data-layer': 'c' }, g) };
+  const rim = el('path', { fill: 'none', stroke: 'rgba(250,232,220,.16)', 'stroke-width': 1, 'pointer-events': 'none' }, g);
+  const lmk = el('g', { class: 'lmk' }, g);
+  const lines = el('g', { class: 'lines' }, g);
+  const labels = el('g', { class: 'labels' }, g);
+  const comet = el('g', { class: 'comet', opacity: 0 }, g);
+  el('circle', { r: 16, fill: 'rgba(255,255,255,.12)' }, comet); el('circle', { r: 6, fill: '#fff' }, comet);
+  const cap = el('text', { class: 'figcap', x: 300, y: 1528, 'text-anchor': 'middle' }, g);
+  cap.innerHTML = v === 'f' ? '<tspan class="k">FIG. A  </tspan>Anterior' : '<tspan class="k">FIG. B  </tspan>Posterior';
+  FIG[v] = { g, ghost, base, rim, layers, lmk, lines, labels, comet, cap, inst: [] };
+}
+buildFigure('f'); buildFigure('b');
+/* inset frame (back figure) */
+(function inset() {
+  const F = FIG.b, gi = el('g', { class: 'inset' });
+  F.layers.c.parentNode.insertBefore(gi, F.layers.c);
+  el('rect', { x: INSET.x, y: INSET.y, width: INSET.w, height: INSET.h, rx: 4, fill: 'url(#insetbg)', stroke: 'rgba(239,230,214,.22)', 'stroke-width': 1 }, gi);
+  const t = el('text', { class: 'inset-t', x: INSET.x + 12, y: INSET.y + 26 }, gi); t.textContent = 'Sole of the foot';
+  const s = el('text', { class: 'inset-s', x: INSET.x + 12, y: INSET.y + 42 }, gi); s.textContent = 'PLANTAR VIEW · LEFT';
+  F.insetLead = el('path', { class: 'lead', d: '' }, gi);
+  F.insetG = gi;
+})();
+
+function stopsFor(def) {
+  const tone = def.tone || 'muscle';
+  return tone === 'muscle' ? muscleStops(def.k) : (TONES[tone] || TONES.fascia);
+}
+INST.forEach(inst => {
+  const def = inst.def, F = FIG[def.view], layer = F.layers[def.layer], tone = def.tone || 'muscle';
+  const nm = (MUS[def.k] || [def.k])[0];
+  const g = el('g', { class: 'shape', 'data-k': def.k }, layer);
+  inst.g = g;
+  if (def.inert) g.setAttribute('pointer-events', 'none');
+  else { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', nm); }
+  if (def.type === 'strokes') {
+    inst.paths = def.lines.map(() => el('path', { fill: 'none', stroke: tone === 'shadeline' ? 'rgba(0,0,0,.55)' : '#ead9cb', 'stroke-width': tone === 'shadeline' ? 2.2 : 1.5, 'stroke-linecap': 'round', opacity: tone === 'shadeline' ? 1 : .8 }, g));
+    F.inst.push(inst); return;
+  }
+  if (tone === 'skinveil') {
+    inst.base = el('path', { class: 'ol', fill: 'url(#bustg)', stroke: 'rgba(255,228,216,.30)', 'stroke-width': 1 }, g);
+    inst.under = el('path', { fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+    g.style.opacity = 0; inst.bust = true; F.inst.push(inst); return;
+  }
+  const gx = el('linearGradient', { id: inst.id + 'x', gradientUnits: 'userSpaceOnUse' }, defs); addStops(gx, stopsFor(def)); inst.gx = gx;
+  const shadow = !(def.under || tone === 'shade' || tone === 'eye' || def.layer === 'c' && tone !== 'muscle' || def.reg === 'n');
+  if (shadow) inst.shd = el('path', { class: 'shd' }, g);
+  inst.base = el('path', { class: 'ol', fill: `url(#${inst.id}x)` }, g);
+  if (tone === 'shade') { inst.base.setAttribute('fill', 'rgba(6,0,3,.62)'); inst.base.setAttribute('class', ''); }
+  if (def.type === 'ring') inst.base.setAttribute('fill-rule', 'evenodd');
+  if (tone === 'bone') inst.base.style.stroke = 'rgba(60,46,30,.7)';
+  if (tone === 'boneSoft') inst.base.style.stroke = 'rgba(40,20,16,.5)';
+  if (def.t0 || def.t1) {
+    const gt = el('linearGradient', { id: inst.id + 't', gradientUnits: 'userSpaceOnUse' }, defs);
+    const t0 = def.t0 || 0, t1 = def.t1 || 0, c = tone === 'bone' ? '#d9e4ea' : '#f1e4d8';
+    const st = [];
+    if (t0) st.push([0, c, .95], [t0, c, .9], [Math.min(.5, t0 + .07), c, 0]); else st.push([0, c, 0]);
+    if (t1) st.push([Math.max(.5, 1 - t1 - .07), c, 0], [1 - t1, c, .9], [1, c, .95]); else st.push([1, c, 0]);
+    st.forEach(s => el('stop', { offset: s[0], 'stop-color': s[1], 'stop-opacity': s[2] }, gt));
+    inst.gt = gt; inst.tov = el('path', { fill: `url(#${inst.id}t)`, 'pointer-events': 'none' }, g);
+  }
+  if ((def.type === 'band' && inst.meta.K > 0) || def.type === 'ring') inst.fib = el('path', { class: 'fiber' + (LT_FIB[tone] ? ' lt' : '') }, g);
+  F.inst.push(inst);
+});
+/* landmarks */
+LMK.forEach(l => {
+  const F = FIG[l.v], g = el('g', { 'data-l': l.id, opacity: .55 }, F.lmk);
+  el('circle', { r: 4.5, fill: 'none', stroke: '#efe6d6', 'stroke-width': 1.2 }, g);
+  el('circle', { r: 1.6, fill: '#efe6d6' }, g);
+  const t = el('text', { x: 9, y: 4, opacity: 0 }, g); t.textContent = l.name;
+  l.g = g; l.t = t; l.P0 = l.p; l.P1 = warp(l.p[0], l.p[1], 't');
+});
+const LMK_USE = { SBL: ['calcaneus', 'ischial', 'sacrum', 'occiput', 'brow'], SFL: ['patellaL', 'asis', 'sternum', 'mastoid'], LL: ['mastoid'], SPL: ['sacrum', 'ischial'], DFL: ['pubic'], SFAL: ['medEpi'], SBAL: ['latEpi'], DBAL: [], DFAL: [], BFL: ['sacrum', 'patellaL'], FFL: ['pubic'] };
+
+/* ====================== per-frame geometry ====================== */
+function updInst(inst, m) {
+  const def = inst.def, p = curPts(inst, m), meta = inst.meta;
+  if (def.type === 'strokes') { let o = 0; meta.lens.forEach((n, i) => { inst.paths[i].setAttribute('d', crOpen(p.slice(o, o + n))); o += n; }); return; }
+  let outline, d, A, Bb;
+  if (def.type === 'band') {
+    const N = meta.N; A = p.slice(0, N); Bb = p.slice(N, 2 * N);
+    const c1 = p.slice(2 * N, 2 * N + meta.nc1), c0 = p.slice(2 * N + meta.nc1);
+    outline = A.concat(c1, Bb.slice().reverse(), c0); d = crClosed(outline);
+  } else if (def.type === 'poly') { outline = p; d = crClosed(p); }
+  else { const n = meta.n; outline = p.slice(0, n); d = crClosed(outline) + crClosed(p.slice(n)); }
+  inst.base.setAttribute('d', d);
+  if (inst.bust) {
+    inst.g.style.opacity = m; inst.under.setAttribute('d', crOpen([p[3], p[4], p[5]].map(q => [q[0], q[1] + 2])));
+    return;
+  }
+  if (inst.shd) inst.shd.setAttribute('d', d);
+  if (inst.tov) inst.tov.setAttribute('d', d);
+  // gradients
+  let ax0, ax1, w;
+  if (def.type === 'band') {
+    const N = meta.N; ax0 = [(A[0][0] + Bb[0][0]) / 2, (A[0][1] + Bb[0][1]) / 2]; ax1 = [(A[N - 1][0] + Bb[N - 1][0]) / 2, (A[N - 1][1] + Bb[N - 1][1]) / 2];
+    w = 2; for (let i = 0; i < N; i++) w = Math.max(w, Math.hypot(A[i][0] - Bb[i][0], A[i][1] - Bb[i][1]) / 2 + 1.5);
+  } else {
+    let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9; outline.forEach(q => { minx = Math.min(minx, q[0]); maxx = Math.max(maxx, q[0]); miny = Math.min(miny, q[1]); maxy = Math.max(maxy, q[1]); });
+    const vert = (maxy - miny) > (maxx - minx);
+    ax0 = vert ? [(minx + maxx) / 2, miny] : [minx, (miny + maxy) / 2]; ax1 = vert ? [(minx + maxx) / 2, maxy] : [maxx, (miny + maxy) / 2];
+    w = (vert ? (maxx - minx) : (maxy - miny)) / 2 + 1;
+  }
+  let ux = ax1[0] - ax0[0], uy = ax1[1] - ax0[1]; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+  let nx = -uy, ny = ux; if (nx * -.62 + ny * -.78 < 0) { nx = -nx; ny = -ny; }
+  const cx = (ax0[0] + ax1[0]) / 2, cy = (ax0[1] + ax1[1]) / 2;
+  const gx = inst.gx; gx.setAttribute('x1', f1(cx - nx * w)); gx.setAttribute('y1', f1(cy - ny * w)); gx.setAttribute('x2', f1(cx + nx * w)); gx.setAttribute('y2', f1(cy + ny * w));
+  if (inst.gt) { const gt = inst.gt; gt.setAttribute('x1', f1(ax0[0])); gt.setAttribute('y1', f1(ax0[1])); gt.setAttribute('x2', f1(ax1[0])); gt.setAttribute('y2', f1(ax1[1])); }
+  if (inst.fib) {
+    let fd = '';
+    if (def.type === 'band') {
+      const K = meta.K, N = meta.N;
+      for (let k = 1; k <= K; k++) { const t = k / (K + 1); const row = []; for (let i = 0; i < N; i++) row.push([A[i][0] + (Bb[i][0] - A[i][0]) * t, A[i][1] + (Bb[i][1] - A[i][1]) * t]); fd += poly(row); }
+    } else { const n = meta.n; for (const t of [.25, .5, .75]) { const row = []; for (let i = 0; i <= n; i++) { const j = i % n; row.push([p[j][0] + (p[n + j][0] - p[j][0]) * t, p[j][1] + (p[n + j][1] - p[j][1]) * t]); } fd += poly(row); } }
+    inst.fib.setAttribute('d', fd);
+  }
+  // centroid for card mapping
+  let sx = 0, sy = 0; outline.forEach(q => { sx += q[0]; sy += q[1]; }); inst.c = [sx / outline.length, sy / outline.length];
+}
+function updFigure(v, m, fast) {
+  const F = FIG[v], sp = silPath(m);
+  F.base.setAttribute('d', sp); F.ghost.setAttribute('d', sp); F.rim.setAttribute('d', sp);
+  const skip = fast ? (S.depth === 'd' ? 's' : 'd') : null;
+  F.inst.forEach(i => { if (i.def.layer !== skip) updInst(i, m); });
+  LMK.forEach(l => { if (l.v !== v) return; const x = l.P0[0] + (l.P1[0] - l.P0[0]) * m; l.g.setAttribute('transform', `translate(${f1(x)} ${l.P0[1]})`); l.cur = [x, l.P0[1]]; });
+  if (v === 'b') { const hx = 250 + (warp(250, 1474, 't')[0] - 250) * m; F.insetLead.setAttribute('d', `M${INSET.x + INSET.w} ${INSET.y + 150}C${INSET.x + INSET.w + 20} ${INSET.y + 150} ${hx - 30} 1480 ${f1(hx - 8)} 1478`); }
+}
+
+/* ====================== state ====================== */
+const S = { sex: 'm', m: 0, view: 'both', depth: 's', sel: ['SPL'], primary: 'SPL', step: -1, playing: false, narrow: false };
+const LBY = {}; LINES.forEach(l => LBY[l.id] = l);
+
+/* ====================== fascial line rendering ====================== */
+const NODE_D = {
+  circle: 'M-10 0a10 10 0 1 0 20 0a10 10 0 1 0-20 0Z',
+  square: 'M-9 -9H9V9H-9Z',
+  diamond: 'M0 -12L12 0L0 12L-12 0Z',
+  hex: 'M-5.5 -10H5.5L11 0L5.5 10H-5.5L-11 0Z'
+};
+const LR = {}; // line render objects
+function routePts(entry, m, mirror) {
+  const x = entry[1], y = entry[2], w = warp(x, y, entry[3]); let nx = x + (w[0] - x) * m;
+  if (mirror) nx = 600 - nx; return [nx, y];
+}
+function buildLine(line) {
+  const R = { groups: {}, segs: [], nodes: [], marks: [] };
+  ['f', 'b'].forEach(v => { R.groups[v] = el('g', { class: 'lineg', 'data-line': line.id, style: `--lc:${line.color}` }, FIG[v].lines); });
+  line.routes.forEach((route, ri) => {
+    const v = route[0][0], G = R.groups[v];
+    const mg = el('path', { fill: 'none', stroke: line.color, 'stroke-width': 2, opacity: .38, 'stroke-dasharray': line.dash || '', 'stroke-linecap': 'round' }, G);
+    const g1 = el('path', { fill: 'none', stroke: line.color, 'stroke-width': 18, opacity: .08, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, G);
+    const g2 = el('path', { fill: 'none', stroke: line.color, 'stroke-width': 8, opacity: .22, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, G);
+    const core = el('path', { fill: 'none', stroke: line.color, 'stroke-width': 3.2, 'stroke-dasharray': line.dash || '', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, G);
+    const flow = el('path', { class: 'flow', fill: 'none', stroke: '#fffaf0', 'stroke-width': 2.2, 'stroke-dasharray': '3 45', 'stroke-linecap': 'round', opacity: .9 }, G);
+    R.segs.push({ route, ri, v, mg, g1, g2, core, flow });
+    if (ri < line.routes.length - 1 && line.routes[ri + 1][0][0] !== v) {
+      const mk = el('g', { class: 'wrapmk' }, G);
+      el('circle', { r: 9, fill: 'none', stroke: line.color, 'stroke-width': 1.6, 'stroke-dasharray': '3 3' }, mk);
+      el('path', { d: 'M-3 -4L2 0L-3 4', fill: 'none', stroke: line.color, 'stroke-width': 1.8 }, mk);
+      const t = el('text', { x: 14, y: 4, fill: line.color }, mk); t.textContent = v === 'f' ? 'wraps to back' : 'wraps to front';
+      R.marks.push({ g: mk, entry: route[route.length - 1], t, v });
+    }
+    if (ri > 0 && line.routes[ri - 1][0][0] !== v) {
+      const mk = el('g', { class: 'wrapmk' }, G);
+      el('circle', { r: 9, fill: 'none', stroke: line.color, 'stroke-width': 1.6, 'stroke-dasharray': '3 3' }, mk);
+      el('circle', { r: 2.5, fill: line.color }, mk);
+      const t = el('text', { x: 14, y: 4, fill: line.color }, mk); t.textContent = v === 'f' ? 'from back' : 'from front';
+      R.marks.push({ g: mk, entry: route[0], t, v });
+    }
+    route.forEach(e => {
+      if (e[4] == null) return;
+      const ng = el('g', { class: 'node', 'data-line': line.id, 'data-st': e[4], tabindex: '-1' }, G);
+      el('circle', { class: 'halo', r: 10, fill: 'none', stroke: line.color, 'stroke-width': 2, opacity: 0 }, ng);
+      el('circle', { r: 20, fill: 'transparent' }, ng);
+      el('path', { d: NODE_D[line.node], fill: '#0b111b', stroke: line.color, 'stroke-width': 2.4 }, ng);
+      const t = el('text', { y: 4.2, 'text-anchor': 'middle', fill: line.color, 'font-family': 'IBM Plex Mono, monospace', 'font-size': 12, 'font-weight': 600 }, ng); t.textContent = e[4] + 1;
+      R.nodes.push({ g: ng, e, v, st: e[4] });
+    });
+  });
+  // mirror copy nodes (small dots)
+  R.mnodes = [];
+  line.routes.forEach(route => route.forEach(e => { if (e[4] == null) return; const d = el('circle', { r: 3.2, fill: line.color, opacity: .5 }, R.groups[route[0][0]]); R.mnodes.push({ d, e }); }));
+  if (line.weave) {
+    R.weave = line.weave.map(w => ({ v: w[0], pts: w[1], p: el('path', { fill: 'none', stroke: line.color, 'stroke-width': 1.6, opacity: .7 }, R.groups[w[0]]), p2: el('path', { fill: 'none', stroke: line.color, 'stroke-width': 1.6, opacity: .7 }, R.groups[w[0]]) }));
+  }
+  LR[line.id] = R;
+}
+LINES.forEach(buildLine);
+function updLine(line, m) {
+  const R = LR[line.id];
+  R.segs.forEach(s => {
+    const pts = s.route.map(e => routePts(e, m, false)); const d = crOpen(pts);
+    s.pts = pts; s.g1.setAttribute('d', d); s.g2.setAttribute('d', d); s.core.setAttribute('d', d); s.flow.setAttribute('d', d);
+    s.mg.setAttribute('d', crOpen(s.route.map(e => routePts(e, m, true))));
+  });
+  R.nodes.forEach(n => { const p = routePts(n.e, m, false); n.p = p; n.g.setAttribute('transform', `translate(${f1(p[0])} ${f1(p[1])})`); });
+  R.mnodes.forEach(n => { const p = routePts(n.e, m, true); n.d.setAttribute('cx', f1(p[0])); n.d.setAttribute('cy', f1(p[1])); });
+  R.marks.forEach(k => { const p = routePts(k.entry, m, false); k.g.setAttribute('transform', `translate(${f1(p[0])} ${f1(p[1])})`); const left = p[0] < 300; k.t.setAttribute('x', left ? -14 : 14); k.t.setAttribute('text-anchor', left ? 'end' : 'start'); });
+  if (R.weave) R.weave.forEach(w => {
+    const a = w.pts.map(q => { const ww = warp(q[0], q[1], 't'); return [q[0] + (ww[0] - q[0]) * m, q[1]]; });
+    const b = a.map((q, i) => [i % 2 ? q[0] - 10 : q[0] + 10, q[1]]);
+    w.p.setAttribute('d', poly(a)); w.p2.setAttribute('d', poly(b));
+  });
+}
+function updAllLines(m) { LINES.forEach(l => { if (S.sel.includes(l.id)) updLine(l, m); }); }
+
+/* ---------- labels for primary line ---------- */
+const LBL_FONT = 34, LBL_GAP = 46;
+function shortName(n) { return n.replace(/ \(.*?\)/, '').split(/ & | \/ |, /)[0]; }
+function updLabels() {
+  ['f', 'b'].forEach(v => { FIG[v].labels.innerHTML = ''; });
+  if (S.narrow) return;
+  const line = LBY[S.primary]; if (!line) return;
+  const R = LR[line.id];
+  ['f', 'b'].forEach(v => {
+    if (!figVisible(v)) return;
+    const items = R.nodes.filter(n => n.v === v).map(n => ({ n, y: n.p[1], x: n.p[0] })).sort((a, b) => a.y - b.y);
+    if (!items.length) return;
+    let last = -1e9; items.forEach(it => { it.ly = Math.max(it.y, last + LBL_GAP); last = it.ly; });
+    const over = last - 1470; if (over > 0) { items.forEach(it => it.ly -= over); for (let i = items.length - 2; i >= 0; i--) items[i].ly = Math.min(items[i].ly, items[i + 1].ly - LBL_GAP); }
+    const left = v === 'f', colX = left ? -24 : 624, edgeX = left ? 10 : 590;
+    items.forEach(it => {
+      const g = el('g', {}, FIG[v].labels);
+      el('path', { class: 'lead', d: `M${f1(it.x)} ${f1(it.y)}L${edgeX + (left ? 22 : -22)} ${f1(it.y)}L${edgeX} ${f1(it.ly)}L${colX + (left ? 8 : -8)} ${f1(it.ly)}`, stroke: line.color, 'stroke-opacity': .5 }, g);
+      const t = el('text', { class: 'lbl' + (it.n.st === S.step ? ' on' : ''), x: colX, y: f1(it.ly + 7), 'text-anchor': left ? 'end' : 'start', 'font-size': LBL_FONT }, g);
+      const num = el('tspan', { fill: line.color, 'font-family': 'IBM Plex Mono, monospace', 'font-size': LBL_FONT - 5 }, t); num.textContent = (left ? '' : (it.n.st + 1) + '  ');
+      t.appendChild(document.createTextNode(shortName(line.st[it.n.st][0])));
+      if (left) { const n2 = el('tspan', { fill: line.color, 'font-family': 'IBM Plex Mono, monospace', 'font-size': LBL_FONT - 5 }, t); n2.textContent = '  ' + (it.n.st + 1); }
+    });
+  });
+}
+
+/* ====================== global update ====================== */
+function figVisible(v) { return S.view === 'both' || (S.view === 'front' && v === 'f') || (S.view === 'back' && v === 'b'); }
+function renderGeom(m, fast) {
+  ['f', 'b'].forEach(v => { if (figVisible(v)) updFigure(v, m, fast); });
+  updAllLines(m);
+}
+let morphRAF = 0;
+function morphTo(target) {
+  cancelAnimationFrame(morphRAF);
+  if (reduceMotion) { S.m = target; renderGeom(S.m); updLabels(); return; }
+  const from = S.m, t0 = performance.now(), dur = 720;
+  svg.classList.add('morphing');
+  const step = now => {
+    let t = Math.min(1, (now - t0) / dur); const e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    S.m = from + (target - from) * e; renderGeom(S.m, t < 1);
+    if (t < 1) morphRAF = requestAnimationFrame(step); else { svg.classList.remove('morphing'); updLabels(); }
+  };
+  morphRAF = requestAnimationFrame(step);
+}
+function layout() {
+  S.narrow = window.innerWidth < 640;
+  const lab = S.narrow ? 10 : 340, top = 20, h = 1525;
+  const fb = FIG.f, bb = FIG.b;
+  fb.g.style.display = figVisible('f') ? '' : 'none'; bb.g.style.display = figVisible('b') ? '' : 'none';
+  let vb;
+  if (S.view === 'both') { fb.g.setAttribute('transform', 'translate(0 0)'); bb.g.setAttribute('transform', 'translate(620 0)'); vb = [-lab, top, lab + 1220 + lab, h]; }
+  else if (S.view === 'front') { fb.g.setAttribute('transform', 'translate(0 0)'); vb = [-lab, top, lab + 610 + (S.narrow ? 0 : 40), h]; }
+  else { bb.g.setAttribute('transform', 'translate(0 0)'); vb = [-10 - (S.narrow ? 0 : 40), top, 620 + lab + (S.narrow ? 0 : 40), h]; }
+  svg.setAttribute('viewBox', vb.join(' '));
+  svg.style.setProperty('--ar', (vb[2] / vb[3]).toFixed(3));
+  document.documentElement.style.setProperty('--ar', (vb[2] / vb[3]).toFixed(3));
+}
+function applyDepth() {
+  renderGeom(S.m);
+  ['f', 'b'].forEach(v => {
+    const L = FIG[v].layers;
+    L.d.setAttribute('class', 'layer' + (S.depth === 'd' ? '' : ' off'));
+    L.s.setAttribute('class', 'layer' + (S.depth === 'd' ? ' ghost' : ''));
+    L.d.querySelectorAll('.shape[role]').forEach(s => s.setAttribute('tabindex', S.depth === 'd' ? '0' : '-1'));
+    L.s.querySelectorAll('.shape[role]').forEach(s => s.setAttribute('tabindex', S.depth === 'd' ? '-1' : '0'));
+  });
+  document.querySelectorAll('[data-depth]').forEach(b => b.setAttribute('aria-pressed', b.dataset.depth === S.depth));
+}
+function applySelection() {
+  const lit = {}; S.sel.forEach(id => LBY[id].muscles.forEach(k => { if (!lit[k]) lit[k] = LBY[id].color; }));
+  const prim = LBY[S.primary];
+  if (prim) prim.muscles.forEach(k => lit[k] = prim.color);
+  const any = S.sel.length > 0;
+  INST.forEach(inst => {
+    const g = inst.g, k = inst.def.k, tone = inst.def.tone || 'muscle';
+    if (!g) return;
+    const isLit = !!lit[k];
+    const structural = tone === 'bone' || tone === 'shade' || tone === 'eye' || tone === 'teeth' || tone === 'skinveil';
+    g.classList.toggle('lit', isLit);
+    g.classList.toggle('dim', any && !isLit && !structural);
+    if (isLit) g.style.setProperty('--lc', lit[k]); else g.style.removeProperty('--lc');
+  });
+  LINES.forEach(l => {
+    const R = LR[l.id], on = S.sel.includes(l.id), isP = l.id === S.primary;
+    Object.values(R.groups).forEach(g => { g.style.display = on ? '' : 'none'; g.style.opacity = (!isP && S.sel.length > 1) ? .78 : 1; });
+  });
+  updAllLines(S.m);
+  LMK.forEach(l => {
+    const used = S.sel.some(id => (LMK_USE[id] || []).includes(l.id));
+    const near = used && l.cur && S.sel.some(id => LR[id].nodes.some(n => n.v === l.v && n.p && Math.hypot(n.p[0] - l.cur[0], n.p[1] - l.cur[1]) < 40));
+    l.g.setAttribute('opacity', used ? 1 : .45); l.t.setAttribute('opacity', used && !(near && !S.narrow) ? 1 : 0);
+  });
+  FIG.b.insetG.style.opacity = (S.sel.includes('SBL') || !any) ? 1 : .8;
+  updLabels(); renderList(); renderDetail();
+}
+
+/* ====================== panel UI ====================== */
+const EVC = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' };
+const EVL = { strong: 'Strong', partial: 'Partial', moderate: 'Moderate', none: 'Not supported', na: 'Not assessed' };
+function swatch(line) {
+  const shape = { circle: '<circle cx="24" cy="6" r="4.2"/>', square: '<rect x="20" y="2" width="8" height="8"/>', diamond: '<path d="M24 1L29 6L24 11L19 6Z"/>', hex: '<path d="M21.5 1.5H26.5L29 6L26.5 10.5H21.5L19 6Z"/>' }[line.node];
+  return `<svg class="sw" viewBox="0 0 30 12" aria-hidden="true"><line x1="1" y1="6" x2="19" y2="6" stroke="${line.color}" stroke-width="2.4" stroke-dasharray="${(line.dash || '').split(' ').map(n => n / 2.2).join(' ')}"/><g fill="#0b111b" stroke="${line.color}" stroke-width="1.6">${shape}</g></svg>`;
+}
+const listEl = $('#lines');
+LINES.forEach(line => {
+  const li = document.createElement('li'); li.className = 'lrow'; li.style.setProperty('--lc', line.color); li.dataset.id = line.id;
+  li.innerHTML = `<button type="button" class="pick" aria-pressed="false">${swatch(line)}<span class="ab">${line.id}</span><span class="nm">${line.name}</span><span class="ev ${EVC[line.ev]}">${EVL[line.ev]}</span></button><button type="button" class="add" aria-pressed="false" aria-label="Compare: add ${line.name}"><span class="bx">✓</span></button>`;
+  li.querySelector('.pick').addEventListener('click', e => { if (e.shiftKey) toggleLine(line.id); else selectOnly(line.id); });
+  li.querySelector('.add').addEventListener('click', () => toggleLine(line.id));
+  listEl.appendChild(li);
+});
+function renderList() {
+  listEl.querySelectorAll('.lrow').forEach(li => {
+    const id = li.dataset.id, on = S.sel.includes(id);
+    li.classList.toggle('sel', on); li.classList.toggle('primary', id === S.primary && on);
+    li.querySelector('.pick').setAttribute('aria-pressed', id === S.primary && on);
+    li.querySelector('.add').setAttribute('aria-pressed', on);
+  });
+}
+function announce(t) { const l = $('#live'); l.textContent = ''; setTimeout(() => l.textContent = t, 30); }
+function ensureViewFor(line) {
+  if (S.view === 'both') return;
+  const want = S.view === 'front' ? 'f' : 'b';
+  if (!line.views.includes(want)) setView('both');
+}
+function autoDepth(line) { const want = line && line.deep ? 'd' : 's'; if (want !== S.depth) { S.depth = want; applyDepth(); } }
+function selectOnly(id) {
+  stopPlay(); S.sel = [id]; S.primary = id; S.step = -1; const line = LBY[id];
+  ensureViewFor(line); autoDepth(line); applySelection();
+  announce(`${line.name} selected. ${line.st.length} stations. Evidence: ${EVL[line.ev]}.`);
+}
+function toggleLine(id) {
+  stopPlay();
+  if (S.sel.includes(id)) { S.sel = S.sel.filter(x => x !== id); if (S.primary === id) S.primary = S.sel[S.sel.length - 1] || null; announce(`${LBY[id].name} removed`); }
+  else { S.sel.push(id); S.primary = id; ensureViewFor(LBY[id]); autoDepth(LBY[id]); announce(`${LBY[id].name} added. ${S.sel.length} lines shown.`); }
+  S.step = -1; applySelection();
+}
+$('#all').addEventListener('click', () => { stopPlay(); S.sel = LINES.map(l => l.id); S.primary = S.primary || 'SPL'; if (!S.sel.includes(S.primary)) S.primary = 'SPL'; setView('both'); applySelection(); announce('All eleven lines shown'); });
+$('#clear').addEventListener('click', () => { stopPlay(); S.sel = []; S.primary = null; S.step = -1; applySelection(); announce('All lines cleared'); });
+
+const detail = $('#detail');
+function renderDetail() {
+  const line = LBY[S.primary];
+  if (!line) {
+    detail.style.removeProperty('--lc');
+    detail.innerHTML = `<h2 style="font-size:26px">Choose a line</h2><p class="sum" style="color:var(--muted)">Each line is a chain of muscles joined end to end through connective tissue. Pick one above to trace it through the body, or click any muscle on the figure to see which lines pass through it.</p>`;
+    return;
+  }
+  detail.style.setProperty('--lc', line.color);
+  const ev = EVC[line.ev];
+  const others = S.sel.filter(x => x !== line.id);
+  detail.innerHTML = `
+  <div class="dh"><h2>${line.name}</h2><span class="abbr">${line.id}</span></div>
+  <p class="sum">${line.sum}</p>
+  <div class="evbox"><span class="ev ${ev}">${EVL[line.ev]}</span><span>${line.evText}</span></div>
+  <div class="playrow"><button type="button" class="play" id="play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg><span>Play the line</span></button><span class="vw">${line.st.length} stations</span></div>
+  <ol class="steps">${line.st.map((s, i) => `<li class="${i === S.step ? 'on' : ''}"><button type="button" data-st="${i}"><span class="n">${i + 1}</span><span class="t">${s[0]}<span class="vw">${stationView(line, i) === 'f' ? 'front' : 'back'}</span><span class="r">${s[1]}</span></span></button></li>`).join('')}</ol>
+  <div class="kv"><h3>What it does</h3><p>${line.does}</p><h3>When this line is tight, look along it</h3><p>${line.tight}</p><h3>Movement cue</h3><p>${line.cue}</p></div>
+  ${others.length ? `<p class="multi">Also shown: ${others.map(o => `<span style="color:${LBY[o].color};font-family:var(--mono)">${o}</span>`).join(', ')}. Click a line name to make it the focus.</p>` : ''}`;
+  detail.querySelector('#play').addEventListener('click', () => S.playing ? stopPlay() : play());
+  detail.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => focusStation(+b.dataset.st)));
+}
+function stationView(line, i) { for (const r of line.routes) for (const e of r) if (e[4] === i) return e[0]; return 'f'; }
+function stationNodes(lineId, i) { return LR[lineId].nodes.filter(n => n.st === i); }
+function pulseNode(lineId, i) {
+  stationNodes(lineId, i).forEach(n => { n.g.classList.remove('pulse'); void n.g.getBBox; requestAnimationFrame(() => n.g.classList.add('pulse')); setTimeout(() => n.g.classList.remove('pulse'), 2300); });
+}
+const capEl = $('#caption');
+let capTimer = 0;
+function showCaption(line, i, sticky) {
+  capEl.style.setProperty('--lc', line.color);
+  capEl.innerHTML = `<b>${line.id} · ${i + 1}</b>${line.st[i][0]} — <span style="color:#cfc7b8">${line.st[i][1]}</span>`;
+  capEl.classList.add('on'); clearTimeout(capTimer); if (!sticky) capTimer = setTimeout(() => capEl.classList.remove('on'), 4200);
+}
+function focusStation(i) {
+  const line = LBY[S.primary]; if (!line) return;
+  const v = stationView(line, i); if (!figVisible(v)) setView('both');
+  S.step = i; pulseNode(line.id, i); showCaption(line, i); updLabels();
+  detail.querySelectorAll('.steps li').forEach((li, j) => li.classList.toggle('on', j === i));
+  announce(`Station ${i + 1}: ${line.st[i][0]}. ${line.st[i][1]}`);
+}
+/* ---------- play ---------- */
+let playTok = 0;
+function stopPlay() {
+  playTok++; S.playing = false; ['f', 'b'].forEach(v => FIG[v].comet.setAttribute('opacity', 0));
+  const pb = $('#play'); if (pb) pb.querySelector('span').textContent = 'Play the line';
+  capEl.classList.remove('on');
+}
+function play() {
+  const line = LBY[S.primary]; if (!line) return;
+  if (line.views.some(v => !figVisible(v))) setView('both');
+  const tok = ++playTok; S.playing = true; $('#play').querySelector('span').textContent = 'Stop';
+  // flatten route into hops between stations
+  const seq = []; line.routes.forEach((r, ri) => r.forEach((e, ei) => seq.push({ e, ri, ei })));
+  const stIdx = seq.map((s, k) => s.e[4] != null ? k : -1).filter(k => k >= 0);
+  let si = 0;
+  const go = () => {
+    if (tok !== playTok) return;
+    if (si >= stIdx.length) { setTimeout(() => { if (tok === playTok) stopPlay(); }, 1500); return; }
+    const k = stIdx[si], st = seq[k].e[4];
+    S.step = st; pulseNode(line.id, st); showCaption(line, st, true); updLabels();
+    detail.querySelectorAll('.steps li').forEach((li, j) => li.classList.toggle('on', j === st));
+    const next = stIdx[si + 1]; si++;
+    if (next == null) { setTimeout(go, 1700); return; }
+    travel(line, seq, k, next, tok, () => setTimeout(go, 350));
+  };
+  go();
+}
+function travel(line, seq, a, b, tok, done) {
+  if (reduceMotion) { setTimeout(done, 1300); return; }
+  const parts = []; // contiguous same-route chunks
+  for (let k = a; k <= b; k++) { const s = seq[k]; if (!parts.length || parts[parts.length - 1].ri !== s.ri) parts.push({ ri: s.ri, ks: [] }); parts[parts.length - 1].ks.push(k); }
+  let pi = 0;
+  const runPart = () => {
+    if (tok !== playTok) return;
+    if (pi >= parts.length) { done(); return; }
+    const part = parts[pi++], route = line.routes[part.ri], v = route[0][0], C = FIG[v].comet;
+    ['f', 'b'].forEach(x => FIG[x].comet.setAttribute('opacity', 0));
+    const pts = part.ks.map(k => routePts(seq[k].e, S.m, false));
+    const full = route.map(e => routePts(e, S.m, false)), i0 = seq[part.ks[0]].ei;
+    if (pts.length < 2) { runPart(); return; }
+    const segs = pts.length - 1, dur = 520 * segs + 300, t0 = performance.now();
+    C.setAttribute('opacity', 1);
+    const fr = now => {
+      if (tok !== playTok) return;
+      const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, u = e * segs, j = Math.min(segs - 1, Math.floor(u)), lt = u - j, gi = i0 + j;
+      const p = crPt(full[Math.max(0, gi - 1)], full[gi], full[gi + 1], full[Math.min(full.length - 1, gi + 2)], lt);
+      C.setAttribute('transform', `translate(${f1(p[0])} ${f1(p[1])})`);
+      if (t < 1) requestAnimationFrame(fr); else runPart();
+    };
+    requestAnimationFrame(fr);
+  };
+  runPart();
+}
+
+/* ====================== controls ====================== */
+function setView(v) {
+  S.view = v; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v));
+  layout(); renderGeom(S.m); updLabels();
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { setView(b.dataset.view); announce(`${b.textContent} view`); }));
+document.querySelectorAll('[data-depth]').forEach(b => b.addEventListener('click', () => { S.depth = b.dataset.depth; applyDepth(); announce(`${b.textContent} layer`); }));
+document.querySelectorAll('[data-sex]').forEach(b => b.addEventListener('click', () => {
+  if (S.sex === b.dataset.sex) return; S.sex = b.dataset.sex;
+  document.querySelectorAll('[data-sex]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sex === S.sex));
+  morphTo(S.sex === 'f' ? 1 : 0); announce(`${b.textContent} figure`);
+}));
+
+/* ---------- muscle hover / card ---------- */
+const tip = $('#tip'), card = $('#card');
+function nameOf(k) { return (MUS[k] || [k])[0]; }
+svg.addEventListener('pointermove', e => {
+  const s = e.target.closest && e.target.closest('.shape[role]');
+  if (s) { tip.textContent = nameOf(s.dataset.k); tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.classList.add('on'); }
+  else tip.classList.remove('on');
+});
+svg.addEventListener('pointerleave', () => tip.classList.remove('on'));
+svg.addEventListener('focusin', e => {
+  const s = e.target.closest('.shape[role]'); if (!s) return;
+  const r = s.getBoundingClientRect(); tip.textContent = nameOf(s.dataset.k); tip.style.left = (r.left + r.width / 2) + 'px'; tip.style.top = r.top + 'px'; tip.classList.add('on');
+});
+svg.addEventListener('focusout', () => tip.classList.remove('on'));
+svg.addEventListener('click', e => {
+  const n = e.target.closest('.node'); if (n) { const id = n.dataset.line; if (id !== S.primary) { S.primary = id; applySelection(); } focusStation(+n.dataset.st); return; }
+  const s = e.target.closest('.shape[role]'); if (s) openCard(s.dataset.k, s);
+});
+svg.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.shape[role]')) { e.preventDefault(); openCard(e.target.dataset.k, e.target); } });
+let cardReturn = null;
+function stationFor(line, k) {
+  // nearest station (in same view) to the centroid of the muscle's first instance
+  let best = null;
+  INST.forEach(inst => {
+    if (inst.def.k !== k || !inst.c) return;
+    LR[line.id].nodes.forEach(n => { if (n.v !== inst.def.view || !n.p) return; const d = Math.hypot(n.p[0] - inst.c[0], n.p[1] - inst.c[1]); if (!best || d < best.d) best = { d, st: n.st }; });
+  });
+  return best ? best.st : null;
+}
+function openCard(k, from) {
+  cardReturn = from || null;
+  const lines = LINES.filter(l => l.muscles.includes(k));
+  card.querySelector('h3').textContent = nameOf(k);
+  card.querySelector('.act').textContent = (MUS[k] || ['', ''])[1];
+  const cl = card.querySelector('.cl');
+  if (!lines.length) cl.innerHTML = '<p class="none">No Anatomy Trains line is drawn through this structure in this plate.</p>';
+  else {
+    // make sure line geometry exists for mapping
+    lines.forEach(l => updLine(l, S.m));
+    cl.innerHTML = '<ul>' + lines.map(l => {
+      const st = stationFor(l, k); let txt = '';
+      if (st != null) { const prev = l.st[st - 1], next = l.st[st + 1]; txt = `Station ${st + 1}. ` + (prev && next ? `Links ${shortName(prev[0])} to ${shortName(next[0])}.` : prev ? `Continues from ${shortName(prev[0])}; end of the line.` : next ? `Start of the line; continues to ${shortName(next[0])}.` : ''); }
+      return `<li><button type="button" data-l="${l.id}" style="color:${l.color};border-color:${l.color}55">${l.id}</button><span><b style="font-weight:600">${l.name}</b><br><span style="color:#b9b2a5">${txt}</span></span></li>`;
+    }).join('') + '</ul>';
+    cl.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => { selectOnly(b.dataset.l); }));
+  }
+  card.classList.add('on'); card.querySelector('.x').focus();
+  announce(`${nameOf(k)}. ${lines.length ? 'Lines: ' + lines.map(l => l.name).join(', ') : 'No line drawn through it.'}`);
+}
+function closeCard() { card.classList.remove('on'); if (cardReturn && cardReturn.focus) cardReturn.focus(); }
+card.querySelector('.x').addEventListener('click', closeCard);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (card.classList.contains('on')) closeCard(); if (S.playing) stopPlay(); } });
+
+/* ---------- search ---------- */
+const findEl = $('#find'), resEl = $('#results');
+const SEARCHABLE = [...new Set(INST.filter(i => !i.def.inert && i.def.tone !== 'bone').map(i => i.def.k))];
+findEl.addEventListener('input', () => {
+  const q = findEl.value.trim().toLowerCase();
+  INST.forEach(i => i.g && i.g.classList.remove('found'));
+  if (!q) { resEl.innerHTML = ''; return; }
+  const hits = SEARCHABLE.filter(k => nameOf(k).toLowerCase().includes(q) || k.toLowerCase().includes(q));
+  INST.forEach(i => { if (i.g && hits.includes(i.def.k)) i.g.classList.add('found'); });
+  resEl.innerHTML = hits.length ? hits.slice(0, 12).map(k => `<button type="button" data-k="${k}">${nameOf(k)}</button>`).join('') : '<span class="none">No match in this plate.</span>';
+  resEl.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k, inst = INST.find(i => i.def.k === k && !i.def.inert);
+    if (inst) { if (inst.def.layer !== 'c' && inst.def.layer !== S.depth) { S.depth = inst.def.layer; applyDepth(); } if (!figVisible(inst.def.view)) setView('both'); }
+    openCard(k, b);
+  }));
+  announce(hits.length ? `${hits.length} matching structures highlighted` : 'No match');
+});
+
+/* ====================== init ====================== */
+window.addEventListener('resize', () => { const n = window.innerWidth < 640; if (n !== S.narrow) { layout(); updLabels(); } });
+layout();
+renderGeom(0);
+applyDepth();
+applySelection();
+</script>
+</body>
+</html>

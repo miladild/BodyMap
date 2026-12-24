@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fascia body map</title>
+<meta name="claude:search" content="An interactive 3D anatomy atlas of the body's fascial chains, built on real anatomical meshes. Drag to rotate the figure, zoom and pan, and switch between male and female forms. Select any of the eleven Anatomy Trains lines to see it glow through its muscles, with stations, muscle cards and a play-through. Dark scientific-plate style.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0e16;
+  --stage:#0e1522;
+  --bone:#efe6d6;
+  --muted:#939cab;
+  --rule:rgba(239,230,214,.14);
+  --gold:#d6b88a;
+  --display:'Cormorant Garamond','Iowan Old Style','Palatino Linotype',Georgia,serif;
+  --body:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--bone);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0;letter-spacing:.01em}
+a{color:var(--gold)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:18px 20px 10px;border-bottom:1px solid var(--rule)}
+header.top h1{font-size:clamp(28px,3.4vw,42px);line-height:1}
+header.top h1 em{font-style:italic;color:var(--gold);font-weight:500}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.plate-no{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--muted);text-align:right;white-space:nowrap}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16px 16px 8px}
+.stage{position:relative;min-width:0;height:calc(100vh - 128px);min-height:640px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;
+  background:
+   radial-gradient(ellipse 55% 60% at 50% 45%,rgba(70,92,128,.34),rgba(14,21,34,0) 70%),
+   radial-gradient(ellipse 90% 40% at 50% 100%,rgba(0,0,0,.5),rgba(0,0,0,0) 70%),
+   linear-gradient(180deg,#111a29,#0a0f19);}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(239,230,214,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(239,230,214,.03) 1px,transparent 1px);
+  background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%)}
+.viewport{position:absolute;inset:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
+#gl.dragging{cursor:grabbing}
+#gl:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.lb{position:absolute;left:0;top:0;transform:translate(-50%,-50%);will-change:transform;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;
+  font-family:var(--mono);font-size:11px;color:#f6efe2;white-space:nowrap;transition:opacity .25s}
+.lb .k{min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(9,13,21,.82);border:1.5px solid var(--lc);font-weight:500;box-shadow:0 0 12px color-mix(in srgb,var(--lc) 45%,transparent)}
+.lb .t{background:rgba(9,13,21,.72);padding:2px 6px;border-radius:2px;font-family:var(--body);font-size:11.5px;color:#e6ddcd;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.lb.back{opacity:.32}
+.lb.on .k{background:var(--lc);color:var(--ink)}
+.lb.hide{opacity:0;pointer-events:none}
+.lb svg.lead{position:absolute;left:50%;top:50%;overflow:visible;pointer-events:none}
+
+.controls{position:absolute;left:0;right:0;top:0;padding:12px 12px 0;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start;z-index:5;pointer-events:none}
+.ctl{pointer-events:auto;display:flex;flex-direction:column;gap:4px}
+.ctl-label{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-left:2px}
+.seg{display:inline-flex;background:rgba(10,14,22,.78);border:1px solid var(--rule);border-radius:3px;padding:3px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.seg button{border:0;background:transparent;min-height:36px;min-width:40px;padding:0 11px;border-radius:2px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.02em;transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{background:var(--bone);color:var(--ink)}
+.seg button:hover:not([aria-pressed="true"]){color:var(--bone)}
+.seg.sex button{min-width:78px;font-family:var(--display);font-size:17px;font-weight:600}
+.sexnote{font-size:11.5px;color:var(--muted);max-width:250px;line-height:1.35;padding-left:2px}
+.layers-btn[aria-expanded="true"]{background:var(--bone);color:var(--ink)}
+.lpop{position:absolute;top:100%;margin-top:6px;right:0;width:250px;background:rgba(12,17,27,.96);border:1px solid var(--rule);border-radius:4px;padding:10px 12px;display:none;box-shadow:0 18px 40px rgba(0,0,0,.5);z-index:8}
+.lpop.on{display:block}
+.lpop .row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+.lpop .row label{font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.lpop input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+.lpop input[type=range]{width:100%;accent-color:var(--gold)}
+.lpop .sub{font-size:11.5px;color:var(--muted);margin:2px 0 6px}
+.ctl.rel{position:relative}
+.camrow{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.camrow .seg button{min-width:0;padding:0 10px;font-size:12px}
+.hintbar{position:absolute;left:12px;bottom:12px;z-index:4;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--muted);background:rgba(10,14,22,.6);padding:5px 8px;border-radius:2px;pointer-events:none;max-width:52%}
+.caption{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);max-width:min(680px,92%);background:rgba(10,14,22,.88);border:1px solid var(--rule);border-left:3px solid var(--lc,#fff);padding:8px 14px;border-radius:3px;font-size:14px;z-index:6;opacity:0;transition:opacity .25s;pointer-events:none}
+.caption.on{opacity:1}
+.caption b{font-family:var(--mono);font-weight:500;margin-right:8px;color:var(--lc)}
+
+.tip{position:fixed;z-index:30;pointer-events:none;background:#f3ead9;color:#151820;font-size:13px;font-weight:600;padding:5px 9px;border-radius:2px;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;transform:translate(-50%,-140%);transition:opacity .12s;white-space:nowrap}
+.tip small{font-weight:500;color:#5b5f6a;margin-left:6px;font-family:var(--mono);font-size:10.5px}
+.tip.on{opacity:1}
+.card{position:absolute;left:12px;bottom:46px;width:min(340px,calc(100% - 24px));z-index:7;background:rgba(12,17,27,.95);border:1px solid var(--rule);border-radius:4px;padding:14px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5);display:none}
+.card.on{display:block}
+.card h3{font-size:24px;line-height:1.1;margin-right:40px}
+.card .side{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.card .act{color:#cdc5b6;font-size:13.5px;margin:6px 0 8px}
+.card ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.card li{font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
+.card li button{border:1px solid var(--rule);background:transparent;border-radius:2px;padding:2px 7px;cursor:pointer;font-family:var(--mono);font-size:11.5px;min-height:28px}
+.card .x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:transparent;cursor:pointer;font-size:22px;color:var(--muted)}
+.card .none{font-size:13px;color:var(--muted)}
+
+.loading{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(14,21,34,.6),rgba(10,14,22,.96));transition:opacity .6s}
+.loading.done{opacity:0;pointer-events:none}
+.ld{width:min(340px,80%);text-align:center}
+.ld .t{font-family:var(--display);font-style:italic;font-size:26px;color:#e2d8c6}
+.ld .s{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:6px 0 14px}
+.bar{height:2px;background:rgba(239,230,214,.12);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d6b88a,#3fd5ff);transition:width .25s}
+.ld .err{color:#f0a090;font-size:13.5px;margin-top:12px;line-height:1.45}
+
+aside.panel{min-width:0;height:calc(100vh - 128px);min-height:640px;overflow:auto;border:1px solid var(--rule);border-radius:4px;background:linear-gradient(180deg,#0f1520,#0c111a);scrollbar-width:thin}
+.panel section{padding:14px 16px;border-bottom:1px solid var(--rule)}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ph h2{font-size:21px}
+.mini{display:flex;gap:6px}
+.mini button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:34px;padding:0 10px;font-size:12px;cursor:pointer;color:var(--bone)}
+.mini button:hover{border-color:var(--gold)}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.lrow{display:grid;grid-template-columns:1fr 40px;align-items:stretch;border-radius:2px}
+.lrow .pick{display:grid;grid-template-columns:34px 48px 1fr auto;align-items:center;gap:8px;text-align:left;border:0;background:transparent;cursor:pointer;min-height:40px;padding:2px 6px;border-radius:2px}
+.lrow .pick:hover{background:rgba(239,230,214,.05)}
+.lrow.sel .pick{background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 18%,transparent),transparent 85%)}
+.lrow.primary .pick{box-shadow:inset 2px 0 0 var(--lc)}
+.sw{width:30px;height:12px;display:block}
+.ab{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--lc)}
+.nm{font-size:13.5px;line-height:1.2}
+.ev{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 5px;border-radius:2px;border:1px solid currentColor;white-space:nowrap}
+.ev.strong{color:#7fe0a8}.ev.partial{color:#e8c46a}.ev.none{color:#f08a7a}.ev.na{color:#8e98a9}
+.lrow .add{border:1px solid transparent;background:transparent;cursor:pointer;border-radius:2px;display:grid;place-items:center;color:var(--muted)}
+.lrow .add:hover{border-color:var(--rule)}
+.lrow .add .bx{width:16px;height:16px;border:1.5px solid var(--muted);border-radius:2px;display:grid;place-items:center;font-size:12px;line-height:1}
+.lrow .add[aria-pressed="true"] .bx{background:var(--lc);border-color:var(--lc);color:var(--ink)}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+
+.detail .dh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.detail h2{font-size:30px;line-height:1.05}
+.detail .abbr{font-family:var(--mono);color:var(--lc);font-size:13px}
+.detail .sum{font-size:15px;color:#ddd5c6;margin:8px 0 10px}
+.evbox{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--rule);padding:8px 10px;border-radius:3px;font-size:12.5px;color:#cfc8ba;margin-bottom:12px}
+.evbox .ev{flex:none;margin-top:1px}
+.playrow{display:flex;gap:8px;align-items:center;margin:4px 0 10px;flex-wrap:wrap}
+.play{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--lc);background:color-mix(in srgb,var(--lc) 14%,transparent);color:var(--bone);border-radius:2px;min-height:40px;padding:0 16px;cursor:pointer;font-weight:600;font-size:13px;letter-spacing:.04em}
+.play svg{width:12px;height:12px}
+.frame{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:40px;padding:0 12px;cursor:pointer;font-size:12.5px}
+.steps{list-style:none;margin:0 0 12px;padding:0;counter-reset:st;position:relative}
+.steps::before{content:"";position:absolute;left:15px;top:14px;bottom:14px;width:1px;background:linear-gradient(var(--lc),color-mix(in srgb,var(--lc) 20%,transparent))}
+.steps li{position:relative}
+.steps button{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:start;width:100%;text-align:left;background:transparent;border:0;cursor:pointer;padding:5px 4px 5px 0;border-radius:2px;min-height:40px}
+.steps button:hover{background:rgba(239,230,214,.04)}
+.steps .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ink);border:1.5px solid var(--lc);font-family:var(--mono);font-size:11.5px;position:relative;z-index:1;margin-left:1px}
+.steps .t{font-size:13.5px;font-weight:500;line-height:1.25;padding-top:4px}
+.steps .r{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
+.steps li.on .n{background:var(--lc);color:var(--ink)}
+.steps li.on .r{color:#d9d1c2}
+.vw{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--muted);margin-left:6px;text-transform:uppercase}
+.kv h3{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:12px 0 4px}
+.kv p{margin:0;font-size:13.5px;color:#d8d0c1}
+.multi{font-size:12.5px;color:var(--muted);margin-top:10px}
+.search label{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.search input{width:100%;margin-top:6px;min-height:40px;border:1px solid var(--rule);background:#0a0e16;border-radius:2px;padding:0 12px}
+.results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.results button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:32px;padding:0 9px;font-size:12.5px;cursor:pointer}
+.results .none{font-size:12.5px;color:var(--muted)}
+footer.foot{padding:10px 20px 22px;color:var(--muted);font-size:12px;line-height:1.55;border-top:1px solid var(--rule);margin:8px 16px 0;display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+footer.foot p{margin:0 0 6px;max-width:880px}
+footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0 0 6px}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;z-index:25;background:var(--stage)}
+.nogl p{max-width:420px;color:#d8d0c1}
+
+.tabs{position:sticky;top:0;z-index:4;display:flex;gap:4px;align-items:center;padding:10px 12px 0;background:#0f1520;border-bottom:1px solid var(--rule)}
+.tabs [role=tab]{border:0;background:transparent;cursor:pointer;font-family:var(--display);font-size:19px;font-weight:600;color:var(--muted);padding:6px 10px 8px;border-bottom:2px solid transparent;min-height:40px}
+.tabs [role=tab][aria-selected=true]{color:var(--bone);border-bottom-color:var(--gold)}
+.solochip{margin-left:auto;border:1px solid var(--gold);background:rgba(214,184,138,.12);color:var(--bone);border-radius:2px;font-size:11.5px;min-height:30px;padding:0 8px;cursor:pointer}
+.msec input{width:100%;min-height:40px;border:1px solid var(--rule);background:#0a0e16;border-radius:2px;padding:0 12px;margin:2px 0 6px}
+.mkey{font-size:11.5px;color:var(--muted);margin:0 0 6px}
+.mreg{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:14px 0 4px;display:flex;justify-content:space-between}
+.mreg span{color:var(--muted)}
+.mrows,.nim{list-style:none;margin:0;padding:0}
+.nim li{font-size:12.5px;color:var(--muted);padding:3px 0}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 28px 38px 32px 32px 32px;align-items:center;gap:3px;border-radius:2px}
+.mrow:hover{background:rgba(239,230,214,.04)}
+.mrow.peeled .mname{color:var(--muted)}
+.mname{border:0;background:transparent;text-align:left;cursor:pointer;font-size:13.5px;min-height:34px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv{font-family:var(--mono);font-size:10px;text-align:center;border-radius:2px;padding:1px 0;border:1px solid currentColor}
+.lv.l1{color:#ff9d8a}.lv.l2{color:#e8c46a}.lv.l3{color:#8fd0ff}.lv.l4{color:#c3a6ff}
+.mkey .lv{padding:1px 4px}
+.mside{border:1px solid var(--rule);background:transparent;border-radius:2px;font-family:var(--mono);font-size:10.5px;min-height:28px;cursor:pointer;color:var(--bone);padding:0}
+.mside.na{border:0;color:var(--muted);text-align:center;cursor:default;font-size:9.5px;display:grid;place-items:center}
+.mi{border:1px solid transparent;background:transparent;border-radius:2px;min-height:32px;min-width:32px;display:grid;place-items:center;cursor:pointer;color:var(--muted);padding:0}
+.mi svg{width:15px;height:15px}
+.mi:hover{border-color:var(--rule);color:var(--bone)}
+.mi.eye[aria-pressed=false]{color:#f08a7a;opacity:.8}
+.mi.solo[aria-pressed=true]{color:var(--ink);background:var(--gold)}
+.mnote{font-size:12.5px;color:var(--muted);margin:6px 0}
+.card .acts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.card .acts button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--rule);background:rgba(239,230,214,.04);border-radius:2px;min-height:32px;padding:0 9px;font-size:12px;cursor:pointer}
+.card .acts button:hover{border-color:var(--gold)}
+.card .acts button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.card .acts svg{width:13px;height:13px}
+.peel{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:4px}
+.peelrow{display:flex;gap:6px;flex-wrap:wrap}
+.peel .seg button{min-width:0;padding:0 9px;font-size:12px}
+.peel #peel-prev,.peel #peel-next{font-size:18px;padding:0 10px}
+.peel button:disabled{opacity:.35;cursor:default}
+.peel kbd{font-family:var(--mono);font-size:9.5px;border:1px solid var(--rule);border-radius:2px;padding:0 3px;color:var(--muted)}
+.mlabels{position:absolute;inset:0;pointer-events:none;z-index:2;transition:opacity .2s}
+.mlabels.moving{opacity:0}
+.ml{position:absolute;left:0;top:0;font-size:11px;font-weight:500;color:#fff4e6;background:rgba(9,13,21,.62);padding:1px 6px;border-radius:9px;white-space:nowrap;text-shadow:0 1px 2px #000;border:1px solid rgba(239,230,214,.18)}
+.hintbar{left:auto;right:12px;bottom:auto;top:12px;max-width:260px;text-align:right}
+.card{bottom:96px}
+
+/* v4 layout: toolbar and bottom bar outside the 3D viewport so nothing covers the figure */
+.stage{display:flex;flex-direction:column}
+.stage .controls{position:relative;flex:none;padding:10px 12px 10px;border-bottom:1px solid var(--rule);background:rgba(9,13,21,.55);pointer-events:auto;z-index:6;align-items:flex-end}
+.stage .viewport{position:relative;flex:1 1 auto;min-height:0}
+.bottombar{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:8px 12px;flex-wrap:wrap;padding:8px 12px 10px;border-top:1px solid var(--rule);background:rgba(9,13,21,.55);z-index:5}
+.bottombar .peel,.bottombar .camrow{position:static}
+.bottombar .camrow{flex-direction:row;align-items:flex-end;flex-wrap:wrap;justify-content:flex-end}
+.stage .controls .sexnote{display:none}
+.stage .hintbar span{color:#6f7888}
+.stage .hintbar{font-family:var(--body);font-size:11.5px;letter-spacing:0;line-height:1.4;color:var(--muted);position:static;margin-left:auto;align-self:center;max-width:250px;text-align:right;background:none;padding:0;pointer-events:none}
+.viewport .caption{bottom:14px}
+.viewport .card{bottom:12px}
+@media (max-width:1100px){ .stage .hintbar{display:none} }
+@media (prefers-reduced-motion: reduce){ .loading,.lb,.caption{transition:none} }
+@media (max-width:900px){
+  main{grid-template-columns:minmax(0,1fr)}
+  .stage{height:78vh;min-height:520px}
+  aside.panel{height:auto;min-height:0;overflow:visible}
+  footer.foot{grid-template-columns:1fr}
+  .plate-no{display:none}
+  .hintbar{display:none}
+}
+@media (max-width:560px){
+  header.top{padding:14px 16px 8px}
+  main{padding:10px 10px 8px}
+  .stage{height:88vh;min-height:560px}
+  .stage .controls{padding:6px 8px 6px;gap:4px 8px}
+  .seg button{padding:0 8px;min-width:36px;font-size:12px;min-height:34px}
+  .seg.sex button{min-width:62px;font-size:15px}
+  .sexnote{display:none}
+  .ctl-label{font-size:9px}
+  .lrow .pick{grid-template-columns:30px 44px 1fr;}
+  .lrow .pick .ev{display:none}
+
+  .camrow .seg button{padding:0 8px}
+  .viewport .card{left:8px;bottom:8px;width:calc(100% - 16px);max-height:70%;overflow:auto}
+  .bottombar{padding:6px 8px 8px;gap:6px}
+  .peel .ctl-label{display:none}
+  .peel .seg button{padding:0 7px;min-height:32px}
+  .peel #peel-prev,.peel #peel-next{padding:0 7px}
+  .mrow{grid-template-columns:minmax(0,1fr) 26px 34px 30px 30px 30px}
+  .viewport .caption{bottom:8px}
+  .lb .t{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="kicker">Plate IV · Myofascial continuity · 3D</div>
+    <h1>Fascia <em>body map</em></h1>
+  </div>
+  <div class="plate-no">AFTER THE ANATOMY TRAINS MODEL<br>11 MERIDIANS · 2 FORMS · DRAG TO ROTATE</div>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <div class="controls" role="toolbar" aria-label="Figure controls">
+      <div class="ctl">
+        <span class="ctl-label" id="lab-sex">Form</span>
+        <div class="seg sex" role="group" aria-labelledby="lab-sex">
+          <button type="button" data-sex="m" aria-pressed="true">Male</button>
+          <button type="button" data-sex="f" aria-pressed="false">Female</button>
+        </div>
+        <span class="sexnote">The myofascial lines are the same in both sexes; only proportions and muscle bulk differ.</span>
+      </div>
+      <div class="ctl">
+        <span class="ctl-label" id="lab-depth">Depth</span>
+        <div class="seg" role="group" aria-labelledby="lab-depth">
+          <button type="button" data-depth="s" aria-pressed="true">Superficial</button>
+          <button type="button" data-depth="d" aria-pressed="false">Deep</button>
+        </div>
+      </div>
+      <div class="ctl rel">
+        <span class="ctl-label" id="lab-lay">Layers</span>
+        <div class="seg"><button type="button" class="layers-btn" id="layers-btn" aria-expanded="false" aria-controls="lpop">Layers ▾</button></div>
+        <div class="lpop" id="lpop" role="group" aria-label="Layers">
+          <div class="row"><label><input type="checkbox" id="ly-skin" checked> Skin (x-ray)</label></div>
+          <input type="range" id="ly-skinop" min="0" max="100" value="35" aria-label="Skin opacity">
+          <div class="row"><label><input type="checkbox" id="ly-fas" checked> Fascia, tendons &amp; ligaments</label></div>
+          <div class="row"><label><input type="checkbox" id="ly-bone" checked> Skeleton</label></div>
+          <p class="sub">Use “Peel” below the figure to remove muscle layers one at a time.</p>
+        </div>
+      </div>
+      <div class="hintbar" id="hintbar">Lines are the same in both sexes; only proportions and muscle bulk differ.<br><span>Drag to rotate · scroll to zoom · right-drag to pan</span></div>
+    </div>
+    <div class="viewport" id="viewport">
+      <canvas id="gl" tabindex="0" aria-label="3D anatomical figure. Drag or use arrow keys to rotate, plus and minus to zoom, Escape to clear the selection." role="img"></canvas>
+      <div class="mlabels" id="mlabels-layer" aria-hidden="true"></div>
+      <div class="labels" id="labels" aria-hidden="true"></div>
+    <div class="caption" id="caption" aria-hidden="true"></div>
+    <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-h">
+      <button class="x" type="button" aria-label="Close muscle card">×</button>
+      <h3 id="card-h"></h3>
+      <div class="side"></div>
+      <p class="act"></p>
+      <div class="acts"></div>
+      <div class="cl"></div>
+    </div>
+    </div>
+    <div class="bottombar">
+    <div class="peel" id="peel" role="group" aria-label="Peel muscle layers">
+      <span class="ctl-label">Peel layers <kbd>[</kbd> <kbd>]</kbd></span>
+      <div class="peelrow">
+        <div class="seg">
+          <button type="button" id="peel-prev" aria-label="Restore one layer">‹</button>
+          <button type="button" data-peel="0" aria-pressed="true" title="All muscles">All</button>
+          <button type="button" data-peel="1" aria-pressed="false" title="Remove layer 1">−L1</button>
+          <button type="button" data-peel="2" aria-pressed="false" title="Remove layers 1–2">−L2</button>
+          <button type="button" data-peel="3" aria-pressed="false" title="Remove layers 1–3">−L3</button>
+          <button type="button" data-peel="4" aria-pressed="false" title="Bones only">Bones</button>
+          <button type="button" id="peel-next" aria-label="Remove one more layer">›</button>
+        </div>
+        <div class="seg">
+          <button type="button" id="ghostrm" aria-pressed="true" title="Keep removed layers as faint ghosts">Ghost</button>
+          <button type="button" id="mlabels" aria-pressed="false" title="Name the muscles on top">Labels</button>
+        </div>
+      </div>
+    </div>
+    <div class="camrow">
+      <div class="seg" role="group" aria-label="Camera presets">
+        <button type="button" data-cam="front" aria-pressed="false">Front</button>
+        <button type="button" data-cam="back" aria-pressed="false">Back</button>
+        <button type="button" data-cam="left" aria-pressed="false">Left</button>
+        <button type="button" data-cam="right" aria-pressed="false">Right</button>
+        <button type="button" data-cam="q" aria-pressed="true">¾</button>
+      </div>
+      <div class="seg"><button type="button" id="spin" aria-pressed="false" title="Gentle auto-rotate">Auto-rotate</button></div>
+    </div>
+    </div>
+    <div class="loading" id="loading" role="status" aria-live="polite">
+      <div class="ld">
+        <div class="t">Preparing the figure</div>
+        <div class="s" id="ld-s">Loading anatomical meshes · 0%</div>
+        <div class="bar"><i id="ld-bar"></i></div>
+        <div class="err" id="ld-err" hidden></div>
+      </div>
+    </div>
+  </div>
+  <aside class="panel" aria-label="Atlas panel">
+    <div class="tabs" role="tablist" aria-label="Panel">
+      <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Fascial lines</button>
+      <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
+      <button type="button" class="solochip" id="solo-chip" hidden>Isolated · clear ×</button>
+    </div>
+    <div role="tabpanel" id="tab-lines" aria-labelledby="t-lines">
+    <section>
+      <div class="ph"><h2>Fascial lines</h2>
+        <div class="mini"><button type="button" id="all">Show all</button><button type="button" id="clear">Clear</button></div>
+      </div>
+      <ul class="lines" id="lines"></ul>
+      <p class="hint">Click a line to view it. Tick the box (or Shift-click) to compare several.</p>
+    </section>
+    <section class="detail" id="detail"></section>
+    <section class="search">
+      <label for="find">Find a muscle</label>
+      <input id="find" type="search" placeholder="e.g. psoas, gastrocnemius" autocomplete="off">
+      <div class="results" id="results"></div>
+    </section>
+    </div>
+    <div role="tabpanel" id="tab-mus" aria-labelledby="t-mus" hidden>
+      <section class="msec">
+        <div class="ph"><h2>Muscles</h2><div class="mini"><button type="button" id="m-all">Show all</button><button type="button" id="m-reset">Reset</button></div></div>
+        <input id="mfind" type="search" placeholder="Search, e.g. sartorius, serratus" autocomplete="off" aria-label="Search muscles">
+        <p class="mkey"><span class="lv l1">L1</span> superficial … <span class="lv l4">L4</span> deepest · eye: show/hide · isolate · focus · L+R switches side</p>
+        <div id="mlist" class="mlist"></div>
+      </section>
+    </div>
+  </aside>
+</main>
+<footer class="foot">
+  <div>
+    <h4>Read with care</h4>
+    <p>This plate draws the <a href="https://www.anatomytrains.com/" target="_blank" rel="noopener">Anatomy Trains</a> model of myofascial meridians (T. Myers). It is a model, not settled anatomy: some links are well supported by dissection studies and others are not. Evidence badges follow Wilke J, Krause F, Vogt L, Banzer W. <em>What is evidence-based about myofascial chains: a systematic review.</em> Arch Phys Med Rehabil 2016;97(3):454–461 (<a href="https://pubmed.ncbi.nlm.nih.gov/26281953/" target="_blank" rel="noopener">PubMed</a>, <a href="https://doi.org/10.1016/j.apmr.2015.07.023" target="_blank" rel="noopener">doi:10.1016/j.apmr.2015.07.023</a>). The review assessed six lines; the arm lines and the Deep Front Line were not assessed.</p>
+    <p>Educational illustration only, not medical advice. Line paths are drawn over the muscle surfaces and are simplified; the female figure is an anatomically motivated reshaping of the same male dataset, not a separate scan.</p>
+  </div>
+  <div>
+    <h4>Credits &amp; licences</h4>
+    <p>Muscle, bone and skin meshes: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener">CC Attribution-Share Alike 2.1 Japan</a>; obtained via the STL mirror at <a href="https://github.com/Kevin-Mattheus-Moerman/BodyParts3D" target="_blank" rel="noopener">github.com/Kevin-Mattheus-Moerman/BodyParts3D</a>.</p>
+    <p>The model data shipped with this page (skin.json, muscles.json, bones.json) is derived from BodyParts3D (decimated, smoothed, reshaped for the female form, with added plantar fascia, thoracolumbar fascia, sacrotuberous and patellar ligament sheets) and is shared under the same CC BY-SA 2.1 JP licence. Rendering: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT).</p>
+  </div>
+</footer>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="sr" aria-live="polite" id="live"></div>
+<script src="app.js"></script>
+</body>
+</html>
