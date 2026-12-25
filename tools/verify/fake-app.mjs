@@ -40,7 +40,8 @@ export async function startApp({ code = `import './main'; export * as THREE from
   setup?.(page, gl);
   const { warn } = console; console.warn = (...a) => { if (!/Mesh worker unavailable|KHR_parallel_shader_compile/.test(a[0])) warn(...a); };
   const { THREE } = await bundle(code, { stub: { './mesh.worker.ts?worker': 'export default ""', ...PANELS, ...stub } });
-  for (let i = 0; !globalThis.READY; i++) { need(!globalThis.FAIL && i < 20000, 'the app did not start: ' + globalThis.document.querySelector('#ld-err').textContent); await page.frame(); }
+  // the packs are decoded in real time while the page's clock is made up, so the limit is in real seconds, not in frames
+  for (const end = process.uptime() + 40; !globalThis.READY;) { need(!globalThis.FAIL && process.uptime() < end, 'the app did not start: ' + (globalThis.document.querySelector('#ld-err').textContent || 'not ready after 40 s')); await page.frame(); }
   const app = globalThis.__app, r = app.V.renderer, direct = r.renderBufferDirect;
   r.renderBufferDirect = (camera, scene, geometry, material, o, group) => { object = o; direct.call(r, camera, scene, geometry, material, o, group); };
   return { app, page, gl, draws, THREE,
