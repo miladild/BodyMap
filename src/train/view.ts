@@ -1,4 +1,5 @@
 // Where to look when an exercise is lit up on the figure: peel level, framing and label spots. Pure functions on the mesh parts.
+import { partOf } from '../info/parts';
 import type { Part, Vec3 } from '../types';
 
 export interface TrainView { min: Vec3; max: Vec3; az: number } // az: camera direction, 0 = front, PI/2 = the figure's left
@@ -16,7 +17,9 @@ put([0.98, 0, 0.2], 'temporalis temporoparietalis masseter pterygoids scalenes d
 put([0.3, -0.9, 0.3], 'plantarFascia footIntrinsic shortToeFlexors abductorHallucis abductorDigMin longPlantar');
 export const SIDE_KEYS = Object.keys(SIDE);
 const FRONT: Vec3 = [0.25, 0, 0.97];
-function facing(p: Part): Vec3 { const v = SIDE[p.k] || FRONT; return [p.s === 'C' ? 0 : p.s === 'R' ? -v[0] : v[0], v[1], v[2]]; }
+const PART_SIDE: Record<string, Vec3> = { 'deltoid.front': FRONT, 'deltoid.rear': [0.5, 0, -0.87] }; // a part may show itself from elsewhere than its muscle
+const seenFrom = (p: Part) => PART_SIDE[partOf(p) || ''] || SIDE[p.k] || FRONT;
+function facing(p: Part): Vec3 { const v = seenFrom(p); return [p.s === 'C' ? 0 : p.s === 'R' ? -v[0] : v[0], v[1], v[2]]; }
 
 // Vertex that carries the label: near the middle of the part, on its open side.
 export function labelVertex(p: Part): number {
@@ -42,6 +45,6 @@ export function viewFor(parts: Part[], m: number): TrainView | null {
   const min: Vec3 = [9, 9, 9], max: Vec3 = [-9, -9, -9];
   ps.forEach(p => { for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], p.b[k] + (p.bf[k] - p.b[k]) * m); max[k] = Math.max(max[k], p.b[k + 3] + (p.bf[k + 3] - p.b[k + 3]) * m); } });
   // every muscle has a vote, the first ones count most; front and back muscles together give a view from the side
-  let x = 0, z = 0, sum = 0; [...new Set(ps.map(p => p.k))].forEach((k, i) => { const v = SIDE[k] || FRONT, w = 1 / (i + 1); x += v[0] * w; z += v[2] * w; sum += w; });
+  let x = 0, z = 0, sum = 0; ps.filter((p, i) => ps.findIndex(q => q.k === p.k) === i).forEach((p, i) => { const v = seenFrom(p), w = 1 / (i + 1); x += v[0] * w; z += v[2] * w; sum += w; });
   return { min, max, az: Math.atan2(Math.max(x, sum * 0.35), z) };
 }

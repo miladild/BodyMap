@@ -21,6 +21,18 @@ export async function run() {
   /** Text that comes from a missing value. */
   const clean = (what, e) => { const m = /undefined|NaN|\[object |\bnull\b/.exec(e.textContent); if (m) problem(what, `shows "${e.textContent.slice(Math.max(0, m.index - 30), m.index + 30)}"`); };
 
+  /** What the shaders read has to say the same as the state of each part: ghosted, drawn, and how strongly it glows. Only after everything has settled. */
+  const sameBytes = (what) => {
+    const d = app.state, wrong = [];
+    for (const p of api.parts()) {
+      const o = p.gid * 4, ghost = p._st !== 'solid', drawn = p._st !== 'hidden' && p._st !== 'rhidden', role = p.grp === 'm' && S.train && [S.train.primary, S.train.secondary, S.train.both].some((k) => k?.has(p.k));
+      if (d[o + 1] !== (ghost ? 255 : 0) || d[o + 2] !== (drawn ? 255 : 0)) wrong.push(`${p.n} is ${p._st}, but the texture says ghost ${d[o + 1]}, visible ${d[o + 2]}`);
+      if (S.train && (d[o] > 0) !== !!role) wrong.push(`${p.n}: glow ${d[o]}`);
+    }
+    if (wrong.length) problem(what, `${wrong.length} parts: ${wrong.slice(0, 3).join('; ')}`);
+  };
+  sameBytes('state texture at the start');
+
   /* ---- on the figure ---- */
   step('figure', () => {
     eq('at the start', [S.peel, S.train, S.sel], [0, null, ['SPL']]);
@@ -44,6 +56,22 @@ export async function run() {
     api.openCard(muscleParts.find((p) => p.k === 'vastInt')); eq('the card asks for its guide', globalThis.__t.card, 'vastInt'); click('#card .x'); api.setTrain(null); eq('src/train hears that it ended', globalThis.__t.ended > 0, true);
   });
 
+  // meshes of a worked muscle that are not among the named parts
+  const MESH = { front: 'clavicular', side: 'acromial', rear: 'spinal' }, mesh = (q) => { const [k, w] = q.split('.'); return k === 'deltoid' ? MESH[w] : { trapezius: { upper: 'descending', middle: 'transverse', lower: 'ascending' }, pecMajor: { upper: 'clavicular', middle: 'sternocostal', lower: 'abdominal' } }[k][w]; };
+  const resting = (e, k) => { const mine = (e.parts ?? []).filter((q) => q.startsWith(k + '.')); return mine.length ? muscleParts.filter((p) => p.k === k && !mine.some((q) => p.n.includes(`(${mesh(q)} part)`))) : []; };
+  step('parts of a muscle', () => {
+    const before = states('deltoid'); api.setTrain({ primary: new Set(['deltoid']), secondary: new Set(), parts: new Set(['deltoid.side']) });
+    const lit = (p) => p._st === 'solid'; eq('only the side part is solid', [...new Set(muscleParts.filter((p) => p.k === 'deltoid' && lit(p)).map((p) => p.n))], ['Deltoid (acromial part)']);
+    eq('the rest is faint', [...new Set(muscleParts.filter((p) => p.k === 'deltoid' && !lit(p)).map((p) => p._st))], ['ghost']); api.setTrain(null); eq('afterwards the whole muscle is as before', states('deltoid'), before);
+  });
+
+  for (const [what, t] of [['one part of a muscle', { primary: ['deltoid'], secondary: ['pecMajor'], parts: ['deltoid.side'] }], ['two exercises', { primary: ['triceps'], secondary: ['lat'], both: ['pecMajor'], parts: [] }], ['a deep muscle', { primary: ['psoas'], secondary: [], parts: [] }]]) {
+    api.setTrain(Object.fromEntries(Object.entries(t).map(([k, v]) => [k, new Set(v)]))); await settle(); sameBytes(`state texture, ${what}`);
+    if (t.both) eq('compared muscles are coloured as a whole', ['triceps', 'lat', 'pecMajor'].map((k) => app.state[muscleParts.find((p) => p.k === k).gid * 4]), [200, 200, 200]);
+    if (t.parts[0]) eq('glow of the working and the resting parts', ['acromial', 'clavicular', 'spinal'].map((w) => app.state[muscleParts.find((p) => p.n === `Deltoid (${w} part)`).gid * 4]), [255, 90, 90]);
+  }
+  app.setPeel(3); S.ghostRemoved = false; app.applyAll(); await settle(); sameBytes('state texture, removed layers hidden'); S.ghostRemoved = true; api.setTrain(null); app.setPeel(0); app.applyAll(); await settle(); sameBytes('state texture afterwards');
+
   /* ---- the list and one exercise ---- */
   const rows = () => all('#tr-list [data-ex]'), rowOf = (id) => $(`#tr-list [data-ex="${id}"]`), open = (e) => { if (!$('#tr-detail').hidden) click('#tr-detail .tnav button'); return click(rowOf(e.id)); };
   step('Train tab', () => {
@@ -55,7 +83,12 @@ export async function run() {
     eq(`${e.id}: detail, list and bar visible`, [!d.hidden, !$('#tr-browse').hidden, !$('.trainbar').hidden], [true, false, true]); eq(`${e.id}: title`, $('h2', d).textContent, e.name); if (document.activeElement !== $('h2', d)) problem(e.id, 'the title does not get the focus');
     for (const t of [...e.how, e.feel, e.avoid, ...names([...e.primary, ...e.secondary])]) if (!text.includes(t)) problem(e.id, `"${t.slice(0, 50)}" is not shown`); clean(e.id, d); clean(e.id, $('.trainbar'));
     if (!S.train) return problem(e.id, 'is not on the figure'); eq(`${e.id}: muscles on the figure`, [[...S.train.primary], [...S.train.secondary]], [e.primary, e.secondary]);
-    for (const k of e.primary) if (states(k) !== 'solid') problem(e.id, `${k} is ${states(k)} on the figure`);
+    for (const k of e.primary) if (states(k) !== (resting(e, k).length ? 'ghost/solid' : 'solid') && states(k) !== (resting(e, k).length ? 'solid/ghost' : 'solid')) problem(e.id, `${k} is ${states(k)} on the figure`);
+    for (const k of [...e.primary, ...e.secondary]) {
+      eq(`${e.id}: faint parts of ${k}`, resting(e, k).filter((p) => p._st === 'solid').map((p) => p.n), []);
+      const words = (e.parts ?? []).filter((q) => q.startsWith(k + '.')).map((q) => q.split('.')[1]);
+      if (words.length && !text.includes(`(${words.join(', ')})`)) problem(e.id, `the parts of ${k} are not named`);
+    }
     eq(`${e.id}: marked in the list`, rows().filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.ex), [e.id]);
   });
   step('back, clear and Escape', () => {

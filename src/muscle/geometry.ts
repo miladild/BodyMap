@@ -57,34 +57,40 @@ function thin(a: Float32Array): Uint32Array {
   for (let i = 0; i < a.length; i += 3) { const k = (Math.floor(a[i] * 220) + 1024) * 4194304 + (Math.floor(a[i + 1] * 220) + 1024) * 2048 + Math.floor(a[i + 2] * 220) + 1024; if (!seen.has(k)) { seen.add(k); keep.push(i); } }
   thinned.set(a, out = Uint32Array.from(keep)); return out;
 }
-const CELL = 0.01, X0 = -0.6, Y0 = -0.1, Z0 = -0.35, NX = 120, NY = 200, NZ = 75;
-const cellOf = (v: number, o: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor((v - o) / CELL)));
-interface Grid { parts: Part[]; chains: Chain[][]; start: Int32Array; pos: Float32Array; nor: Float32Array; of: Uint16Array; index: Map<Part, number> }
+const CELL = 0.01, X0 = -0.6, Y0 = -0.1, Z0 = -0.35;
+// cell of v, counted from X0, Y0 or Z0; lo and n: the cells the points of a grid really use (the whole space would be 1.8 million, the body needs a sixth)
+const cellOf = (v: number, o: number, lo: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor((v - o) / CELL) - lo));
+interface Grid { parts: Part[]; chains: Chain[][]; lo: Vec3; size: Vec3; start: Int32Array; pos: Float32Array; nor: Float32Array; of: Uint16Array; index: Map<Part, number> }
 const grids = new WeakMap<Part[], Map<number, Grid>>();
 function gridOf(parts: Part[], m: number): Grid {
   let byM = grids.get(parts); if (!byM) grids.set(parts, byM = new Map());
   const key = Math.round(m * 100); let g = byM.get(key); if (g) return g;
   if (byM.size >= 3) byM.clear(); // the slider can stop anywhere
   const kept = parts.map((p) => thin(p.pm)); let total = 0; for (const k of kept) total += k.length;
-  const P = new Float32Array(total * 3), N = new Float32Array(total * 3), owner = new Uint16Array(total), cell = new Int32Array(total), start = new Int32Array(NX * NY * NZ + 1);
+  const P = new Float32Array(total * 3), N = new Float32Array(total * 3), owner = new Uint16Array(total), cell = new Int32Array(total);
   let n = 0;
   parts.forEach((p, j) => {
     const { pm: a, pf: f, nm: u, nfm: w } = p;
     for (const i of kept[j]) {
       for (let k = 0; k < 3; k++) { P[n * 3 + k] = a[i + k] + (f[i + k] - a[i + k]) * m; N[n * 3 + k] = u[i + k] + (w[i + k] - u[i + k]) * m; }
-      cell[n] = (cellOf(P[n * 3 + 1], Y0, NY) * NZ + cellOf(P[n * 3 + 2], Z0, NZ)) * NX + cellOf(P[n * 3], X0, NX); start[cell[n] + 1]++; owner[n++] = j;
+      owner[n++] = j;
     }
   });
+  const lo: Vec3 = [Infinity, Infinity, Infinity], hi: Vec3 = [-Infinity, -Infinity, -Infinity], origin = [X0, Y0, Z0];
+  for (let i = 0; i < total * 3; i++) { const k = i % 3, c = Math.floor((P[i] - origin[k]) / CELL); if (c < lo[k]) lo[k] = c; if (c > hi[k]) hi[k] = c; }
+  const size: Vec3 = total ? [hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1] : [1, 1, 1]; if (!total) lo.fill(0);
+  const [NX, NY, NZ] = size, start = new Int32Array(NX * NY * NZ + 1);
+  for (let i = 0; i < total; i++) { cell[i] = (cellOf(P[i * 3 + 1], Y0, lo[1], NY) * NZ + cellOf(P[i * 3 + 2], Z0, lo[2], NZ)) * NX + cellOf(P[i * 3], X0, lo[0], NX); start[cell[i] + 1]++; }
   for (let c = 1; c < start.length; c++) start[c] += start[c - 1];
   const at = start.slice(), pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), of = new Uint16Array(total);
   for (let i = 0; i < total; i++) { const t = at[cell[i]]++; of[t] = owner[i]; for (let k = 0; k < 3; k++) { pos[t * 3 + k] = P[i * 3 + k]; nor[t * 3 + k] = N[i * 3 + k]; } }
-  g = { parts, chains: parts.map(chainsOf), start, pos, nor, of, index: new Map(parts.map((p, i) => [p, i])) };
+  g = { parts, chains: parts.map(chainsOf), lo, size, start, pos, nor, of, index: new Map(parts.map((p, i) => [p, i])) };
   byM.set(key, g); return g;
 }
 // Every grid point within r of (x, y, z)
 function near(g: Grid, x: number, y: number, z: number, r: number, each: (i: number, part: number, d2: number) => void) {
-  const { start, pos, of } = g, r2 = r * r, x1 = cellOf(x + r, X0, NX), y1 = cellOf(y + r, Y0, NY), z1 = cellOf(z + r, Z0, NZ), x0 = cellOf(x - r, X0, NX);
-  for (let j = cellOf(y - r, Y0, NY); j <= y1; j++) for (let k = cellOf(z - r, Z0, NZ); k <= z1; k++) {
+  const { start, pos, of, lo, size: [NX, NY, NZ] } = g, r2 = r * r, x1 = cellOf(x + r, X0, lo[0], NX), y1 = cellOf(y + r, Y0, lo[1], NY), z1 = cellOf(z + r, Z0, lo[2], NZ), x0 = cellOf(x - r, X0, lo[0], NX);
+  for (let j = cellOf(y - r, Y0, lo[1], NY); j <= y1; j++) for (let k = cellOf(z - r, Z0, lo[2], NZ); k <= z1; k++) {
     const row = (j * NZ + k) * NX;
     for (let i = start[row + x0], end = start[row + x1 + 1]; i < end; i++) { const dx = pos[i * 3] - x, dy = pos[i * 3 + 1] - y, dz = pos[i * 3 + 2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 <= r2) each(i, of[i], d2); }
   }
@@ -94,18 +100,20 @@ function near(g: Grid, x: number, y: number, z: number, r: number, each: (i: num
 interface Sample { x: number; y: number; z: number; nx: number; ny: number; nz: number; chains: Chain[] }
 // Evenly spread over the surface: one vertex per cube, the cube grown until at most `max` are left
 function samples(sel: Part[], m: number, max: number): Sample[] {
-  for (let size = 0.008; ; size *= 1.25) {
-    const out: Sample[] = [], seen = new Set<string>();
+  grow: for (let size = 0.008; ; size *= 1.25) {
+    const out: Sample[] = [], seen = new Set<number>(); // a number per cube and face: strings were most of the time of a selection
     for (const p of sel) {
       const { pm: a, pf: f, nm: u, nfm: w } = p, chains = chainsOf(p);
       for (const i of thin(a)) {
         const x = a[i] + (f[i] - a[i]) * m, y = a[i + 1] + (f[i + 1] - a[i + 1]) * m, z = a[i + 2] + (f[i + 2] - a[i + 2]) * m;
         const nx = u[i] + (w[i] - u[i]) * m, ny = u[i + 1] + (w[i + 1] - u[i + 1]) * m, nz = u[i + 2] + (w[i + 2] - u[i + 2]) * m;
-        const key = `${Math.floor(x / size)},${Math.floor(y / size)},${Math.floor(z / size)},${nx * x + nz * (z - 0.06) > 0}`; // both faces of a thin sheet keep their samples
-        if (!seen.has(key)) { seen.add(key); out.push({ x, y, z, nx, ny, nz, chains }); }
+        const key = (((Math.floor(x / size) + 1024) * 2048 + Math.floor(y / size) + 1024) * 2048 + Math.floor(z / size) + 1024) * 2 + (nx * x + nz * (z - 0.06) > 0 ? 1 : 0); // both faces of a thin sheet keep their samples
+        if (seen.has(key)) continue;
+        if (out.length === max) continue grow; // too many already: the rest of this pass cannot change that
+        seen.add(key); out.push({ x, y, z, nx, ny, nz, chains });
       }
     }
-    if (out.length <= max) return out;
+    return out;
   }
 }
 // The point of the core nearest to a sample, on the stretches its muscle wraps

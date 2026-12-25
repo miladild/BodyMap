@@ -80,14 +80,35 @@ export async function run() {
     enter('xyzzy'); need(title().includes('Nothing matches'), `title "${title()}"`); clean('nothing', $('#mv-body'));
   });
   step('example chips', () => { for (const [chip, want] of [['squat', 'Barbell back squat'], ['pull up', 'Pull-up']]) { click(`.mschips [data-q="${chip}"]`); eq(`chip ${chip}`, title(), want); } });
+  step('compare two movements', () => {
+    const ex = (id) => exercises.find((x) => x.id === id), a = ex('bench-press'), b = ex('push-up'), bar = () => $('.cmpbar'), both = () => [...S.train.both];
+    const all_ = (e) => [...e.primary, ...e.secondary], shared = all_(a).filter((k) => all_(b).includes(k));
+    enter('bench press'); click('#mv-body .cmpopen'); eq('the second field gets the focus', document.activeElement === $('#mv-cmp-q'), true);
+    need(all('#mv-cmp-list .msopt').length > 0, 'nothing suggested for an empty second field');
+    type('#mv-cmp-q', 'push up'); key('ArrowDown', $('#mv-cmp-q')); eq('the arrows move in the second list', $('#mv-cmp-q').getAttribute('aria-activedescendant'), 'mv-cmp-opt-0');
+    key('Escape', $('#mv-cmp-q')); key('Escape', $('#mv-cmp-q')); key('Escape', $('#mv-cmp-q')); eq('Escape closes list, text, then box; the figure stays', [$('#mv-body .mvpick').hidden, document.activeElement === $('#mv-body .cmpopen'), !!S.train], [true, true, true]);
+    click('#mv-body .cmpopen'); type('#mv-cmp-q', 'push up'); key('Enter', $('#mv-cmp-q'));
+    eq('title', title(), `${a.name} vs ${b.name}`); eq('both on the figure', both().sort(), shared.sort()); eq('only A, only B', [[...S.train.primary].sort(), [...S.train.secondary].sort()], [all_(a).filter((k) => !shared.includes(k)).sort(), all_(b).filter((k) => !shared.includes(k)).sort()]);
+    eq('its own legend, not the exercise bar', [bar().hidden, $('.trainbar').hidden, S.train.chain, $('#mv-body .play').hidden], [false, true, undefined, true]);
+    const t = $('#mv-body').textContent; for (const s of ['does not measure', 'Joint actions that differ', 'Fascial lines', 'Both']) need(t.includes(s), `the comparison does not show "${s}"`); clean('comparison', $('#mv-body'));
+    eq('a muscle button for each', all('#mv-body .mvcmp .mvms button').length, new Set([...all_(a), ...all_(b)]).size);
+    const chip = $('#mv-body .mvcmp .mvms button'); click(chip); eq('card open, comparison kept', [$('#card').classList.contains('on'), !!S.train.both], [true, true]); click('#card .x'); eq('and back', [!!S.train.both, document.activeElement === chip], [true, true]);
+    click(all('#mv-body .playrow .frame').find((x) => x.textContent.startsWith('Back to'))); eq('back to one', [title(), S.train.both, bar().hidden, $('.trainbar').hidden, !!S.train.chain], [a.name, undefined, true, false, true]);
+    search('bench press vs push up'); need(options()[0].textContent.startsWith(`${a.name} vs ${b.name}`), `first suggestion "${options()[0].textContent}"`); key('Enter', q()); eq('"vs" opens it', [title(), !!S.train.both], [`${a.name} vs ${b.name}`, true]);
+    enter('squat vs deadlift'); clean('squat vs deadlift', $('#mv-body')); click(bar().querySelector('.x')); eq('the legend\'s × leaves it', [title(), S.train.both, bar().hidden], ['Barbell back squat', undefined, true]);
+    enter('squat vs deadlift'); q().blur(); key('Escape', document.body); eq('Escape ends the highlight', [S.train, bar().hidden], [null, true]); click('#mv-body .play'); eq('Show on figure brings it back', [!!S.train?.both, bar().hidden], [true, false]);
+    enter('bench press vs xyzzy'); need(title().includes('Nothing matches'), `title "${title()}"`); eq('nothing lit', [S.train, bar().hidden], [null, true]);
+    enter('plank vs plank'); eq('the same twice is one exercise', [title(), S.train?.both], ['Front plank', undefined]);
+  });
   step('from the Train tab and back', () => {
     click('#t-train'); if ($('#tr-detail').hidden) click('#tr-list [data-ex="bench-press"]'); click('#tr-detail .frame'); eq('How it connects', [$('#tab-move').hidden, title()], [false, $('#tr-detail h2').textContent]);
-    click('#mv-body .playrow .frame'); eq('Exercise page', [$('#tab-train').hidden, $('#tr-detail h2').textContent], [false, title()]);
+    click('#mv-body .playrow .frame:not(.cmpopen)'); eq('Exercise page', [$('#tab-train').hidden, $('#tr-detail h2').textContent], [false, title()]);
   });
   let drawn = 0;
   for (const e of exercises) step(`exercise ${e.id}`, () => {
     enter(e.name); eq(`${e.id}: title`, title(), e.name); clean(e.id, $('#mv-body'));
     const t = $('#mv-body').textContent; for (const s of [...e.how, e.feel, e.avoid]) need(t.includes(s), `${e.id}: "${s.slice(0, 40)}" is not shown`);
+    for (const k of new Set((e.parts ?? []).map((x) => x.split('.')[0]))) { const w = e.parts.filter((x) => x.startsWith(k + '.')).map((x) => x.split('.')[1]).join(', '); need(all('#mv-body .mvrole button').some((b) => b.dataset.k === k && b.textContent.endsWith(`(${w})`)), `${e.id}: ${k} does not say (${w})`); }
     const c = S.train?.chain; if (!c) return; drawn++;
     eq(`${e.id}: marks`, c.marks.length, lines.find((x) => x.id === c.focus).st.length); need(e.lines.every((id) => c.draw.includes(id)) && c.draw.includes(c.focus), `${e.id}: draws ${c.draw}`);
     for (const b of all('#mv-body .mvlines button')) click(`#mv-body .mvlines [data-l="${b.dataset.l}"]`);

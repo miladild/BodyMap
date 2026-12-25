@@ -115,6 +115,12 @@ function parseAction(query: string): Action | null {
   return { joint, moves };
 }
 
+/** "bench press vs push up": the two sides, the second "" while it has not been typed. null when there is no "vs". */
+export function splitVersus(query: string): [string, string] | null {
+  const m = /^\s*(.*?\S)\s+(?:vs\.?|versus)(?:\s+(.*?))?\s*$/i.exec(query);
+  return m ? [m[1], m[2] ?? ''] : null;
+}
+
 /** A movement people type that the atlas has no exercise for. Only the whole entry counts, spelling slips allowed. */
 export function missingMovement(query: string, aliases: Aliases): ({ name: string } & MissingEntry) | null {
   const q = tokens(query); if (!q.length) return null;

@@ -526,6 +526,44 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 @media (max-width:560px){ .msfield kbd{display:none} .msfield input{font-size:16px} }
 @media (max-width:460px){ .tablist{gap:0} .tabs .tablist button{font-size:16px;padding-left:5px;padding-right:5px} }
 @media (pointer:coarse){ .mschips button,.mvms button,.mvalso .tbtns button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvline,.mvwalk button,.msopt,.mvst,.trainbar .walk button{min-height:44px} .trainbar .walk button{width:44px;height:44px} }
+/* comparing two movements: A only red, both yellow, B only blue, as on the figure (main.ts CMP_COLORS) */
+.mv{--ca:#ff6a55;--cab:#ffd23f;--cb:#4db0ff;container-type:inline-size}
+.mv .playrow .frame[aria-expanded=true]{border-color:var(--gold)}
+.mvpick{position:relative;margin:6px 0}
+.mvpick .mslist{position:static;margin-top:4px;max-height:260px}
+.tk .ca{background:#ff6a55}.tk .cab{background:#ffd23f}.tk .cb{background:#4db0ff}
+.tk i.cab{width:auto;min-width:22px;border-radius:9px;padding:0 3px}
+.cmpbar[hidden],.viewport:has(.card.on) .cmpbar{display:none} /* the card has colours of its own */
+.mvcmpkey{display:flex;flex-direction:column;gap:3px;margin:8px 0 0}
+.mvcmpkey .tk{white-space:normal;font-size:13px}
+.mvcmpkey .tk i{flex:none}
+.mvcmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}
+.mvcmp>div{border-top:3px solid var(--ca);padding-top:4px;min-width:0}
+.mvcmp>div.cab{border-top-color:var(--cab)}
+.mvcmp>div.cb{border-top-color:var(--cb)}
+.mv .mvcmp h4{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--bone)}
+.mv .mvcmp .none{font-size:12px;color:var(--muted)}
+.mvcmp .mvms{flex-direction:column;align-items:stretch}
+.mv .mvcmp span.mvms{display:flex}
+.mvcmp .mvms button{text-align:left;line-height:1.25;padding:4px 2px 4px 5px;letter-spacing:-.01em;font-size:12px;overflow-wrap:anywhere;hyphens:auto}
+.mvcmp .mvms button.ca{border-left-color:var(--ca)}
+.mvcmp .mvms button.cab{border-left-color:var(--cab)}
+.mvcmp .mvms button.cb{border-left-color:var(--cb)}
+.mvcmp .mvms button small{display:block;margin:0}
+.mvcmpl{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12px;line-height:1.3}
+.mvcmpl li{border-left:3px solid var(--lc);padding-left:5px}
+.mvdiff>li{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;align-items:start}
+.mvdiff>li>p{grid-column:1/-1}
+.mvdiff>li>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 5px;align-content:start}
+.mvdiff>li>div>p{grid-column:2}
+.mv .mvdiff>li>div>p{margin:0;font-size:12.5px}
+.mv .mvdiff p.none{color:var(--muted)}
+.mvdiff i{grid-row:1;font-style:normal;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--ca)}
+.mvdiff .cb i{color:var(--cb)}
+@container (max-width:360px){ .mvcmp .mvms button{font-size:11px;padding-left:4px;padding-right:1px;letter-spacing:-.02em} } /* the longest name, Semimembranosus, on one line */
+@container (max-width:300px){ .mvcmp,.mvdiff>li{grid-template-columns:minmax(0,1fr)} }
+@media (pointer:coarse){ .mv .playrow .frame{min-height:44px} }
+
 /* narrow phones: the figure keeps its room. One row of form and depth, one of peeling and one of views; the last two scroll sideways */
 @media (max-width:560px){
   .stage .controls{gap:4px 6px;padding:6px}

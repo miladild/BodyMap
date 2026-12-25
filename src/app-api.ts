@@ -18,7 +18,11 @@ export interface AppApi {
   openCard(part: Part, from?: HTMLElement): void;    // explores the part (highlight, fade, camera) and shows its card; from: gets the focus back when the card closes, otherwise the figure
   selectLine(id: LineId): void;
   camPreset(name: 'front' | 'back' | 'left' | 'right' | 'q'): void;
-  setTrain(t: { primary: Set<string>; secondary: Set<string> } | null): void;   // light up muscle keys on the figure, ghost the rest
+  // light up muscle keys on the figure, ghost the rest; parts: only these of a muscle that has them (info/parts.ts). With `both` (also
+  // when empty) it is a comparison of two exercises: primary = only in A, secondary = only in B, each of the three in its own colour;
+  // partsOf: parts only A or only B names, in that colour also when the muscle is in both
+  setTrain(t: { primary: Set<string>; secondary: Set<string>; parts?: ReadonlySet<string>; both?: Set<string>; partsOf?: { a: readonly string[]; b: readonly string[] } } | null): void;
+  comparing(): boolean;                              // a comparison is what is lit now
   showChain(chain: Chain): void;                     // only while an exercise is on the figure; setTrain drops it
   chain(): Chain | null;                             // what is drawn now
   light(keys: readonly string[] | null): void;       // muscles lit in green while an entry of a list is hovered or focused; null: none

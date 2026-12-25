@@ -5,6 +5,7 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 import { DATA } from './data';
+import { PARTS_NOTE, withParts } from '../info/parts';
 import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed, studied, STUDIES_NOTE } from './index-data';
 
 export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; connect(ex: Exercise): void }
@@ -42,9 +43,9 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   get('#viewport').append(bar);
   const keys = (ex: Exercise) => roles(ex).map((w, i) => h('span', 'tk', h('i', i ? 'a' : 'm', w[0].toUpperCase()), w));
   function light(ex: Exercise) {
-    lit = ex; api.setTrain({ primary: new Set(ex.primary), secondary: new Set(ex.secondary) });
+    lit = ex; api.setTrain({ primary: new Set(ex.primary), secondary: new Set(ex.secondary), parts: new Set(ex.parts) });
     barName.textContent = ex.name; bar.querySelector('.tkeys')!.replaceChildren(...keys(ex)); bar.hidden = false; sync();
-    const names = (ks: MuscleKey[]) => ks.map(api.nameOf).join(', ');
+    const names = (ks: MuscleKey[]) => ks.map(k => named(ex, k)).join(', ');
     api.announce(`${ex.name} shown on the figure. ${isStretch(ex) ? 'Stretches' : 'Main'}: ${names(ex.primary)}.${ex.secondary.length ? ` ${isStretch(ex) ? 'Also stretches' : 'Assists'}: ${names(ex.secondary)}.` : ''}`);
   }
   function showStage() { // on small screens the figure is above the panel
@@ -60,7 +61,8 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
 
   /* ---- shared pieces ---- */
   const exBtn = (ex: Exercise, from: 'card' | 'line', role?: string) => btn('', () => open(ex, from), ex.name, role && h('small', '', role));
-  const muscleBtns = (ks: MuscleKey[], cls: string) => h('div', 'tbtns ' + cls, ...ks.map(k => btn('', b => showMuscle(k, b), api.nameOf(k))));
+  const named = (ex: Exercise, k: MuscleKey) => withParts(api.nameOf(k), k, new Set(ex.parts));
+  const muscleBtns = (ex: Exercise, ks: MuscleKey[], cls: string) => h('div', 'tbtns ' + cls, ...ks.map(k => btn('', b => showMuscle(k, b), named(ex, k))));
   const link = (s: Source, text: string) => { const a = h('a', '', text); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
   const studies = (ids: string[]) => { const ss = sourcesOf(DATA, ids); return h('ul', 'tstud', ...ss.map((s, i) => h('li', '', link(s, citations(ss)[i]), studied(s)))); };
   const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
@@ -116,7 +118,8 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
       h('div', 'playrow', btn('play', () => { light(ex); showStage(); }, 'Show on figure'), btn('frame', () => hooks.connect(ex), 'How it connects'), ...keys(ex)),
       h('div', 'kv',
         ...block('How to do it', h('ol', 'thow', ...ex.how.map(s => h('li', '', s)))), ...block('Where to feel it', para(ex.feel)), ...block('Common mistake', para(ex.avoid)),
-        ...block(isStretch(ex) ? 'Stretches' : 'Main muscles', muscleBtns(ex.primary, 'm')), ...block(isStretch(ex) ? 'Also stretches' : 'Assisting muscles', ex.secondary.length ? muscleBtns(ex.secondary, 'a') : null),
+        ...block(isStretch(ex) ? 'Stretches' : 'Main muscles', muscleBtns(ex, ex.primary, 'm')), ...block(isStretch(ex) ? 'Also stretches' : 'Assisting muscles', ex.secondary.length ? muscleBtns(ex, ex.secondary, 'a') : null),
+        ex.parts?.length ? h('p', 'trefs', PARTS_NOTE) : null,
         ...block('Runs along these lines', lineBtns.length ? h('div', 'tbtns', ...lineBtns) : null, lineBtns.length ? h('p', 'trefs', 'After the Anatomy Trains model. Each line shows how well it is supported.') : null),
         ...(ex.sources?.length ? block('Related studies', h('p', 'trefs', STUDIES_NOTE), studies(ex.sources)) : [])));
     sync();

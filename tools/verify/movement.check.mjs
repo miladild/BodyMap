@@ -51,7 +51,8 @@ function checkActions(m, exercises, search) {
 }
 
 export async function run() {
-  const m = await bundle(`export { searchMovements, missingMovement } from './movement/search';
+  const m = await bundle(`export { searchMovements, missingMovement, splitVersus } from './movement/search';
+    export { compareMovements } from './movement/compare';
     export { analyseMovement, CAVEATS } from './movement/analyse';
     export { jointActions, ACTIONS } from './movement/actions';`);
   const json = (p) => JSON.parse(read(p));
@@ -122,6 +123,24 @@ export async function run() {
     }
     for (const k of [...e.primary, ...e.secondary]) if (!seen.has(k)) bad(`${k} appears nowhere`);
   }
+
+  // two exercises: every muscle of either is in exactly one of the three groups, and swapping them mirrors the result
+  for (const [q, want] of [['bench press vs push up', ['bench press', 'push up']], ['squat VS. deadlift', ['squat', 'deadlift']], ['squat versus', ['squat', '']], ['inverted row', null], ['vs', null]]) {
+    if (JSON.stringify(m.splitVersus(q)) !== JSON.stringify(want)) problems.push(`splitVersus "${q}": ${JSON.stringify(m.splitVersus(q))}`);
+  }
+  const sorted = (x) => [...x].sort().join();
+  for (const a of exercises) for (const b of exercises) {
+    const c = m.compareMovements(a, b, a.lines, b.lines), d = m.compareMovements(b, a, b.lines, a.lines), bad = (t) => problems.push(`compare ${a.id} / ${b.id}: ${t}`);
+    const onlyA = [...c.aOnly.main, ...c.aOnly.assist], onlyB = [...c.bOnly.main, ...c.bOnly.assist], both = c.both.map((x) => x.key);
+    if (sorted([...onlyA, ...both]) !== sorted([...a.primary, ...a.secondary]) || sorted([...onlyB, ...both]) !== sorted([...b.primary, ...b.secondary])) bad('the muscle groups do not add up');
+    if (sorted(onlyA) !== sorted([...d.bOnly.main, ...d.bOnly.assist]) || sorted(c.jointsSame) !== sorted(d.jointsSame) || sorted(c.lines.both) !== sorted(d.lines.both)) bad('swapping them changes the answer');
+    if (a === b && (onlyA.length || onlyB.length || c.jointsDiffer.length || c.lines.aOnly.length || c.lines.bOnly.length)) bad('differs from itself');
+  }
+  const pair = (x, y) => m.compareMovements(exercises.find((e) => e.id === x), exercises.find((e) => e.id === y), [], []);
+  if (!pair('back-squat', 'deadlift').jointsSame.includes('Knee') || !pair('back-squat', 'leg-extension').jointsDiffer.some((j) => j.joint === 'Hip' && j.a.length && !j.b.length)) problems.push('compare: joint actions of squat, deadlift and leg extension');
+
+  const press = pair('bench-press', 'overhead-press'); // the front of the deltoid is in both, its side only in the overhead press
+  if (!press.parts.includes('deltoid.front') || press.partsOf.b.includes('deltoid.front') || !press.partsOf.b.includes('deltoid.side') || press.partsOf.a.length) problems.push(`compare: parts of bench and overhead press ${JSON.stringify([press.parts, press.partsOf])}`);
 
   // one known case, so that an analysis that marks nothing cannot pass
   const rdl = m.analyseMovement(exercises.find((e) => e.id === 'romanian-deadlift'), data).lines[0];

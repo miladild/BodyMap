@@ -149,7 +149,7 @@
   },
   {
     "id": "push-up", "name": "Push-up", "pattern": "Push", "equipment": ["Bodyweight"], "level": 2,
-    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid", "serratus", "rectusAbd"], "lines": ["SFAL", "DBAL", "SFL"], "sources": ["kowalski2022"],
+    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid", "serratus", "rectusAbd"], "parts": ["deltoid.front"], "lines": ["SFAL", "DBAL", "SFL"], "sources": ["kowalski2022"],
     "how": [
       "Place your hands slightly wider than your shoulders.",
       "Keep a straight line from head to heels.",
@@ -172,7 +172,7 @@
   },
   {
     "id": "bench-press", "name": "Bench press", "pattern": "Push", "equipment": ["Barbell", "Dumbbell", "Bench"], "level": 2,
-    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid"], "lines": ["SFAL"], "sources": ["rodriguezridao2020", "lauver2016"],
+    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid"], "parts": ["deltoid.front"], "lines": ["SFAL"], "sources": ["rodriguezridao2020", "lauver2016"],
     "how": [
       "Lie with feet planted and shoulder blades drawn gently together.",
       "Lower the weight to the lower chest under control.",
@@ -184,7 +184,7 @@
   },
   {
     "id": "overhead-press", "name": "Overhead press", "pattern": "Push", "equipment": ["Dumbbell", "Barbell"], "level": 2,
-    "primary": ["deltoid"], "secondary": ["triceps", "trapezius", "serratus", "supraspinatus"], "lines": ["SBAL", "DBAL"], "sources": ["campos2020"],
+    "primary": ["deltoid"], "secondary": ["triceps", "trapezius", "serratus", "supraspinatus"], "parts": ["deltoid.front", "deltoid.side", "trapezius.upper", "trapezius.lower"], "lines": ["SBAL", "DBAL"], "sources": ["campos2020"],
     "how": [
       "Hold the weights at shoulder height, forearms upright.",
       "Tighten your buttocks and belly, then press overhead.",
@@ -195,7 +195,7 @@
   },
   {
     "id": "support-shrug", "name": "Straight-arm support shrug", "pattern": "Push", "equipment": ["Bench"], "level": 2,
-    "primary": ["pecMinor", "trapezius"], "secondary": ["lat", "serratus", "triceps"], "lines": ["DFAL"], "sources": ["moseley1992"],
+    "primary": ["pecMinor", "trapezius"], "secondary": ["lat", "serratus", "triceps"], "parts": ["trapezius.lower"], "lines": ["DFAL"], "sources": ["moseley1992"],
     "how": [
       "Sit on the edge of a bench with your hands beside your hips, feet on the floor.",
       "Straighten your arms and lift your hips just clear of the bench.",
@@ -206,7 +206,7 @@
   },
   {
     "id": "low-to-high-fly", "name": "Low-to-high fly", "pattern": "Push", "equipment": ["Cable", "Band"], "level": 2,
-    "primary": ["pecMajor", "deltoid", "coracobrachialis"], "secondary": ["biceps", "serratus"], "lines": ["SFAL", "DFAL"],
+    "primary": ["pecMajor", "deltoid", "coracobrachialis"], "secondary": ["biceps", "serratus"], "parts": ["pecMajor.upper", "deltoid.front"], "lines": ["SFAL", "DFAL"],
     "how": [
       "Fix the band or cable low and behind you.",
       "With elbows slightly bent, sweep your hands up and together to eye level.",
@@ -217,7 +217,7 @@
   },
   {
     "id": "one-arm-row", "name": "One-arm dumbbell row", "pattern": "Pull", "equipment": ["Dumbbell", "Bench"], "level": 1,
-    "primary": ["lat", "rhomboids", "trapezius"], "secondary": ["deltoid", "teresMajor", "biceps", "brachialis"], "lines": ["BFL"],
+    "primary": ["lat", "rhomboids", "trapezius"], "secondary": ["deltoid", "teresMajor", "biceps", "brachialis"], "parts": ["deltoid.rear", "trapezius.middle"], "lines": ["BFL"],
     "how": [
       "Rest one hand and knee on a bench, back level.",
       "Let the weight hang and your shoulder blade slide forward.",
@@ -228,7 +228,7 @@
   },
   {
     "id": "pull-up", "name": "Pull-up", "pattern": "Pull", "equipment": ["Pull-up bar"], "level": 3,
-    "primary": ["lat"], "secondary": ["biceps", "brachialis", "brachioradialis", "teresMajor", "trapezius", "infraspinatus", "fds", "fdp"], "lines": ["SFAL"], "sources": ["youdas2010", "dickie2017"],
+    "primary": ["lat"], "secondary": ["biceps", "brachialis", "brachioradialis", "teresMajor", "trapezius", "infraspinatus", "fds", "fdp"], "parts": ["trapezius.middle", "trapezius.lower"], "lines": ["SFAL"], "sources": ["youdas2010", "dickie2017"],
     "how": [
       "Hang from the bar with straight arms, hands just wider than your shoulders.",
       "Draw your shoulder blades down, then pull your elbows to your ribs.",
@@ -240,7 +240,7 @@
   },
   {
     "id": "lat-pulldown", "name": "Lat pulldown", "pattern": "Pull", "equipment": ["Cable", "Machine"], "level": 1,
-    "primary": ["lat"], "secondary": ["teresMajor", "biceps", "brachialis", "trapezius", "rhomboids"], "lines": ["SFAL", "BFL"], "sources": ["andersen2014"],
+    "primary": ["lat"], "secondary": ["teresMajor", "biceps", "brachialis", "trapezius", "rhomboids"], "parts": ["trapezius.middle", "trapezius.lower"], "lines": ["SFAL", "BFL"], "sources": ["andersen2014"],
     "how": [
       "Sit tall with your thighs under the pads.",
       "Pull the bar to your upper chest, elbows pointing down.",
@@ -262,7 +262,7 @@
   },
   {
     "id": "face-pull", "name": "Face pull", "pattern": "Pull", "equipment": ["Cable", "Band"], "level": 1,
-    "primary": ["deltoid", "trapezius"], "secondary": ["rhomboids", "infraspinatus", "teresMinor"], "lines": ["SBAL", "DBAL"],
+    "primary": ["deltoid", "trapezius"], "secondary": ["rhomboids", "infraspinatus", "teresMinor"], "parts": ["deltoid.rear", "trapezius.middle", "trapezius.lower"], "lines": ["SBAL", "DBAL"],
     "how": [
       "Fix the cable or band at face height and hold it with both hands.",
       "Pull towards your forehead with elbows high and wide.",
@@ -273,7 +273,7 @@
   },
   {
     "id": "shrug", "name": "Shrug", "pattern": "Pull", "equipment": ["Dumbbell", "Barbell"], "level": 1,
-    "primary": ["trapezius", "levator"], "secondary": ["fds", "fdp"], "lines": ["SBAL"], "sources": ["ekstrom2003"],
+    "primary": ["trapezius", "levator"], "secondary": ["fds", "fdp"], "parts": ["trapezius.upper"], "lines": ["SBAL"], "sources": ["ekstrom2003"],
     "how": [
       "Stand tall with a weight in each hand.",
       "Lift your shoulders straight up towards your ears.",
@@ -284,7 +284,7 @@
   },
   {
     "id": "farmers-carry", "name": "Farmer’s carry", "pattern": "Carry", "equipment": ["Dumbbell", "Kettlebell"], "level": 2,
-    "primary": ["fds", "fdp", "trapezius"], "secondary": ["wristExtensors", "levator", "erector"], "lines": ["SFAL", "SBAL"],
+    "primary": ["fds", "fdp", "trapezius"], "secondary": ["wristExtensors", "levator", "erector"], "parts": ["trapezius.upper"], "lines": ["SFAL", "SBAL"],
     "how": [
       "Pick up a heavy weight in each hand with a straight back.",
       "Stand tall and walk with short, steady steps.",
@@ -396,7 +396,7 @@
   },
   {
     "id": "lateral-raise", "name": "Lateral raise", "pattern": "Isolation", "equipment": ["Dumbbell"], "level": 1,
-    "primary": ["deltoid", "supraspinatus"], "secondary": ["trapezius", "serratus"], "lines": ["SBAL"], "sources": ["coratella2020", "campos2020"],
+    "primary": ["deltoid", "supraspinatus"], "secondary": ["trapezius", "serratus"], "parts": ["deltoid.side"], "lines": ["SBAL"], "sources": ["coratella2020", "campos2020"],
     "how": [
       "Hold light weights at your sides, thumbs turned slightly up.",
       "Raise your arms out and a little in front of you to shoulder height.",
@@ -407,7 +407,7 @@
   },
   {
     "id": "external-rotation", "name": "Side-lying external rotation", "pattern": "Isolation", "equipment": ["Dumbbell"], "level": 1,
-    "primary": ["infraspinatus", "teresMinor"], "secondary": ["supraspinatus", "deltoid"], "lines": ["DBAL"], "sources": ["reinold2004"],
+    "primary": ["infraspinatus", "teresMinor"], "secondary": ["supraspinatus", "deltoid"], "parts": ["deltoid.rear"], "lines": ["DBAL"], "sources": ["reinold2004"],
     "how": [
       "Lie on your side, a folded towel between elbow and ribs.",
       "Bend the top elbow to a right angle.",
@@ -760,7 +760,7 @@
   },
   {
     "id": "neck-holds", "name": "Neck isometric holds", "pattern": "Isolation", "equipment": ["Bodyweight"], "level": 1,
-    "primary": ["scm", "scalenes", "splenius", "semispinalis"], "secondary": ["trapezius", "levator", "longusColli"], "lines": ["LL"], "sources": ["conley1995"],
+    "primary": ["scm", "scalenes", "splenius", "semispinalis"], "secondary": ["trapezius", "levator", "longusColli"], "parts": ["trapezius.upper"], "lines": ["LL"], "sources": ["conley1995"],
     "how": [
       "Sit tall with your head level.",
       "Press your forehead gently into your palm without moving, for five seconds.",
@@ -916,7 +916,7 @@
   },
   {
     "id": "thread-the-needle", "name": "Thread the needle", "pattern": "Mobility", "equipment": ["Bodyweight"], "level": 1,
-    "primary": ["rhomboids", "trapezius"], "secondary": ["deltoid", "infraspinatus"], "lines": ["SPL", "DBAL"],
+    "primary": ["rhomboids", "trapezius"], "secondary": ["deltoid", "infraspinatus"], "parts": ["trapezius.middle", "deltoid.rear"], "lines": ["SPL", "DBAL"],
     "how": [
       "Kneel on all fours.",
       "Slide one arm under your chest, palm up, until the shoulder rests on the floor.",
@@ -938,7 +938,7 @@
   },
   {
     "id": "doorway-stretch", "name": "Doorway chest stretch", "pattern": "Mobility", "equipment": ["Bodyweight"], "level": 1,
-    "primary": ["pecMajor", "pecMinor"], "secondary": ["deltoid", "biceps"], "lines": ["SFAL", "DFAL"], "sources": ["higuchi2021"],
+    "primary": ["pecMajor", "pecMinor"], "secondary": ["deltoid", "biceps"], "parts": ["deltoid.front"], "lines": ["SFAL", "DFAL"], "sources": ["higuchi2021"],
     "how": [
       "Place your forearm on a door frame, elbow at shoulder height.",
       "Step through gently until the chest opens.",
@@ -949,7 +949,7 @@
   },
   {
     "id": "cross-body-stretch", "name": "Cross-body shoulder stretch", "pattern": "Mobility", "equipment": ["Bodyweight"], "level": 1,
-    "primary": ["deltoid", "infraspinatus", "teresMinor"], "secondary": ["rhomboids", "trapezius"], "lines": ["SBAL", "DBAL"], "sources": ["mcclure2007"],
+    "primary": ["deltoid", "infraspinatus", "teresMinor"], "secondary": ["rhomboids", "trapezius"], "parts": ["deltoid.rear", "trapezius.middle"], "lines": ["SBAL", "DBAL"], "sources": ["mcclure2007"],
     "how": [
       "Bring one arm across your chest.",
       "Hold it above the elbow with the other hand and draw it closer.",
@@ -971,7 +971,7 @@
   },
   {
     "id": "incline-press", "name": "Incline bench press", "pattern": "Push", "equipment": ["Barbell", "Dumbbell", "Bench"], "level": 2,
-    "primary": ["pecMajor", "deltoid"], "secondary": ["triceps"], "lines": ["SFAL"], "sources": ["rodriguezridao2020", "lauver2016"],
+    "primary": ["pecMajor", "deltoid"], "secondary": ["triceps"], "parts": ["pecMajor.upper", "deltoid.front"], "lines": ["SFAL"], "sources": ["rodriguezridao2020", "lauver2016"],
     "how": [
       "Set the bench to a low incline, about 30 degrees, and keep your feet on the floor.",
       "Hold the weight over your upper chest with your wrists above your elbows.",
@@ -983,7 +983,7 @@
   },
   {
     "id": "decline-press", "name": "Decline bench press", "pattern": "Push", "equipment": ["Barbell", "Dumbbell", "Bench"], "level": 2,
-    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid"], "lines": ["SFAL"], "sources": ["lauver2016"],
+    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid"], "parts": ["deltoid.front"], "lines": ["SFAL"], "sources": ["lauver2016"],
     "how": [
       "Lie on a slight downward slope with your legs held securely.",
       "Start with the weight over your lower chest and your arms straight.",
@@ -994,7 +994,7 @@
   },
   {
     "id": "floor-press", "name": "Floor press", "pattern": "Push", "equipment": ["Barbell", "Dumbbell", "Kettlebell"], "level": 1,
-    "primary": ["pecMajor", "triceps"], "secondary": ["deltoid"], "lines": ["SFAL"],
+    "primary": ["pecMajor", "triceps"], "secondary": ["deltoid"], "parts": ["deltoid.front"], "lines": ["SFAL"],
     "how": [
       "Lie on the floor with your knees bent and the weight above your chest.",
       "Lower until your upper arms rest lightly on the floor.",
@@ -1005,7 +1005,7 @@
   },
   {
     "id": "dip", "name": "Parallel bar dip", "pattern": "Push", "equipment": ["Bodyweight"], "level": 3,
-    "primary": ["pecMajor", "triceps"], "secondary": ["deltoid", "pecMinor", "trapezius"], "lines": ["SFAL"], "sources": ["mckenzie2022"],
+    "primary": ["pecMajor", "triceps"], "secondary": ["deltoid", "pecMinor", "trapezius"], "parts": ["deltoid.front", "trapezius.lower"], "lines": ["SFAL"], "sources": ["mckenzie2022"],
     "how": [
       "Support yourself on two bars with straight arms and your shoulders pressed down.",
       "Bend your elbows and lean slightly forward as you lower.",
@@ -1017,7 +1017,7 @@
   },
   {
     "id": "pullover", "name": "Pullover", "pattern": "Push", "equipment": ["Dumbbell", "Barbell", "Bench"], "level": 2,
-    "primary": ["pecMajor"], "secondary": ["lat", "teresMajor", "triceps", "serratus"], "lines": ["SFAL"], "sources": ["marchetti2011"],
+    "primary": ["pecMajor"], "secondary": ["lat", "teresMajor", "triceps", "serratus"], "parts": ["pecMajor.middle", "pecMajor.lower"], "lines": ["SFAL"], "sources": ["marchetti2011"],
     "how": [
       "Lie along a bench and hold one weight above your chest, elbows slightly bent.",
       "Take the weight back over your head in an arc while keeping your ribs down.",
@@ -1028,7 +1028,7 @@
   },
   {
     "id": "barbell-row", "name": "Barbell bent-over row", "pattern": "Pull", "equipment": ["Barbell"], "level": 2,
-    "primary": ["lat", "rhomboids", "trapezius"], "secondary": ["erector", "deltoid", "teresMajor", "biceps", "brachialis", "fds", "fdp"], "lines": ["BFL", "SBL"], "sources": ["fenwick2009"],
+    "primary": ["lat", "rhomboids", "trapezius"], "secondary": ["erector", "deltoid", "teresMajor", "biceps", "brachialis", "fds", "fdp"], "parts": ["deltoid.rear", "trapezius.middle"], "lines": ["BFL", "SBL"], "sources": ["fenwick2009"],
     "how": [
       "Hinge forward with soft knees, a long back and the bar hanging at arm’s length.",
       "Brace your trunk and pull the bar toward your lower ribs.",
@@ -1039,7 +1039,7 @@
   },
   {
     "id": "seated-row", "name": "Seated cable row", "pattern": "Pull", "equipment": ["Cable", "Machine"], "level": 1,
-    "primary": ["lat", "rhomboids", "trapezius"], "secondary": ["deltoid", "biceps", "brachialis", "teresMajor", "erector"], "lines": ["BFL"], "sources": ["padovan2026row"],
+    "primary": ["lat", "rhomboids", "trapezius"], "secondary": ["deltoid", "biceps", "brachialis", "teresMajor", "erector"], "parts": ["deltoid.rear", "trapezius.middle"], "lines": ["BFL"], "sources": ["padovan2026row"],
     "how": [
       "Sit tall with your feet on the plate and your knees slightly bent.",
       "Pull the handle to your stomach, elbows close to your sides.",
@@ -1050,7 +1050,7 @@
   },
   {
     "id": "chin-up", "name": "Chin-up", "pattern": "Pull", "equipment": ["Pull-up bar"], "level": 3,
-    "primary": ["lat", "biceps"], "secondary": ["brachialis", "pecMajor", "trapezius", "infraspinatus", "teresMajor", "brachioradialis", "fds", "fdp"], "lines": ["SFAL", "DFAL"], "sources": ["youdas2010", "dickie2017"],
+    "primary": ["lat", "biceps"], "secondary": ["brachialis", "pecMajor", "trapezius", "infraspinatus", "teresMajor", "brachioradialis", "fds", "fdp"], "parts": ["pecMajor.middle", "pecMajor.lower", "trapezius.middle", "trapezius.lower"], "lines": ["SFAL", "DFAL"], "sources": ["youdas2010", "dickie2017"],
     "how": [
       "Hang from the bar with your palms facing you, hands about shoulder width apart.",
       "Draw your shoulders down, then pull your chest toward the bar.",
@@ -1061,7 +1061,7 @@
   },
   {
     "id": "upright-row", "name": "Upright row", "pattern": "Pull", "equipment": ["Barbell", "Dumbbell", "Cable"], "level": 2,
-    "primary": ["deltoid", "trapezius"], "secondary": ["supraspinatus", "biceps", "brachialis", "brachioradialis", "levator"], "lines": ["SBAL"], "sources": ["mcallister2013"],
+    "primary": ["deltoid", "trapezius"], "secondary": ["supraspinatus", "biceps", "brachialis", "brachioradialis", "levator"], "parts": ["deltoid.side", "trapezius.upper"], "lines": ["SBAL"], "sources": ["mcallister2013"],
     "how": [
       "Stand holding the weight in front of your thighs, hands about shoulder width apart.",
       "Lift it close to your body, leading with your elbows.",
@@ -1072,7 +1072,7 @@
   },
   {
     "id": "reverse-fly", "name": "Reverse fly", "pattern": "Pull", "equipment": ["Dumbbell", "Machine", "Band"], "level": 1,
-    "primary": ["deltoid"], "secondary": ["infraspinatus", "teresMinor", "rhomboids", "trapezius"], "lines": ["SBAL", "DBAL"], "sources": ["schoenfeld2013"],
+    "primary": ["deltoid"], "secondary": ["infraspinatus", "teresMinor", "rhomboids", "trapezius"], "parts": ["deltoid.rear", "trapezius.middle"], "lines": ["SBAL", "DBAL"], "sources": ["schoenfeld2013"],
     "how": [
       "Hinge forward or sit against a chest pad with your arms in front of you.",
       "With elbows slightly bent, open your arms out to the sides.",
@@ -1083,7 +1083,7 @@
   },
   {
     "id": "front-raise", "name": "Front raise", "pattern": "Isolation", "equipment": ["Dumbbell", "Barbell", "Cable"], "level": 1,
-    "primary": ["deltoid"], "secondary": ["pecMajor", "serratus", "trapezius", "coracobrachialis"], "lines": ["SFAL"], "sources": ["coratella2020"],
+    "primary": ["deltoid"], "secondary": ["pecMajor", "serratus", "trapezius", "coracobrachialis"], "parts": ["deltoid.front", "pecMajor.upper"], "lines": ["SFAL"], "sources": ["coratella2020"],
     "how": [
       "Stand tall with the weight in front of your thighs.",
       "Raise your nearly straight arms forward to about shoulder height.",

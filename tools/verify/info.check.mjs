@@ -2,7 +2,7 @@
 // The field lists, the allowed values and the counts such as "1-4 short phrases" are read from schema.ts itself.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { read, report, root } from './lib.mjs';
+import { bundle, read, report, root } from './lib.mjs';
 
 export const name = 'info';
 const MUSCLES = ['muscles-upper.json', 'muscles-trunk.json', 'muscles-lower.json'], FILES = [...MUSCLES, 'exercises.json', 'lines-training.json', 'sources.json'];
@@ -21,7 +21,7 @@ function readSchema() {
 
 export async function run() {
   const { enums, shapes } = readSchema(), problems = [], data = {}, missing = [];
-  report([...['MuscleInfo', 'Exercise', 'LineTraining', 'Source'].filter((s) => !shapes[s]), ...['Pattern', 'Equipment', 'LineId'].filter((e) => !enums[e])].map((x) => `schema.ts: ${x} not found; tools/verify/info.check.mjs reads it as text`));
+  report([...['MuscleInfo', 'Exercise', 'LineTraining', 'Source'].filter((s) => !shapes[s]), ...['Pattern', 'Equipment', 'LineId', 'MusclePart'].filter((e) => !enums[e])].map((x) => `schema.ts: ${x} not found; tools/verify/info.check.mjs reads it as text`));
   for (const f of FILES) {
     const file = join(root, 'src/info', f); if (!existsSync(file)) { missing.push(f); continue; }
     let j; try { j = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { problems.push(`${f}: ${e.message}`); continue; }
@@ -39,7 +39,7 @@ export async function run() {
     if (/<[a-z/!]|&(?:\w+|#\d+);|\ufffd|\u00e2\u20ac|\u00c3[\u0080-\u00bf]/i.test(s)) problems.push(`${who}: ${field} contains markup or broken characters`);
     if (/\b(?:TODO|TBD|FIXME|lorem ipsum)\b/i.test(s)) problems.push(`${who}: ${field} is unfinished`);
   };
-  const known = { MuscleKey: (x) => keys.has(x), LineId: (x) => enums.LineId.includes(x), Pattern: (x) => enums.Pattern.includes(x), Equipment: (x) => enums.Equipment.includes(x) };
+  const known = { MuscleKey: (x) => keys.has(x), LineId: (x) => enums.LineId.includes(x), Pattern: (x) => enums.Pattern.includes(x), Equipment: (x) => enums.Equipment.includes(x), MusclePart: (x) => enums.MusclePart.includes(x) };
   function shape(who, item, name) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return problems.push(`${who}: not an object`);
     for (const f of Object.keys(item)) if (!shapes[name][f]) problems.push(`${who}: ${f} is not in ${name}`);
@@ -64,6 +64,17 @@ export async function run() {
     }
   }
 
+  // the parts: each is one mesh per side of its muscle, and an exercise names parts of its own muscles only, never all of one
+  const { PARTS, partOf } = await bundle(`export * from './info/parts';`);
+  for (const id of new Set([...enums.MusclePart, ...Object.keys(PARTS)])) {
+    const sides = meta.filter((m) => partOf(m) === id).map((m) => m.s).sort().join('');
+    if (!enums.MusclePart.includes(id) || sides !== 'LR') problems.push(`parts.ts: ${id} should be in schema.ts and match one left and one right mesh, matches "${sides}"`);
+  }
+  for (const e of exercises) for (const id of e.parts ?? []) {
+    const k = PARTS[id]?.[0]; if (!k) continue;
+    if (![...e.primary, ...e.secondary].includes(k)) problems.push(`exercises.json ${e.id}: ${id}, but ${k} is not one of its muscles`);
+    if (Object.keys(PARTS).filter((q) => PARTS[q][0] === k).every((q) => e.parts.includes(q))) problems.push(`exercises.json ${e.id}: every part of ${k} is named; leave them out`);
+  }
   const from = new Map();
   for (const f of MUSCLES) for (const [k, m] of Object.entries(data[f] ?? {})) {
     if (!keys.has(k)) problems.push(`${f}: "${k}" is not a muscle key of the model`);
