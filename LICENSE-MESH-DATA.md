@@ -2,7 +2,7 @@
 
 The MIT licence in `LICENSE` covers the application code only. It does not cover the anatomical mesh data.
 
-The mesh data, and anything derived from it (`dist/muscles.json`, `dist/bones.json`, `dist/skin.json`, converted copies of those packs, and the routes in `src/lines3d.json`), comes from:
+The mesh data, and anything derived from it (`dist/muscles.json`, `dist/bones.json`, `dist/skin.json`, converted copies of those packs, the routes in `src/lines3d.json`, and the body map outlines in `src/nav/region-data.ts`), comes from:
 
 > BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan
 

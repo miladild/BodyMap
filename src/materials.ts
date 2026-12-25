@@ -13,12 +13,21 @@ vec3 bumpN(vec3 surf_pos, vec3 surf_norm, float h){
   return normalize(abs(det)*surf_norm - g); }
 `;
 
-// Shared uniforms for body materials
+// Shared uniforms for body materials. The conditions that hide a part in a vertex shader below are repeated in render/ranges.ts.
 export function makeShared(stateTex: THREE.DataTexture, tintTex: THREE.DataTexture): SharedUniforms {
   return {
     uState: { value: stateTex }, uTint: { value: tintTex },
-    uTime: { value: 0 }, uGhostA: { value: 1 }, uHL: { value: 1 },
+    uTime: { value: 0 }, uGhostA: { value: 1 }, uHL: { value: 1 }, uMorph: { value: 0 },
   };
+}
+
+// Blend in the female shape (attributes of bodyGeometry). Same formula as three's morph targets, exact at 0 and 1.
+function addMorph(sh: THREE.WebGLProgramParametersWithUniforms, shared: SharedUniforms) {
+  sh.uniforms.uMorph = shared.uMorph;
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <morphtarget_pars_vertex>', 'attribute vec3 aPosF; attribute vec3 aNormF; uniform float uMorph;')
+    .replace('#include <morphnormal_vertex>', 'objectNormal = objectNormal * (1.0 - uMorph) + aNormF * uMorph;')
+    .replace('#include <morphtarget_vertex>', 'transformed = transformed * (1.0 - uMorph) + aPosF * uMorph;');
 }
 
 /* kind: 'muscle' | 'bone' ; pass: 0 opaque, 1 ghost */
@@ -112,6 +121,7 @@ if (uPass > 0.5) {
   gl_FragColor.a *= (1.0 - vPe.g);
   if (gl_FragColor.a < 0.004) discard;
 }`);
+    addMorph(sh, shared);
   };
   mat.customProgramCacheKey = () => kind + pass;
   return mat;
@@ -130,6 +140,7 @@ export function skinMaterial(shared: SharedUniforms) {
   fr *= agree;
   gl_FragColor.rgb = gl_FragColor.rgb*0.55 + vec3(0.55,0.68,0.85)*fr*0.9;
   gl_FragColor.a = uSkinOp * (0.035 + 0.85*fr); }`);
+    addMorph(sh, shared);
   };
   return mat;
 }
@@ -149,6 +160,7 @@ attribute float aPart; uniform sampler2D uState; flat varying float vId;`)
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nflat varying float vId;')
       .replace('#include <opaque_fragment>', `float id = vId; gl_FragColor = vec4(mod(id,256.0)/255.0, floor(id/256.0)/255.0, 0.0, 1.0);`)
       .replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');
+    addMorph(sh, shared);
   };
   mat.customProgramCacheKey = () => 'id' + (solidOnly ? 's' : '');
   return mat;
@@ -167,6 +179,7 @@ attribute float aPart; attribute vec3 aSh; uniform sampler2D uState; uniform flo
   vec4 st = texelFetch(uState, ivec2(int(aPart) % 1024, 0), 0);
   vec4 pe = texelFetch(uState, ivec2(int(aPart) % 1024, 1), 0);
   if (st.b < 0.5 || st.g < 0.5 || pe.g > 0.02 || pe.a > 0.5) gl_Position = vec4(4.0,4.0,4.0,1.0);`);
+    addMorph(sh, shared);
   };
   mat.customProgramCacheKey = () => 'gdepth';
   return mat;

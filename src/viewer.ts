@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createPacer, moreOf, type Keep } from './render/pacing';
+import { createQuality, restRatio } from './render/quality';
+import { trackParts, updateParts } from './render/part-mesh';
 import type { Viewer } from './types';
 
 export const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -8,13 +11,15 @@ const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').mat
 
 export function createViewer(canvas: HTMLCanvasElement): Viewer {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = env; scene.environmentIntensity = 0.42; pmrem.dispose();
+  function makeEnvironment() { // drawn on the GPU, so it is lost with the context
+    const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(room, 0.04).texture; pmrem.dispose(); room.dispose();
+  }
+  makeEnvironment(); scene.environmentIntensity = 0.42;
   const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 40);
   // light rig
   const key = new THREE.DirectionalLight(0xffe6cf, 2.2); key.position.set(-2.2, 3.4, 3.2);
@@ -49,45 +54,70 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
   controls.screenSpacePanning = true; controls.autoRotateSpeed = 0.6;
   controls.keys = { LEFT: 'ArrowLeft', UP: 'ArrowUp', RIGHT: 'ArrowRight', BOTTOM: 'ArrowDown' };
 
-  const V = { renderer, scene, camera, controls, rig, floor, frameHooks: [], needs: true, paused: false, animating: 0, onBefore: null } as unknown as Viewer; // the methods are attached below
-  let raf = 0, lastT = performance.now();
-  V.request = () => { V.needs = true; if (!raf && !V.paused) raf = requestAnimationFrame(loop); };
+  const V = { renderer, scene, camera, controls, rig, floor, frameHooks: [], needs: true, paused: false, lost: false, animating: 0, onBefore: null } as unknown as Viewer; // the methods are attached below
+  trackParts(scene);
+  // ---- frame loop: runs only while something changes, see render/pacing.ts for the rate ----
+  const pacer = createPacer(), quality = createQuality();
+  let raf = 0, lastT = performance.now(), keep: Keep = false, onScreen = true, width = 1, height = 1, resized = true, rest = 1, ratio = 1;
+  const asleep = () => V.paused || V.lost || document.hidden || !onScreen;
+  const schedule = () => { if (!raf && !asleep()) raf = requestAnimationFrame(loop); }; // never two at once: the second one would never stop and they add up
+  V.request = () => { V.needs = true; schedule(); };
   function loop(t: number) {
-    raf = 0; if (V.paused) return; const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
-    let keep = false;
-    for (const h of V.frameHooks) if (h(dt, t)) keep = true;
-    if (controls.update(dt)) keep = true;
-    if (controls.autoRotate) keep = true;
-    if (V.needs || keep) {
+    raf = 0; if (asleep()) return;
+    if (!pacer.tick(t, !V.needs && keep !== true)) { schedule(); return; }
+    const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+    keep = false;
+    for (const h of V.frameHooks) keep = moreOf(keep, h(dt, t));
+    if (controls.update(dt) || controls.autoRotate) keep = true;
+    const r = rest * quality.frame(t, keep === true);
+    if (V.needs || keep || r !== ratio) {
+      if (resized || r !== ratio) applySize(r);
       rig.quaternion.copy(camera.quaternion); rig.rotation.set(0, Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z), 0);
       V.onBefore && V.onBefore();
       renderer.render(scene, camera); V.needs = false;
       V.onAfter && V.onAfter();
     }
-    // a camera change above may already have scheduled the next frame; a second one would never stop and they add up
-    if ((keep || V.needs) && !raf) raf = requestAnimationFrame(loop);
+    if (keep || V.needs || ratio !== rest) schedule(); // ratio !== rest: one sharp frame is still due
   }
+  function wake() { if (!asleep()) V.request(); }
+  document.addEventListener('visibilitychange', wake);
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; wake(); }).observe(canvas);
   controls.addEventListener('change', () => V.request());
+  // The canvas is cleared when its size is set, so that waits for the next frame; until then CSS stretches the old picture.
+  function applySize(r: number) { renderer.setDrawingBufferSize(width, height, ratio = r); resized = false; }
   V.resize = () => {
     const r = canvas.parentElement!.getBoundingClientRect();
-    const w = Math.max(1, r.width | 0), h = Math.max(1, r.height | 0);
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); V.request();
+    const w = Math.max(1, r.width | 0), h = Math.max(1, r.height | 0), full = restRatio(window.devicePixelRatio, touch, w, h);
+    if (w === width && h === height && full === rest) return;
+    width = w; height = h; rest = full; resized = true; camera.aspect = w / h; camera.updateProjectionMatrix(); V.request();
   };
   new ResizeObserver(V.resize).observe(canvas.parentElement!);
-  V.resize();
+  V.resize(); applySize(rest);
+
+  // ---- lost GL context (driver reset, sleep): three uploads everything again after the restore, except what was drawn on the GPU ----
+  canvas.addEventListener('webglcontextlost', () => { V.lost = true; cancelAnimationFrame(raf); raf = 0; V.onLost && V.onLost(); });
+  canvas.addEventListener('webglcontextrestored', () => { V.lost = false; makeEnvironment(); if (V.onRestored) V.onRestored(); else V.request(); });
 
   // ---- GPU picking (1x1 target) ----
   const pickRT = new THREE.WebGLRenderTarget(1, 1); const pickBuf = new Uint8Array(4); const pickScene = new THREE.Scene();
   V.pickScene = pickScene;
   V.pick = (cx, cy) => {
+    if (V.lost) return -1;
     const r = canvas.getBoundingClientRect(); const pr = renderer.getPixelRatio();
     const w = r.width * pr, h = r.height * pr;
     camera.setViewOffset(w, h, (cx - r.left) * pr, (cy - r.top) * pr, 1, 1);
+    camera.updateMatrixWorld();
+    if (!updateParts(pickScene, camera, 0.001)) { camera.clearViewOffset(); return -1; } // only parts whose bounds the pointer ray meets
     renderer.setRenderTarget(pickRT); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(pickScene, camera);
-    (renderer as unknown as { readRenderPixels?: unknown }).readRenderPixels ? null : null;
     renderer.readRenderTargetPixels(pickRT, 0, 0, 1, 1, pickBuf);
     renderer.setRenderTarget(null); camera.clearViewOffset();
     const id = pickBuf[0] + pickBuf[1] * 256; return id ? id - 1 : -1;
+  };
+  // Shaders depend on the kind of target, so the ID scenes are compiled with one bound. compileAsync starts the work before it returns.
+  V.compile = (...idScenes) => {
+    const jobs = [renderer.compileAsync(scene, camera)];
+    renderer.setRenderTarget(pickRT); for (const s of [pickScene, ...idScenes]) jobs.push(renderer.compileAsync(s, camera)); renderer.setRenderTarget(null);
+    return Promise.all(jobs);
   };
 
   // ---- camera flights ----

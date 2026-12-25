@@ -1,0 +1,164 @@
+// Training: the Train tab, the guide inside the muscle card, "Training this line" and the legend on the figure.
+import { reduceMotion } from '../viewer';
+import { REGION } from '../dissect-data';
+import type { AppApi } from '../app-api';
+import type { Exercise, MuscleKey, Source } from '../info/schema';
+import type { Line, LineId, Part } from '../types';
+import { DATA } from './data';
+import { buildIndex, citation, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed } from './index-data';
+
+export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void }
+export interface TrainUI {
+  roles(): [main: string, other: string];                 // what the two highlight colours mean for the exercise on the figure
+  ended(): void;                                          // the highlight is gone from the figure (line chosen, Escape, isolate ...)
+  cardGuide(p: Part, acts: HTMLElement): void;            // after the card's action buttons were drawn
+  lineSection(id: LineId): HTMLElement | null;            // goes under the line detail
+}
+type Kid = Node | string | null | undefined | false;
+const MAX_TRAIN = 8, MAX_STRETCH = 4; // buttons in the muscle card before "All ..."
+
+// All text goes in as text nodes.
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k): k is Node | string => !!k)); return e;
+}
+function btn(cls: string, act: (b: HTMLButtonElement) => void, ...kids: Kid[]) { const b = h('button', cls, ...kids); b.type = 'button'; b.addEventListener('click', () => act(b)); return b; }
+const get = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E;
+
+export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
+  const ix = buildIndex(DATA, { name: api.nameOf, region: k => REGION[k] || '' });
+  const panel = get('aside.panel'), browse = get('#tr-browse'), detail = get('#tr-detail'), list = get('#tr-list'), count = get('#tr-count'), clearB = get<HTMLButtonElement>('#tr-clear');
+  const find = get<HTMLInputElement>('#tr-find'), pat = get<HTMLSelectElement>('#tr-pat'), eq = get<HTMLSelectElement>('#tr-eq');
+  const wide = () => matchMedia('(min-width:901px)').matches; // figure and panel side by side
+  let shown: Exercise | null = null, lit: Exercise | null = null, listTop = 0;
+
+  /* ---- on the figure ---- */
+  const barName = h('b'), bar = h('div', 'trainbar', barName, h('span', 'tkeys'), btn('x', () => { api.setTrain(null); api.canvas.focus({ preventScroll: true }); api.announce('Exercise highlight cleared'); }, '×'));
+  bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Exercise shown on the figure'); bar.querySelector('.x')!.setAttribute('aria-label', 'Clear the exercise highlight'); bar.hidden = true;
+  get('#viewport').append(bar);
+  const keys = (ex: Exercise) => roles(ex).map((w, i) => h('span', 'tk', h('i', i ? 'a' : 'm', w[0].toUpperCase()), w));
+  function light(ex: Exercise) {
+    lit = ex; api.setTrain({ primary: new Set(ex.primary), secondary: new Set(ex.secondary) });
+    barName.textContent = ex.name; bar.querySelector('.tkeys')!.replaceChildren(...keys(ex)); bar.hidden = false; sync();
+    const names = (ks: MuscleKey[]) => ks.map(api.nameOf).join(', ');
+    api.announce(`${ex.name} shown on the figure. ${isStretch(ex) ? 'Stretches' : 'Main'}: ${names(ex.primary)}.${ex.secondary.length ? ` ${isStretch(ex) ? 'Also stretches' : 'Assists'}: ${names(ex.secondary)}.` : ''}`);
+  }
+  function showStage() { // on small screens the figure is above the panel
+    const st = get('#stage'), r = st.getBoundingClientRect(), seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    if (seen < Math.min(r.height, innerHeight) * 0.6) st.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+  function showMuscle(k: MuscleKey) {
+    const ps = api.parts().filter(p => p.grp === 'm' && p.k === k); if (!ps.length) { api.announce(`${api.nameOf(k)} is not on the figure yet`); return; }
+    const name = api.nameOf(k).toLowerCase(), named = (p: Part) => +(p.row.toLowerCase() === name);
+    const best = [...ps].sort((a, b) => +(a.s === 'R') - +(b.s === 'R') || named(b) - named(a) || b.r - a.r)[0];
+    api.focusParts(ps); api.openCard(best); showStage();
+  }
+
+  /* ---- shared pieces ---- */
+  const exBtn = (ex: Exercise, from: 'card' | 'line', role?: string) => btn('', () => open(ex, from), ex.name, role && h('small', '', role));
+  const muscleBtns = (ks: MuscleKey[], cls: string) => h('div', 'tbtns ' + cls, ...ks.map(k => btn('', () => showMuscle(k), api.nameOf(k))));
+  const link = (s: Source, text: string) => { const a = h('a', '', text); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
+  const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citation(s))])));
+  const block = (title: string, ...body: (HTMLElement | string | null | undefined | false)[]) => { const kids = body.filter((k): k is HTMLElement => !!k); return kids.length ? [h('h3', '', title), ...kids] : []; };
+  const para = (t?: string) => t ? h('p', '', t) : null;
+
+  /* ---- list ---- */
+  const fill = (s: HTMLSelectElement, all: string[], used: Set<string>) => all.filter(x => used.has(x)).forEach(x => s.append(new Option(x, x)));
+  fill(pat, PATTERNS, new Set(DATA.exercises.map(e => e.pattern))); fill(eq, EQUIPMENT, new Set(DATA.exercises.flatMap(e => e.equipment)));
+  function row(ex: Exercise, withPattern: boolean, why: string) {
+    const b = btn('trow', () => open(ex), h('span', 'tn', ex.name), h('span', 'tm', [withPattern && ex.pattern, LEVELS[ex.level], ex.equipment.join(', ')].filter(Boolean).join(' · ')), why && h('span', 'tw', (isStretch(ex) ? 'Stretches ' : 'Works ') + why));
+    b.dataset.ex = ex.id; return h('li', '', b);
+  }
+  function renderList() {
+    const { hits, used } = search(ix, { q: find.value, pattern: pat.value, equipment: eq.value }); const asked = !!find.value.trim();
+    count.textContent = used ? `No exact match. Showing “${used}”: ${hits.length}` : hits.length ? `${hits.length} exercise${hits.length === 1 ? '' : 's'}` : DATA.exercises.length ? 'No exercise matches. Try another word or remove a filter.' : 'The exercise list is empty.';
+    if (asked) list.replaceChildren(h('ul', 'tlist', ...hits.map(x => row(x.ex, true, x.why))));
+    else list.replaceChildren(...PATTERNS.flatMap(p => { const xs = hits.filter(x => x.ex.pattern === p); return xs.length ? [h('h3', 'mreg', p, h('span', '', String(xs.length))), h('ul', 'tlist', ...xs.map(x => row(x.ex, false, '')))] : []; }));
+    sync();
+  }
+  function sync() {
+    list.querySelectorAll<HTMLElement>('[data-ex]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ex === lit?.id)));
+    clearB.disabled = !lit; const b = detail.querySelector<HTMLElement>('.play'); if (b) b.setAttribute('aria-pressed', String(!!lit && lit === shown));
+  }
+  find.addEventListener('input', renderList); pat.addEventListener('change', renderList); eq.addEventListener('change', renderList);
+  clearB.addEventListener('click', clear);
+  function clear() { const was = lit; api.setTrain(null); if (detail.hidden) focusRow(was); else back(); api.announce('Exercise highlight cleared'); }
+
+  /* ---- one exercise ---- */
+  function open(ex: Exercise, from: 'list' | 'card' | 'line' = 'list') {
+    if (from === 'list') listTop = panel.scrollTop;
+    if (from === 'card') hooks.closeCard();
+    shown = ex; renderDetail(ex); browse.hidden = true; detail.hidden = false; hooks.selectTab('train'); light(ex); panel.scrollTop = 0;
+    if (from === 'card' && !wide()) return; // the figure is what the reader is looking at
+    if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
+    detail.querySelector('h2')!.focus({ preventScroll: true });
+  }
+  function back() {
+    if (detail.hidden) return;
+    detail.hidden = true; browse.hidden = false; panel.scrollTop = listTop;
+    focusRow(shown); shown = null;
+  }
+  function focusRow(ex: Exercise | null) { // not the search field: on a phone that would open the keyboard
+    const b = ex && list.querySelector<HTMLElement>(`[data-ex="${CSS.escape(ex.id)}"]`) || list.querySelector<HTMLElement>('[data-ex]');
+    if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+  }
+  function renderDetail(ex: Exercise) {
+    const title = h('h2', '', ex.name); title.tabIndex = -1;
+    const lineBtns = ex.lines.map(id => { const l = hooks.lines[id]; if (!l) return null; const b = btn('tline', () => { api.selectLine(id); hooks.selectTab('lines'); panel.scrollTop = 0; }, h('b', '', id), l.name); b.style.setProperty('--lc', l.color); return b; }).filter(Boolean);
+    detail.replaceChildren(
+      h('div', 'tnav', btn('', back, '‹ All exercises'), btn('', clear, 'Clear')), title,
+      h('p', 'tm', [ex.pattern, LEVELS[ex.level], ex.equipment.join(', ')].join(' · ')),
+      h('div', 'playrow', btn('play', () => { light(ex); showStage(); }, 'Show on figure'), ...keys(ex)),
+      h('div', 'kv',
+        ...block('How to do it', h('ol', 'thow', ...ex.how.map(s => h('li', '', s)))), ...block('Where to feel it', para(ex.feel)), ...block('Common mistake', para(ex.avoid)),
+        ...block(isStretch(ex) ? 'Stretches' : 'Main muscles', muscleBtns(ex.primary, 'm')), ...block(isStretch(ex) ? 'Also stretches' : 'Assisting muscles', ex.secondary.length ? muscleBtns(ex.secondary, 'a') : null),
+        ...block('Runs along these lines', lineBtns.length ? h('div', 'tbtns', ...lineBtns) : null, lineBtns.length ? h('p', 'trefs', 'After the Anatomy Trains model. Each line shows how well it is supported.') : null)));
+    sync();
+  }
+
+  /* ---- guide in the muscle card ---- */
+  const guide = h('div', 'guide'); guide.id = 'card-guide'; guide.hidden = true; guide.tabIndex = 0; guide.setAttribute('role', 'region'); guide.setAttribute('aria-label', 'Muscle guide');
+  const guideB = btn('', () => { guideOpen = !guideOpen; showGuide(); if (guideOpen) guide.scrollTop = 0; }, 'Guide'); guideB.setAttribute('aria-controls', 'card-guide');
+  let guideOpen = false, guideKey = '';
+  function showGuide() { const on = guideOpen && !!guide.childElementCount; guide.hidden = !on; guideB.setAttribute('aria-expanded', String(on)); get('#card').classList.toggle('gopen', on); }
+  function cardGuide(p: Part, acts: HTMLElement) {
+    if (guide.parentElement !== acts.parentElement) acts.after(guide);
+    const id = p.grp === 'b' ? '' : p.k + '|' + p.row; if (id !== guideKey) { guideKey = id; guide.replaceChildren(...(id ? guideFor(p.k, p.row) : [])); guide.scrollTop = 0; }
+    if (guide.childElementCount) acts.append(guideB);
+    showGuide();
+  }
+  function guideFor(k: MuscleKey, title: string): Node[] {
+    const m = DATA.muscles[k], t = exercisesFor(ix, k), group = api.nameOf(k), n = t.primary.length + t.secondary.length + t.stretch.length + t.alsoStretch.length;
+    const pick = (main: Exercise[], other: Exercise[], max: number) => { const l = [...main, ...other].slice(0, max); return l.length ? h('div', 'tbtns', ...l.map(ex => exBtn(ex, 'card', roles(ex)[main.includes(ex) ? 0 : 1]))) : null; };
+    const out: Node[] = m ? [
+      ...block('Attachments', m.origin && h('p', '', h('b', '', 'From '), m.origin), m.insertion && h('p', '', h('b', '', 'To '), m.insertion)),
+      ...block('Nerve', para(m.nerve)), ...block('What it does', m.actions?.length ? h('ul', 'tacts', ...m.actions.map(a => h('li', '', a))) : null),
+      ...block('In daily life', para(m.daily)), ...block('Feel it', para(m.feel)), ...block('Train it', para(m.train || (t.primary.length ? '' : 'Not trained directly.'))), ...block('Stretch it', para(m.stretch)), ...block('Fascial neighbours', para(m.fascia)),
+    ] : [];
+    out.push(...block('Trained by', pick(t.primary, t.secondary, MAX_TRAIN)), ...block('Stretched by', pick(t.stretch, t.alsoStretch, MAX_STRETCH)));
+    if (n > Math.min(MAX_TRAIN, t.primary.length + t.secondary.length) + Math.min(MAX_STRETCH, t.stretch.length + t.alsoStretch.length)) out.push(h('div', 'tbtns', btn('more', () => browseFor(group), `All ${n} exercises and stretches`)));
+    if (m) out.push(...refs(m.sources));
+    if (out.length && group.toLowerCase() !== title.toLowerCase()) out.unshift(h('p', 'trefs', 'About the group: ' + group));
+    return out;
+  }
+  function browseFor(name: string) { // the list, searched for one muscle
+    hooks.closeCard(); find.value = name; pat.value = eq.value = ''; renderList(); detail.hidden = true; browse.hidden = false; shown = null; hooks.selectTab('train');
+    panel.scrollTop = 0; if (!wide()) panel.scrollIntoView({ block: 'start' }); focusRow(null);
+  }
+
+  /* ---- under the line detail ---- */
+  function lineSection(id: LineId) {
+    const t = DATA.lines[id], pick = (ids: string[]) => ids.map(x => ix.byId.get(x)).filter((e): e is Exercise => !!e);
+    const load = t ? pick(t.load) : exercisesOnLine(ix, id).filter(e => !isStretch(e)), lengthen = t ? pick(t.lengthen) : exercisesOnLine(ix, id).filter(isStretch);
+    if (!t && !load.length && !lengthen.length) return null;
+    const btns = (es: Exercise[]) => es.length ? h('div', 'tbtns', ...es.map(e => exBtn(e, 'line'))) : null;
+    return h('div', 'kv ltrain', h('h2', '', 'Training this line'), t && para(t.idea), ...block('Load it', btns(load)), ...block('Lengthen it', btns(lengthen)), ...(t ? block('What research shows', para(t.evidence), ...refs(t.sources)) : []));
+  }
+
+  /* ---- sources ---- */
+  const used = sourcesUsed(DATA), srcEl = get('#tr-sources');
+  srcEl.hidden = !used.length; srcEl.querySelector('summary')!.textContent = `Studies and further reading (${used.length})`;
+  srcEl.append(...sourceGroups(used).flatMap(([title, ss]) => [h('h3', '', title), h('ul', '', ...ss.map(s => h('li', '', link(s, s.title), ' ' + s.ref)))]),
+    h('p', '', 'Attachments and nerves follow standard anatomy and were not checked page by page against these books.'));
+  renderList();
+  return { roles: () => lit ? roles(lit) : ['main', 'assists'], ended() { lit = null; bar.hidden = true; sync(); }, cardGuide, lineSection };
+}

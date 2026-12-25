@@ -1,52 +1,105 @@
 # Fascia body map
 
-An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers' *Anatomy Trains* model.
+An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers' *Anatomy Trains* model. It runs as a Windows desktop app (.NET MAUI), a Blazor web app and a plain static site. All three show the same three.js page from `src/`.
 
-- Drag to orbit, scroll to zoom, right-drag to pan, double-click to reset.
-- Morph between male and female forms.
-- Select any of 11 myofascial lines and watch it glow through its muscles, with stations, evidence badges and a play-through.
-- Peel the muscles off in four dissection layers (L1 superficial → L4 deepest → bones).
-- Browse, isolate or focus any of 207 muscles.
+- **Fascial lines:** select any of 11 myofascial lines and watch it glow through its muscles, with stations, evidence badges and a play-through.
+- **Muscles:** browse, isolate or focus any of 207 muscles. Each card has a guide with attachments, nerve, actions, training, stretching and fascial neighbours.
+- **Training:** 87 exercises and stretches. Opening one lights up the muscles it targets; every line lists what loads it, what lengthens it and what research shows.
+- **Dissection:** peel the muscles off in four layers (L1 superficial → L4 deepest → bones), and morph between male and female forms.
 
-![Opening view](docs/screenshots/opening-v2.png)
+![Opening view of the first version](docs/screenshots/opening-v2.png)
+
+*Screenshot of the first version. The navigation buttons, the body map and the Train tab are newer.*
+
+## Getting around
+
+| | Mouse | Touch | Keys |
+|---|---|---|---|
+| Rotate | drag | one finger | arrow keys |
+| Move | right-drag | two fingers | Shift + arrows |
+| Zoom | scroll, to the pointer | pinch | `+` `-` |
+| Go to a part | double-click it | double-tap it | body map |
+| Whole body | double-click beside it | double-tap beside it | `0` or Home |
+| Previous view | arrow button | arrow button | Backspace |
+| Front, back, left, right, ¾ | buttons | buttons | `1` to `5` |
+| Peel layers | buttons | buttons | `[` `]` |
+
+The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app.
 
 ## Quick start
 
+You need Node.js for every version, and the .NET 10 SDK for the two .NET apps. Run `npm install` once first.
+
+| Version | Command | Notes |
+|---|---|---|
+| Static site | `npm run dev` | builds `dist/` and serves http://localhost:8765 |
+| Web app | `dotnet run --project app/BodyMap.Web` | http://localhost:5080 |
+| Desktop app | `dotnet run --project app/BodyMap.Maui -f net10.0-windows10.0.19041.0` | needs `dotnet workload install maui-windows` |
+
+The .NET builds bundle `src/` themselves, so there is no separate npm step after `npm install`. Serve the static site over HTTP: opened with `file://`, it cannot load the model.
+
+To publish:
+
 ```bash
-npm install
-npm run dev        # builds dist/ and serves it on http://localhost:8765
+dotnet publish app/BodyMap.Web -c Release -o out/web
+dotnet publish app/BodyMap.Maui -c Release -f net10.0-windows10.0.19041.0 -r win-x64 -o out/desktop
 ```
 
-`dist/` is already built, so you can also serve that folder with any static server (`python -m http.server -d dist 8765`). It must be served over HTTP: the page `fetch()`es its mesh data, so opening the file directly with `file://` won't load the model.
+The desktop folder needs no .NET installation on the target PC, but it does need the WebView2 Runtime, which is part of Windows 11. It works offline. Behind a proxy that ends HTTPS, configure forwarded headers in the web app.
 
 | Script | What it does |
 |---|---|
-| `npm run build` | Bundles `src/main.js` + three.js into `dist/app.js` (esbuild, minified) and copies `src/index.html` to `dist/` |
-| `npm run watch` | Rebuilds `dist/app.js` on every save (with source maps) |
+| `npm run build` | Type-checks, then writes `dist/` and the assets of the .NET apps |
+| `npm run watch` | Rebuilds on every save, unminified, with source maps |
+| `npm run typecheck` | Type check only |
+| `npm run verify` | Checks data, shaders, drawing and navigation in Node, without a browser or a GPU |
 | `npm run serve` | Serves `dist/` on port 8765, no caching |
 
 ## Layout
 
 ```
-src/                 app source (edit here)
-  index.html         page shell, CSS, panel markup, credits
-  main.js            app: scene, lines, picking, UI, peel layers, muscle browser
-  viewer.js          renderer, camera, orbit controls, render-on-demand
-  materials.js       shaders: muscle fibres, skin fresnel, ghost, glowing line tubes
-  body.js            merges parts into draw batches, male→female morph
-  loader.js          fetches + inflates the gzipped base64 mesh packs
-  dissect-data.js    muscle → layer (L1–L4) and region tables, "not in model" list
+src/                 the app (TypeScript, edit here)
+  index.html         page shell, CSS, panel markup, credits: the single source for all three versions
+  main.ts            app: scene, lines, picking, UI, peel layers, muscle browser
+  viewer.ts          renderer, camera, on-demand frame loop
+  materials.ts       shaders: muscle fibres, skin fresnel, ghost, glowing line tubes
+  mesh/              loads and decodes the mesh packs in Web Workers
+  render/            frame pacing, what each pass draws, resolution on slow GPUs, hover
+  nav/               camera movement, body map, view history, keys
+  train/             Train tab, muscle guide, highlight on the figure
+  info/              muscle, exercise and training texts with their sources
   content.json       the 11 fascial lines: stations, text, evidence
   lines3d.json       3D routes and station anchors for each line (generated)
-dist/                built site = what is live (index.html, app.js, muscles/bones/skin.json)
+app/
+  BodyMap.Shared/    Razor class library: the page as one component, assets generated at build time
+  BodyMap.Maui/      desktop app (Windows; Mac Catalyst when built on a Mac)
+  BodyMap.Web/       Blazor web app, static server rendering only
+assets/fonts/        fonts for the .NET apps, with their licences
+tools/               build, mesh packing, checks
+dist/                built static site (index.html, app.js, muscles/bones/skin.json)
 pipeline/            Python asset pipeline that produced dist/*.json and src/lines3d.json
 legacy-2d/           the first, 2D SVG version (single file)
-docs/screenshots/
 ```
+
+## Performance
+
+| | First version | Now |
+|---|---|---|
+| Frames started per display refresh while the camera moves | doubled every refresh | at most 1 |
+| Frame rate | uncapped | about 60 while moving, 30 for the flowing lines, 0 at rest |
+| Triangles per frame, opening view with a line | 2.44M | 1.58M |
+| Triangles per frame, zoomed to the knee with a line | 2.43M | 0.51M |
+| Triangles per hover check, average | 749k | 16k |
+| Main thread blocked while decoding the model (Node) | about 530 ms | 1–3 ms |
+| Mesh download, web app with brotli | 7.7 MB as first converted | 4.0 MB |
+
+These numbers come from running the code in Node. The current version has not been measured on a real GPU.
 
 ## Mesh data format
 
-`dist/{muscles,bones,skin}.json` are gzip-compressed, base64-wrapped packs of quantized geometry: positions uint16 quantized to each part's bounding box, uint16/uint32 indices, and per-part metadata (name, side, group, layer, kind, principal axis). `loader.js` inflates them with `DecompressionStream` and rebuilds `BufferGeometry`. About 833k triangles total.
+`dist/{muscles,bones,skin}.json` are gzip-compressed, base64-wrapped packs of quantized geometry: positions uint16 quantized to each part's bounding box, uint16/uint32 indices, and per-part metadata (name, side, group, layer, kind, principal axis). About 833k triangles in total.
+
+The .NET apps serve the same data as `.bin` packs, written by `tools/pack-bin.mjs` during the build. They store each vertex as a small difference from its neighbours and order the triangles for the GPU's vertex cache. `src/mesh/unpack.ts` describes the format.
 
 ## Rebuilding the meshes (only needed to change the anatomy)
 
@@ -57,15 +110,17 @@ You don't need this to work on the app. To change decimation, the female warp, s
    `git clone --depth 1 https://github.com/Kevin-Mattheus-Moerman/BodyParts3D pipeline/raw/bp3d/BodyParts3D`
    and put the FMA id → name list at `pipeline/raw/stl_names.txt` (a copy is in `pipeline/` if present).
 3. From `pipeline/`, the rough order was: `classify.py` (pick parts) → `step_a.py` (load, weld, decimate, cache) → `step_b.py` → `build.py` (axes, groups) → `build2.py` (procedural fascia sheets, female warp) → `skinclean.py` / `snap.py` (skin repair) → `out.py` (line routes → `src/lines3d.json`) → `pack.py` (writes `dist/*.json`).
+4. Run `node src/nav/make-regions.mjs` to redraw the body map outlines.
 
 These scripts were written during an iterative build, not as a polished tool: expect to read them before re-running them. `shots.py` and `inter.py` are Playwright screenshot/interaction checks against the local server.
 
 ## Known limitations
 
+- The current version was checked in Node, without a browser or a GPU. How it looks and feels on screen has not been tested yet, and the desktop app has not been launched yet.
 - The female form is the male dataset smoothly reshaped plus a skin-only bust, not separate female anatomy.
 - Line routes are approximate surface paths over the muscles, not dissection-exact.
 - Platysma is not in the model.
-- Tested with software WebGL (SwiftShader) and Playwright only. Not yet profiled on a real GPU or phone; with a line selected the scene is drawn in several passes (~2.4M triangles submitted per frame).
+- .NET MAUI has no Linux desktop version; use the web app there.
 
 ## Content and evidence
 
@@ -74,9 +129,12 @@ The myofascial lines follow the Anatomy Trains model. This is a model, not settl
 - Anatomy Trains: https://www.anatomytrains.com/
 - Wilke J, Krause F, Vogt L, Banzer W. What is evidence-based about myofascial chains: a systematic review. *Arch Phys Med Rehabil* 2016;97(3):454–461. https://pubmed.ncbi.nlm.nih.gov/26281953/
 
+The muscle and training texts cite 72 studies, listed in `src/info/sources.json` and in the Train tab. Muscle attachments, nerves and the muscles listed per exercise follow general anatomy and training knowledge. They were not checked against a textbook, so the four textbooks appear as further reading, not as sources.
+
 ## Licences
 
-- **Mesh data** (`dist/*.json`, `src/lines3d.json`, and anything else derived from it): BodyParts3D, © Database Center for Life Science, licensed [CC BY-SA 2.1 JP](https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en). Derived model files are shared under the same licence, and the attribution must be kept.
+- **App code** (`src/`, `app/`, `tools/`, `pipeline/`): [MIT](LICENSE). The mesh data is not MIT; see [LICENSE-MESH-DATA.md](LICENSE-MESH-DATA.md).
+- **Mesh data** (`dist/*.json`, `src/lines3d.json`, `src/nav/region-data.ts`, the `.bin` packs, and anything else derived from it): BodyParts3D, © Database Center for Life Science, licensed [CC BY-SA 2.1 JP](https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en). Derived model files are shared under the same licence, and the attribution must be kept.
   Source: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html, via the STL mirror https://github.com/Kevin-Mattheus-Moerman/BodyParts3D
 - **three.js**: MIT.
-- **App code** (`src/`, `pipeline/`): [MIT](LICENSE). The mesh data is not MIT; see [LICENSE-MESH-DATA.md](LICENSE-MESH-DATA.md).
+- **Fonts** (`assets/fonts/`): SIL Open Font License 1.1, see the `OFL-*.txt` files there.

@@ -1,5 +1,6 @@
 import type { DataTexture, Group, IUniform, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { Keep } from './render/pacing';
 
 export type Vec3 = [number, number, number];
 export type Bounds = [number, number, number, number, number, number]; // min xyz, max xyz
@@ -51,17 +52,20 @@ export interface Line3D {
 }
 
 /* ---------------- viewer & materials ---------------- */
-export type FrameHook = (dt: number, t: number) => boolean | void; // true = keep rendering
+export type FrameHook = (dt: number, t: number) => Keep | void; // true = keep rendering, 'ambient' = keep rendering at a lower rate
 export interface Viewer {
   renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; controls: OrbitControls; rig: Group;
   floor: Mesh<PlaneGeometry, ShaderMaterial>; pickScene: Scene;
-  frameHooks: FrameHook[]; needs: boolean; paused: boolean; animating: number; // paused: no frames at all; call request() after clearing it
+  frameHooks: FrameHook[]; needs: boolean; paused: boolean; lost: boolean; animating: number; // paused: no frames at all; call request() after clearing it. lost: no GL context
   onBefore: (() => void) | null; onAfter?: (() => void) | null;
+  onLost?: (() => void) | null; onRestored?: (() => void) | null;                // onRestored replaces the request() after a restored context
   request(): void; resize(): void;
+  compile(...idScenes: Scene[]): Promise<unknown>; // all shaders of the scene, the pick scene and other scenes drawn to a target
   pick(cx: number, cy: number): number;    // gid under a client position, -1 = nothing
   flyTo(target: Vector3, pos: Vector3, ms?: number): void; cancelFlight(): void; flying(): boolean;
 }
 export interface SharedUniforms {
   uState: IUniform<DataTexture>; uTint: IUniform<DataTexture>;
   uTime: IUniform<number>; uGhostA: IUniform<number>; uHL: IUniform<number>;
+  uMorph: IUniform<number>; // 0 male .. 1 female
 }
