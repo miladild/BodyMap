@@ -2,6 +2,7 @@
 import { COVER, type Attachments, type BoneGroup } from './anatomy';
 import type { Layering, Near } from './geometry';
 import type { Part } from '../types';
+import { h } from '../dom';
 
 export interface PanelHooks {
   go(p: Part, keep?: string): void;   // open the card of p; keep: selector of the control that gets the focus again
@@ -11,10 +12,6 @@ export interface Station { part: Part | null; name: string }
 export interface LineRow { id: string; name: string; color: string; text: string; prev?: Station; next?: Station; select(): void }
 export interface CardData { part: Part; layers: Layering; near: Near[]; attach: Attachments | null }
 
-type Kid = Node | string | null | undefined | false;
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k): k is Node | string => !!k)); return e;
-}
 const percent = (share: number) => share < 0.1 ? 'edge' : Math.round(share * 20) * 5 + ' %'; // to 5 %: the surfaces are measured at samples
 const partName = (p: Part) => p.grp === 'b' ? p.n : p.row;
 

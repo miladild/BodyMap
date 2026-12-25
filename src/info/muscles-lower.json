@@ -6,10 +6,10 @@
     "actions": ["Bends the hip", "Turns the thigh outward and takes it sideways", "Bends the knee"],
     "daily": "Bringing one ankle up to rest on the other knee, or lifting the leg sideways over something.",
     "feel": "Sit and lift one bent knee with the thigh turned out. A narrow strap stands out just below the front point of the pelvis and runs towards the inner knee.",
-    "train": "Rarely trained alone. High step-ups, hanging knee raises and banded hip flexion with the thigh turned slightly out all use it with the hip and knee bent.",
+    "train": "Rarely trained alone. High step-ups, hanging knee raises and banded hip flexion with the thigh turned slightly out all use it with the hip and knee bent. In an EMG study of six men, lifting both legs worked it harder than sit-ups that bend at the hips.",
     "stretch": "Long low lunge: tuck the pelvis, straighten the back knee as far as is comfortable and keep the back thigh from rolling outward.",
     "fascia": "Runs in its own sleeve of the thigh fascia (fascia lata) and roofs the adductor canal. Its flat tendon blends with the fascia of the inner knee and upper shin.",
-    "sources": ["gray2020", "moore2018", "walters2023"]
+    "sources": ["gray2020", "moore2018", "walters2023", "andersson1997"]
   },
   "semitend": {
     "origin": "Sit bone (ischial tuberosity), by a tendon shared with the long head of biceps femoris.",

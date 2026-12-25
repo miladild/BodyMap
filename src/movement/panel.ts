@@ -12,6 +12,7 @@ import type { TrainUI } from '../train';
 import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
+import { h, type Kid } from '../dom';
 
 export interface MoveHooks { lines: readonly Line[]; lines3d: Readonly<Record<string, { hl: readonly number[] }>>; train: TrainUI; selectTab(id: string): void; sessionButton?(ex: Exercise): HTMLButtonElement }
 export interface MoveUI {
@@ -25,11 +26,6 @@ export const EXAMPLES = ['chest press', 'squat', 'pull up'];
 const SHOWN = 7, PAIRS = 3, PARTNERS = 3, OFF = 3; // suggestions; rows, partners per row and muscles off the lines before "Show all"
 const ALIASES = aliasData as unknown as Aliases;
 
-type Kid = Node | string | null | undefined | false;
-// All text goes in as text nodes.
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k): k is Node | string => !!k)); return e;
-}
 function btn(cls: string, act: (b: HTMLButtonElement) => void, ...kids: Kid[]) { const b = h('button', cls, ...kids); b.type = 'button'; b.addEventListener('click', () => act(b)); return b; }
 const get = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E;
 

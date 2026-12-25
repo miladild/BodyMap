@@ -318,10 +318,10 @@
     "actions": ["Bends the elbow in every forearm position", "Controls the elbow as you lower a load"],
     "daily": "Lifting a bag, a kettle or a child, whichever way your palm faces.",
     "feel": "Bend the elbow to 90 degrees with the palm down and press up under a table. Feel it on the outer side of the arm, just beneath the edge of the biceps.",
-    "train": "Every curl trains it, because it pulls on the ulna, which does not turn with the palm. Palm-down curls shift more of the work to it, as the biceps has less leverage there.",
+    "train": "Every curl trains it, because it pulls on the ulna, which does not turn with the palm. Palm-down curls shift more of the work to it, as the biceps has less leverage there. In a 10-week trial of 15 young men, cable curls thickened it whether the upper arm was held in front of the body or behind it.",
     "stretch": "Rest the back of your upper arm on a table and let the elbow straighten fully under the weight of the forearm.",
     "fascia": "Partly arises from the fibrous walls between the front and back of the arm, and lies directly on the elbow capsule. In this model it is part of the Deep Front Arm Line.",
-    "sources": ["gray2020", "neumann2017", "plantz2023"]
+    "sources": ["gray2020", "neumann2017", "plantz2023", "attarieh2025"]
   },
   "biceps": {
     "origin": "Long head: the top of the shoulder socket. Short head: the hook of bone at the front of the shoulder blade (coracoid process).",

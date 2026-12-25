@@ -16,6 +16,8 @@ export async function run() {
   eq('hashes', [M.toHash(views[0]), M.toHash(views[1]), M.toHash(views[3]), M.toHash(M.HOME)], ['#movement=bench-press', '#muscle=psoas', '#line=SBL', '']);
   for (const h of ['', '#', '#panel', '#muscle=', '#muscle=<img>', '#nothing=1', '#compare=squat', '#compare=squat,squat', '#home', '#muscle=../x', '#muscle=%3Cimg%3E', '#muscle=' + 'a'.repeat(81), '#__proto__=1', '#movement=a b', '#='.repeat(9999)]) eq(`"${h}" is no view`, M.fromHash(h), null);
   for (const n of ['Infinity', '-4', '1e9', '0', 'x']) eq(`step ${n}`, M.fromHash(`#learn=SPL&step=${n}`).step, 0);
+  eq('a session link', M.fromHash('#session=squat,deadlift'), { kind: 'session', id: '', b: 'squat,deadlift' });
+  eq('bad and not', ['#muscle=', '#muscle', '#nothing=1', '#compare=squat', '', '#', '#panel', '#line=SBL', '#session=x'].map(M.badHash), [true, true, true, true, false, false, false, false, false]);
   const t = new M.Trail(4), [a, b, c] = views;
   eq('at the start', [t.canBack, t.canForward], [false, false]);
   t.push(a); t.push(a); t.push(b); eq('back and forward', [t.back(), t.back(), t.back(), t.forward()], [a, M.HOME, null, a]);
@@ -68,7 +70,8 @@ export async function run() {
   eq('a star on the movement', !!$('#mv-body .fav'), true);
   click('#ses-open'); eq('URL of the session', address.hash, '#session'); click('#t-move'); eq('URL of the movement tab', address.hash, '#movement=bench-press'); click('#t-lines'); click(all('#lines .pick')[1]); back(); back(); eq('Back to the session', [address.hash, $('#tab-session').hidden], ['#session', false]);
   const go = (hash) => { address.hash = hash; globalThis.dispatchEvent(ui.fakeEvent('hashchange')); return address.hash; };
-  for (const h of ['#movement=nope', '#muscle=constructor', '#line=toString', '#compare=squat,__proto__', '#learn=XYZ&step=2']) { const at = $('#h-back').getAttribute('aria-disabled') + title(); go(h); eq(`"${h}" is ignored`, $('#h-back').getAttribute('aria-disabled') + title(), at); }
+  for (const h of ['#movement=nope', '#muscle=constructor', '#line=toString', '#compare=squat,__proto__', '#learn=XYZ&step=2']) { const at = $('#h-back').getAttribute('aria-disabled') + title(); const was = address.hash; go(h); eq(`"${h}" is ignored`, $('#h-back').getAttribute('aria-disabled') + title(), at); eq(`"${h}" leaves the address`, address.hash, was); }
+  const was = address.hash; eq('a mistyped hash is taken out', [go('#muscle=<img>'), go('#panel')], [was, '#panel']);
   report(bad);
   return `${views.length} hashes, back and forward in the app`;
 }

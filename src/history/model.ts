@@ -1,6 +1,6 @@
 // What the reader looked at: the views, their URL hash, the Back/Forward list and the kept favourites. Pure, no DOM.
 export type Kind = 'home' | 'muscle' | 'bone' | 'movement' | 'compare' | 'line' | 'exercise' | 'learn' | 'session';
-export interface View { kind: Kind; id: string; b?: string; side?: 'L' | 'R' | 'B'; step?: number } // b: second movement of a comparison; step: station of a tour, from 0
+export interface View { kind: Kind; id: string; b?: string; side?: 'L' | 'R' | 'B'; step?: number } // b: second movement of a comparison, or the list a session link carries; step: station of a tour, from 0
 
 export const HOME: View = { kind: 'home', id: '' };
 const KINDS: Kind[] = ['muscle', 'bone', 'movement', 'compare', 'line', 'exercise', 'learn', 'session'];
@@ -20,7 +20,7 @@ export function toHash(v: View): string {
 export function fromHash(hash: string): View | null {
   const [first, ...rest] = hash.replace(/^#/, '').split('&'), [kind, value = ''] = first.split('=') as [Kind, string?];
   if (!KINDS.includes(kind)) return null;
-  if (kind === 'session') return { kind, id: '' };
+  if (kind === 'session') return value ? { kind, id: '', b: value.slice(0, 8000) } : { kind, id: '' }; // b is checked by the session, and not kept
   const [id, b] = value.split(','); if (!ID.test(id)) return null;
   const extra = new Map(rest.map(x => x.split('=') as [string, string]));
   if (kind === 'compare') return b && ID.test(b) && b !== id ? { kind, id, b } : null;
@@ -28,6 +28,9 @@ export function fromHash(hash: string): View | null {
   const side = extra.get('side');
   return side === 'L' || side === 'R' ? { kind, id, side } : { kind, id };
 }
+
+/** A hash written as a view that is none, to be taken out of the address. An anchor of the page is left alone. */
+export const badHash = (hash: string) => !fromHash(hash) && (hash.includes('=') || KINDS.includes(hash.replace(/^#/, '').split('&')[0] as Kind));
 
 /** Back and Forward over the views, like a browser. It starts at the page as it opens. */
 export class Trail {

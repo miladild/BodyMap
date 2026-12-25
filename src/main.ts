@@ -9,7 +9,12 @@ import { PartMesh, partPack, trackParts, type PartPack } from './render/part-mes
 import { PASS, type Pass } from './render/ranges';
 import CONTENT from './content.json';
 import L3D from './lines3d.json';
-import { DEPTH, DEPTH_BY_NAME, REGION, REGIONS, NOT_IN_MODEL, rowName } from './dissect-data';
+import { DEPTH, DEPTH_BY_NAME, REGION, rowName } from './dissect-data';
+import { slug } from './dom';
+import { createPartState } from './render/part-state';
+import { createMuscleLabels } from './render/muscle-labels';
+import { createMuscleList, ICON } from './muscle/list';
+import { findRows as searchRows, leftPart, rowParts, sideTxt } from './muscle/rows';
 import { createNav } from './nav';
 import { createViews, type Views } from './history';
 import { initTrain, type TrainUI } from './train';
@@ -22,7 +27,7 @@ import { attachments } from './muscle/anatomy';
 import { bestView, layering, neighbours, type Near } from './muscle/geometry';
 import { connections, layerStack, lineList, TOUCHING, type CardData, type LineRow, type PanelHooks, type Station } from './muscle/panel';
 import type { AppApi, Chain } from './app-api';
-import type { AnchorRef, Content, Evidence, Line, Line3D, LineId, Part, PartState, Row, SideChoice, Viewer } from './types';
+import type { AnchorRef, Content, Evidence, Line, Line3D, LineId, Part, Row, SideChoice, Viewer } from './types';
 
 type DepthKey = 's' | 'd'; type Sex = 'm' | 'f'; type CamName = 'front' | 'back' | 'left' | 'right' | 'q';
 type Rect = [x0: number, y0: number, x1: number, y1: number];
@@ -244,76 +249,26 @@ function lineBox(id: LineId) {
   return box;
 }
 
-/* ---------------- state texture ---------------- */
-// row 0: r highlight, g ghost-pass, b visible, a hover/found   row 1: r lift, g fade, b pulse, a not-pickable
-const AN = { lift: new Float32Array(STW), fade: new Float32Array(STW), pulse: new Float32Array(STW), tl: new Float32Array(STW), tf: new Float32Array(STW) };
-const animating = new Set<number>();
-let HL = new Map<number, THREE.Color>();
-/** Muscles over the ones lit from a list (S.hot): faded while they are, so that a deep one can be seen. */
-const VEIL = new Set<number>();
-const veiled = (p: Part) => S.hot.size > 0 && VEIL.has(p.gid) && !S.hot.has(p.gid);
-function baseState(p: Part): PartState { const st = plainState(p); return st === 'solid' && veiled(p) ? 'ghost' : st; }
-function plainState(p: Part): PartState {
-  const x = S.mus, anySel = !x && S.sel.length > 0, isHl = HL.has(p.gid);
-  if (S.hot.has(p.gid)) return 'solid';
-  if (x) {
-    const shown = x.preview.has(p.gid);
-    if (p.grp === 'b') return !S.layers.bone ? 'hidden' : shown || x.sel.has(p.gid) || x.solid.has(p.gid) ? 'solid' : x.fade || S.solo.size ? 'ghost' : 'solid';
-    if (S.hidden.has(p.gid) || (p.d === 1 && !S.layers.fas && !x.sel.has(p.gid))) return 'hidden';
-    if (S.solo.size) return S.solo.has(p.gid) || shown ? 'solid' : 'ghost';
-    if (shown || x.sel.has(p.gid)) return 'solid';
-    if (p.depth <= S.peel) return isHl ? 'ghost' : S.ghostRemoved ? 'rghost' : 'rhidden';
-    return x.fade ? 'ghost' : 'solid';
-  }
-  if (p.grp === 'b') return !S.layers.bone ? 'hidden' : (anySel || S.solo.size || S.train) ? 'ghost' : 'solid';
-  if (S.hidden.has(p.gid) || (p.d === 1 && !S.layers.fas)) return 'hidden';
-  if (S.solo.size) return S.solo.has(p.gid) ? 'solid' : 'ghost';
-  if (S.train && isHl && !resting(p) && S.peel <= S.train.peel) return 'solid'; // worked muscles stay until more is peeled by hand
-  if (p.depth <= S.peel) return isHl ? 'ghost' : S.ghostRemoved ? 'rghost' : 'rhidden';
-  if ((anySel || S.train) && (!isHl || resting(p))) return 'ghost';
-  return 'solid';
-}
-function writePart(p: Part) {
-  const o = p.gid * 4, o1 = (STW + p.gid) * 4; const st = p._st || baseState(p);
-  const isHl = HL.has(p.gid);
-  const removed = st === 'rghost' || st === 'rhidden';
-  const moving = AN.fade[p.gid] > 0.01 || AN.lift[p.gid] > 0.01;
-  let vis = st !== 'hidden', ghost = st !== 'solid';
-  if (st === 'rhidden' && AN.fade[p.gid] > 0.985 && !animating.has(p.gid)) vis = false;
-  if (st === 'solid' && moving) ghost = true;
-  // 200: the whole muscle takes its colour (hovered, or two exercises compared: a rim alone does not tell A, B and both apart); 90: a faint glow only
-  sd[o] = S.hot.has(p.gid) ? 200 : !isHl ? 0 : resting(p) || veiled(p) ? 90 : !S.mus && S.train?.both ? 200 : 255;
-  sd[o + 1] = ghost ? 255 : 0; sd[o + 2] = vis ? 255 : 0;
-  sd[o + 3] = (p.gid === S.hover) ? 200 : S.found.has(p.gid) ? 150 : 0;
-  sd[o1] = AN.lift[p.gid] * 255; sd[o1 + 1] = AN.fade[p.gid] * 255; sd[o1 + 2] = AN.pulse[p.gid] * 255; sd[o1 + 3] = removed ? 255 : 0;
-  if (isHl) { const c = HL.get(p.gid)!; td[o] = c.r * 255; td[o + 1] = c.g * 255; td[o + 2] = c.b * 255; } else { td[o] = td[o + 1] = td[o + 2] = 0; }
-  if (p.grp === 'm' && p.d !== 1) td[o + 3] = !S.mus && !S.hot.has(p.gid) && trainRole(p.k) === 2 && !S.train!.both && !resting(p) ? 82 : 0; // assisting muscles turn ivory (the tendon tint), so they differ from the main ones by more than the rim
-}
+/* ---------------- state texture (render/part-state.ts) ---------------- */
+const partState = createPartState({
+  S, width: STW, state: sd, tint: td, stateTex, tintTex, part: g => partByGid.get(g)!, trainRole, resting,
+  settled: () => queueMuscleLabels(), request: () => V.request(),
+});
+const HL = partState.colors; // highlighted parts and their colours
+const pulseParts = partState.pulse;
 function applySkin() {
   skinMesh.visible = !S.mus && S.layers.skin && S.skinOp > 0.001;
   skinMesh.material.userData.op.value = S.skinOp * (S.sel.length || S.train || S.peel || S.solo.size ? 0.7 : 1);
 }
 function applyAll(instant?: boolean) {
   if (!ALLP.length) return; // build() calls it when the model is there
-  HL = new Map();
+  HL.clear();
   const x = S.mus; shared.uFocus.value = x ? 1 : 0; shared.uGhostA.value = x?.fade ? 0.3 : 1;
   if (x) { x.lit.forEach(g => HL.set(g, MUS_LIT)); x.sel.forEach(g => HL.set(g, MUS_SEL)); x.preview.forEach(g => HL.set(g, MUS_PREVIEW)); }
   else if (S.train) MUSP.forEach(p => { const role = trainRole(p.k); if (role) HL.set(p.gid, S.train!.both ? CMP_COLORS[partSide(p) - 1] : role === 1 ? TRAIN_MAIN : TRAIN_ASSIST); });
   else [S.primary, ...S.sel.filter(x => x !== S.primary)].forEach(id => { if (!id) return; const c = new THREE.Color(LBY[id].color); L3D[id].hl.forEach(pi => { if (!HL.has(pi)) HL.set(pi, c); }); });
   S.hot.forEach(g => HL.set(g, MUS_PREVIEW));
-  ALLP.forEach(p => {
-    const st = baseState(p); p._st = st;
-    const tl = (st === 'rghost' || st === 'rhidden') ? 1 : 0, tf = st === 'rhidden' ? 1 : st === 'rghost' ? 0.55 : 0;
-    if (p.grp === 'm' && (AN.tl[p.gid] !== tl || AN.tf[p.gid] !== tf)) {
-      // restoring a part that was fully hidden: start it from transparent
-      if (tf < AN.fade[p.gid] && sd[p.gid * 4 + 2] === 0) AN.fade[p.gid] = 1;
-      AN.tl[p.gid] = tl; AN.tf[p.gid] = tf;
-      if (reduceMotion || instant) { AN.lift[p.gid] = reduceMotion ? 0 : tl; AN.fade[p.gid] = tf; } else animating.add(p.gid);
-    }
-    if (reduceMotion) AN.lift[p.gid] = 0;
-    writePart(p);
-  });
-  stateTex.needsUpdate = true; tintTex.needsUpdate = true;
+  partState.apply(ALLP, instant);
   applySkin();
   const chain = chainOn();
   LINES.forEach(l => {
@@ -331,22 +286,6 @@ function applyAll(instant?: boolean) {
   buildLabels(); queueMuscleLabels(); fitMap();
   lastInteract = performance.now(); V.request();
 }
-function stepAnim(dt: number) {
-  if (!animating.size && !pulsing.size) return false;
-  const k = Math.min(1, dt / 0.4 * 2.2);
-  animating.forEach(g => {
-    AN.lift[g] += (AN.tl[g] - AN.lift[g]) * k; AN.fade[g] += (AN.tf[g] - AN.fade[g]) * k;
-    if (Math.abs(AN.tl[g] - AN.lift[g]) < 0.01 && Math.abs(AN.tf[g] - AN.fade[g]) < 0.01) { AN.lift[g] = AN.tl[g]; AN.fade[g] = AN.tf[g]; animating.delete(g); }
-    writePart(partByGid.get(g)!);
-  });
-  pulsing.forEach(g => { AN.pulse[g] = Math.max(0, AN.pulse[g] - dt / 1.5); if (!AN.pulse[g]) pulsing.delete(g); writePart(partByGid.get(g)!); });
-  stateTex.needsUpdate = true;
-  if (!animating.size) queueMuscleLabels();
-  return true;
-}
-const pulsing = new Set<number>();
-function pulseParts(ps: Part[]) { ps.forEach(p => { AN.pulse[p.gid] = reduceMotion ? 0.6 : 1; pulsing.add(p.gid); writePart(p); }); stateTex.needsUpdate = true; if (reduceMotion) setTimeout(() => { ps.forEach(p => { AN.pulse[p.gid] = 0; pulsing.delete(p.gid); writePart(p); }); stateTex.needsUpdate = true; V.request(); }, 1400); V.request(); }
-
 /* ---------------- labels (HTML overlay, primary line only) ---------------- */
 let LBL: Label[] = [], lblKey = '', lblDirty = true; // dirty: place them again although the camera has not moved
 const OFFSTAGE = 'translate(-999px,0)'; // until the first updLabels()
@@ -461,7 +400,7 @@ function tick(dt: number, t: number) {
   });
   if (V.controls.autoRotate) keep = true;
   if (V.flying() || V.flights !== flightsSeen) { flightsSeen = V.flights; if (S.hover >= 0) unhover(); } // the figure moves away from under the pointer
-  if (stepAnim(reduceMotion ? 0 : dt)) keep = true;
+  if (partState.step(reduceMotion ? 0 : dt)) keep = true;
   return keep;
 }
 function setMorph(m: number) {
@@ -673,7 +612,7 @@ function showMotion() { smoothB.setAttribute('aria-pressed', String(!reduceMotio
 showMotion();
 smoothB.addEventListener('click', () => {
   setSmoothMotion(reduceMotion); showMotion(); V.controls.enableDamping = !reduceMotion; if (reduceMotion && S.spin) { S.spin = V.controls.autoRotate = false; spinB.setAttribute('aria-pressed', 'false'); }
-  MUSP.forEach(p => { AN.lift[p.gid] = reduceMotion ? 0 : AN.tl[p.gid]; AN.fade[p.gid] = AN.tf[p.gid]; }); animating.clear(); applyAll(); // peeled layers float aside only with motion
+  partState.settle(MUSP); applyAll();
   lastInteract = performance.now(); V.request(); announce(reduceMotion ? 'Smooth motion off: the view jumps to where you go' : 'Smooth motion on');
 });
 spinB.addEventListener('click', () => { S.spin = !S.spin; V.controls.autoRotate = S.spin; spinB.setAttribute('aria-pressed', String(S.spin)); V.request(); });
@@ -742,7 +681,7 @@ function unhover() { hover.stop(); setHover(-1); tip.classList.remove('on'); }
 function setHover(gid: number) {
   if (gid === S.hover) return;
   const old = partByGid.get(S.hover); S.hover = gid;
-  [old, partByGid.get(gid)].forEach(p => { if (p) sd[p.gid * 4 + 3] = p.gid === S.hover ? 200 : S.found.has(p.gid) ? 150 : 0; });
+  [old, partByGid.get(gid)].forEach(p => { if (p) partState.glow(p); });
   stateTex.needsUpdate = true; V.request();
 }
 // on narrow pages the figure is above the list a card is opened from: go up to it, and back to the row on closing
@@ -755,7 +694,7 @@ function showStage() {
 let cardReturn: HTMLElement | null = null, cardPart: Part | null = null, cardSide: SideChoice = 'B';
 const cardHistory: { p: Part; side: SideChoice }[] = [];
 const cardH = card.querySelector<HTMLElement>('h3')!, cardBack = card.querySelector<HTMLButtonElement>('.cback')!;
-function linesThrough(k: string, side?: SideChoice) { return LINES.filter(l => L3D[l.id].hl.some(pi => MUSP[pi].k === k)); }
+function linesThrough(k: string) { return LINES.filter(l => L3D[l.id].hl.some(pi => MUSP[pi].k === k)); }
 function stationFor(line: Line, p: Part) {
   const o = lineObjs[line.id]; let best = null as { d: number; st: number } | null; const c = new THREE.Vector3(...(S.m > 0.5 ? p.cf : p.c));
   o.nodes.forEach(n => { const d = nodePos(n, new THREE.Vector3()).distanceTo(c); if (!best || d < best.d) best = { d, st: n.si }; });
@@ -781,7 +720,7 @@ function openCard(p: Part, from?: HTMLElement | null, o: CardOptions = {}) {
   const role = roleNote(p); showRole(role);
   renderCardActs(p);
   if (views) {
-    const view = isBone ? { kind: 'bone' as const, id: p.n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') } : { kind: 'muscle' as const, id: p.rowRef.id, side };
+    const view = isBone ? { kind: 'bone' as const, id: slug(p.n) } : { kind: 'muscle' as const, id: p.rowRef.id, side };
     if (!isBone) card.querySelector<HTMLElement>('.acts')!.append(views.star(view));
     views.seen(view);
   }
@@ -937,9 +876,6 @@ $('#ghostrm').addEventListener('click', e => { S.ghostRemoved = !S.ghostRemoved;
 $('#mlabels').addEventListener('click', e => { S.labels = !S.labels; (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(S.labels)); queueMuscleLabels(0); announce(S.labels ? 'Muscle name labels on' : 'Muscle name labels off'); });
 
 /* ---- row helpers ---- */
-function rowParts(r: Row, side: SideChoice) { return r.parts.filter(p => side === 'B' || p.s === side || p.s === 'C'); }
-function sideTxt(side: SideChoice) { return side === 'L' ? 'left side' : side === 'R' ? 'right side' : 'both sides'; }
-function leftPart(ps: Part[]) { return ps.find(p => p.s === 'L') || ps[0]; }
 /** Turn the camera to where the parts can be seen best. main: one side of one muscle; all: everything that is lit. */
 function frame(main: Part[], all?: Set<number>) {
   const both = all ? MUSP.filter(p => all.has(p.gid)) : main, ps = both.length && both.every(p => Math.abs(p.c[0]) < 0.07) ? both : main;
@@ -980,65 +916,15 @@ function toggleRowHidden(r: Row, side: SideChoice) {
   ps.forEach(p => allHidden ? S.hidden.delete(p.gid) : S.hidden.add(p.gid));
   applyAll(); renderMuscleListState(); announce(`${r.name} ${allHidden ? 'shown' : 'hidden'} (${sideTxt(side)})`);
 }
-function lev(a: string, b: string) { const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
-function findRows(q: string): { hits: Row[]; fuzzy: boolean } {
-  q = q.toLowerCase().trim(); if (!q) return { hits: [...ROWS.values()], fuzzy: false };
-  const hits = [...ROWS.values()].filter(r => r.name.toLowerCase().includes(q) || nameOf(r.key).toLowerCase().includes(q) || r.parts.some(p => p.n.toLowerCase().includes(q)));
-  if (hits.length || q.length < 4) return { hits, fuzzy: false };
-  const bag = (w: string) => { const m: Record<string, number> = {}; for (const ch of w) m[ch] = (m[ch] || 0) + 1; return m; };
-  const sim = (x: string, y: string) => { const A = bag(x), B = bag(y); let c = 0; for (const k in A) c += Math.min(A[k], B[k] || 0); return 2 * c / (x.length + y.length) - 0.25 * lev(x, y) / Math.max(x.length, y.length) + (x[0] === y[0] ? 0.05 : 0); };
-  const sc = [...ROWS.values()].map(r => { const words = r.name.toLowerCase().split(/\s+/).filter(w => w.length > 2); return { r, s: Math.max(sim(q, r.name.toLowerCase().replace(/\s+/g, '')), ...words.map(w => sim(q, w))) }; }).sort((a, b) => b.s - a.s);
-  return { hits: sc.filter(x => x.s > 0.45).slice(0, 6).map(x => x.r), fuzzy: true };
-}
+function findRows(q: string) { return searchRows(ROWS.values(), q, nameOf); }
 
 /* ---- muscles tab ---- */
-const ICON = {
-  eye: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>',
-  solo: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></svg>',
-  focus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
-};
-const mlist = $('#mlist'), mfind = $<HTMLInputElement>('#mfind');
-const musTab = $('#tab-mus'); let listDue = true; // the rows are drawn when the tab is first shown
-function renderMuscleList() {
-  listDue = musTab.hidden && !!ROWS.size; if (listDue) { renderMuscleListState(); return; }
-  if (!ROWS.size) { mlist.innerHTML = `<p class="mnote">${V ? 'The muscles are listed once the model has loaded.' : 'The muscle list needs the 3D view, which is not available here.'}</p>`; return; }
-  const q = mfind.value; const { hits, fuzzy } = findRows(q); const set = new Set(hits);
-  let html = fuzzy ? `<p class="mnote">No exact match for “${q.replace(/[<>&]/g, '')}”. Closest names:</p>` : '';
-  REGIONS.forEach(reg => {
-    const rs = [...ROWS.values()].filter(r => r.region === reg && set.has(r)).sort((a, b) => a.depth - b.depth || b.size - a.size);
-    if (!rs.length) return;
-    html += `<h3 class="mreg">${reg}<span>${rs.length}</span></h3><ul class="mrows">` + rs.map(r => {
-      const hasSides = r.parts.some(p => p.s !== 'C');
-      return `<li class="mrow" data-r="${r.id}"><button type="button" class="mname" title="Open ${r.name}">${r.name}</button><span class="lv l${r.depth}" title="Dissection layer ${r.depth} of 4">L${r.depth}</span>` +
-        (hasSides ? `<button type="button" class="mside" aria-label="L+R: ${r.name}, both sides">L+R</button>` : '<span class="mside na" aria-hidden="true">mid</span>') +
-        `<button type="button" class="mi eye" aria-pressed="true" aria-label="Show ${r.name}">${ICON.eye}</button><button type="button" class="mi solo" aria-pressed="false" aria-label="Isolate ${r.name}">${ICON.solo}</button><button type="button" class="mi foc" aria-label="Focus camera on ${r.name}">${ICON.focus}</button></li>`;
-    }).join('') + '</ul>';
-  });
-  if (!hits.length) html += '<p class="mnote">No muscle matches. Try another name.</p>';
-  if (!q) html += `<h3 class="mreg">Not in this model</h3><ul class="nim">${NOT_IN_MODEL.map(t => `<li>${t}</li>`).join('')}</ul>`;
-  mlist.innerHTML = html;
-  mlist.querySelectorAll<HTMLElement>('.mrow').forEach(li => {
-    const r = ROWS.get(li.dataset.r!)!;
-    li.querySelector<HTMLElement>('.mname')!.addEventListener('click', e => openRow(r, r.side, e.currentTarget as HTMLElement));
-    const sb = li.querySelector<HTMLElement>('button.mside');
-    if (sb) sb.addEventListener('click', () => { r.side = r.side === 'B' ? 'L' : r.side === 'L' ? 'R' : 'B'; renderMuscleListState(); announce(`${r.name}: ${sideTxt(r.side)}`); });
-    li.querySelector<HTMLElement>('.eye')!.addEventListener('click', () => toggleRowHidden(r, r.side));
-    li.querySelector<HTMLElement>('.solo')!.addEventListener('click', () => isolateRow(r, r.side));
-    li.querySelector<HTMLElement>('.foc')!.addEventListener('click', e => openRow(r, r.side, e.currentTarget as HTMLElement));
-  });
-  renderMuscleListState();
-}
-function renderMuscleListState() {
-  cardState(); const chip = $('#solo-chip'); if (!S.solo.size && focusIn(chip)) toFigure(); chip.hidden = !S.solo.size;
-  if (musTab.hidden) return;
-  mlist.querySelectorAll<HTMLElement>('.mrow').forEach(li => {
-    const r = ROWS.get(li.dataset.r!)!; const ps = rowParts(r, r.side);
-    const sb = li.querySelector<HTMLElement>('button.mside'); if (sb) { sb.textContent = r.side === 'B' ? 'L+R' : r.side; sb.setAttribute('aria-label', `${sb.textContent}: ${r.name}, ${sideTxt(r.side)}`); }
-    li.querySelector<HTMLElement>('.eye')!.setAttribute('aria-pressed', String(!ps.every(p => S.hidden.has(p.gid))));
-    li.querySelector<HTMLElement>('.solo')!.setAttribute('aria-pressed', String(ps.length && ps.every(p => S.solo.has(p.gid))));
-    li.classList.toggle('peeled', r.depth <= S.peel);
-  });
-}
+const mfind = $<HTMLInputElement>('#mfind');
+const muscleList = createMuscleList({
+  S, rows: ROWS, hasViewer: () => !!V, find: findRows, open: openRow, toggleHidden: toggleRowHidden, isolate: isolateRow,
+  cardState, chipLosesFocus: chip => { if (focusIn(chip)) toFigure(); }, announce,
+});
+const renderMuscleList = muscleList.render, renderMuscleListState = muscleList.sync;
 mfind.addEventListener('input', () => { renderMuscleList(); if (!ROWS.size) return; const { hits, fuzzy } = findRows(mfind.value); if (mfind.value.trim()) sayHits(hits, fuzzy, 'listed'); else announce('All muscles listed', 600); });
 $('#m-all').addEventListener('click', () => { endTrain(); S.hidden.clear(); S.solo.clear(); applyAll(); renderMuscleListState(); announce('All muscles shown'); });
 $('#m-reset').addEventListener('click', () => { leaveMuscle(); endTrain(); S.hidden.clear(); S.solo.clear(); S.autoPeeled = false; mfind.value = ''; renderMuscleList(); setPeel(0, { silent: true }); applyAll(); if (V) camPreset('q'); announce('Dissection reset: all muscles, no isolation'); });
@@ -1050,7 +936,7 @@ function selectTab(id: string) {
   document.querySelectorAll<HTMLElement>('[role=tab]').forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
   document.querySelectorAll<HTMLElement>('[role=tabpanel]').forEach(p => p.hidden = p.id !== 'tab-' + id);
   if (id !== 'move') light(null); // lit from a list of the movement result, which a key can put away under a resting pointer
-  if (id === 'mus') { if (listDue) renderMuscleList(); else renderMuscleListState(); }
+  if (id === 'mus') muscleList.show();
   if (id === 'session') sessionUI?.tab(); else if (id === 'move') moveUI?.tab();
   if (id !== was) { tabTop[was] = top; panel.scrollTop = tabTop[id] ?? 0; if (id === 'learn' || was === 'learn') learnUI?.tab(id === 'learn'); }
 }
@@ -1130,13 +1016,7 @@ function light(keys: readonly string[] | null, parts?: ReadonlySet<string>) {
   const lit = keys ? MUSP.filter(p => keys.includes(p.k) && !(parts && rests(parts, p)) && !S.hidden.has(p.gid) && (p.d !== 1 || S.layers.fas)) : [];
   const next = new Set(lit.map(p => p.gid));
   if (next.size === S.hot.size && [...next].every(g => S.hot.has(g))) return;
-  S.hot = next; unveil(lit); applyAll();
-}
-/** Finds what lies over the lit parts, one muscle and side at a time, as the muscle card does. */
-function unveil(lit: Part[]) {
-  VEIL.clear(); const deep = new Map<string, Part[]>();
-  lit.forEach(p => { if (p.depth > 1) { const k = p.row + p.s; deep.set(k, [...deep.get(k) ?? [], p]); } });
-  deep.forEach(ps => layering(ps, MUSP, BONEP, S.m).over.forEach(o => VEIL.add(o.part.gid)));
+  S.hot = next; partState.unveil(lit, MUSP, BONEP, S.m); applyAll();
 }
 /** On a narrow page the open body map covers the figure: it makes room while a card or an exercise is shown. */
 function fitMap() { nav?.cover(card.classList.contains('on') || !!S.train); }
@@ -1170,47 +1050,8 @@ function walkChain(i: number) {
   showCaption(line, i, false, mark); announce(`Station ${i + 1} of ${line.st.length}: ${line.st[i][0]}, ${mark}`); moveUI?.sync();
 }
 
-/* ---- muscle name labels (from an ID render: largest visible areas first) ---- */
-const mlab = $('#mlabels-layer'); const MLMAX = 20; let mlTimer = 0;
-const labRT = new THREE.WebGLRenderTarget(1, 1); let labBuf: Uint8Array | null = null; const labSum = new Float64Array((STW + 1) * 3);
-function queueMuscleLabels(ms = 220) { clearTimeout(mlTimer); if (!S.labels) { if (mlab.firstChild) mlab.innerHTML = ''; return; } mlab.classList.add('moving'); mlTimer = setTimeout(computeMuscleLabels, ms); }
-if (V) V.controls.addEventListener('change', () => { if (S.labels) { mlab.classList.add('moving'); queueMuscleLabels(260); } });
-function computeMuscleLabels() {
-  if (!S.labels || !ALLP.length) return;
-  if (V.paused) { queueMuscleLabels(); return; }
-  const { W, H, rects } = covers(); const sc = 4;
-  const w = Math.max(1, Math.round(W / sc)), h = Math.max(1, Math.round(H / sc));
-  if (labRT.width !== w || labRT.height !== h) { labRT.setSize(w, h); labBuf = new Uint8Array(w * h * 4); }
-  const rd = V.renderer; rd.setRenderTarget(labRT); rd.setClearColor(0, 0); rd.clear(); rd.render(labelScene, V.camera); rd.readRenderTargetPixels(labRT, 0, 0, w, h, labBuf!); rd.setRenderTarget(null); rd.setClearColor(0, 0);
-  const acc = new Map<string, { n: number; sx: number; sy: number; name: string }>();
-  labSum.fill(0); // per part: pixels, sum of x, sum of y
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const id = (labBuf![i] | labBuf![i + 1] << 8) * 3; if (id && id < labSum.length) { labSum[id]++; labSum[id + 1] += x; labSum[id + 2] += h - 1 - y; } }
-  for (const p of MUSP) {
-    const i = (p.gid + 1) * 3; if (!labSum[i] || p.d === 1) continue;
-    const key = p.row + '|' + p.s; let a = acc.get(key); if (!a) { a = { n: 0, sx: 0, sy: 0, name: p.row }; acc.set(key, a); }
-    a.n += labSum[i]; a.sx += labSum[i + 1]; a.sy += labSum[i + 2];
-  }
-  const items = [...acc.values()].filter(a => a.n > 6).sort((a, b) => b.n - a.n);
-  const placed = [...rects], r = canvas.getBoundingClientRect(); labelsEl.querySelectorAll<HTMLElement>('.lb:not(.hide)').forEach(e => { const b = e.getBoundingClientRect(); if (b.width) placed.push([b.left - r.left, b.top - r.top, b.right - r.left, b.bottom - r.top]); });
-  const seen = new Set<string>(); const out: { x: number; y: number; ax: number; ay: number; name: string; lead: boolean }[] = [];
-  for (const a of items) {
-    if (out.length >= MLMAX) break;
-    const x = a.sx / a.n * sc, y = a.sy / a.n * sc; const tw = a.name.length * 6.4 + 14, th = 18;
-    if (seen.has(a.name) && out.some(o => o.name === a.name && Math.abs(o.ax - x) < 120)) continue;
-    let ok: { cx: number; cy: number; rect: Rect } | null = null;
-    for (const [dx, dy] of [[0, 0], [0, -22], [0, 22], [tw / 2 + 14, 0], [-tw / 2 - 14, 0], [0, -44], [0, 44], [tw / 2 + 14, -22], [-tw / 2 - 14, 22]]) {
-      const cx = x + dx, cy = y + dy; const rect: Rect = [cx - tw / 2 - 2, cy - th / 2 - 2, cx + tw / 2 + 2, cy + th / 2 + 2];
-      if (rect[0] < 2 || rect[2] > W - 2 || rect[1] < 2 || rect[3] > H - 2) continue;
-      if (placed.some(q => !(rect[2] < q[0] || rect[0] > q[2] || rect[3] < q[1] || rect[1] > q[3]))) continue;
-      ok = { cx, cy, rect }; break;
-    }
-    if (!ok) continue;
-    placed.push(ok.rect); seen.add(a.name); out.push({ x: ok.cx, y: ok.cy, ax: x, ay: y, name: a.name, lead: ok.cx !== x || ok.cy !== y });
-  }
-  mlab.innerHTML = `<svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${out.filter(o => o.lead).map(o => `<line x1="${o.ax.toFixed(0)}" y1="${o.ay.toFixed(0)}" x2="${o.x.toFixed(0)}" y2="${o.y.toFixed(0)}" stroke="#efe6d6" stroke-opacity=".35"/><circle cx="${o.ax.toFixed(0)}" cy="${o.ay.toFixed(0)}" r="1.8" fill="#efe6d6" fill-opacity=".6"/>`).join('')}</svg>` +
-    out.map(o => `<span class="ml" style="transform:translate(${(o.x).toFixed(0)}px,${(o.y).toFixed(0)}px) translate(-50%,-50%)">${o.name}</span>`).join('');
-  mlab.classList.remove('moving');
-}
+/* ---- muscle name labels (render/muscle-labels.ts) ---- */
+const queueMuscleLabels = createMuscleLabels({ V, canvas, scene: labelScene, lineLabels: labelsEl, ids: STW, wanted: () => S.labels, loaded: () => !!ALLP.length, muscles: () => MUSP, covers });
 
 /* ---------------- lost GL context ---------------- */
 if (V) {
@@ -1232,7 +1073,7 @@ const api: AppApi = {
 const nav = V ? createNav(api) : null;
 views = api.views = createViews({
   api, lines: LINES, closeCard, selectTab, openCard: (p, side) => openCard(p, null, { side, back: true }),
-  session: () => sessionUI?.open(), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i),
+  session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i),
 });
 renderList(); renderDetail();
 if (V) boot(); // first, so that the downloads run during what follows

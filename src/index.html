@@ -585,6 +585,10 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
   .welcome{bottom:6px;width:calc(100% - 16px);gap:8px;padding:6px 6px 6px 10px;font-size:12px}
 }
 
+/* a finger needs 44 px: form, depth, layers and peeling on a narrow or touch screen. Heights only, so the rows are as wide as before */
+@media (max-width:560px),(pointer:coarse){ .stage .controls .seg button,.stage .peel .seg button{min-height:44px} }
+@media (max-width:375px){ .stage .controls .seg button{padding:0 6px} } /* form, depth and layers stay in one row */
+
 /* learn (src/learn) */
 #learn-body .tnav{align-items:center}
 #learn-body .tnav button[aria-disabled=true]{opacity:.4;cursor:default}
@@ -730,6 +734,12 @@ footer.foot{font-size:12px}
 .sesgap button:hover{background:var(--hover);border-color:var(--gold)}
 .sesgap small{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin-top:3px}
 .sesgap .add{color:var(--gold);font-weight:600;margin-right:6px}
+.seslines .sesline{border:0;background:transparent;min-height:32px;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--lc);text-underline-offset:4px}
+.seslines .sesline[aria-pressed=true]{color:var(--gold);text-decoration-thickness:3px}
+.sesoffer{border:1px solid var(--gold);border-radius:var(--r);padding:8px 10px;margin-bottom:10px;font-size:13px}
+.sesoffer p{margin:0 0 6px}
+#ses-msg button{margin-left:8px}
+.sescopy{width:100%;min-height:40px;margin:6px 0;border:1px solid var(--edge);background:#0a0e16;border-radius:var(--r);padding:0 12px;font-size:16px}
 /* history (src/history): Back, Forward and favourites */
 .hist{display:flex;flex:none;gap:4px;margin-left:auto}
 .hist+.msearch{margin-right:auto}
@@ -741,7 +751,7 @@ button.fav[hidden]{display:none}
 .sesadd:active,.playrow .fav:active,.sesgap button:active,.seslist button:active,.hist button:active:not([aria-disabled=true]){transform:translateY(1px)}
 @media (min-width:561px){ .hist{align-self:flex-start} }
 @media (max-width:900px){ .hist+.msearch{margin-right:0} }
-@media (pointer:coarse){ .seslist button,.sesgap button,.mschips .sesopen,.sesadd,.playrow .fav{min-height:44px} .seslist .ses-rm{min-width:44px} .hist button{width:44px;height:44px} }
+@media (pointer:coarse){ .seslist button,.sesgap button,.mschips .sesopen,.sesadd,.playrow .fav,.seslines .sesline,.sesoffer .frame,.sescopy{min-height:44px} .seslist .ses-rm{min-width:44px} .hist button{width:44px;height:44px} }
 
 /* not by colour alone: an unticked box is empty, a hidden muscle has a struck-through eye, assisting is dashed */
 .lrow .add[aria-pressed="false"] .bx{color:transparent}

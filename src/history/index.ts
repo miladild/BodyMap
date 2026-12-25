@@ -1,15 +1,16 @@
 // Getting back: Back and Forward over what was looked at, favourites and recent views for the search box, and the URL hash.
-import { fromHash, isFav, readKept, starrable, toggleFav, toHash, Trail, visit, HOME, type View } from './model';
+import { badHash, fromHash, isFav, readKept, starrable, toggleFav, toHash, Trail, visit, HOME, type View } from './model';
 import { DATA } from '../train/data';
 import type { AppApi } from '../app-api';
 import type { Exercise } from '../info/schema';
 import type { Line, LineId, Part, Row } from '../types';
+import { slug } from '../dom';
 
 export interface ViewHooks {
   api: AppApi; lines: readonly Line[];
   openCard(part: Part, side: 'L' | 'R' | 'B'): void; // without adding to the card's own back list
   closeCard(): void; selectTab(id: string): void;
-  session(): void; movement(ex: Exercise): void; compare(a: Exercise, b: Exercise): void; exercise(ex: Exercise): void; learn(line: LineId, step: number): void;
+  session(shared?: string): void; movement(ex: Exercise): void; compare(a: Exercise, b: Exercise): void; exercise(ex: Exercise): void; learn(line: LineId, step: number): void;
 }
 export interface Mine { view: View; text: string; sub: string; run(): void }
 export interface Views {
@@ -24,7 +25,6 @@ export interface Views {
 
 const KEY = 'bodymap.views';
 const SHOWN_FAVS = 6, SHOWN_RECENT = 5;
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export function createViews(hooks: ViewHooks): Views {
   const { api } = hooks, trail = new Trail(), byId = new Map(DATA.exercises.map(e => [e.id, e]));
@@ -61,7 +61,7 @@ export function createViews(hooks: ViewHooks): Views {
       else if (v.kind === 'bone') { const p = bone(v.id)!; hooks.openCard(p, p.s === 'C' ? 'B' : p.s); }
       else {
         if (document.querySelector('#card')?.classList.contains('on')) hooks.closeCard();
-        if (v.kind === 'session') hooks.session();
+        if (v.kind === 'session') hooks.session(v.b);
         else if (v.kind === 'movement') hooks.movement(byId.get(v.id)!);
         else if (v.kind === 'compare') hooks.compare(byId.get(v.id)!, byId.get(v.b!)!);
         else if (v.kind === 'exercise') hooks.exercise(byId.get(v.id)!);
@@ -78,6 +78,8 @@ export function createViews(hooks: ViewHooks): Views {
     catch { /* a sandbox may refuse: the address stays as it was */ }
   }
   const named = (): View | null => { try { return fromHash(location.hash); } catch { return null; } };
+  const drop = () => address(trail.here ?? HOME); // the address named nothing: it says again what is shown
+  const dropBad = () => { try { if (badHash(location.hash)) drop(); } catch { /* no address to read */ } };
 
   /* ---- Back and Forward ---- */
   const back = document.querySelector<HTMLButtonElement>('#h-back'), fwd = document.querySelector<HTMLButtonElement>('#h-fwd');
@@ -104,12 +106,18 @@ export function createViews(hooks: ViewHooks): Views {
     if (!d || !(d < 0 ? trail.canBack : trail.canForward)) return;
     e.preventDefault(); if (type === 'mouseup') travel(d);
   });
-  window.addEventListener('hashchange', () => { const v = named(); if (v && toHash(v) !== toHash(trail.here)) show(v); }); // typed, or a bookmark of this page
+  window.addEventListener('hashchange', () => { // typed, or a bookmark of this page
+    const v = named(); if (!v) dropBad(); else if (v.kind === 'session' && v.b || toHash(v) !== toHash(trail.here)) show(v);
+  });
   buttons();
 
   function note(v: View) { trail.push(v); visit(kept, v); save(); address(v); buttons(); }
   function seen(v: View) { if (muted) return; pending = null; note(v); }
-  function show(what: View) { const v = resolve(what); if (v && apply(v)) { pending = null; note(v); } }
+  function show(what: View) {
+    const v = resolve(what);
+    if (v && apply(v)) { pending = null; note(v.kind === 'session' ? { kind: v.kind, id: '' } : v); } // a link's list is taken once
+    else if (api.parts().length || what.kind !== 'muscle' && what.kind !== 'bone') drop(); // without the model a muscle cannot be told from a wrong name
+  }
   function loaded() { const v = pending; pending = null; if (v) show(v); }
 
   return {
@@ -127,7 +135,7 @@ export function createViews(hooks: ViewHooks): Views {
       const entry = (sub: string) => (view: View): Mine[] => { const text = label(view); return text ? [{ view, text, sub, run: () => show(view) }] : []; };
       return [...kept.favs.flatMap(entry('★ favourite')).slice(0, SHOWN_FAVS), ...kept.recent.filter(v => !isFav(kept, v)).flatMap(entry('recent')).slice(0, SHOWN_RECENT)];
     },
-    start() { pending = named(); if (!api.V || api.parts().length) loaded(); }, // without WebGL nothing is waited for
+    start() { pending = named(); if (!pending) dropBad(); else if (!api.V || api.parts().length) loaded(); }, // without WebGL nothing is waited for
     loaded,
   };
 }

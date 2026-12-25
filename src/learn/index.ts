@@ -11,17 +11,13 @@ import type { Line, LineId } from '../types';
 import { figure } from './figure';
 import { clearProgress, loadProgress, noProgress, remembers, saveProgress } from './progress';
 import { depthQuestion, exerciseQuestion, muscleQuestion, ROUND, stationQuestion } from './quiz';
+import { h, type Kid } from '../dom';
 
 export interface LearnHooks { lines: readonly Line[]; train: TrainUI; muscleText(k: MuscleKey): string } // muscleText: the card sentence of content.json
 export interface LearnUI { tab(on: boolean): void; open(line: LineId, step: number): void } // the tab was opened or left: the figure is the quiz's or the tour's only while it is open
-type Kid = Node | string | null | undefined | false;
 const STATION_KEYS = STATIONS as unknown as Record<LineId, [name: string, keys: MuscleKey[]][]>;
 const MAX_EXERCISES = 4;
 
-// All text goes in as text nodes.
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k): k is Node | string => !!k)); return e;
-}
 function btn(cls: string, act: () => void, ...kids: Kid[]) { const b = h('button', cls, ...kids); b.type = 'button'; b.addEventListener('click', act); return b; }
 const get = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E;
 

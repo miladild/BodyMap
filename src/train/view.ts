@@ -15,7 +15,6 @@ const SIDE: Record<string, Vec3> = {}; const put = (v: Vec3, ks: string) => ks.s
 put([0.25, 0, -0.97], 'occipitalis splenius suboccipitals semispinalis trapezius lat rhomboids serratusPost quadLumb erector multifidus levator tlf supraspinatus infraspinatus teresMajor teresMinor triceps anconeus wristExtensors extDigitorum thumbExt supinator gluteMax piriformis deepRotators quadFemoris sacrotuberous semitend semimem bicepsFem gastrocnemius soleus plantaris popliteus achilles tibPost fhl fdl');
 put([0.98, 0, 0.2], 'temporalis temporoparietalis masseter pterygoids scalenes deltoid brachioradialis serratus extOblique gluteMed gluteMin tfl itb vastLat fibularis');
 put([0.3, -0.9, 0.3], 'plantarFascia footIntrinsic shortToeFlexors abductorHallucis abductorDigMin longPlantar');
-export const SIDE_KEYS = Object.keys(SIDE);
 const FRONT: Vec3 = [0.25, 0, 0.97];
 const PART_SIDE: Record<string, Vec3> = { 'deltoid.front': FRONT, 'deltoid.rear': [0.5, 0, -0.87] }; // a part may show itself from elsewhere than its muscle
 const seenFrom = (p: Part) => PART_SIDE[partOf(p) || ''] || SIDE[p.k] || FRONT;

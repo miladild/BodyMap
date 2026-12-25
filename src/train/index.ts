@@ -7,6 +7,7 @@ import type { Line, LineId, Part } from '../types';
 import { DATA } from './data';
 import { PARTS_NOTE, partsBasis, withParts } from '../info/parts';
 import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed, studied, STUDIES_NOTE } from './index-data';
+import { h, type Kid } from '../dom';
 
 export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; connect(ex: Exercise): void }
 export interface TrainUI {
@@ -20,13 +21,8 @@ export interface TrainUI {
   cardGuide(p: Part, acts: HTMLElement): void;            // after the card's action buttons were drawn
   lineSection(id: LineId): HTMLElement | null;            // goes under the line detail
 }
-type Kid = Node | string | null | undefined | false;
 const MAX_TRAIN = 8, MAX_STRETCH = 4; // buttons in the muscle card before "All ..."
 
-// All text goes in as text nodes.
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k): k is Node | string => !!k)); return e;
-}
 function btn(cls: string, act: (b: HTMLButtonElement) => void, ...kids: Kid[]) { const b = h('button', cls, ...kids); b.type = 'button'; b.addEventListener('click', () => act(b)); return b; }
 const get = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E;
 

@@ -6,7 +6,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 - **Muscles:** browse, isolate or focus any of 207 muscles. Each card has a guide with attachments, nerve, actions, training, stretching and fascial neighbours.
 - **Training:** 113 exercises and stretches. Opening one lights up the muscles it targets; every line lists what loads it, what lengthens it and what research shows.
 - **Movement search:** type a movement such as “chest press”, or a joint action such as “straighten arm”, and see which muscles work, which of them touch and share a bone, and where they sit on a fascial line. Step along the line on the figure, or open any muscle to see the layers around it.
-- **My session:** put movements together and see which muscles and lines the atlas lists for them, which movement patterns are missing and what would add the most. It counts lists; it does not measure volume or effort. The set stays in the browser.
+- **My session:** put movements together and see which muscles and lines the atlas lists for them, which movement patterns are missing and what would add the most. It counts lists; it does not measure volume or effort. Tap a line to draw it over the set on the figure. The set stays in the browser, unless you share it with **Copy link**.
 - **Learn:** tour a line station by station, with the muscles there, exercises for them and how sure the evidence is, or take a short quiz on the figure.
 - **Dissection:** peel the muscles off in four layers (L1 superficial → L4 deepest → bones), and morph between male and female forms.
 
@@ -30,7 +30,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 
 The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app. **Smooth motion** below the figure decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
 
-**Back and Forward** go through the muscles, movements, lines, tour stations and the session you opened. **☆ Favourite** on a muscle or movement keeps it in the browser; an empty search box lists favourites and recent views. **Links:** the address names what is shown, for example `#muscle=soleus&side=L`, `#movement=bench-press`, `#line=SBL` or `#session`, so a bookmark or a reload opens it again. A shared `#session` link opens the reader’s own set, not yours.
+**Back and Forward** go through the muscles, movements, lines, tour stations and the session you opened. **☆ Favourite** on a muscle or movement keeps it in the browser; an empty search box lists favourites and recent views. **Links:** the address names what is shown, for example `#muscle=soleus&side=L`, `#movement=bench-press`, `#line=SBL` or `#session`, so a bookmark or a reload opens it again. `#session` alone opens the reader’s own set; **Copy link** in My session makes a link that carries your movements (`#session=back-squat,deadlift`). Opening one never overwrites a saved set: the reader chooses to add, replace or ignore.
 
 ## Quick start
 
@@ -70,13 +70,14 @@ The desktop folder needs no .NET installation on the target PC, but it does need
 src/                 the app (TypeScript, edit here)
   index.html         page shell, CSS, panel markup, credits: the single source for all three versions
   main.ts            app: scene, lines, picking, UI, peel layers, muscle browser
+  dom.ts             small element and text helpers shared by the panels
   viewer.ts          renderer, camera, on-demand frame loop
   materials.ts       shaders: muscle fibres, skin fresnel, ghost, glowing line tubes
   mesh/              loads and decodes the mesh packs in Web Workers
-  render/            frame pacing, what each pass draws, resolution on slow GPUs, hover
+  render/            frame pacing, what each pass draws, resolution on slow GPUs, hover, part states, muscle names
   nav/               camera movement, body map, view history, keys
   train/             Train tab, muscle guide, highlight on the figure
-  muscle/            muscle card: layers over and under, attachments, neighbours, best view
+  muscle/            muscle card: layers over and under, attachments, neighbours, best view, list of the Muscles tab
   movement/          movement search: which muscles work, which of them touch, and what they do along the lines
   session/           My session: what a set of movements covers
   history/           Back and Forward, favourites, recent views, links
@@ -143,7 +144,7 @@ The myofascial lines follow the Anatomy Trains model. This is a model, not settl
 - Anatomy Trains: https://www.anatomytrains.com/
 - Wilke J, Krause F, Vogt L, Banzer W. What is evidence-based about myofascial chains: a systematic review. *Arch Phys Med Rehabil* 2016;97(3):454–461. https://pubmed.ncbi.nlm.nih.gov/26281953/
 
-The muscle and training texts cite 166 studies and reviews and 24 StatPearls chapters, all listed in `src/info/sources.json`; the Train tab lists those cited by the muscle, line and exercise texts. 100 of the 118 muscle texts cite at least one study, and 26 cite a StatPearls chapter; for attachments and nerves not covered by a cited source, the texts follow general anatomy knowledge. 90 of the 113 exercises name studies of their own, chosen from their abstracts: they bear on the main muscles listed or on the movement, not on every muscle, step or line, and several are indirect: a slightly different form of the movement, a maximal or still hold, patients rather than healthy people, a computer model or cadavers, trunk muscles only, or range of motion for stretches. The app shows the title of each study beside the exercise and, where the title does not tell, what was tested. Where an exercise names the working part of a muscle, the app says which parts a cited study measured (16 of the 28 such exercises have at least one); the other parts are general anatomy knowledge. The other 23 exercises follow general training knowledge, as do the secondary muscles; which lines an exercise runs along is this atlas’s own judgement. Where each muscle of the model starts and ends (`src/muscle/attachments.json`) is general anatomy knowledge too, checked for its distance to the bones of the model. Which muscle lies over, under or against which is measured on the model, with a short hand-made list of corrections in `src/muscle/anatomy.ts`. The four textbooks were not consulted, so they appear as further reading, not as sources.
+The muscle and training texts cite 169 studies and reviews and 24 StatPearls chapters, all listed in `src/info/sources.json`; the Train tab lists those cited by the muscle, line and exercise texts. 104 of the 118 muscle texts cite at least one study, and 26 cite a StatPearls chapter; for attachments and nerves not covered by a cited source, the texts follow general anatomy knowledge. 90 of the 113 exercises name studies of their own, chosen from their abstracts: they bear on the main muscles listed or on the movement, not on every muscle, step or line, and several are indirect: a slightly different form of the movement, a maximal or still hold, patients rather than healthy people, a computer model or cadavers, trunk muscles only, or range of motion for stretches. The app shows the title of each study beside the exercise and, where the title does not tell, what was tested. Where an exercise names the working part of a muscle, the app says which parts a cited study measured (16 of the 28 such exercises have at least one); the other parts are general anatomy knowledge. The other 23 exercises follow general training knowledge, as do the secondary muscles; which lines an exercise runs along is this atlas’s own judgement. Where each muscle of the model starts and ends (`src/muscle/attachments.json`) is general anatomy knowledge too, checked for its distance to the bones of the model. Which muscle lies over, under or against which is measured on the model, with a short hand-made list of corrections in `src/muscle/anatomy.ts`. The four textbooks were not consulted, so they appear as further reading, not as sources.
 
 ## Licences
 

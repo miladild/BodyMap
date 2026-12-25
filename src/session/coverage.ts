@@ -30,6 +30,20 @@ export function cleanIds(raw: unknown, exercises: readonly Exercise[]): string[]
   return Array.isArray(raw) ? [...new Set(raw.filter((x): x is string => typeof x === 'string' && exercises.some(e => e.id === x)))] : [];
 }
 
+/* ---- a link that carries a set ---- */
+export const linkHash = (ids: readonly string[]) => `#session=${ids.join(',')}`;
+/** What follows "#session=": the exercises the atlas has, and how many of the other names were left out. */
+export function readLink(raw: string, exercises: readonly Exercise[]): { ids: string[]; unknown: number } {
+  let text = raw; try { text = decodeURIComponent(raw); } catch { /* a stray "%": read as it is */ }
+  const names = [...new Set(text.split(',').filter(Boolean))], ids = cleanIds(names, exercises);
+  return { ids, unknown: names.length - ids.length };
+}
+
+/** What each station of a line has to do with the set as it is drawn on the figure (asExercise). */
+export function stationMarks(ex: Exercise, stations: readonly (readonly [string, readonly MuscleKey[]])[]): ('main' | 'assist' | 'passes')[] {
+  return stations.map(([, ms]) => ms.some(k => ex.primary.includes(k)) ? 'main' : ms.some(k => ex.secondary.includes(k)) ? 'assist' : 'passes');
+}
+
 export function coverage(ids: readonly string[], data: CoverageData, perPattern = 2, fillCount = 3): Coverage {
   const chosen = cleanIds(ids, data.exercises).map(id => data.exercises.find(e => e.id === id)!);
   const work = chosen.filter(e => !isStretch(e)), stretch = chosen.filter(isStretch);

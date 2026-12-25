@@ -111,34 +111,6 @@ export function sourcesUsed(data: TrainData): Source[] { // cited anywhere, once
   return sourcesOf(data, [...ids]).sort((a, b) => a.title.localeCompare(b.title));
 }
 
-// Every key and id must exist. Returns one line per problem.
-export function validate(data: TrainData, muscleKeys: Iterable<string>, lineIds: Iterable<string>): string[] {
-  const keys = new Set(muscleKeys), lines = new Set(lineIds), ids = new Set<string>(), out: string[] = [];
-  const text = (at: string, o: object, fields: string[]) => fields.forEach(f => { if (!String((o as Record<string, unknown>)[f] ?? '').trim()) out.push(`${at}: ${f} is empty`); });
-  const refs = (at: string, l?: string[]) => (l || []).forEach(s => { if (!data.sources[s]) out.push(`${at}: unknown source ${s}`); });
-  data.exercises.forEach(e => {
-    const at = `exercise ${e.id}`;
-    if (ids.has(e.id)) out.push(`${at}: id used twice`); ids.add(e.id);
-    text(at, e, ['id', 'name', 'feel', 'avoid']);
-    if (!PATTERNS.includes(e.pattern)) out.push(`${at}: unknown pattern ${e.pattern}`);
-    if (!LEVELS[e.level]) out.push(`${at}: unknown level ${e.level}`);
-    if (!e.equipment.length) out.push(`${at}: no equipment`);
-    e.equipment.forEach(q => { if (!EQUIPMENT.includes(q)) out.push(`${at}: unknown equipment ${q}`); });
-    if (!e.primary.length) out.push(`${at}: no primary muscle`);
-    if (!e.how.length) out.push(`${at}: no steps`);
-    const seen = new Set<string>(); [...e.primary, ...e.secondary].forEach(k => { if (!keys.has(k)) out.push(`${at}: unknown muscle ${k}`); if (seen.has(k)) out.push(`${at}: muscle ${k} listed twice`); seen.add(k); });
-    e.lines.forEach(l => { if (!lines.has(l)) out.push(`${at}: unknown line ${l}`); });
-    refs(at, e.sources);
-  });
-  for (const [k, m] of Object.entries(data.muscles)) { if (!keys.has(k)) out.push(`muscle ${k}: not in the model`); text(`muscle ${k}`, m, ['origin', 'insertion', 'daily', 'fascia']); if (!m.actions?.length) out.push(`muscle ${k}: no actions`); refs(`muscle ${k}`, m.sources); }
-  for (const [k, l] of Object.entries(data.lines)) {
-    if (!lines.has(k)) out.push(`line ${k}: unknown line`); text(`line ${k}`, l!, ['idea', 'evidence']); refs(`line ${k}`, l!.sources);
-    [...l!.load, ...l!.lengthen].forEach(id => { if (!ids.has(id)) out.push(`line ${k}: unknown exercise ${id}`); });
-  }
-  for (const [k, s] of Object.entries(data.sources)) if (!s.title || !/^https:\/\//.test(s.url)) out.push(`source ${k}: title or https url missing`);
-  for (const [w, ks] of Object.entries(ALIASES)) ks.forEach(k => { if (!keys.has(k)) out.push(`search word ${w}: unknown muscle ${k}`); });
-  return out;
-}
 // Textbooks are only further reading: the texts were not checked against them, so they must not look like the source of a claim.
 export function sourceGroups(list: Source[]): [title: string, items: Source[]][] {
   return ([['Studies and references', list.filter(s => !s.book)], ['Further reading', list.filter(s => s.book)]] as [string, Source[]][]).filter(g => g[1].length);

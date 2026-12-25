@@ -993,5 +993,20 @@
     "ref": "Ogawa T, Saeki J, Ichihashi N. J Biomech 2020;101:109649.",
     "url": "https://doi.org/10.1016/j.jbiomech.2020.109649",
     "tested": "held stretches with the leg out to the side and the hip bent to different angles, not the rock-back; the adductor longus and, with the hip bent, the back part of the adductor magnus lengthened, the front part did not"
+  },
+  "enright2006": {
+    "title": "Effect of high-intensity inspiratory muscle training on lung volumes, diaphragm thickness, and exercise capacity in subjects who are healthy",
+    "ref": "Enright SJ, Unnithan VB, Heward C, Withnall L, Davies DH. Phys Ther 2006;86(3):345-54.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/16506871/"
+  },
+  "braekken2010": {
+    "title": "Morphological changes after pelvic floor muscle training measured by 3-dimensional ultrasonography: a randomized controlled trial",
+    "ref": "Brækken IH, Majida M, Engh ME, Bø K. Obstet Gynecol 2010;115(2 Pt 1):317-24.",
+    "url": "https://doi.org/10.1097/AOG.0b013e3181cbd35f"
+  },
+  "andersson1997": {
+    "title": "Abdominal and hip flexor muscle activation during various training exercises",
+    "ref": "Andersson EA, Nilsson J, Ma Z, Thorstensson A. Eur J Appl Physiol Occup Physiol 1997;75(2):115-23.",
+    "url": "https://doi.org/10.1007/s004210050135"
   }
 }

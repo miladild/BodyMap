@@ -18,10 +18,10 @@
     "actions": ["Breathes in by pulling the dome down", "Widens the lower ribs", "Raises abdominal pressure with the abdominal wall and pelvic floor"],
     "daily": "Every breath in, and whenever you hold pressure to lift, cough, sneeze or strain.",
     "feel": "Hands around the lower ribs, breathe in quietly: the belly and lower ribs widen in all directions as the dome moves down.",
-    "train": "Practise slow breaths that widen the lower ribs all round, lying first, then standing. For a heavy lift, breathe in and brace; keep breathing if you have high blood pressure.",
+    "train": "Practise slow breaths that widen the lower ribs all round, lying first, then standing. Brace for lifts without long breath holds, above all with high blood pressure or heart disease. In a trial of 20 healthy people, 8 weeks of breathing in against a heavy load made it thicker when contracted.",
     "stretch": "Breathe out slowly and fully, then let the next breath come in by itself. The long breath out lets the dome rise to its longest position.",
     "fascia": "Its crura blend with the long ligament on the front of the spine, and psoas and quadratus lumborum pass behind its arched lower edge. In this model it belongs to the Deep Front Line.",
-    "sources": ["gray2020", "neumann2017", "bains2023"]
+    "sources": ["gray2020", "neumann2017", "bains2023", "enright2006"]
   },
   "extOblique": {
     "origin": "Outer surfaces of ribs 5–12, by finger-like slips that interlock with serratus anterior and latissimus dorsi.",
@@ -150,7 +150,7 @@
     "actions": ["External layer and front fibres by the breastbone lift the ribs to breathe in", "Internal layer and transversus thoracis lower the ribs to breathe out", "Stiffen the chest wall between the ribs"],
     "daily": "Every breath, and more so when you run, sing, cough or laugh. They also stop the gaps between the ribs being sucked in as you inhale.",
     "feel": "Fingers in the gaps between the ribs at the side of the chest: breathe in fully and feel the ribs swing up and out, then blow all the air out and feel them drop.",
-    "train": "Hard breathing trains them: intervals, running, swimming. Slow full breaths in and long, forced breaths out take them through a large range.",
+    "train": "They work harder when you breathe hard, as in intervals, running or swimming. Slow full breaths in and long, forced breaths out take them through a large range.",
     "stretch": "Lie on your side over a cushion with the top arm overhead and breathe slowly into the ribs on the open side.",
     "fascia": "Thin membranes carry the layers on to the breastbone in front and the spine behind. Their fibres run in the same directions as the two obliques. Part of the Lateral Line in this model.",
     "sources": ["gray2020", "moore2018", "detroyer2005"]
@@ -402,10 +402,10 @@
     "actions": ["Supports the pelvic organs", "Helps close the bladder and bowel outlets", "Resists the pressure from above when you brace"],
     "daily": "Holds on when you cough, jump or lift, and lets go when you use the toilet.",
     "feel": "Breathe out and lift gently as if holding in wind, then let go fully as you breathe in. Buttocks and thighs stay soft. Do not practise by stopping your urine flow.",
-    "train": "Mix quick lifts with holds of up to about 10 seconds, letting go fully each time. Start lying, then sitting and standing, then use a lift just before a cough or a heavy rep.",
+    "train": "Mix quick lifts with holds of up to about 10 seconds, letting go fully each time. Start lying, then sitting and standing, then use a lift just before a cough or a heavy rep. In a trial of 109 women with pelvic organ prolapse, 6 months of supervised training thickened the muscle.",
     "stretch": "Child's pose or a supported deep squat with slow breaths: feel the floor widen and drop a little as you breathe in.",
     "fascia": "Hangs from the fascia of obturator internus by the tendinous arch, so the pelvic floor and a deep hip rotator share one sheet. A branch of the Deep Front Line in this model.",
-    "sources": ["gray2020", "moore2018", "gowda2026"]
+    "sources": ["gray2020", "moore2018", "gowda2026", "braekken2010"]
   },
   "sacrotuberous": {
     "origin": "Back of the hip bone (posterior iliac spines), the lower sacrum and the top of the tailbone.",
