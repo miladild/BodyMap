@@ -30,6 +30,7 @@ const HELP = `<button type="button" class="x" aria-label="Close help">×</button
 <tr><th scope="row">Go to a part</th><td>double-click it</td><td>double-tap it</td><td><kbd>Tab</kbd> to the body map</td></tr>
 <tr><th scope="row">Whole body</th><td>double-click beside it</td><td>double-tap beside it</td><td><kbd>0</kbd> <kbd>Home</kbd></td></tr>
 <tr><th scope="row">Previous view</th><td colspan="2">arrow button</td><td><kbd>Backspace</kbd></td></tr>
+<tr><th scope="row">What you looked at before</th><td>‹ › at the top, or the side buttons</td><td>‹ › at the top</td><td><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></td></tr>
 <tr><th scope="row">Front, back, left, right, ¾</th><td colspan="2">buttons below the figure</td><td><kbd>1</kbd> to <kbd>5</kbd></td></tr>
 <tr><th scope="row">Peel layers</th><td colspan="2">buttons below the figure</td><td><kbd>[</kbd> <kbd>]</kbd></td></tr>
 <tr><th scope="row">Close, clear</th><td colspan="2">× on the card</td><td><kbd>Esc</kbd></td></tr>

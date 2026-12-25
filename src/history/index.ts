@@ -1,0 +1,133 @@
+// Getting back: Back and Forward over what was looked at, favourites and recent views for the search box, and the URL hash.
+import { fromHash, isFav, readKept, starrable, toggleFav, toHash, Trail, visit, HOME, type View } from './model';
+import { DATA } from '../train/data';
+import type { AppApi } from '../app-api';
+import type { Exercise } from '../info/schema';
+import type { Line, LineId, Part, Row } from '../types';
+
+export interface ViewHooks {
+  api: AppApi; lines: readonly Line[];
+  openCard(part: Part, side: 'L' | 'R' | 'B'): void; // without adding to the card's own back list
+  closeCard(): void; selectTab(id: string): void;
+  session(): void; movement(ex: Exercise): void; compare(a: Exercise, b: Exercise): void; exercise(ex: Exercise): void; learn(line: LineId, step: number): void;
+}
+export interface Mine { view: View; text: string; sub: string; run(): void }
+export interface Views {
+  seen(v: View): void;          // the reader is looking at this now
+  mute(f: () => void): void;    // what f shows is not noted (a tour showing its line)
+  closed(): void;               // the reader closed the muscle card
+  star(v: View): HTMLElement;   // the favourite button of a muscle or movement
+  mine(): Mine[];               // favourites, then recently viewed, for the empty search box
+  start(): void;                // the panels are there: go to what the URL names
+  loaded(): void;               // the model has arrived
+}
+
+const KEY = 'bodymap.views';
+const SHOWN_FAVS = 6, SHOWN_RECENT = 5;
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+export function createViews(hooks: ViewHooks): Views {
+  const { api } = hooks, trail = new Trail(), byId = new Map(DATA.exercises.map(e => [e.id, e]));
+  let stored: string | null = null; try { stored = localStorage.getItem(KEY); } catch { /* kept for this visit only */ }
+  const kept = readKept(stored);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* kept for this visit only */ } };
+  let muted = 0, pending: View | null = null;
+
+  /* ---- the things a view names ---- */
+  const row = (id: string): Row | undefined => { const rows = api.rows(), all = [...rows.values()]; return rows.get(id) ?? all.find(r => r.key.toLowerCase() === id.toLowerCase()) ?? all.find(r => r.id.startsWith(id.toLowerCase() + '-')); };
+  const bone = (id: string) => api.parts().find(p => p.grp === 'b' && slug(p.n) === id);
+  const line = (id: string) => hooks.lines.find(l => l.id === id);
+  /** The view as the app itself names it, from a link or from storage. Undefined when the atlas has no such thing, or not yet. */
+  function resolve(v: View): View | undefined {
+    if (v.kind === 'muscle') { const r = row(v.id); return r && (v.side && r.parts.some(p => p.s === v.side) ? { kind: v.kind, id: r.id, side: v.side } : { kind: v.kind, id: r.id }); }
+    if (v.kind === 'learn') { const l = line(v.id); return l && { ...v, step: Math.min(v.step ?? 0, l.st.length - 1) }; }
+    return v.kind === 'home' || label(v) ? v : undefined;
+  }
+  function label(v: View): string | undefined {
+    if (v.kind === 'session') return 'My session';
+    if (v.kind === 'muscle') return row(v.id)?.name;
+    if (v.kind === 'bone') return bone(v.id)?.n;
+    if (v.kind === 'line' || v.kind === 'learn') return line(v.id)?.name;
+    if (v.kind === 'compare') { const a = byId.get(v.id), b = byId.get(v.b!); return a && b && `${a.name} vs ${b.name}`; }
+    return byId.get(v.id)?.name;
+  }
+  /** Shows a view. False when it names nothing the atlas has, or the model it needs is not there. */
+  function apply(v: View): boolean {
+    if (v.kind !== 'home' && !label(v)) return false;
+    muted++;
+    try {
+      if (v.kind !== 'learn' && document.querySelector<HTMLElement>('#tab-learn')?.hidden === false) hooks.selectTab('lines'); // the quiz hides names
+      if (v.kind === 'muscle') { const r = row(v.id)!, side = v.side ?? 'B'; hooks.openCard(r.parts.find(p => p.s === (side === 'B' ? 'L' : side)) ?? r.parts[0], side); }
+      else if (v.kind === 'bone') { const p = bone(v.id)!; hooks.openCard(p, p.s === 'C' ? 'B' : p.s); }
+      else {
+        if (document.querySelector('#card')?.classList.contains('on')) hooks.closeCard();
+        if (v.kind === 'session') hooks.session();
+        else if (v.kind === 'movement') hooks.movement(byId.get(v.id)!);
+        else if (v.kind === 'compare') hooks.compare(byId.get(v.id)!, byId.get(v.b!)!);
+        else if (v.kind === 'exercise') hooks.exercise(byId.get(v.id)!);
+        else if (v.kind === 'learn') { hooks.selectTab('learn'); hooks.learn(v.id as LineId, v.step ?? 0); }
+        else { api.selectLine((v.kind === 'line' ? v.id : 'SPL') as LineId); hooks.selectTab('lines'); }
+      }
+    } finally { muted--; }
+    return true;
+  }
+
+  /* ---- the URL: replaced, never pushed, so that there is one history. The path is given in full: the .NET pages have <base href="/">. ---- */
+  function address(v: View) {
+    try { const hash = toHash(v); if (location.hash !== hash) history.replaceState(history.state, '', location.pathname + location.search + hash); }
+    catch { /* a sandbox may refuse: the address stays as it was */ }
+  }
+  const named = (): View | null => { try { return fromHash(location.hash); } catch { return null; } };
+
+  /* ---- Back and Forward ---- */
+  const back = document.querySelector<HTMLButtonElement>('#h-back'), fwd = document.querySelector<HTMLButtonElement>('#h-fwd');
+  function buttons() { // not `disabled`: that drops the keyboard focus
+    back?.setAttribute('aria-disabled', String(!trail.canBack)); fwd?.setAttribute('aria-disabled', String(!trail.canForward));
+  }
+  function travel(d: -1 | 1) {
+    const at = document.activeElement as HTMLElement | null;
+    let v: View | null; do v = d < 0 ? trail.back() : trail.forward(); while (v && !apply(v));
+    if (!v) { buttons(); return; }
+    pending = null; address(v); buttons();
+    api.announce(`${d < 0 ? 'Back' : 'Forward'}: ${v.kind === 'home' ? 'the start' : label(v)}`);
+    if (at && (at === back || at === fwd)) at.focus({ preventScroll: true }); // to press it again
+  }
+  back?.addEventListener('click', () => travel(-1)); fwd?.addEventListener('click', () => travel(1));
+  document.addEventListener('keydown', e => {
+    const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    if (/Mac/.test(navigator.platform) && (e.target as Element | null)?.matches?.('input')) return; // there it moves by a word
+    if (!d || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !(d < 0 ? trail.canBack : trail.canForward)) return; // nothing to go to: the browser's own
+    e.preventDefault(); e.stopPropagation(); travel(d);
+  }, true);
+  for (const type of ['mousedown', 'mouseup'] as const) window.addEventListener(type, e => { // the side buttons of a mouse
+    const d = e.button === 3 ? -1 : e.button === 4 ? 1 : 0;
+    if (!d || !(d < 0 ? trail.canBack : trail.canForward)) return;
+    e.preventDefault(); if (type === 'mouseup') travel(d);
+  });
+  window.addEventListener('hashchange', () => { const v = named(); if (v && toHash(v) !== toHash(trail.here)) show(v); }); // typed, or a bookmark of this page
+  buttons();
+
+  function note(v: View) { trail.push(v); visit(kept, v); save(); address(v); buttons(); }
+  function seen(v: View) { if (muted) return; pending = null; note(v); }
+  function show(what: View) { const v = resolve(what); if (v && apply(v)) { pending = null; note(v); } }
+  function loaded() { const v = pending; pending = null; if (v) show(v); }
+
+  return {
+    seen,
+    mute(f) { muted++; try { f(); } finally { muted--; } },
+    closed() { trail.closed(); address(trail.here ?? HOME); buttons(); },
+    star(v) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'fav';
+      const draw = () => { const on = isFav(kept, v); b.textContent = on ? '★ Favourite' : '☆ Favourite'; b.setAttribute('aria-pressed', String(on)); };
+      b.addEventListener('click', () => { const on = toggleFav(kept, v); save(); draw(); api.announce(`${label(v)} ${on ? 'added to' : 'removed from'} favourites`); });
+      if (starrable(v)) draw(); else b.hidden = true;
+      return b;
+    },
+    mine() {
+      const entry = (sub: string) => (view: View): Mine[] => { const text = label(view); return text ? [{ view, text, sub, run: () => show(view) }] : []; };
+      return [...kept.favs.flatMap(entry('★ favourite')).slice(0, SHOWN_FAVS), ...kept.recent.filter(v => !isFav(kept, v)).flatMap(entry('recent')).slice(0, SHOWN_RECENT)];
+    },
+    start() { pending = named(); if (!api.V || api.parts().length) loaded(); }, // without WebGL nothing is waited for
+    loaded,
+  };
+}

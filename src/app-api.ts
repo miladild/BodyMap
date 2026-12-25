@@ -1,4 +1,5 @@
 // What main.ts offers to the feature modules in src/nav and src/train.
+import type { Views } from './history';
 import type { LineId, Part, Row, Viewer } from './types';
 
 /** Lines drawn over the exercise on the figure. marks: what each station of the focus line has to do with the exercise. */
@@ -6,6 +7,7 @@ export interface Chain { draw: LineId[]; focus: LineId; marks: ('main' | 'assist
 
 export interface AppApi {
   V: Viewer;
+  views?: Views;                                     // Back and Forward, favourites and the URL (src/history)
   canvas: HTMLCanvasElement;
   parts(): Part[];                                   // muscles and bones, empty until the model has loaded
   rows(): Map<string, Row>;                          // muscle rows with left and right merged

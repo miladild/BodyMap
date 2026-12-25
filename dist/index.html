@@ -18,6 +18,8 @@
   --rule:rgba(239,230,214,.14);
   --edge:rgba(239,230,214,.42); /* border of form fields: 3:1 (WCAG 1.4.11) */
   --gold:#d6b88a;
+  --r:6px;--r-lg:10px; /* corners: controls, panels */
+  --fill:rgba(239,230,214,.05);--hover:rgba(239,230,214,.09);
   --display:'Cormorant Garamond','Iowan Old Style','Palatino Linotype',Georgia,serif;
   --body:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
@@ -528,7 +530,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .trainbar .walk .n{font-family:var(--mono);font-size:11.5px;min-width:44px;text-align:center}
 @media (max-width:900px){ header.top{flex-wrap:wrap;row-gap:10px} .msearch{flex-basis:100%;max-width:none} }
 @media (max-width:560px){ .msfield kbd{display:none} .msfield input{font-size:16px} }
-@media (min-width:901px){ .tabs .tablist button{font-size:17px;padding-left:5px;padding-right:5px} } /* five tabs on one row of the 410 px panel */
+@media (min-width:901px){ .tabs .tablist button{font-size:17px;padding-left:5px;padding-right:5px} } /* six tabs on one row of the 410 px panel */
 @media (max-width:460px){ .tablist{gap:0} .tabs .tablist button{font-size:16px;padding-left:5px;padding-right:5px} }
 @media (pointer:coarse){ .mschips button,.mvms button,.mvalso .tbtns button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvline,.mvwalk button,.msopt,.mvst,.trainbar .walk button{min-height:44px} .trainbar .walk button{width:44px;height:44px} }
 /* comparing two movements: A only red, both yellow, B only blue, as on the figure (main.ts CMP_COLORS) */
@@ -607,6 +609,140 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   body:has(#tab-learn:not([hidden]) .lq-live) .stage :is(.controls,.bottombar,.nav,.caption){display:none}
 }
 
+/* design layer: one set of shapes, labels, buttons, chips and surfaces for every screen.
+   It sets no min-height, so the touch sizes above stay; the accessibility rules below still win. */
+
+/* surfaces */
+.stage,aside.panel{border-radius:var(--r-lg)}
+.card,.lpop,.mslist,.nav-help,.welcome{border-radius:var(--r-lg)}
+.caption,.trainbar,.evbox,.seg,.nav-seg,.nav-map,.msfield{border-radius:8px}
+.seg button,.nav-seg button,.msopt,.trow,.mvst,.lrow,.lrow .pick,.lrow .add,.mrow,.mi,.depth button{border-radius:var(--r)}
+.tip,.lb .t,.peel kbd,.msfield kbd{border-radius:4px}
+.search input,.msec input,.tfil select,.mvpick input{border-radius:var(--r)}
+.panel section{padding:16px}
+.panel,.card{scrollbar-width:thin;scrollbar-color:rgba(239,230,214,.18) transparent}
+
+/* section labels: sentence case, no tracking */
+.ctl-label,.card h4,.card .guide h3,.kv h3,.mv h3,.mreg,.tfoot h3,.search label,footer.foot h4{font-family:var(--body);font-weight:600;letter-spacing:.01em;text-transform:none}
+.card h4,.card .guide h3,.kv h3,.mv h3,.mreg,.tfoot h3,.search label,footer.foot h4{font-size:12.5px}
+.ctl-label{font-weight:500}
+.card .side{font-family:var(--body);font-size:12px;letter-spacing:.01em;text-transform:none}
+.kv h3{margin:16px 0 6px}
+.mv h3,.tdetail .kv h3{margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+
+/* titles: 22 px for a screen, 28 px for the thing it shows */
+.ph h2,#learn-body h2.lq{font-size:22px;line-height:1.15}
+.detail h2,.tdetail h2,.mv h2{font-size:28px;line-height:1.1}
+.detail .ltrain h2{font-size:22px}
+/* focus moved to a heading by the app: an underline, not a box that looks like a field */
+h2[tabindex="-1"]:focus-visible,h3#card-h:focus-visible{outline:none;text-decoration:underline 1px var(--gold);text-underline-offset:6px}
+
+/* buttons */
+.mini button,.tnav button,.tbtns button,.frame,.play,.mvwalk button,.mvline,.results button,.welcome button,.lchoices button,.solochip,
+.card .acts button,.card .cback,.card li button,.mvlines button,.trainbar .walk button{border-radius:var(--r)}
+.mini button,.tnav button,.tbtns button,.frame,.mvwalk button,.results button,.lchoices button{background:var(--fill)}
+button{transition:background-color .15s,border-color .15s,color .15s}
+.mini button:hover:not(:disabled),.tnav button:hover:not([aria-disabled=true]),.tbtns button:hover,.frame:hover,.mvwalk button:hover:not([aria-disabled=true]),
+.results button:hover,.lchoices button:hover:not([aria-disabled=true]),.mschips button:hover,.mvms button:hover,.mvtouch>li>button:hover,.mvoff li button:hover{background:var(--hover)}
+.frame:hover,.results button:hover,.mvline:hover,.welcome button:hover,.card .cback:hover,.solochip:hover{border-color:var(--gold)}
+.seg button:hover:not([aria-pressed=true]):not([aria-disabled=true]):not(.layers-btn[aria-expanded=true]){background:var(--hover)}
+.tabs [role=tab]:hover{color:var(--bone)}
+.play:hover{background:color-mix(in srgb,var(--lc) 26%,transparent)}
+.card .acts button:active,.seg button:active:not([aria-disabled=true]),.mini button:active:not(:disabled),.tbtns button:active,.frame:active,.play:active,.tnav button:active,
+.mvwalk button:active:not([aria-disabled=true]),.mvms button:active,.lchoices button:active:not([aria-disabled=true]),.nav-seg button:active:not([aria-disabled=true]),.trow:active,.mschips button:active{transform:translateY(1px)}
+.card .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+.card .acts button{justify-content:center}
+.seg.sex button{font-family:var(--body);font-size:13px}
+
+/* muscle chips: a fill and a bar on the left (solid = main, dashed = assisting), no box around them */
+.tbtns.m button,.tbtns.a button,.mvms button,.mvtouch>li>button,.mvoff li button,.card li button.go.lit{border-radius:2px var(--r) var(--r) 2px}
+.tbtns.m button:not(:hover),.tbtns.a button:not(:hover),.mvms button:not(:hover),.mvtouch>li>button:not(:hover),.mvoff li button:not(:hover){border-top-color:transparent;border-right-color:transparent;border-bottom-color:transparent}
+.card li button.go.lit:not(:hover):not(:focus-visible){border-top-color:transparent;border-right-color:transparent;border-bottom-color:transparent}
+.mvalso .tbtns button,.mschips button{border-radius:14px}
+
+/* evidence and depth badges: a soft tint instead of an outline */
+.ev,.lv{border-color:transparent;background:color-mix(in srgb,currentColor 13%,transparent);border-radius:4px}
+.ev{font-family:var(--body);font-weight:500;text-transform:none;padding:2px 7px}
+.ev.na{background:transparent;padding-right:0;padding-left:0}
+.vw{font-family:var(--body);text-transform:none}
+
+/* lists */
+.lines{gap:1px}
+.mside{border-color:transparent;border-radius:var(--r);color:var(--muted)}
+.mside:not(.na):hover{border-color:var(--rule);color:var(--bone)}
+.mvjoints>li{border-color:transparent;background:var(--fill);border-radius:var(--r)}
+.mvjoints>li.holds{border:1px dashed var(--edge)}
+
+/* learn: the four quizzes as tiles, the tours as a plain list */
+#learn-body .tbtns:has(>[data-quiz]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#learn-body .lcol{gap:0 12px}
+#learn-body .lcol button{border-color:transparent;border-bottom-color:var(--rule);border-radius:0;background:transparent;padding:6px 4px}
+#learn-body .lcol button:hover{background:var(--hover)}
+#learn-body .lcol small{font-family:var(--body);font-size:11.5px}
+
+/* header and toolbar */
+header.top h1{font-size:clamp(26px,2.6vw,34px)}
+.kicker{font-family:var(--body);font-size:12px;letter-spacing:.02em;text-transform:none;margin-bottom:2px}
+.plate-no{font-family:var(--body);font-size:12px;letter-spacing:.01em;line-height:1.6}
+.mschips button{border-color:transparent;background:var(--fill)}
+.stage .hintbar{max-width:330px}
+footer.foot{font-size:12px}
+@media (min-width:561px){
+  header.top{align-items:center;padding:10px 20px}
+  .msfield{min-height:40px}
+  .msfield input{min-height:38px}
+  .mslist{top:44px}
+}
+@media (min-width:901px){
+  main{padding-top:12px;gap:12px}
+  .stage,aside.panel{height:calc(100vh - 112px)}
+}
+
+/* My session (src/session) */
+.mschips .sesopen{margin-left:auto;color:var(--bone);box-shadow:inset 0 0 0 1px rgba(214,184,138,.55)}
+.sesadd,.playrow .fav{border:1px solid var(--rule);background:var(--fill);border-radius:var(--r);min-height:40px;padding:0 12px;font-size:12.5px;cursor:pointer}
+.sesadd:hover,.playrow .fav:hover{background:var(--hover);border-color:var(--gold)}
+#ses-found{margin-top:8px}
+#ses-found:empty,#ses-msg:empty{display:none}
+#ses-found small{font-family:var(--body);font-size:11.5px}
+#ses-found button[aria-pressed=true]{border-color:var(--gold)}
+.seslist,.seslines,.sesgap ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.seslist{margin-bottom:10px}
+.seslist li{display:flex;background:var(--fill);border-radius:var(--r)}
+.seslist button{border:1px solid transparent;background:transparent;border-radius:var(--r);min-height:36px;padding:4px 10px;font-size:13px;cursor:pointer}
+.seslist button:hover{background:var(--hover)}
+.seslist .ses-ex{flex:1;min-width:0;text-align:left}
+.seslist .ses-rm{min-width:36px;font-size:16px;color:var(--muted)}
+.seslist .ses-rm:hover{color:var(--bone)}
+.seslist small{font-size:11.5px;color:var(--muted);margin-left:7px}
+.seslines{gap:8px;margin-bottom:8px}
+.seslines li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1px 8px;border-left:3px solid var(--lc);padding-left:9px;font-size:13px}
+.seslines small{flex-basis:100%;font-size:12px;line-height:1.4;color:var(--muted)}
+.seslines li.assist,.seslines li.stretch{border-left-style:dashed}
+.seslines li.none{border-left-color:var(--rule)}
+.seslines li.none b{color:var(--muted);font-weight:500}
+#ses-body .sesrow{margin:6px 0}
+.sesrow .w{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+#ses-body h4{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 4px;font-size:13px}
+#ses-body h4 span{font-weight:400;font-size:12px;color:var(--muted)}
+.sesgap ul{gap:8px}
+.sesgap button{border:1px solid var(--rule);background:var(--fill);border-radius:var(--r);min-height:34px;padding:4px 10px;font-size:12.5px;text-align:left;cursor:pointer}
+.sesgap button:hover{background:var(--hover);border-color:var(--gold)}
+.sesgap small{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin-top:3px}
+.sesgap .add{color:var(--gold);font-weight:600;margin-right:6px}
+/* history (src/history): Back, Forward and favourites */
+.hist{display:flex;flex:none;gap:4px;margin-left:auto}
+.hist+.msearch{margin-right:auto}
+.hist button{width:40px;height:40px;border:1px solid var(--rule);border-radius:var(--r);background:var(--fill);font-size:20px;line-height:1;cursor:pointer}
+.hist button:hover:not([aria-disabled=true]){background:var(--hover);border-color:var(--gold)}
+.hist button[aria-disabled=true]{opacity:.4;cursor:default;background:transparent}
+button.fav[aria-pressed=true],.sesadd[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+button.fav[hidden]{display:none}
+.sesadd:active,.playrow .fav:active,.sesgap button:active,.seslist button:active,.hist button:active:not([aria-disabled=true]){transform:translateY(1px)}
+@media (min-width:561px){ .hist{align-self:flex-start} }
+@media (max-width:900px){ .hist+.msearch{margin-right:0} }
+@media (pointer:coarse){ .seslist button,.sesgap button,.mschips .sesopen,.sesadd,.playrow .fav{min-height:44px} .seslist .ses-rm{min-width:44px} .hist button{width:44px;height:44px} }
+
 /* not by colour alone: an unticked box is empty, a hidden muscle has a struck-through eye, assisting is dashed */
 .lrow .add[aria-pressed="false"] .bx{color:transparent}
 .mi.eye[aria-pressed=false]{position:relative}
@@ -642,6 +778,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   .seg button[aria-pressed=true],.layers-btn[aria-expanded=true],.mi.solo[aria-pressed=true],.card .acts button[aria-pressed=true],
   .lrow .add[aria-pressed=true] .bx{forced-color-adjust:none;background:Highlight;color:HighlightText}
   .lrow .add[aria-pressed=false] .bx{forced-color-adjust:none;color:transparent;border-color:CanvasText} /* else its tick shows */
+  .tabs [role=tab]{border-bottom-color:Canvas}
   .tabs [role=tab][aria-selected=true]{border-bottom-color:Highlight}
   .msopt.on,.trow[aria-pressed=true],.mvlines button[aria-pressed=true],.mvchain li.on>.mvst,.steps li.on button,.lrow.sel .pick,
   .card ul.stack li.here,.nav-r[aria-current]{outline:2px solid Highlight;outline-offset:-2px}
@@ -661,6 +798,10 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
     <div class="kicker">Plate IV · Myofascial continuity · 3D</div>
     <h1>Fascia <em>body map</em></h1>
   </div>
+  <div class="hist" role="group" aria-label="History">
+    <button type="button" id="h-back" aria-label="Back" title="Back (Alt+Left)" aria-disabled="true">‹</button>
+    <button type="button" id="h-fwd" aria-label="Forward" title="Forward (Alt+Right)" aria-disabled="true">›</button>
+  </div>
   <div class="msearch" role="search">
     <label class="sr" for="mv-q">Search a training movement or muscle</label>
     <div class="msfield">
@@ -668,17 +809,17 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
       <input id="mv-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mv-list" placeholder="Search a movement, e.g. chest press" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
       <kbd title="Press / to search" aria-hidden="true">/</kbd>
     </div>
-    <div class="mschips"><span>Try</span><button type="button" data-q="chest press">chest press</button><button type="button" data-q="squat">squat</button><button type="button" data-q="pull up">pull up</button></div>
+    <div class="mschips"><span>Try</span><button type="button" data-q="chest press">chest press</button><button type="button" data-q="squat">squat</button><button type="button" data-q="pull up">pull up</button><button type="button" id="ses-open" class="sesopen">My session</button></div>
     <div class="mslist" id="mv-list" role="listbox" aria-label="Suggestions" hidden></div>
   </div>
-  <div class="plate-no">AFTER THE ANATOMY TRAINS MODEL<br>11 MERIDIANS · 2 FORMS · DRAG TO ROTATE</div>
+  <div class="plate-no">After the Anatomy Trains model<br>11 meridians · 2 forms · drag to rotate</div>
 </header>
 <main>
   <div class="stage" id="stage">
     <div class="controls" role="group" aria-label="Figure controls">
       <div class="ctl">
         <span class="ctl-label" id="lab-sex">Form</span>
-        <div class="seg sex" role="group" aria-labelledby="lab-sex">
+        <div class="seg sex" role="group" aria-labelledby="lab-sex" title="The myofascial lines are the same in both sexes; only proportions and muscle bulk differ.">
           <button type="button" data-sex="m" aria-pressed="true">Male</button>
           <button type="button" data-sex="f" aria-pressed="false">Female</button>
         </div>
@@ -702,7 +843,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
           <p class="sub">Use “Peel” below the figure to remove muscle layers one at a time.</p>
         </div>
       </div>
-      <div class="hintbar" id="hintbar">Lines are the same in both sexes; only proportions and muscle bulk differ.<br><span>Scroll to zoom where you point · double-click a part to go to it · ? for help</span></div>
+      <div class="hintbar" id="hintbar"><span>Scroll to zoom where you point · double-click a part to go to it · ? for help</span></div>
     </div>
     <div class="viewport" id="viewport">
       <canvas id="gl" tabindex="0" aria-label="3D anatomical figure. Drag or use the arrow keys to rotate, Shift and arrows to move, plus and minus to zoom, 0 for the whole body, Backspace for the previous view, question mark for help, Escape to clear the selection." role="application"></canvas>
@@ -763,11 +904,11 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   </div>
   <aside class="panel" aria-label="Atlas panel">
     <div class="tabs"><div class="tablist" role="tablist" aria-label="Panel">
-      <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Fascial lines</button>
+      <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Lines</button>
       <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
       <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Train</button>
       <button type="button" role="tab" id="t-move" data-tab="move" aria-selected="false" aria-controls="tab-move" tabindex="-1" hidden>Movement</button>
-      <button type="button" role="tab" id="t-learn" data-tab="learn" aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button></div>
+      <button type="button" role="tab" id="t-learn" data-tab="learn" aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button><button type="button" role="tab" id="t-session" data-tab="session" aria-selected="false" aria-controls="tab-session" tabindex="-1" hidden>Session</button></div>
       <button type="button" class="solochip" id="solo-chip" hidden>Isolated · clear ×</button>
     </div>
     <div role="tabpanel" id="tab-lines" aria-labelledby="t-lines">
@@ -812,6 +953,17 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
     </div>
     <div role="tabpanel" id="tab-move" aria-labelledby="t-move" hidden>
       <section class="mv" id="mv-body"></section>
+      <section class="tfoot"><p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p></section>
+    </div>
+    <div role="tabpanel" id="tab-session" aria-labelledby="t-session" hidden>
+      <section class="msec mv">
+        <h2 tabindex="-1">My session</h2>
+        <p class="mvnote">Put movements together and see which muscles and lines they cover. This counts the lists of the atlas’s exercises. It is not a training prescription and does not measure volume or effort.</p>
+        <input id="ses-find" type="search" placeholder="Add a movement, e.g. row" autocomplete="off" aria-label="Search movements to add to the session">
+        <div class="tbtns" id="ses-found"></div>
+        <p id="ses-msg" class="mvnote"></p>
+        <div id="ses-body"></div>
+      </section>
       <section class="tfoot"><p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p></section>
     </div>
     <div role="tabpanel" id="tab-learn" aria-labelledby="t-learn" hidden>

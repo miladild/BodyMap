@@ -11,8 +11,10 @@ import CONTENT from './content.json';
 import L3D from './lines3d.json';
 import { DEPTH, DEPTH_BY_NAME, REGION, REGIONS, NOT_IN_MODEL, rowName } from './dissect-data';
 import { createNav } from './nav';
+import { createViews, type Views } from './history';
 import { initTrain, type TrainUI } from './train';
 import { initMovement, type MoveUI } from './movement/panel';
+import { initSession, type SessionUI } from './session/panel';
 import { initLearn, type LearnUI } from './learn';
 import { labelParts, labelVertex, peelFor, viewFor } from './train/view';
 import { partOf, rests, withParts } from './info/parts';
@@ -67,7 +69,8 @@ const EVL: Record<Evidence, string> = { strong: 'Strong', partial: 'Partial', mo
 const DEEP_LINES: Partial<Record<LineId, number>> = { DFL: 1 };
 const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: ['SPL'], primary: 'SPL', step: -1, playing: false, layers: { skin: true, sup: true, deep: true, fas: true, bone: true }, skinOp: 0.35, hover: -1, found: new Set(), hot: new Set(), spin: false, train: null, mus: null };
 window.__S = S;
-let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null, learnUI: LearnUI | null = null;
+let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null, learnUI: LearnUI | null = null, sessionUI: SessionUI | null = null;
+let views: Views | null = null; // Back and Forward, favourites, the URL (src/history)
 const chainOn = () => !S.mus && S.train?.chain || null; // the lines of a movement, unless a muscle card is in front
 const live = $('#live');
 let toSay: string[] = [], sayTimer = 0, typing = false;
@@ -168,6 +171,7 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   if (S.train) setTrain(S.train); // picked while the model was loading
   else if (findEl.value) findEl.dispatchEvent(new Event('input'));
   moveUI?.loaded();
+  views?.loaded();
   if (!S.train && !card.classList.contains('on')) showHint();
 }
 
@@ -533,6 +537,7 @@ function afterSel() { renderList(); renderDetail(); if (V && ALLP.length) applyA
 function selectOnly(id: LineId) {
   stopPlay(); leaveMuscle(); endTrain(); S.sel = [id]; S.primary = id; S.step = -1; const line = LBY[id];
   autoDepth(line); afterSel(); if (V && ALLP.length) frameLine(id);
+  views?.seen({ kind: 'line', id });
   announce(`${line.name} selected. ${line.st.length} stations. Evidence: ${EVL[line.ev]}.`);
 }
 function toggleLine(id: LineId) {
@@ -679,7 +684,7 @@ document.addEventListener('keydown', e => {
   const f = e.target as HTMLInputElement; // a search field with text: only that is cleared
   if (typing && f.type === 'search' && f.value) { e.preventDefault(); f.value = ''; f.dispatchEvent(new Event('input')); return; }
   if (lpop.classList.contains('on')) { if (focusIn(lpop)) lbtn.focus(); lpop.classList.remove('on'); lbtn.setAttribute('aria-expanded', 'false'); return; }
-  if (card.classList.contains('on')) { closeCard(); return; }
+  if (card.classList.contains('on')) { closeCard(); views?.closed(); return; }
   if (exitExplore(true)) { announce('Muscle highlight cleared'); return; }
   if (S.playing) { stopPlay(); return; }
   if (endTrain()) { announce('Exercise highlight cleared'); return; }
@@ -775,6 +780,11 @@ function openCard(p: Part, from?: HTMLElement | null, o: CardOptions = {}) {
   cardBack.hidden = !prev; cardBack.textContent = prev ? `‹ Back to ${partName(prev.p)}` : '';
   const role = roleNote(p); showRole(role);
   renderCardActs(p);
+  if (views) {
+    const view = isBone ? { kind: 'bone' as const, id: p.n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') } : { kind: 'muscle' as const, id: p.rowRef.id, side };
+    if (!isBone) card.querySelector<HTMLElement>('.acts')!.append(views.star(view));
+    views.seen(view);
+  }
   const near = card.querySelector<HTMLElement>('.near')!, cl = card.querySelector<HTMLElement>('.cl')!;
   near.replaceChildren(...(data ? [...layerStack(data, panelHooks), ...connections(data, panelHooks)] : []));
   const lines = isBone ? [] : linesThrough(k);
@@ -848,7 +858,7 @@ function closeCard() { card.classList.remove('on'); cardPart = null; cardHistory
   const to = cardReturn?.isConnected && !cardReturn.closest('[hidden]') ? cardReturn : canvas; to.focus({ preventScroll: true });
   if (cardScrolled && to !== canvas) to.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }); cardScrolled = false;
 }
-card.querySelector<HTMLElement>('.x')!.addEventListener('click', closeCard);
+card.querySelector<HTMLElement>('.x')!.addEventListener('click', () => { closeCard(); views?.closed(); });
 
 /* ---------------- search ---------------- */
 const findEl = $<HTMLInputElement>('#find'), resEl = $('#results');
@@ -1041,6 +1051,7 @@ function selectTab(id: string) {
   document.querySelectorAll<HTMLElement>('[role=tabpanel]').forEach(p => p.hidden = p.id !== 'tab-' + id);
   if (id !== 'move') light(null); // lit from a list of the movement result, which a key can put away under a resting pointer
   if (id === 'mus') { if (listDue) renderMuscleList(); else renderMuscleListState(); }
+  if (id === 'session') sessionUI?.tab(); else if (id === 'move') moveUI?.tab();
   if (id !== was) { tabTop[was] = top; panel.scrollTop = tabTop[id] ?? 0; if (id === 'learn' || was === 'learn') learnUI?.tab(id === 'learn'); }
 }
 $('.tablist').addEventListener('keydown', e => {
@@ -1216,14 +1227,20 @@ if (V) {
 const api: AppApi = {
   V, canvas, parts: () => ALLP, rows: () => ROWS, nameOf, pick: (x, y) => ALLP.length ? partByGid.get(V.pick(x, y)) : undefined, morph: () => S.m, peel: () => S.peel, primaryLine: () => S.primary,
   focusParts: ps => focusParts(ps), openCard: (p, from) => openCard(p, from), selectLine: selectOnly, camPreset: k => camPreset(k), setTrain, stopPlay, announce, showChain, chain: () => S.train?.chain ?? null, walkChain, light, comparing: () => !!S.train?.both,
-  keepFigure, tourStation: (id, i) => { if (S.primary !== id || S.sel.length !== 1) selectOnly(id); focusStation(i); },
+  keepFigure, tourStation: (id, i) => { if (S.primary !== id || S.sel.length !== 1) { if (views) views.mute(() => selectOnly(id)); else selectOnly(id); } focusStation(i); },
 };
 const nav = V ? createNav(api) : null;
+views = api.views = createViews({
+  api, lines: LINES, closeCard, selectTab, openCard: (p, side) => openCard(p, null, { side, back: true }),
+  session: () => sessionUI?.open(), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i),
+});
 renderList(); renderDetail();
 if (V) boot(); // first, so that the downloads run during what follows
 setTimeout(() => {
   trainUI = initTrain(api, { lines: LBY, selectTab, closeCard, connect: ex => moveUI?.open(ex) });
-  moveUI = initMovement(api, { lines: LINES, lines3d: L3D as unknown as Record<string, Line3D>, train: trainUI, selectTab });
+  sessionUI = initSession(api, { lines: LINES, train: trainUI, selectTab });
+  moveUI = initMovement(api, { lines: LINES, lines3d: L3D as unknown as Record<string, Line3D>, train: trainUI, selectTab, sessionButton: sessionUI.button });
   learnUI = initLearn(api, { lines: LINES, train: trainUI, muscleText: k => (MUS[k] || ['', ''])[1] });
   renderDetail();
+  views?.start();
 });

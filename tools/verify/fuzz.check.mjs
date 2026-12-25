@@ -44,13 +44,13 @@ export async function run() {
     const groups = new Map();
     for (const e of ui.document.querySelectorAll(CONTROLS)) {
       if (!shown(e) || (!allowManual && e.closest(BY_HAND))) continue;
-      const g = e.closest('#card, #detail, #lines, #mlist, #tr-list, #tr-detail, #mv-body, #mv-list, #tab-learn, .nav-map, .nav, .trainbar, .tablist, #peel, .camrow, .controls, .search, .mschips, .msec') ?? ui.document.body;
+      const g = e.closest('#card, #detail, #lines, #mlist, #tr-list, #tr-detail, #mv-body, #mv-list, #tab-session, #tab-learn, .nav-map, .nav, .trainbar, .tablist, #peel, .camrow, .controls, .search, .mschips, .msec') ?? ui.document.body;
       (groups.get(g) ?? groups.set(g, []).get(g)).push(e);
     }
     return pick(pick([...groups.values()]));
   }
   function field() {
-    const all = ui.document.querySelectorAll('#find, #mfind, #mv-q, #tr-find, #mv-cmp-q').filter(shown), f = pick(all), q = pick(QUERIES);
+    const all = ui.document.querySelectorAll('#find, #mfind, #mv-q, #tr-find, #mv-cmp-q, #ses-find').filter(shown), f = pick(all), q = pick(QUERIES);
     log(`type ${f.id} "${q}"`); f.focus(); f.value = q; fire(f, 'input');
     if (rand() < 0.35) { log('Enter'); fire(f, 'keydown', { key: 'Enter' }); }
   }

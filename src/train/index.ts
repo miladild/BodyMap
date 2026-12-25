@@ -95,6 +95,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   function open(ex: Exercise, from: 'list' | 'card' | 'line' = 'list') {
     if (from === 'list') listTop = panel.scrollTop;
     if (from === 'card') hooks.closeCard();
+    api.views?.seen({ kind: 'exercise', id: ex.id });
     shown = ex; renderDetail(ex); browse.hidden = true; detail.hidden = false; hooks.selectTab('train'); light(ex); panel.scrollTop = 0;
     if (from === 'card' && !wide()) { api.canvas.focus({ preventScroll: true }); return; } // the figure is what the reader is looking at; closing the card may have left the focus in another tab
     if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });

@@ -13,9 +13,11 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 
-export interface MoveHooks { lines: readonly Line[]; lines3d: Readonly<Record<string, { hl: readonly number[] }>>; train: TrainUI; selectTab(id: string): void }
+export interface MoveHooks { lines: readonly Line[]; lines3d: Readonly<Record<string, { hl: readonly number[] }>>; train: TrainUI; selectTab(id: string): void; sessionButton?(ex: Exercise): HTMLButtonElement }
 export interface MoveUI {
   open(ex: Exercise): void;  // show the result for one exercise
+  compare(a: Exercise, b: Exercise): void;
+  tab(): void;               // its tab is in front now
   sync(): void;              // the highlight, the drawn lines or the station changed
   loaded(): void;            // the model has arrived: the lines can be worked out now
 }
@@ -104,7 +106,8 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     return { options: list.map(s => ({ text: `${a.name} vs ${s.ex.name}`, sub: 'compare', run: () => compare(a, s.ex) })), note: list.length ? y ? '' : 'Type the second movement' : y ? noMatch(y) : 'Type the second movement' };
   }
   function suggestions(q: string): Suggestions {
-    if (!q) return { options: EXAMPLES.map(x => ({ text: x, sub: 'example', run: () => submit(x) })), note: 'Type a movement or a muscle' };
+    const mine = q ? [] : (api.views?.mine() ?? []).map(({ text, sub, run }) => ({ text, sub, run })); // favourites and recently viewed
+    if (!q) return { options: [...mine, ...EXAMPLES.map(x => ({ text: x, sub: 'example', run: () => submit(x) }))], note: 'Type a movement or a muscle' };
     const vs = splitVersus(q); if (vs) return versusSuggestions(vs);
     const hits = find(q), missing = hits.length ? null : missingMovement(q, ALIASES);
     if (missing) return { options: missing.closest.filter(id => byId.has(id)).map(id => hitOption(id, byId.get(id)!.pattern, byId.get(id)!.name)), note: `“${missing.name}” is not in the atlas. Closest:` };
@@ -126,7 +129,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     if (hits.length) choose(byId.get(hits[0].id)!, one, hits); else notFound(one);
   }
   const box = combo(input, listEl, 'mv-opt-', suggestions, submit);
-  document.querySelectorAll<HTMLElement>('.mschips button').forEach(b => b.addEventListener('click', () => submit(b.dataset.q!)));
+  document.querySelectorAll<HTMLElement>('.mschips button[data-q]').forEach(b => b.addEventListener('click', () => submit(b.dataset.q!)));
   document.addEventListener('keydown', e => { // "/" from anywhere
     const at = e.target as Element | null;
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (at && ['INPUT', 'TEXTAREA', 'SELECT'].includes(at.tagName))) return;
@@ -295,7 +298,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
       }
     }
     const full = btn('mvline', () => { api.selectLine(l.id); hooks.selectTab('lines'); panel.scrollTop = 0; const t = get('#detail h2'); t.tabIndex = -1; t.focus({ preventScroll: true }); }, 'Open line');
-    full.title = 'Open it in the Fascial lines tab'; full.setAttribute('aria-label', `Open the ${l.name}`);
+    full.title = 'Open it in the Lines tab'; full.setAttribute('aria-label', `Open the ${l.name}`);
     const head = h('div', 'mvhead', h('b', '', l.name), h('span', 'ev ' + EV_CLASS[l.evidence], l.evidenceLabel)); head.style.setProperty('--lc', l.color);
     const chain = h('ol', 'mvchain', ...l.stations.map(s => station(l, s, r.stretch))); chain.style.setProperty('--lc', l.color);
     const at = stepper = { go: btn('go', () => walk(firstWorked(l)), 'Walk the chain'), prev: btn('', () => stepBy(-1), '‹ Previous'), next: btn('', () => stepBy(1), 'Next ›'), at: h('span', 'mvat') };
@@ -321,13 +324,13 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     const more = others.filter(x => x.id !== ex.id && x.score > others[0].score * 0.7).slice(0, 4).map(x => x.id);
     const stretch = ex.pattern === 'Mobility';
     const workedBlock = (label: string, keys: MuscleKey[], cls: 'main' | 'assist') => keys.length > 0 && lights(h('div', 'mvrole', h('span', 'w ' + cls, label), h('span', 'mvms', ...keys.map(k => chip(k, cls, ex.parts)))), own);
-    const [versus, versusBox] = picker(ex, 'Compare with another movement');
+    const [versus, versusBox] = picker(ex, 'Compare with…');
     body.replaceChildren(...[
       title,
       h('p', 'tm', [ex.pattern, ex.equipment.join(', '), query && query.toLowerCase() !== ex.name.toLowerCase() && `best match for “${query}”`].filter(Boolean).join(' · ')),
       more.length > 0 && h('div', 'mvalso', h('span', '', 'Also:'), exButtons(more)),
       stretch && h('p', 'mvnote', CAVEATS.stretch),
-      h('div', 'playrow', btn('play', () => { show(); train.showStage(); }, 'Show on figure'), versus),
+      h('div', 'playrow', btn('play', () => { show(); train.showStage(); }, 'Show on figure'), versus, hooks.sessionButton?.(ex), api.views?.star({ kind: 'movement', id: ex.id })),
       versusBox,
       h('h3', '', stretch ? 'Muscles it stretches' : 'Muscles that work'),
       workedBlock(r?.mainLabel || (stretch ? 'Mainly stretched' : 'Main muscles'), ex.primary, 'main'),
@@ -469,6 +472,8 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
 
   return {
     open: ex => choose(ex, '', []),
+    compare,
+    tab() { if (current) api.views?.seen(other ? { kind: 'compare', id: current.id, b: other.id } : { kind: 'movement', id: current.id }); },
     sync,
     loaded() {
       if (!current || result && !other) return;

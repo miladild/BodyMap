@@ -6,6 +6,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 - **Muscles:** browse, isolate or focus any of 207 muscles. Each card has a guide with attachments, nerve, actions, training, stretching and fascial neighbours.
 - **Training:** 113 exercises and stretches. Opening one lights up the muscles it targets; every line lists what loads it, what lengthens it and what research shows.
 - **Movement search:** type a movement such as “chest press”, or a joint action such as “straighten arm”, and see which muscles work, which of them touch and share a bone, and where they sit on a fascial line. Step along the line on the figure, or open any muscle to see the layers around it.
+- **My session:** put movements together and see which muscles and lines the atlas lists for them, which movement patterns are missing and what would add the most. It counts lists; it does not measure volume or effort. The set stays in the browser.
 - **Learn:** tour a line station by station, with the muscles there, exercises for them and how sure the evidence is, or take a short quiz on the figure.
 - **Dissection:** peel the muscles off in four layers (L1 superficial → L4 deepest → bones), and morph between male and female forms.
 
@@ -23,10 +24,13 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 | Go to a part | double-click it | double-tap it | body map |
 | Whole body | double-click beside it | double-tap beside it | `0` or Home |
 | Previous view | arrow button | arrow button | Backspace |
+| What you looked at before | `‹` `›` at the top, side buttons | `‹` `›` at the top | Alt + `←` `→` |
 | Front, back, left, right, ¾ | buttons | buttons | `1` to `5` |
 | Peel layers | buttons | buttons | `[` `]` |
 
 The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app. **Smooth motion** below the figure decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
+
+**Back and Forward** go through the muscles, movements, lines, tour stations and the session you opened. **☆ Favourite** on a muscle or movement keeps it in the browser; an empty search box lists favourites and recent views. **Links:** the address names what is shown, for example `#muscle=soleus&side=L`, `#movement=bench-press`, `#line=SBL` or `#session`, so a bookmark or a reload opens it again. A shared `#session` link opens the reader’s own set, not yours.
 
 ## Quick start
 
@@ -74,6 +78,8 @@ src/                 the app (TypeScript, edit here)
   train/             Train tab, muscle guide, highlight on the figure
   muscle/            muscle card: layers over and under, attachments, neighbours, best view
   movement/          movement search: which muscles work, which of them touch, and what they do along the lines
+  session/           My session: what a set of movements covers
+  history/           Back and Forward, favourites, recent views, links
   learn/             Learn tab: tour of a line, quiz
   info/              muscle, exercise and training texts with their sources
   content.json       the 11 fascial lines: stations, text, evidence

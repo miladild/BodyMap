@@ -13,7 +13,7 @@ import { clearProgress, loadProgress, noProgress, remembers, saveProgress } from
 import { depthQuestion, exerciseQuestion, muscleQuestion, ROUND, stationQuestion } from './quiz';
 
 export interface LearnHooks { lines: readonly Line[]; train: TrainUI; muscleText(k: MuscleKey): string } // muscleText: the card sentence of content.json
-export interface LearnUI { tab(on: boolean): void } // the tab was opened or left: the figure is the quiz's or the tour's only while it is open
+export interface LearnUI { tab(on: boolean): void; open(line: LineId, step: number): void } // the tab was opened or left: the figure is the quiz's or the tour's only while it is open
 type Kid = Node | string | null | undefined | false;
 const STATION_KEYS = STATIONS as unknown as Record<LineId, [name: string, keys: MuscleKey[]][]>;
 const MAX_EXERCISES = 4;
@@ -75,6 +75,7 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
       prev.setAttribute('aria-disabled', String(!i)); next.textContent = i < n - 1 ? 'Next station ›' : 'Finish the tour';
       if (i) saved.at[line.id] = i; else delete saved.at[line.id]; saveProgress(saved);
       const [name, note] = line.st[i], keys = STATION_KEYS[line.id]?.[i]?.[1] ?? [];
+      api.views?.seen({ kind: 'learn', id: line.id, step: i });
       where.textContent = `Station ${i + 1} of ${n}`; title.textContent = name;
       text.replaceChildren(h('p', '', note), ...block('Muscles and tissue here', ...(keys.length ? keys.map(tissue) : [h('p', '', 'No muscle is named for this station; it is a landmark on the line.')])),
         ...(keys.length ? exercises(line.id, keys) : []), ...block('How sure is this?', evidence(line), h('p', 'trefs', CAVEATS.model)));
@@ -159,5 +160,8 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
   }
 
   home();
-  return { tab(on) { if (on) resume?.(); else giveBack(); } };
+  return {
+    tab(on) { if (on) resume?.(); else giveBack(); },
+    open(id, step) { const l = hooks.lines.find(x => x.id === id); if (l) tour(l, Math.max(0, Math.min(step, l.st.length - 1))); },
+  };
 }
