@@ -29,6 +29,7 @@ export function rayThrough(p: Pose, lens: Lens, nx: number, ny: number): Vec3 {
 /* ---------------- where the body is ---------------- */
 // Same rule as picking: peeled-off and hidden parts do not count, ghosted ones do
 const shown = (p: Solid) => p._st !== 'hidden' && p._st !== 'rghost' && p._st !== 'rhidden';
+export const solid = (p: Solid) => p._st === undefined || p._st === 'solid';
 function rayHits(b: Bounds, pad: number, eye: Vec3, dir: Vec3): boolean {
   let t0 = 0, t1 = Infinity;
   for (let i = 0; i < 3; i++) { const inv = 1 / (dir[i] || 1e-12), a = (b[i] - pad - eye[i]) * inv, c = (b[i + 3] + pad - eye[i]) * inv; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); }
@@ -36,28 +37,35 @@ function rayHits(b: Bounds, pad: number, eye: Vec3, dir: Vec3): boolean {
 }
 // About the distance between neighbouring vertices: big flat parts have large triangles, small ones fine detail
 function spacing(b: Bounds, vertices: number) { const x = b[3] - b[0], y = b[4] - b[1], z = b[5] - b[2]; return clamp(Math.sqrt(2 * (x * y + y * z + z * x) / vertices), 0.004, 0.016); }
+export interface Hit<P> { front: number; back: number; part: P | null } // part: the one in front, null when the ray only passes close by
 // Nearest and farthest point of the body along a ray (dir of length 1), from the vertices close to it. Costs well under a millisecond: only parts whose box the ray crosses.
-export function surface(parts: Solid[], m: number, eye: Vec3, dir: Vec3): { front: number; back: number } | null {
-  let front = Infinity, back = -Infinity, near = 0.03 ** 2, nearT = 0;
+export function surface<P extends Solid>(parts: P[], m: number, eye: Vec3, dir: Vec3, counts: (p: Solid) => boolean = shown): Hit<P> | null {
+  let front = Infinity, back = -Infinity, near = 0.03 ** 2, nearT = 0, part: P | null = null;
   for (const p of parts) {
-    if (!shown(p)) continue; const box = mixBounds(p.b, p.bf, m), a = p.pm, f = p.pf, tol = spacing(box, a.length / 3), t2 = tol * tol; if (!rayHits(box, tol, eye, dir)) continue;
+    if (!counts(p)) continue; const box = mixBounds(p.b, p.bf, m), a = p.pm, f = p.pf, tol = spacing(box, a.length / 3), t2 = tol * tol; if (!rayHits(box, tol, eye, dir)) continue;
     for (let i = 0; i < a.length; i += 3) {
       const x = a[i] + (f[i] - a[i]) * m - eye[0], y = a[i + 1] + (f[i + 1] - a[i + 1]) * m - eye[1], z = a[i + 2] + (f[i + 2] - a[i + 2]) * m - eye[2];
       const t = x * dir[0] + y * dir[1] + z * dir[2]; if (t < 0.02) continue; const off = x * x + y * y + z * z - t * t;
-      if (off < t2 && off < t * t * 0.0025) { if (t < front) front = t; if (t > back) back = t; } else if (off < near) { near = off; nearT = t; }
+      if (off < t2 && off < t * t * 0.0025) { if (t < front) { front = t; part = p; } if (t > back) back = t; } else if (off < near) { near = off; nearT = t; }
     }
   }
-  return front < Infinity ? { front, back } : nearT ? { front: nearT, back: nearT } : null;
+  return front < Infinity ? { front, back, part } : nearT ? { front: nearT, back: nearT, part: null } : null;
 }
-// The ray misses the body: distance along it at which it passes closest to a part
-export function nearestDepth(parts: Solid[], m: number, eye: Vec3, dir: Vec3): number | null {
+// The ray misses the body: distance along it at which it passes closest to a part. `within`: at most this far off, as a share of that distance
+export function nearestDepth(parts: Solid[], m: number, eye: Vec3, dir: Vec3, counts: (p: Solid) => boolean = shown, within = Infinity): number | null {
   let best = Infinity, depth: number | null = null;
   for (const p of parts) {
-    if (!shown(p)) continue; const b = mixBounds(p.b, p.bf, m), c: Vec3 = [(b[0] + b[3]) / 2 - eye[0], (b[1] + b[4]) / 2 - eye[1], (b[2] + b[5]) / 2 - eye[2]];
+    if (!counts(p)) continue; const b = mixBounds(p.b, p.bf, m), c: Vec3 = [(b[0] + b[3]) / 2 - eye[0], (b[1] + b[4]) / 2 - eye[1], (b[2] + b[5]) / 2 - eye[2]];
     const t = dot(c, dir); if (t < 0.05) continue;
-    const off = Math.sqrt(Math.max(0, dot(c, c) - t * t)) - Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2; if (off < best) { best = off; depth = t; }
+    const off = Math.sqrt(Math.max(0, dot(c, c) - t * t)) - Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2; if (off < best && off < within * t) { best = off; depth = t; }
   }
   return depth;
+}
+// What the user is looking at along a ray: solid parts first, also through ghosts, since an isolated muscle or the muscles of a line are seen through the rest.
+// A ghost counts only when nothing solid is near the ray.
+export function lookedUpon<P extends Solid>(parts: P[], m: number, eye: Vec3, dir: Vec3): Hit<P> | null {
+  const s = surface(parts, m, eye, dir, solid); if (s) return s; const g = surface(parts, m, eye, dir), at = g ? nearestDepth(parts, m, eye, dir, solid, 0.1) : nearestDepth(parts, m, eye, dir);
+  return at === null ? g : { front: at, back: at, part: null };
 }
 
 /* ---------------- the pivot ---------------- */
@@ -65,8 +73,8 @@ export function nearestDepth(parts: Solid[], m: number, eye: Vec3, dir: Vec3): n
 export function retarget(p: Pose, depth: number, min: number, max: number): Pose { return { eye: p.eye, target: along(p.eye, forward(p), clamp(depth, min, max)) }; }
 // Depth of what is in the middle of the picture: a little below the surface, so that limbs turn in place and the skin of the trunk does not swing away
 export function pivotDepth(parts: Solid[], m: number, p: Pose): number {
-  const d = distance(p), dir = forward(p), s = surface(parts, m, p.eye, dir);
-  return s ? s.front + Math.min((s.back - s.front) / 2, 0.04 + 0.08 * clamp((d - 0.6) / 2.4, 0, 1)) : nearestDepth(parts, m, p.eye, dir) ?? d;
+  const d = distance(p), dir = forward(p), s = lookedUpon(parts, m, p.eye, dir);
+  return s ? s.front + Math.min((s.back - s.front) / 2, 0.04 + 0.08 * clamp((d - 0.6) / 2.4, 0, 1)) : d;
 }
 // Scale the distance to `at` by `s`. `at` keeps its place in the picture and the view direction does not change.
 export function zoomAbout(p: Pose, at: Vec3, s: number, min: number, max: number, clear = 0.1): Pose {
@@ -97,8 +105,8 @@ export function strayed(p: Pose, parts: Solid[], m: number, lens: Lens): Vec3 {
   return by && pull ? along(back, by, pull) : back;
 }
 
-// Turning speed for OrbitControls: a full drag turns the figure from afar, and only a little close up
-export function turnSpeed(d: number) { return 0.28 + 0.52 * clamp(Math.log(d / 0.25) / Math.log(12), 0, 1); }
+// Turning speed for OrbitControls: a drag over the height of the picture turns the figure by 290 degrees from afar and by half a turn close up, enough to get from the front of a knee to its back
+export function turnSpeed(d: number) { return 0.5 + 0.3 * clamp(Math.log(d / 0.25) / Math.log(12), 0, 1); }
 
 /* ---------------- fixed views ---------------- */
 export const PRESETS = { front: 0, back: 180, left: 90, right: -90, q: 34 } as const; // degrees around the figure, as CAMS in main.ts

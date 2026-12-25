@@ -2,14 +2,14 @@
   "sartorius": {
     "origin": "Bony point at the front of the pelvis (anterior superior iliac spine, ASIS).",
     "insertion": "Upper inner surface of the shin bone, as the front part of a three-tendon group called the pes anserinus.",
-    "nerve": "Femoral nerve (L2, L3)",
+    "nerve": "Femoral nerve (L2, L3; some texts add L4)",
     "actions": ["Bends the hip", "Turns the thigh outward and takes it sideways", "Bends the knee"],
     "daily": "Bringing one ankle up to rest on the other knee, or lifting the leg sideways over something.",
     "feel": "Sit and lift one bent knee with the thigh turned out. A narrow strap stands out just below the front point of the pelvis and runs towards the inner knee.",
     "train": "Rarely trained alone. High step-ups, hanging knee raises and banded hip flexion with the thigh turned slightly out all use it with the hip and knee bent.",
     "stretch": "Long low lunge: tuck the pelvis, straighten the back knee as far as is comfortable and keep the back thigh from rolling outward.",
     "fascia": "Runs in its own sleeve of the thigh fascia (fascia lata) and roofs the adductor canal. Its flat tendon blends with the fascia of the inner knee and upper shin.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "walters2023"]
   },
   "semitend": {
     "origin": "Sit bone (ischial tuberosity), by a tendon shared with the long head of biceps femoris.",
@@ -45,7 +45,7 @@
     "train": "Works best with the hip bent: seated adduction, ball squeezes with bent hips, or cable hip flexion with the knee drawn slightly inward.",
     "stretch": "Half-kneeling lunge with the back knee set a little out to the side: tuck the pelvis and ease the hips forward.",
     "fascia": "Forms part of the floor of the femoral triangle, next to iliopsoas, and its fascia joins the fascia covering that muscle. In this model it is part of the Deep Front Line.",
-    "sources": ["gray2020", "moore2018", "neumann2017"]
+    "sources": ["gray2020", "moore2018", "neumann2017", "giphart2012", "lovell2012"]
   },
   "adductorBrevis": {
     "origin": "Body and lower branch (inferior ramus) of the pubic bone.",
@@ -57,7 +57,7 @@
     "train": "Train it with the group: adduction machine or cable, side-lying leg lifts and Copenhagen planks. It does not cross the knee, so bent or straight knees both work.",
     "stretch": "Seated butterfly: soles together, sit tall and let the knees sink under their own weight without bouncing.",
     "fascia": "Sandwiched between the front and back branches of the obturator nerve, with adductor magnus behind it. In this model it is part of the Deep Front Line.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "collings2026"]
   },
   "adductorLongus": {
     "origin": "Front of the pubic bone, just below the pubic crest, by a strong narrow tendon.",
@@ -126,10 +126,10 @@
     "actions": ["Straightens the knee"],
     "daily": "Shares every knee-straightening job with the other vasti: standing up, climbing and slowing you down on descents.",
     "feel": "It lies under rectus femoris against the bone, so you cannot feel it separately. A deep, central effort in the thigh during leg extensions includes it.",
-    "train": "Any loaded knee extension trains it: squats, leg presses, split squats and leg extensions. It does not cross the hip, so sitting upright or leaning back should matter little.",
+    "train": "Squats, leg presses, split squats and leg extensions all train it; 8 weeks of heavy squats grew it in one study. It does not cross the hip, so sitting upright or leaning back should matter little.",
     "stretch": "Kneel and sit back towards your heels, on a cushion if needed. Only bending the knee lengthens it; hip position makes no difference.",
     "fascia": "Forms the deepest layer of the quadriceps tendon. Beneath it, a small slip (articularis genus) pulls the knee joint lining clear as the knee straightens.",
-    "sources": ["gray2020", "neumann2017"]
+    "sources": ["gray2020", "neumann2017", "earp2015"]
   },
   "gracilis": {
     "origin": "Lower front of the pubic bone, close to the midline.",
@@ -138,10 +138,10 @@
     "actions": ["Draws the thigh inward", "Bends the knee", "Turns the bent knee's shin inward"],
     "daily": "Gripping a horse or motorbike with the legs, and steadying the inner knee when you stand on one leg.",
     "feel": "Sit with the legs wide and knees straight. A thin strap along the innermost edge of the thigh tightens.",
-    "train": "It is the only adductor that crosses the knee. Straight-leg cable adduction, or a Copenhagen plank with the foot on the bench, loads it across hip and knee; build up from the knee-supported version.",
+    "train": "The only adductor that crosses the knee. In a model study, deadlifts and foot-supported Copenhagen planks loaded it most; build up from the knee-supported plank.",
     "stretch": "Seated or lying straddle with straight knees. Butterfly stretches slacken it, because the knees are bent.",
     "fascia": "Lies just under the thigh fascia as the most superficial inner thigh muscle. Its tendon spreads into the fascia of the upper shin with sartorius and semitendinosus.",
-    "sources": ["gray2020", "moore2018", "neumann2017"]
+    "sources": ["gray2020", "moore2018", "neumann2017", "collings2026"]
   },
   "bicepsFem": {
     "origin": "Long head: sit bone (ischial tuberosity), with the sacrotuberous ligament. Short head: the ridge down the back of the thigh bone.",
@@ -201,7 +201,7 @@
     "train": "Big-toe lifts with the other toes down, slow and full range; add light finger pressure when that is easy. It also works in any toe-raise exercise.",
     "stretch": "Point the foot and gently curl the big toe down with your hand.",
     "fascia": "Emerges between tibialis anterior and extensor digitorum longus, then runs in its own sheath under the bands (extensor retinacula) that hold the tendons at the ankle.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "lezak2026"]
   },
   "extDigLong": {
     "origin": "Outer top of the shin bone, most of the front of the fibula and the membrane beside it. Fibularis tertius starts from the lower fibula.",
@@ -285,7 +285,7 @@
     "train": "",
     "stretch": "",
     "fascia": "Tibialis posterior attaches behind it, and tibialis anterior and the long toe extensors in front. Below, it is continuous with the ligament that binds the two bones above the ankle.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "murali1994"]
   },
   "abductorHallucis": {
     "origin": "Inner side of the heel bone, the band behind the inner ankle (flexor retinaculum) and the plantar fascia.",
@@ -340,12 +340,12 @@
     "insertion": "Ridge under the cuboid bone, with longer fibres on to the bases of the middle metatarsals.",
     "nerve": "",
     "actions": ["Supports the outer arch", "Holds the fibularis longus tendon in its groove"],
-    "daily": "Resists flattening of the outer arch every time you put weight on the foot.",
+    "daily": "Resists flattening of the arch every time you put weight on the foot. In a cadaver study the plantar ligaments came second only to the plantar fascia.",
     "feel": "It lies deep under the sole muscles and cannot be felt.",
     "train": "",
     "stretch": "",
     "fascia": "Lies deeper than the plantar fascia, covering the short plantar ligament. It turns the groove under the cuboid into a tunnel for the fibularis longus tendon.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "huang1993"]
   },
   "gastrocnemius": {
     "origin": "Back of the thigh bone just above the knee: a medial head and a lateral head.",
@@ -369,31 +369,31 @@
     "train": "Toe lifts with the foot flat on the floor: raise all the toes, spread them and lower slowly. It seldom needs more than that.",
     "stretch": "Point the foot and gently curl the toes under with your hand.",
     "fascia": "Arises partly from the band that holds the tendons at the ankle (inferior extensor retinaculum). In this model it is at the start of the Superficial Front Line.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "card2025"]
   },
   "fhl": {
     "origin": "Lower two thirds of the back of the fibula and the membrane beside it.",
     "insertion": "Underside of the end bone of the big toe.",
-    "nerve": "Tibial nerve (S2, S3; some texts give L5 to S2)",
+    "nerve": "Tibial nerve (mainly S1, S2; some texts give S2, S3)",
     "actions": ["Bends the big toe", "Helps point the foot", "Supports the inner arch"],
     "daily": "The last push through the big toe in walking, running and jumping; dancers use it heavily when they rise onto the toes.",
     "feel": "Press the tip of the big toe into the floor. You may feel effort deep in the outer lower calf and along the inner arch.",
-    "train": "Calf raises that finish over the big toe, and big-toe presses into the floor or against a band. Keep the toe long and press through its pad.",
+    "train": "Calf raises that finish over the big toe, and curling the big toe against a band. In an EMG study gripping used it far more than pressing with a straight toe.",
     "stretch": "Big toe propped up against a wall, heel down: bend the knee forward gently until the arch or lower calf pulls mildly.",
     "fascia": "Its tendon runs in grooves behind the talus and under the heel bone's inner shelf, then crosses and sends a slip to flexor digitorum longus. In this model it is in the Deep Front Line.",
-    "sources": ["gray2020", "moore2018", "neumann2017"]
+    "sources": ["gray2020", "moore2018", "neumann2017", "rowley2023", "murdock2023"]
   },
   "fdl": {
     "origin": "Back of the shin bone, on the inner side below the soleus line.",
     "insertion": "Underside of the end bones of the four smaller toes.",
-    "nerve": "Tibial nerve (S2, S3; some texts give L5 to S2)",
+    "nerve": "Tibial nerve (S1, S2 or S2, S3; texts differ)",
     "actions": ["Bends the four smaller toes", "Helps point the foot", "Helps support the arch"],
     "daily": "Grips the ground with the toes when you balance, walk on sand or push off.",
     "feel": "Curl the smaller toes against your fingers. You may feel movement just behind the inner edge of the shin, low down.",
     "train": "Calf raises with the toes pressing down, and toe curls against a towel or band. Press through the toe pads instead of clawing.",
     "stretch": "Sit with the ankle bent up and gently draw the four smaller toes back with your hand.",
     "fascia": "In the sole, flexor accessorius joins its tendon and the lumbricals arise from it. In this model it is part of the Deep Front Line with tibialis posterior and flexor hallucis longus.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "hofmann2013"]
   },
   "tibPost": {
     "origin": "Back of the membrane between the two leg bones, and the nearby surfaces of both bones. It is the deepest calf muscle.",

@@ -60,6 +60,8 @@ export interface Viewer {
   onBefore: (() => void) | null; onAfter?: (() => void) | null;
   onLost?: (() => void) | null; onRestored?: (() => void) | null;                // onRestored replaces the request() after a restored context
   request(): void; resize(): void;
+  prepare(): void;                         // the environment light: needed before compile(), compiles shaders of its own
+  upload(): Promise<void>;                 // sends the big buffers to the GPU one at a time; after compile()
   compile(...idScenes: Scene[]): Promise<unknown>; // all shaders of the scene, the pick scene and other scenes drawn to a target
   pick(cx: number, cy: number): number;    // gid under a client position, -1 = nothing
   flyTo(target: Vector3, pos: Vector3, ms?: number): void; cancelFlight(): void; flying(): boolean;

@@ -33,7 +33,7 @@ export async function run() {
   });
   step('figure and lines', () => {
     api.selectLine('DFL'); eq('deep line', [S.peel, S.autoPeeled], [2, true]); show('Push-up'); eq('push-up after the deep line', S.peel, 0); api.selectLine('SBL'); eq('a line ends the exercise', [S.train, S.sel, S.peel, S.autoPeeled], [null, ['SBL'], 0, false]);
-    api.selectLine('DFL'); show('Copenhagen plank'); eq('same peel level', S.peel, 2); api.setTrain(null); eq('the line gets its level back', [S.peel, S.autoPeeled], [2, true]); api.selectLine('SFL'); eq('a superficial line after it', S.peel, 0);
+    api.selectLine('DFL'); show('Adductor rock-back'); eq('same peel level', S.peel, 2); api.setTrain(null); eq('the line gets its level back', [S.peel, S.autoPeeled], [2, true]); api.selectLine('SFL'); eq('a superficial line after it', S.peel, 0);
   });
   step('figure and dissection', () => {
     const row = [...api.rows().values()].find((r) => r.key === 'rectusFem'); show('Leg extension'); app.isolateRow(row.id); eq('isolating ends the exercise', [S.train, S.solo.size > 0], [null, true]); show('Leg extension'); eq('an exercise ends the isolation', [!!S.train, S.solo.size], [true, 0]);

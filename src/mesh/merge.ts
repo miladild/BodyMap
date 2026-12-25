@@ -7,6 +7,7 @@ export type PartInfo = Omit<DecodedPart, 'pm' | 'pf' | 'nm' | 'nfm' | 't' | 'ao'
 
 export interface MergedArrays {
   position: Float32Array; positionF: Float32Array; normal: Float32Array; normalF: Float32Array;
+  normalQ: Int16Array; // normalF for the GPU, see packNormals
   aPart: Float32Array; aT: Uint8Array; aAO: Uint8Array; aAxis: Int8Array; aSh: Int8Array;
   index: Uint16Array | Uint32Array; center: Vec3; radius: number; // radius BEFORE body's * 1.2
 }
@@ -36,7 +37,7 @@ export function mergePack({ meta, buf, base }: RawPack, idBase: number): PackDat
     vo += n; io += n3;
     return p;
   });
-  return { parts, position, positionF, normal, normalF, aPart, aT, aAO, aAxis, aSh, index, ...boundingSphere(position, positionF) };
+  return { parts, position, positionF, normal, normalF, normalQ: packNormals(normalF), aPart, aT, aAO, aAxis, aSh, index, ...boundingSphere(position, positionF) };
 }
 
 // Give each part its views into the merged arrays.
@@ -48,6 +49,13 @@ export function attachViews(d: PackData): MergedPack {
     p.t = d.aT.subarray(a, b); p.ao = d.aAO.subarray(a, b);
   }
   return d as MergedPack;
+}
+
+// Unit vectors as normalised int16. The fourth value is padding: graphics cards want attributes on 4-byte boundaries.
+export function packNormals(n: Float32Array): Int16Array {
+  const o = new Int16Array(n.length / 3 * 4);
+  for (let i = 0, j = 0; i < n.length; i += 3, j += 4) { o[j] = Math.round(n[i] * 32767); o[j + 1] = Math.round(n[i + 1] * 32767); o[j + 2] = Math.round(n[i + 2] * 32767); }
+  return o;
 }
 
 // uint16 -> metres within bounds b; returns the mean of the stored (float32) positions

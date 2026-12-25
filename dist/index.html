@@ -50,7 +50,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16p
 #gl.dragging{cursor:grabbing}
 #gl:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
 .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
-.lb{position:absolute;left:0;top:0;transform:translate(-50%,-50%);will-change:transform;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;
+.lb{touch-action:none;position:absolute;left:0;top:0;transform:translate(-50%,-50%);will-change:transform;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;
   font-family:var(--mono);font-size:11px;color:#f6efe2;white-space:nowrap;transition:opacity .25s}
 .lb .k{min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(9,13,21,.82);border:1.5px solid var(--lc);font-weight:500;box-shadow:0 0 12px color-mix(in srgb,var(--lc) 45%,transparent)}
 .lb .t{background:rgba(9,13,21,.72);padding:2px 6px;border-radius:2px;font-family:var(--body);font-size:11.5px;color:#e6ddcd;max-width:180px;overflow:hidden;text-overflow:ellipsis}
@@ -99,7 +99,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16p
 .card .none{font-size:13px;color:var(--muted)}
 
 .loading{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(14,21,34,.6),rgba(10,14,22,.96));transition:opacity .6s}
-.loading.done{opacity:0;pointer-events:none}
+.loading.done{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s,visibility 0s .6s}
 .ld{width:min(340px,80%);text-align:center}
 .ld .t{font-family:var(--display);font-style:italic;font-size:26px;color:#e2d8c6}
 .ld .s{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:6px 0 14px}
@@ -200,7 +200,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .peelrow{display:flex;gap:6px;flex-wrap:wrap}
 .peel .seg button{min-width:0;padding:0 9px;font-size:12px}
 .peel #peel-prev,.peel #peel-next{font-size:18px;padding:0 10px}
-.peel button:disabled{opacity:.35;cursor:default}
+.peel button[aria-disabled=true]{opacity:.35;cursor:default}
 .peel kbd{font-family:var(--mono);font-size:9.5px;border:1px solid var(--rule);border-radius:2px;padding:0 3px;color:var(--muted)}
 .mlabels{position:absolute;inset:0;pointer-events:none;z-index:2;transition:opacity .2s}
 .mlabels.moving{opacity:0}
@@ -216,7 +216,6 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .bottombar .peel,.bottombar .camrow{position:static}
 .bottombar .camrow{flex-direction:row;align-items:flex-end;flex-wrap:wrap;justify-content:flex-end}
 .stage .controls .sexnote{display:none}
-.stage .hintbar span{color:#6f7888}
 .stage .hintbar{font-family:var(--body);font-size:11.5px;letter-spacing:0;line-height:1.4;color:var(--muted);position:static;margin-left:auto;align-self:center;max-width:250px;text-align:right;background:none;padding:0;pointer-events:none}
 .viewport .caption{bottom:14px}
 .viewport .card{bottom:12px}
@@ -254,7 +253,9 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 }
 
 /* training */
-.tabs{flex-wrap:wrap}
+.tabs,.tablist{flex-wrap:wrap}
+.tablist{display:flex;gap:4px;align-items:center}
+@media (min-width:901px){ aside.panel{scroll-padding-top:64px} }
 .tabs [role=tab]{padding:6px 8px 8px}
 .mini button:disabled{opacity:.4;cursor:default;border-color:var(--rule)}
 .tfil{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
@@ -325,7 +326,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .nav-turn svg{color:var(--muted)}
 .nav-turn:hover svg{color:var(--gold)}
 .nav-fig{display:block;flex:0 1 230px;min-height:0;width:100%}
-.nav-r{fill:#454d5c;stroke:#0c111b;stroke-width:2.4;cursor:pointer;outline:none;transition:fill .15s}
+.nav-r{fill:#5f687a;stroke:#0c111b;stroke-width:2.4;cursor:pointer;outline:none;transition:fill .15s}
 .nav-r:hover{fill:#8c8f94}
 .nav-r[aria-current]{fill:var(--gold)}
 .nav-r:focus-visible{fill:var(--bone);stroke:var(--gold);stroke-width:4}
@@ -368,7 +369,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 </header>
 <main>
   <div class="stage" id="stage">
-    <div class="controls" role="toolbar" aria-label="Figure controls">
+    <div class="controls" role="group" aria-label="Figure controls">
       <div class="ctl">
         <span class="ctl-label" id="lab-sex">Form</span>
         <div class="seg sex" role="group" aria-labelledby="lab-sex">
@@ -398,7 +399,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
       <div class="hintbar" id="hintbar">Lines are the same in both sexes; only proportions and muscle bulk differ.<br><span>Scroll to zoom where you point · double-click a part to go to it · ? for help</span></div>
     </div>
     <div class="viewport" id="viewport">
-      <canvas id="gl" tabindex="0" aria-label="3D anatomical figure. Drag or use the arrow keys to rotate, Shift and arrows to move, plus and minus to zoom, 0 for the whole body, Backspace for the previous view, question mark for help, Escape to clear the selection." role="img"></canvas>
+      <canvas id="gl" tabindex="0" aria-label="3D anatomical figure. Drag or use the arrow keys to rotate, Shift and arrows to move, plus and minus to zoom, 0 for the whole body, Backspace for the previous view, question mark for help, Escape to clear the selection." role="application"></canvas>
       <div class="mlabels" id="mlabels-layer" aria-hidden="true"></div>
       <div class="labels" id="labels" aria-hidden="true"></div>
     <div class="caption" id="caption" aria-hidden="true"></div>
@@ -441,20 +442,20 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
       <div class="seg"><button type="button" id="spin" aria-pressed="false" title="Gentle auto-rotate">Auto-rotate</button></div>
     </div>
     </div>
-    <div class="loading" id="loading" role="status" aria-live="polite">
+    <div class="loading" id="loading">
       <div class="ld">
         <div class="t">Preparing the figure</div>
         <div class="s" id="ld-s">Loading anatomical meshes · 0%</div>
-        <div class="bar"><i id="ld-bar"></i></div>
-        <div class="err" id="ld-err" hidden></div>
+        <div class="bar" id="ld-p" role="progressbar" aria-label="Loading the 3D model" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ld-bar"></i></div>
+        <div class="err" id="ld-err" role="alert" hidden></div>
       </div>
     </div>
   </div>
   <aside class="panel" aria-label="Atlas panel">
-    <div class="tabs" role="tablist" aria-label="Panel">
+    <div class="tabs"><div class="tablist" role="tablist" aria-label="Panel">
       <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Fascial lines</button>
       <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
-      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Train</button>
+      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Train</button></div>
       <button type="button" class="solochip" id="solo-chip" hidden>Isolated · clear ×</button>
     </div>
     <div role="tabpanel" id="tab-lines" aria-labelledby="t-lines">
@@ -494,7 +495,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
       <section class="tdetail" id="tr-detail" hidden></section>
       <section class="tfoot">
         <p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p>
-        <details id="tr-sources" hidden><summary>Studies and further reading</summary></details>
+        <details id="tr-sources" hidden><summary>Studies, references and further reading</summary></details>
       </section>
     </div>
   </aside>

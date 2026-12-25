@@ -16,7 +16,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 | | Mouse | Touch | Keys |
 |---|---|---|---|
 | Rotate | drag | one finger | arrow keys |
-| Move | right-drag | two fingers | Shift + arrows |
+| Move | right-drag or Shift + drag | two fingers | Shift + arrows |
 | Zoom | scroll, to the pointer | pinch | `+` `-` |
 | Go to a part | double-click it | double-tap it | body map |
 | Whole body | double-click beside it | double-tap beside it | `0` or Home |
@@ -129,7 +129,7 @@ The myofascial lines follow the Anatomy Trains model. This is a model, not settl
 - Anatomy Trains: https://www.anatomytrains.com/
 - Wilke J, Krause F, Vogt L, Banzer W. What is evidence-based about myofascial chains: a systematic review. *Arch Phys Med Rehabil* 2016;97(3):454–461. https://pubmed.ncbi.nlm.nih.gov/26281953/
 
-The muscle and training texts cite 72 studies, listed in `src/info/sources.json` and in the Train tab. Muscle attachments, nerves and the muscles listed per exercise follow general anatomy and training knowledge. They were not checked against a textbook, so the four textbooks appear as further reading, not as sources.
+The muscle and training texts cite 92 studies and reviews and 24 StatPearls chapters, listed in `src/info/sources.json` and in the Train tab. Attachments and nerves of over 80 of the 118 muscles were compared with StatPearls; the rest follow general anatomy knowledge. The muscles listed for about 40 of the 72 strength exercises were compared with abstracts of published studies; the others follow general training knowledge. The four textbooks were not consulted, so they appear as further reading, not as sources.
 
 ## Licences
 

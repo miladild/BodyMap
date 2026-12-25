@@ -49,7 +49,7 @@ async function collect() {
   const app = await bundle(`export * as THREE from 'three'; export { createViewer } from './viewer'; export { bodyGeometry } from './body'; export { mergePack } from './mesh/merge'; export { makeShared } from './materials';
     ${own.map((f, i) => `import * as own${i} from ${JSON.stringify(f.replace('src/', './').replace(/\.ts$/, ''))};`).join('\n')} export const own = { ${own.map((f, i) => `${JSON.stringify(f)}: own${i}`).join(', ')} };`);
   const { THREE } = app;
-  gl.label = 'environment map'; const V = app.createViewer(page.canvas);
+  gl.label = 'environment map'; const V = app.createViewer(page.canvas); V.prepare();
   gl.label = 'floor'; V.request(); for (let i = 0; i < 5; i++) await page.frame();
 
   // one triangle through the app's own mesh code, so that the attributes are the real ones

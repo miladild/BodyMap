@@ -82,7 +82,7 @@
   },
   {
     "id": "hip-thrust", "name": "Hip thrust", "pattern": "Hinge", "equipment": ["Barbell", "Bench"], "level": 2,
-    "primary": ["gluteMax"], "secondary": ["bicepsFem", "semitend", "semimem", "adductorMagnus", "vastLat", "vastMed", "vastInt"], "lines": ["BFL"],
+    "primary": ["gluteMax"], "secondary": ["erector", "bicepsFem", "semitend", "semimem", "adductorMagnus", "vastLat", "vastMed", "vastInt"], "lines": ["BFL"],
     "how": [
       "Rest your shoulder blades on a bench with a padded bar over your hips.",
       "Plant your feet so your shins are upright at the top.",
@@ -228,7 +228,7 @@
   },
   {
     "id": "pull-up", "name": "Pull-up", "pattern": "Pull", "equipment": ["Pull-up bar"], "level": 3,
-    "primary": ["lat"], "secondary": ["biceps", "brachialis", "teresMajor", "trapezius", "infraspinatus", "fds", "fdp"], "lines": ["SFAL"],
+    "primary": ["lat"], "secondary": ["biceps", "brachialis", "brachioradialis", "teresMajor", "trapezius", "infraspinatus", "fds", "fdp"], "lines": ["SFAL"],
     "how": [
       "Hang from the bar with straight arms, hands just wider than your shoulders.",
       "Draw your shoulder blades down, then pull your elbows to your ribs.",
@@ -317,7 +317,7 @@
   },
   {
     "id": "side-plank", "name": "Side plank", "pattern": "Core", "equipment": ["Bodyweight"], "level": 2,
-    "primary": ["extOblique", "intOblique", "quadLumb"], "secondary": ["gluteMed", "transAbd"], "lines": ["LL"],
+    "primary": ["extOblique", "intOblique", "quadLumb", "gluteMed"], "secondary": ["transAbd"], "lines": ["LL"],
     "how": [
       "Lie on your side, elbow under your shoulder.",
       "Lift your hips until your body is straight.",
@@ -328,7 +328,7 @@
   },
   {
     "id": "dead-bug", "name": "Dead bug", "pattern": "Core", "equipment": ["Bodyweight"], "level": 1,
-    "primary": ["rectusAbd", "extOblique", "intOblique", "transAbd"], "secondary": ["psoas", "iliacus", "rectusFem"], "lines": ["SFL", "FFL"],
+    "primary": ["rectusAbd", "extOblique", "intOblique"], "secondary": ["transAbd", "psoas", "iliacus", "rectusFem"], "lines": ["SFL", "FFL"],
     "how": [
       "Lie on your back, arms up, hips and knees at right angles.",
       "Press your lower back gently towards the floor.",
@@ -704,7 +704,7 @@
   },
   {
     "id": "copenhagen-plank", "name": "Copenhagen plank", "pattern": "Isolation", "equipment": ["Bench"], "level": 3,
-    "primary": ["adductorLongus", "adductorBrevis", "adductorMagnus"], "secondary": ["gracilis", "pectineus", "extOblique", "intOblique", "quadLumb"], "lines": ["FFL", "DFL"],
+    "primary": ["adductorLongus", "adductorBrevis"], "secondary": ["adductorMagnus", "gracilis", "pectineus", "extOblique", "intOblique", "quadLumb"], "lines": ["FFL", "DFL"],
     "how": [
       "Lie on your side with the top knee resting on a bench.",
       "Prop yourself on your forearm.",

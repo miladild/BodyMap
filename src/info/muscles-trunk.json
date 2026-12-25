@@ -9,7 +9,7 @@
     "train": "",
     "stretch": "",
     "fascia": "Made by the interlacing aponeuroses (flat tendons) of both obliques and transversus abdominis, the same sheets that form the rectus sheath. In this model the Spiral Line crosses the midline here.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "mota2018"]
   },
   "diaphragm": {
     "origin": "Back of the xiphoid process, inner surfaces of the lower six ribs and their cartilages, and the upper lumbar vertebrae (L1–L3) by two strong tendons called crura.",
@@ -18,10 +18,10 @@
     "actions": ["Breathes in by pulling the dome down", "Widens the lower ribs", "Raises abdominal pressure with the abdominal wall and pelvic floor"],
     "daily": "Every breath in, and whenever you hold pressure to lift, cough, sneeze or strain.",
     "feel": "Hands around the lower ribs, breathe in quietly: the belly and lower ribs widen in all directions as the dome moves down.",
-    "train": "Practise slow breaths that widen the lower ribs all round, lying first, then standing. For a heavy lift, take that breath before the rep and brace around it.",
+    "train": "Practise slow breaths that widen the lower ribs all round, lying first, then standing. For a heavy lift, breathe in and brace; keep breathing if you have high blood pressure.",
     "stretch": "Breathe out slowly and fully, then let the next breath come in by itself. The long breath out lets the dome rise to its longest position.",
     "fascia": "Its crura blend with the long ligament on the front of the spine, and psoas and quadratus lumborum pass behind its arched lower edge. In this model it belongs to the Deep Front Line.",
-    "sources": ["gray2020", "neumann2017"]
+    "sources": ["gray2020", "neumann2017", "bains2023"]
   },
   "extOblique": {
     "origin": "Outer surfaces of ribs 5–12, by finger-like slips that interlock with serratus anterior and latissimus dorsi.",
@@ -45,7 +45,7 @@
     "train": "Rarely needs its own work: dips and straight-arm support shrugs load it. Pair pressing with lower trapezius and serratus work that tips the shoulder blade back.",
     "stretch": "Forearm on a door frame with the elbow a little above shoulder height, step through gently. Think of the shoulder blade sliding back, not the arm pushing forwards.",
     "fascia": "Wrapped in the clavipectoral fascia, which hangs from the collarbone and runs on to the armpit. It shares the coracoid with biceps and coracobrachialis: the Deep Front Arm Line in this model.",
-    "sources": ["gray2020", "neumann2017"]
+    "sources": ["gray2020", "neumann2017", "moseley1992"]
   },
   "rectusAbd": {
     "origin": "Pubic crest and pubic symphysis, at the front of the pelvis.",
@@ -81,7 +81,7 @@
     "train": "No need to isolate it. Presses, rows, dips and hangs that move the collarbone load it as a stabiliser.",
     "stretch": "Slow shoulder rolls up and back, or a comfortable overhead reach: the collarbone rises and the muscle lengthens a little.",
     "fascia": "Enclosed by the clavipectoral fascia, which continues down to wrap pectoralis minor and then joins the armpit fascia.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "crepazeger2022"]
   },
   "intOblique": {
     "origin": "Thoracolumbar fascia, front two-thirds of the iliac crest (rim of the hip bone), and the fascia beneath the outer inguinal ligament.",
@@ -105,7 +105,7 @@
     "train": "",
     "stretch": "",
     "fascia": "It is the rolled-under lower edge of the external oblique's flat tendon. The fascia lata of the thigh attaches along it, so the fascia of belly and thigh meet here.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "sugumar2024"]
   },
   "transAbd": {
     "origin": "Inner surfaces of the cartilages of ribs 7–12, thoracolumbar fascia, iliac crest, and the fascia beneath the outer inguinal ligament.",
@@ -225,7 +225,7 @@
     "train": "Gentle holds: press the head back into a hand, band or cushion with the chin slightly tucked. Holding a long neck in rows and deadlifts also works it.",
     "stretch": "Sit tall, tuck the chin and let the head nod forwards. Its own weight is enough; do not pull on the head.",
     "fascia": "Lies under trapezius and splenius within the deep neck fascia, beside the ligamentum nuchae. The greater occipital nerve usually passes through capitis on its way to the scalp.",
-    "sources": ["gray2020", "neumann2017"]
+    "sources": ["gray2020", "neumann2017", "conley1997"]
   },
   "multifidus": {
     "origin": "Multifidus: sacrum, back of the hip bone and vertebrae up to C4. Rotators: transverse processes. The small interspinales and intertransversarii sit between neighbouring vertebrae.",
@@ -249,7 +249,7 @@
     "train": "Shrugs and carries work it together with the upper trapezius. Let the shoulders travel all the way down between shrugs instead of holding them half-lifted.",
     "stretch": "Sit on your right hand, turn the head about 45° to the left and nod towards the left armpit. Stop at a mild pull, then change sides.",
     "fascia": "Lies under trapezius and sternocleidomastoid within the deep neck fascia, and attaches to the shoulder blade directly above rhomboid minor. Part of the Deep Back Arm Line in this model.",
-    "sources": ["gray2020", "neumann2017"]
+    "sources": ["gray2020", "neumann2017", "henry2023", "castelein2016"]
   },
   "trapezius": {
     "origin": "Back of the skull, ligamentum nuchae (neck ligament) and the spinous processes of C7–T12.",
@@ -330,7 +330,7 @@
     "actions": ["Moves the thigh out to the side", "Keeps the pelvis level on one leg", "Front fibres turn the thigh in, back fibres turn it out"],
     "daily": "Every step: as one foot leaves the ground, the muscle on the standing side stops the pelvis dropping.",
     "feel": "Fingers between the rim of the hip bone and the bony point at the side of the hip. Shift onto that leg and lift the other foot: it hardens.",
-    "train": "Side-lying leg raises came out top in one EMG comparison. Move on to single-leg squats and single-leg deadlifts, keeping the pelvis level and the knee over the foot.",
+    "train": "Side-lying leg raises came out top in one EMG comparison, well ahead of clams. Move on to single-leg squats and single-leg deadlifts, keeping the pelvis level and the knee over the foot.",
     "stretch": "Stand and cross one leg behind the other, let the hip of the back leg slide out to that side and reach the same arm overhead. Hold a wall for balance.",
     "fascia": "Its strong covering fascia runs down into the fascia lata of the thigh, between tensor fasciae latae in front and gluteus maximus behind. Part of the Lateral Line in this model.",
     "sources": ["gray2020", "distefano2009", "neumann2010"]
@@ -362,14 +362,14 @@
   "piriformis": {
     "origin": "Front of the sacrum (S2–S4), with some fibres from the hip bone near the sciatic notch and from the sacrotuberous ligament.",
     "insertion": "Top of the greater trochanter, the bony point at the side of the hip.",
-    "nerve": "Nerve to piriformis (S1, S2, sometimes L5).",
+    "nerve": "Nerve to piriformis (S1, S2, sometimes L5) in most books; a dissection study found the superior gluteal nerve in most people.",
     "actions": ["Turns the straight thigh outwards", "Moves the thigh out to the side when the hip is bent", "Holds the ball of the hip in its socket"],
     "daily": "Getting out of a car, rising from a low chair and turning on the standing leg.",
     "feel": "Halfway between the sacrum and the bony point of the hip, deep under gluteus maximus. The sciatic nerve passes just below it, and in some people through it, so press lightly.",
     "train": "With the hip nearly straight, turn the thigh out against a band. With the hip bent, push the knees apart, as in clams or banded squats: its turning role fades as the hip bends.",
     "stretch": "Lie on your back, bend the hip to about 90° and draw the knee across towards the opposite shoulder. A mild stretch in the buttock is enough; if it tingles, ease off.",
     "fascia": "Some fibres start on the sacrotuberous ligament, and its tendon often joins those of gluteus medius or obturator internus at the hip.",
-    "sources": ["gray2020", "delp1999", "vaarbakken2014"]
+    "sources": ["gray2020", "delp1999", "vaarbakken2014", "jeno2026"]
   },
   "psoas": {
     "origin": "Sides of the vertebrae and discs from T12 to L5, and the transverse processes of L1–L5.",
@@ -405,7 +405,7 @@
     "train": "Mix quick lifts with holds of up to about 10 seconds, letting go fully each time. Start lying, then sitting and standing, then use a lift just before a cough or a heavy rep.",
     "stretch": "Child's pose or a supported deep squat with slow breaths: feel the floor widen and drop a little as you breathe in.",
     "fascia": "Hangs from the fascia of obturator internus by the tendinous arch, so the pelvic floor and a deep hip rotator share one sheet. A branch of the Deep Front Line in this model.",
-    "sources": ["gray2020", "moore2018"]
+    "sources": ["gray2020", "moore2018", "gowda2026"]
   },
   "sacrotuberous": {
     "origin": "Back of the hip bone (posterior iliac spines), the lower sacrum and the top of the tailbone.",

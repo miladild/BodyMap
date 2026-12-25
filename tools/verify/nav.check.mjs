@@ -1,6 +1,7 @@
 // Navigation (src/nav) with the real body data: the pivot never moves the picture, zoom keeps the point under the pointer, the view cannot
 // lose the figure and always comes to rest, every muscle lies in a sensible map region, region views show their region, and the buttons
-// keep clear of the other things in the viewport. Then the same through the real viewer and three.js controls, on the fake page.
+// keep clear of the other things in the viewport. Then the same through the real viewer and three.js controls, on the fake page: turning close up
+// keeps clear of the neighbouring limbs, trackpad gestures have a sane speed, interrupted flights leave a good pivot and history, and nothing polls.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bundle, need, read, report, root } from './lib.mjs';
@@ -92,8 +93,41 @@ function pure(N, packs, parts, bad) {
   h.note(A); h.note(at(0.05)); if (h.canBack) bad.push('a small movement made a new history entry');
   h.note(B); h.note(C); if (h.back() !== B || h.back() === null || h.canBack || !h.canForward) bad.push('history: back is wrong'); if (h.forward() !== B) bad.push('history: forward is wrong');
   h.note(D); if (h.canForward || h.back() !== B) bad.push('history: a new view must drop the views ahead'); h.forward(); h.note(A, false); if (h.canForward || h.back() !== B) bad.push('history: an automatic view must replace the current one');
+  const slow = new N.ViewHistory(); for (let i = 0; i <= 12; i++) slow.note(at(i * 0.25)); if (!slow.canBack) bad.push('many small movements never make a history entry');
   for (let i = 0; i < 9; i++) h.note(at(i)); let n = 0; while (h.back()) n++; if (n !== 2) bad.push(`history keeps ${n + 1} views instead of 3`);
   return `${count} muscle positions, pivot ${each.toFixed(2)} ms and within 30 mm of the surface for ${good} of ${hits} rays, at rest after at most ${most} frames`;
+}
+
+/** The camera keeps its distance from the neighbouring limbs in every direction, without jumps; ghosts and hidden parts do not count. */
+function clearance(N, parts, bad) {
+  const places = { 'inner thigh': [0.045, 0.62, 0.09], 'inner calf': [0.05, 0.28, 0.06], hand: [0.26, 0.74, 0.12], 'inner arm': [0.19, 1.15, 0.06], belly: [0, 1, 0.15], neck: [0.04, 1.42, 0.06] };
+  const at = (m) => (e) => { let b = 9; for (const { pm: a, pf: f } of parts) for (let i = 0; i < a.length; i += 3) { const d = (a[i] + (f[i] - a[i]) * m - e[0]) ** 2 + (a[i + 1] + (f[i + 1] - a[i + 1]) * m - e[1]) ** 2 + (a[i + 2] + (f[i + 2] - a[i + 2]) * m - e[2]) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
+  const dir = (az, el) => N.orbit([0, 0, 0], az, el, 1).eye; let least = 9, before = 9, steep = 0, slow = 0; new N.Swing(parts, 0.5, places.hand, 0.3, [0, 0, 1]);
+  for (const [what, t] of Object.entries(places)) for (const d of [0.2, 0.35]) {
+    const m = d === 0.2 ? 0 : 0.5, gap = at(m), t0 = process.hrtime.bigint(), s = new N.Swing(parts, m, t, d, [0, 0, 1]); slow = Math.max(slow, Number(process.hrtime.bigint() - t0) / 1e6);
+    if (Math.abs(s.at([0, 0, 1]) / d - 1) > 1e-6) bad.push(`${what}: the turn does not begin at the distance the user chose`);
+    let last = 0; for (let i = 0; i <= 360; i++) { const r = s.at(dir(i * Math.PI / 180, 0)); if (!(r >= d && r < 1)) bad.push(`${what}: distance ${r}`); if (last) steep = Math.max(steep, Math.abs(Math.log(r / last)) * 180 / Math.PI); last = r; }
+    for (let i = 0; i < 12; i++) { const u = dir(i * Math.PI / 6, 0); least = Math.min(least, gap(t.map((v, k) => v + u[k] * s.at(u)))); before = Math.min(before, gap(t.map((v, k) => v + u[k] * d))); }
+  }
+  if (least < 0.045) bad.push(`the camera comes within ${(least * 1000).toFixed(0)} mm of a neighbour while turning`); if (steep > 1.7) bad.push(`the distance changes by a factor of e in ${(57.3 / steep).toFixed(0)} degrees of turning`);
+  if (slow > 40) bad.push(`preparing a turn takes ${slow.toFixed(0)} ms`); // about 4 ms when the PC is idle
+  const ghosts = parts.map((p) => ({ ...p, _st: 'ghost' })), g = new N.Swing(ghosts, 0, places.hand, 0.2, [0, 0, 1]); if (g.at([-1, 0, 0]) !== 0.2) bad.push('ghosted parts push the camera away');
+  // an isolated muscle inside ghosts is what the user looks at
+  const psoas = parts.find((p) => /psoas major/i.test(p.n) && p.s === 'L'), solo = parts.map((p) => ({ ...p, _st: p === psoas ? 'solid' : 'ghost' })), eye = [psoas.c[0], psoas.c[1], 1.2], to = [0, 0, -1];
+  const seen = N.pivotDepth(solo, 0, { eye, target: psoas.c }), wall = N.pivotDepth(parts, 0, { eye, target: psoas.c }); if (Math.abs(1.2 - seen - psoas.c[2]) > 0.05 || wall > seen - 0.03) bad.push('the pivot is on the ghosted belly, not on the isolated psoas'); if (N.lookedUpon(solo, 0, [0.25, 0.3, 1.2], to) === null) bad.push('ghosts count as nothing where no solid part is near');
+  return `turning keeps ${(least * 1000).toFixed(0)} mm clear (${(before * 1000).toFixed(0)} without), prepared in ${slow.toFixed(0)} ms`;
+}
+
+/** Realistic wheel events: [ms, deltaY] lists, 60 or 120 a second, a flick with the tail that the system adds. */
+const flick = (peak, tau, hz = 60) => { const out = []; for (let t = 0; t < 2000; t += 1000 / hz) { const v = t < 60 ? peak * t / 60 : peak * Math.exp(-(t - 60) / tau), d = Math.round(v * 1000 / hz); if (d) out.push([t, -d]); } return out; };
+const notches = (n, every, d = 100) => Array.from({ length: n }, (_, i) => [i * every, -d]);
+function gestures(N, bad) {
+  const total = (list, more) => { const w = N.createWheel(); return -list.reduce((s, [t, d]) => s + w.step({ deltaY: d, deltaMode: 0, ctrlKey: false, ...more }, 5000 + t), 0); }, times = (ln) => Math.exp(ln);
+  const R = { notch: total(notches(1, 0)), ten: total(notches(10, 90)), fine: total(notches(80, 11, 12.5)), slow: total(Array.from({ length: 60 }, (_, i) => [i * 16.7, -5])), flick: total(flick(4, 325)), hard: total(flick(9, 325, 120)), spin: total(notches(150, 8)), pinch: total(Array.from({ length: 30 }, (_, i) => [i * 16.7, -100 * Math.LN2 / 30]), { ctrlKey: true }), ctrl: total(notches(1, 0), { ctrlKey: true }), lines: total([[0, -3]], { deltaMode: 1 }) };
+  const want = { notch: [1.15, 1.3], ten: [5, 9], fine: [5, 9], slow: [1.5, 2.2], flick: [2, 5], hard: [2.5, 7], spin: [2, 15], pinch: [2, 4], ctrl: [1.15, 1.3], lines: [1.05, 1.3] };
+  for (const [k, [a, b]] of Object.entries(want)) if (!(times(R[k]) > a && times(R[k]) < b)) bad.push(`wheel: ${k} zooms ${times(R[k]).toFixed(2)} times, expected ${a} to ${b}`);
+  if (Math.abs(R.ten - R.fine) > 0.12) bad.push('wheel: a high-resolution wheel has another speed than a plain one'); const w = N.createWheel(); if (w.step({ deltaY: 0, deltaMode: 0 }, 1) || w.step({ deltaY: NaN, deltaMode: 0 }, 2)) bad.push('wheel: sideways scrolling zooms');
+  return `a notch zooms ${times(R.notch).toFixed(2)}x, a hard flick ${times(R.hard).toFixed(1)}x, a pinch to double ${times(R.pinch).toFixed(1)}x`;
 }
 
 /** The viewport things that can meet, from the numbers in the CSS. The toolbar and the bottom bar are outside the viewport, so they cannot. */
@@ -121,14 +155,14 @@ function layout(bad) {
 }
 
 /** createNav on the real viewer: events in, camera out. */
-async function driven(bad, parts) {
-  const page = fakePage({ gl: fakeGL() }), { canvas, document } = page, view = canvas.parentElement, wholes = [], opened = [];
+async function stage(bad, parts, size = {}) {
+  const page = fakePage({ gl: fakeGL(), ...size }), state = { m: 0, parts, said: '', timers: 0 }, W = size.width ?? 900, H = size.height ?? 700, { canvas, document } = page, view = canvas.parentElement, wholes = [], opened = []; const later = globalThis.setTimeout; globalThis.setTimeout = (...a) => { state.timers++; return later(...a); };
   const make = () => { const kids = new Map(), l = new Map(), e = { style: {}, dataset: {}, hidden: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, attributes: {}, setAttribute(k, v) { e.attributes[k] = v; }, removeAttribute() {}, appendChild() {}, focus() {}, contains: () => false, closest: () => null, querySelectorAll: () => [],
     querySelector: (s) => kids.get(s) ?? kids.set(s, make()).get(s), addEventListener: (t, f) => l.set(t, f), dispatchEvent: (v) => l.get(v.type)?.(v) }; return e; };
   const made = []; document.createElement = () => { const e = make(); made.push(e); return e; }; document.createElementNS = document.createElement; view.appendChild ??= () => {}; canvas.closest = () => null; globalThis.Element = class { static [Symbol.hasInstance](x) { return !!x?.closest; } }; document.body.closest = () => null; view.contains = () => true;
   const { createViewer, createNav, nearestPreset } = await bundle(`export { createViewer } from './viewer'; export { createNav } from './nav'; export { nearestPreset } from './nav/pivot';`), V = createViewer(canvas);
   const pose = () => [V.camera.position.toArray(), V.controls.target.toArray()], dist = () => len(sub(...pose())), dirOf = () => { const [a, b] = pose(), d = sub(b, a), l = len(d); return d.map((v) => v / l); };
-  const api = { V, canvas, parts: () => parts, rows: () => new Map(), morph: () => 0, peel: () => 0, stopPlay() {}, announce() {}, camPreset: (k) => { wholes.push(k); V.flyTo(V.camera.position.clone().set(0, 0.83, 0), V.camera.position.clone().set(k === 'back' ? 0 : 0, 0.95, k === 'back' ? -3.9 : 3.9), 800); } };
+  const api = { V, canvas, parts: () => state.parts, rows: () => new Map(), morph: () => state.m, peel: () => 0, stopPlay() {}, announce(t) { state.said = t; }, camPreset: (k) => { wholes.push(k); V.flyTo(V.camera.position.clone().set(0, 0.83, 0), V.camera.position.clone().set(k === 'back' ? 0 : 0, 0.95, k === 'back' ? -3.9 : 3.9), 800); } };
   const nav = createNav(api), P = V.camera.position.constructor; V.controls.target.set(0, 0.83, 0); V.camera.position.set(0, 0.95, 3.9); V.controls.update(); V.request();
   const run = async (s) => { for (const end = page.now + s * 1000; page.now < end;) await page.frame(); };
   const rest = async (what) => { await run(6); let n = 0; for (let i = 0; i < 60; i++) n += await page.frame(); if (n) bad.push(`${what}: still drawing 6 s later`); };
@@ -136,10 +170,14 @@ async function driven(bad, parts) {
   const key = (k, more) => { let used = false; window.dispatchEvent({ type: 'keydown', key: k, target: canvas, preventDefault() { used = true; }, stopPropagation() {}, ...more }); return used; };
   const drag = async (dx, dy, more) => { let x = 450, y = 350; on('pointerdown', { clientX: x, clientY: y, pageX: x, pageY: y, ...more }); for (let i = 0; i < 20; i++) { x += dx / 20; y += dy / 20; on('pointermove', { clientX: x, clientY: y, pageX: x, pageY: y, ...more }); await page.frame(); } on('pointerup', { clientX: x, clientY: y, pageX: x, pageY: y, buttons: 0, ...more }); };
   const same = (a, b, eps = 0.02) => len(sub(a[0], b[0])) < eps && len(sub(a[1], b[1])) < eps;
+  return { page, canvas, document, view, turn: () => made.map((e) => e.querySelector('.nav-turn')).forEach((b) => b.dispatchEvent({ type: 'click' })), V, P, nav, state, wholes, opened, nearestPreset, pose, dist, dirOf, run, rest, on, key, drag, same, screen: (p) => { const v = new P(...p).project(V.camera); return [(v.x + 1) * W / 2, (1 - v.y) * H / 2]; } };
+}
+async function driven(bad, parts) {
+  const { page, V, nav, wholes, opened, nearestPreset, pose, dist, dirOf, run, rest, on, key, drag, same, screen } = await stage(bad, parts);
   await rest('at the start'); const home = pose();
 
   // wheel on the left hand: closer to it, the picture does not turn, and the hand is the new pivot
-  const hand = [0.27, 0.73, 0.15], screen = (p) => { const v = new P(...p).project(V.camera); return [(v.x + 1) * 450, (1 - v.y) * 350]; }, [hx, hy] = screen(hand), d0 = dist(), f0 = dirOf();
+  const hand = [0.27, 0.73, 0.15], [hx, hy] = screen(hand), d0 = dist(), f0 = dirOf();
   for (let i = 0; i < 14; i++) { on('wheel', { clientX: hx, clientY: hy, deltaY: -100, deltaMode: 0 }); await run(0.05); }
   await rest('wheel'); const [sx, sy] = screen(hand);
   if (!(dist() < d0 * 0.3)) bad.push(`14 wheel steps only went from ${d0.toFixed(2)} m to ${dist().toFixed(2)} m`);
@@ -173,11 +211,65 @@ async function driven(bad, parts) {
   const [px, py] = screen([0, 1.5, 0.15]); if (!(dist() < before * 0.45)) bad.push(`a pinch went from ${before.toFixed(2)} m to ${dist().toFixed(2)} m`); if (Math.hypot(px - cx, py - cy) > 90) bad.push(`the head moved ${Math.hypot(px - cx, py - cy).toFixed(0)} px while pinching on it`);
 }
 
+/** What goes wrong in practice: flights cut short, leftovers of a flick, a hidden page, odd sizes, a figure that changes. */
+async function rough(bad, parts) {
+  const T = await stage(bad, parts), { page, V, P, state, pose, dist, dirOf, run, rest, on, key, drag, same } = T, wheel = (y, more) => on('wheel', { clientX: 450, clientY: 350, deltaY: y, ...more });
+  const fly = (t, d, ms = 900) => V.flyTo(new P(...t), new P(t[0], t[1], t[2] + d), ms), go = async (t, d) => { fly(t, d); await rest('a flight'); }, finite = (what, S = T) => { if (![...S.pose()[0], ...S.pose()[1]].every(Number.isFinite)) bad.push(`${what}: the camera is nowhere`); };
+  await rest('at the start'); const home = pose();
+
+  // turning around the hand: out before the trunk, back afterwards, the same way in reverse, no jumps; a frame costs next to nothing
+  await go([0.26, 0.74, 0.12], 0.3); const start = pose(), ds = []; let most = 0, step = 0, cost = 0, frames = 0; const { hrtime } = process, hook = V.frameHooks.findIndex((f) => /follow/.test(String(f))), real = V.frameHooks[hook];
+  V.frameHooks[hook] = (...a) => { const t = hrtime.bigint(), r = real(...a); if (frames++ > 3) cost += Number(hrtime.bigint() - t) / 1e6; return r; }; V.controls.autoRotateSpeed = 20; V.controls.autoRotate = true; V.request();
+  for (let i = 0; i < 180; i++) { await page.frame(); ds.push(dist()); most = Math.max(most, dist()); if (i) step = Math.max(step, Math.abs(Math.log(ds[i] / ds[i - 1]))); } V.controls.autoRotate = false; await rest('auto-rotate'); V.frameHooks[hook] = real;
+  if (most < 0.45) bad.push(`turning around the hand goes through the trunk: at most ${most.toFixed(2)} m away`); if (step > 0.08) bad.push(`the distance jumps by ${(step * 100).toFixed(0)}% in one frame while turning`); if (Math.abs(dist() - 0.3) > 0.01) bad.push(`after a full turn the camera is ${dist().toFixed(2)} m away instead of 0.30`); if (cost / frames > 1) bad.push(`turning costs ${(cost / frames).toFixed(2)} ms a frame`);
+  let flips = 0; for (let i = 2; i < ds.length; i++) flips += (ds[i] - ds[i - 1]) * (ds[i - 1] - ds[i - 2]) < -1e-7; if (flips > 6) bad.push(`the distance changes direction ${flips} times in one turn`);
+  await go([0.26, 0.74, 0.12], 0.3); await drag(400, 0); await rest('dragging around the hand'); const out = dist(); wheel(100); await rest('wheel'); const own = dist(); await drag(8, 0); await rest('a small drag'); if (Math.abs(dist() / own - 1) > 0.03) bad.push(`a small drag after zooming changes the distance from ${own.toFixed(2)} to ${dist().toFixed(2)} m`); if (!(out > 0.3)) bad.push('dragging towards the trunk does not ease out');
+  // the button that shows the other side goes around the outside of the arm
+  await go([0.26, 0.74, 0.12], 0.3); let inner = 9; T.turn(); for (let i = 0; i < 70; i++) { await page.frame(); inner = Math.min(inner, pose()[0][0]); } await rest('turning around'); if (dirOf()[2] < 0.9) bad.push('the turn button does not show the other side'); if (inner < 0.2) bad.push(`the turn button takes the camera through the trunk (x = ${inner.toFixed(2)})`);
+
+  // a long flight close up rises on the way
+  await go([0.15, 1.33, 0.06], 0.5); fly([0.1, 0.04, 0.12], 0.5); let high = 0, blur = 0, b = pose()[1]; for (let i = 0; i < 90; i++) { await page.frame(); high = Math.max(high, dist()); const c = pose()[1]; blur = Math.max(blur, len(sub(b, c)) * 60 / (0.4987 * dist())); b = c; } await rest('a long flight'); if (high < 1.2) bad.push(`from the shoulder to the foot the camera stays ${high.toFixed(2)} m close`); if (blur > 4) bad.push(`from the shoulder to the foot ${blur.toFixed(1)} picture heights a second go by`); if (Math.abs(dist() - 0.5) > 0.01) bad.push('a long flight ends at the wrong distance');
+
+  // a flight cut short by a drag: the pivot is on the body; back returns to where the flight began, also while it is still going
+  await go([0, 1.5, 0.1], 0.5); const head = pose(); fly([0.6, 1.2, 0.1], 0.5); await run(0.6); await drag(60, 0); await rest('a flight cut short'); finite('a flight cut short'); const [, o] = pose(); if (!parts.some((p) => o.every((v, k) => v > p.b[k] - 0.1 && v < p.b[k + 3] + 0.1))) // the middle of the picture may pass a little beside it
+    bad.push('after a flight cut short the pivot is in the air');
+  key('Backspace'); await rest('previous view'); if (!same(head, pose())) bad.push('back after a flight cut short does not return to its start');
+  fly([0.08, 0.42, 0.08], 0.5); await run(0.3); key('Backspace'); await rest('previous view'); if (!same(head, pose())) bad.push('back during a flight does not return to its start');
+  wheel(-100); wheel(-100); wheel(-100); await run(0.05); key('Backspace'); await rest('previous view'); if (!same(head, pose())) bad.push('back right after zooming does not return to the view before');
+  // wheel during a flight stops it; the tail of an earlier flick does not
+  fly([0.08, 0.42, 0.08], 0.5); await run(0.4); wheel(-100); await run(0.05); if (V.flying()) bad.push('the wheel does not stop a flight'); await rest('wheel during a flight'); finite('wheel during a flight');
+  await go([0, 1.5, 0.1], 0.5); const tail = flick(4, 325), t0 = page.now; let n = 0, cut = false; while (n < tail.length) { while (n < tail.length && tail[n][0] <= page.now - t0) wheel(tail[n++][1]); if (!cut && page.now - t0 > 250) { cut = true; fly([0, 0.83, 0], 3.9); } await page.frame(); } await rest('a flick and a flight'); if (Math.abs(dist() - 3.9) > 0.05) bad.push(`the tail of a flick stopped a flight at ${dist().toFixed(2)} m`);
+  // a whole flick through the real controls, and quick changes of direction
+  const f0 = dist(), s0 = page.now; for (n = 0; n < tail.length;) { while (n < tail.length && tail[n][0] <= page.now - s0) wheel(tail[n++][1]); await page.frame(); } await rest('a flick'); if (f0 / dist() > 6 || f0 / dist() < 1.8) bad.push(`a flick zooms ${(f0 / dist()).toFixed(1)} times`);
+  for (let i = 0; i < 60; i++) { wheel(i % 2 ? 100 : -100, { clientX: 100 + i * 12 }); if (i % 7 === 0) await drag(i % 3 ? 90 : -90, i % 2 ? 60 : -60, i % 5 === 0 ? { button: 2, buttons: 2 } : {}); await page.frame(); } await rest('quick changes'); finite('quick changes'); wheel(0, { deltaX: 50 }); finite('scrolling sideways');
+
+  // held arrow keys: a steady turn, no whirl
+  await go([0, 0.83, 0], 3.9); let turned = 0, d = dirOf(); key('ArrowLeft'); await run(0.5); d = dirOf(); for (let i = 0; i < 30; i++) { key('ArrowLeft', { repeat: true }); await page.frame(); await page.frame(); const e = dirOf(); turned += Math.acos(Math.min(1, dot(d, e))); d = e; } if (turned < 1 || turned > 2.2) bad.push(`a held arrow key turns ${(turned * 57.3).toFixed(0)} degrees a second`); await rest('arrow keys');
+
+  // the figure changes while it is looked at closely; everything hidden
+  const eyeLevel = 1.55; await go([0, eyeLevel, 0.12], 0.4); for (let i = 1; i <= 20; i++) { state.m = i / 20; V.request(); await page.frame(); if (i === 10) await drag(40, 0); } await rest('male to female'); finite('male to female'); if (Math.abs(pose()[1][1] - eyeLevel * 0.955) > 0.02) bad.push('the face slides out of the picture when the figure changes'); state.m = 0; V.request(); await rest('back to male');
+  const none = parts.map((p) => ({ ...p, _st: 'hidden' })); state.parts = none; wheel(-100); await drag(100, 40); await drag(100, 40, { button: 2, buttons: 2 }); key('+'); key('0'); await rest('everything hidden'); finite('everything hidden'); state.parts = parts;
+
+  // nothing polls: page hidden during a flight, during a zoom and outside the figure, or a model that never arrives
+  const quiet = async (what) => { await run(1); state.timers = 0; await run(20); if (state.timers) bad.push(`${what}: ${state.timers} timers in 20 s`); };
+  const hide = (h) => { T.document.hidden = h; T.document.dispatchEvent({ type: 'visibilitychange' }); };
+  await go([0, 1.2, 0.1], 0.6); fly([0, 0.83, 0], 3.9); await run(0.2); hide(true); await quiet('hidden during a flight'); hide(false); await rest('shown again'); if (V.flying() || Math.abs(dist() - 3.9) > 0.05) bad.push('a flight does not end after the page was hidden');
+  wheel(-100); await page.frame(); hide(true); await quiet('hidden during a zoom'); hide(false); await rest('shown again'); await drag(900, 700, { button: 2, buttons: 2 }); hide(true); await quiet('hidden while the figure comes back'); hide(false); await rest('shown again');
+  state.parts = []; await drag(50, 50); wheel(-100); for (const k of ['+', '0', 'Backspace', 'ArrowLeft']) key(k); await quiet('no model'); state.parts = parts; key('0'); await rest('model at last'); finite('no model');
+
+  // odd sizes
+  for (const size of [{ width: 1, height: 1 }, { width: 40, height: 700 }, { width: 2400, height: 60 }]) {
+    const S = await stage(bad, parts, size), what = `${size.width}x${size.height}`, x = size.width / 2, y = size.height / 2; S.V.resize(); await S.rest(what); for (const k of ['0', '+', '+', 'ArrowUp', '2']) { S.key(k); await S.run(0.3); }
+    S.on('wheel', { clientX: x, clientY: y, deltaY: -240 }); await S.run(0.2); await S.drag(60, 60, { button: 2, buttons: 2 }); await S.drag(60, 60); const p = parts[40]; for (let i = 0; i < 2; i++) S.nav.tap(p, { clientX: x, clientY: y, pointerType: 'mouse' }, () => {}); await S.rest(what); finite(what, S);
+  }
+  return `shoulder to foot at most ${blur.toFixed(1)} picture heights a second, ${(cost / frames).toFixed(2)} ms a frame while turning`;
+}
+
 export async function run() {
-  const N = await bundle(`export * from './nav/pivot'; export * from './nav/history'; export * from './nav/regions'; export { MAP } from './nav/region-data'; export { REGION } from './dissect-data'; export { fetchPack } from './mesh/decode'; export { mergePack, attachViews } from './mesh/merge';`);
+  const N = await bundle(`export * from './nav/pivot'; export * from './nav/clearance'; export * from './nav/wheel'; export * from './nav/history'; export * from './nav/regions'; export { MAP } from './nav/region-data'; export { REGION } from './dissect-data'; export { fetchPack } from './mesh/decode'; export { mergePack, attachViews } from './mesh/merge';`);
   globalThis.fetch = async (url) => { const b = readFileSync(join(root, 'dist', String(url).split('/').pop())); return new Response(b, { headers: { 'content-length': String(b.length) } }); };
   const packs = {}; for (const [k, base] of [['muscles', 0], ['bones', 512]]) packs[k] = N.attachViews(N.mergePack(await N.fetchPack(k + '.json', () => {}), base));
-  const parts = [...packs.muscles.parts, ...packs.bones.parts], bad = [], note = pure(N, packs, parts, bad), sizes = layout(bad);
-  await driven(bad, parts); report([...new Set(bad)]);
-  return `${note}; no overlap at ${sizes}; mouse, touch and keys drive the real controls`;
+  const parts = [...packs.muscles.parts, ...packs.bones.parts], bad = [], note = [pure(N, packs, parts, bad), clearance(N, parts, bad), gestures(N, bad)].join('; '), sizes = layout(bad);
+  await driven(bad, parts); const more = await rough(bad, parts); report([...new Set(bad)]);
+  return `${note}; no overlap at ${sizes}; ${more}; mouse, touch and keys drive the real controls`;
 }

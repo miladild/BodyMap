@@ -139,7 +139,7 @@ export function validate(data: TrainData, muscleKeys: Iterable<string>, lineIds:
 }
 // Textbooks are only further reading: the texts were not checked against them, so they must not look like the source of a claim.
 export function sourceGroups(list: Source[]): [title: string, items: Source[]][] {
-  return ([['Studies', list.filter(s => !s.book)], ['Further reading', list.filter(s => s.book)]] as [string, Source[]][]).filter(g => g[1].length);
+  return ([['Studies and references', list.filter(s => !s.book)], ['Further reading', list.filter(s => s.book)]] as [string, Source[]][]).filter(g => g[1].length);
 }
 // 'Neumann 2017' for a source link; the full reference goes into its tooltip.
 export function citation(s: Source): string {

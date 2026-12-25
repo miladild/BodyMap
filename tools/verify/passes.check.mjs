@@ -19,7 +19,7 @@ function shaderRules({ THREE, bodyMaterial, idMaterial, ghostDepthMaterial, make
 }
 
 export async function run() {
-  const lib = await bundle(`export * as THREE from 'three'; export * from './materials'; export * from './render/ranges'; export { packNormals } from './body';`), { PASS, drawsPart } = lib;
+  const lib = await bundle(`export * as THREE from 'three'; export * from './materials'; export * from './render/ranges'; export { packNormals } from './mesh/merge';`), { PASS, drawsPart } = lib;
   const { rules, vertex } = shaderRules(lib), texel = (sd, o) => ({ r: sd[o] / 255, g: sd[o + 1] / 255, b: sd[o + 2] / 255, a: sd[o + 3] / 255 });
 
   // every byte value that can matter, one part, a texture one texel wide
@@ -71,6 +71,11 @@ export async function run() {
   // without the multi-draw extension: the same draws
   const { extensions } = V.renderer, has = extensions.has, key = (d) => d.map((x) => `${x.object.id}:${x.start}+${x.count}`).join(); const fast = key(run.shoot()); extensions.has = (n) => n !== 'WEBGL_multi_draw' && has(n);
   need(key(run.shoot()) === fast, 'the draws differ without WEBGL_multi_draw'); extensions.has = has;
+
+  // picking: at one place any solid part is nearer than any ghost, and the order within each kind stays
+  { const id = { uniforms: {}, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; lib.idMaterial(lib.makeShared(null, null)).onBeforeCompile(id);
+    const m = /if \(SOLID < 0\.5\) gl_Position\.z = ([^;]+);/.exec(id.vertexShader); need(m, 'materials.ts: the pick pass no longer prefers solid parts'); const z = new Function('gl_Position', 'st', `return ${m[1]}`), at = (d, g) => z({ z: d * 2, w: 2 }, { g }) / 2, ds = [-1, -0.5, 0, 0.5, 0.99, 1];
+    for (const a of ds) for (const b of ds) { need(at(a, 0) <= at(b, 1), 'picking: a ghost can hide a solid part'); for (const g of [0, 1]) need(a >= b || at(a, g) < at(b, g), 'picking: the depth order changed'); need(Math.abs(at(a, 0)) <= 1 && Math.abs(at(a, 1)) <= 1, 'picking: a part leaves the depth range'); } }
 
   // the blend, evaluated as the shader has it, against (1 - m) * male + m * female in 32-bit floats
   const f = Math.fround, blend = (what, male) => { const m = new RegExp(`${what} = ([^;]*uMorph[^;]*);`).exec(vertex); need(m, `materials.ts: no uMorph blend for ${what}`); return new Function(what, male, 'uMorph', `return ${m[1]}`); };

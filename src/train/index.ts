@@ -46,16 +46,16 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
     const st = get('#stage'), r = st.getBoundingClientRect(), seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
     if (seen < Math.min(r.height, innerHeight) * 0.6) st.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
   }
-  function showMuscle(k: MuscleKey) {
+  function showMuscle(k: MuscleKey, from: HTMLElement) {
     const ps = api.parts().filter(p => p.grp === 'm' && p.k === k); if (!ps.length) { api.announce(`${api.nameOf(k)} is not on the figure yet`); return; }
     const name = api.nameOf(k).toLowerCase(), named = (p: Part) => +(p.row.toLowerCase() === name);
     const best = [...ps].sort((a, b) => +(a.s === 'R') - +(b.s === 'R') || named(b) - named(a) || b.r - a.r)[0];
-    api.focusParts(ps); api.openCard(best); showStage();
+    api.focusParts(ps); api.openCard(best, from); showStage();
   }
 
   /* ---- shared pieces ---- */
   const exBtn = (ex: Exercise, from: 'card' | 'line', role?: string) => btn('', () => open(ex, from), ex.name, role && h('small', '', role));
-  const muscleBtns = (ks: MuscleKey[], cls: string) => h('div', 'tbtns ' + cls, ...ks.map(k => btn('', () => showMuscle(k), api.nameOf(k))));
+  const muscleBtns = (ks: MuscleKey[], cls: string) => h('div', 'tbtns ' + cls, ...ks.map(k => btn('', b => showMuscle(k, b), api.nameOf(k))));
   const link = (s: Source, text: string) => { const a = h('a', '', text); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
   const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citation(s))])));
   const block = (title: string, ...body: (HTMLElement | string | null | undefined | false)[]) => { const kids = body.filter((k): k is HTMLElement => !!k); return kids.length ? [h('h3', '', title), ...kids] : []; };
@@ -103,7 +103,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   }
   function renderDetail(ex: Exercise) {
     const title = h('h2', '', ex.name); title.tabIndex = -1;
-    const lineBtns = ex.lines.map(id => { const l = hooks.lines[id]; if (!l) return null; const b = btn('tline', () => { api.selectLine(id); hooks.selectTab('lines'); panel.scrollTop = 0; }, h('b', '', id), l.name); b.style.setProperty('--lc', l.color); return b; }).filter(Boolean);
+    const lineBtns = ex.lines.map(id => { const l = hooks.lines[id]; if (!l) return null; const b = btn('tline', () => { api.selectLine(id); hooks.selectTab('lines'); panel.scrollTop = 0; const t = get('#detail h2'); t.tabIndex = -1; t.focus({ preventScroll: true }); }, h('b', '', id), l.name); b.style.setProperty('--lc', l.color); return b; }).filter(Boolean);
     detail.replaceChildren(
       h('div', 'tnav', btn('', back, '‹ All exercises'), btn('', clear, 'Clear')), title,
       h('p', 'tm', [ex.pattern, LEVELS[ex.level], ex.equipment.join(', ')].join(' · ')),
@@ -156,9 +156,10 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
 
   /* ---- sources ---- */
   const used = sourcesUsed(DATA), srcEl = get('#tr-sources');
-  srcEl.hidden = !used.length; srcEl.querySelector('summary')!.textContent = `Studies and further reading (${used.length})`;
+  srcEl.hidden = !used.length; srcEl.querySelector('summary')!.textContent = `Studies, references and further reading (${used.length})`;
   srcEl.append(...sourceGroups(used).flatMap(([title, ss]) => [h('h3', '', title), h('ul', '', ...ss.map(s => h('li', '', link(s, s.title), ' ' + s.ref)))]),
-    h('p', '', 'Attachments and nerves follow standard anatomy and were not checked page by page against these books.'));
+    h('p', '', 'Most attachments and nerves were compared with StatPearls chapters; the rest follow standard anatomy. The textbooks were not consulted.'));
   renderList();
-  return { roles: () => lit ? roles(lit) : ['main', 'assists'], ended() { lit = null; bar.hidden = true; sync(); }, cardGuide, lineSection };
+  // when the highlight ends, the bar goes away and Clear is switched off: neither may keep the focus
+  return { roles: () => lit ? roles(lit) : ['main', 'assists'], ended() { const at = document.activeElement; if (bar.contains(at) || at === clearB) api.canvas.focus({ preventScroll: true }); lit = null; bar.hidden = true; sync(); }, cardGuide, lineSection };
 }

@@ -19,7 +19,7 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
     const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
     scene.environment = pmrem.fromScene(room, 0.04).texture; pmrem.dispose(); room.dispose();
   }
-  makeEnvironment(); scene.environmentIntensity = 0.42;
+  scene.environmentIntensity = 0.42;
   const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 40);
   // light rig
   const key = new THREE.DirectionalLight(0xffe6cf, 2.2); key.position.set(-2.2, 3.4, 3.2);
@@ -98,6 +98,8 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
   canvas.addEventListener('webglcontextlost', () => { V.lost = true; cancelAnimationFrame(raf); raf = 0; V.onLost && V.onLost(); });
   canvas.addEventListener('webglcontextrestored', () => { V.lost = false; makeEnvironment(); if (V.onRestored) V.onRestored(); else V.request(); });
 
+  V.prepare = makeEnvironment;
+
   // ---- GPU picking (1x1 target) ----
   const pickRT = new THREE.WebGLRenderTarget(1, 1); const pickBuf = new Uint8Array(4); const pickScene = new THREE.Scene();
   V.pickScene = pickScene;
@@ -116,8 +118,22 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
   // Shaders depend on the kind of target, so the ID scenes are compiled with one bound. compileAsync starts the work before it returns.
   V.compile = (...idScenes) => {
     const jobs = [renderer.compileAsync(scene, camera)];
-    renderer.setRenderTarget(pickRT); for (const s of [pickScene, ...idScenes]) jobs.push(renderer.compileAsync(s, camera)); renderer.setRenderTarget(null);
+    renderer.setRenderTarget(pickRT); try { for (const s of [pickScene, ...idScenes]) jobs.push(renderer.compileAsync(s, camera)); } finally { renderer.setRenderTarget(null); }
     return Promise.all(jobs);
+  };
+  // three uploads a buffer when it is first drawn, which would put 35 MB into the first frame. This draws no triangles into the pick target, one buffer at a time.
+  V.upload = async () => {
+    const big = new Map<THREE.BufferAttribute, boolean>(), add = (a: unknown, index: boolean) => { if (a instanceof THREE.BufferAttribute && a.array.byteLength > 1 << 18) big.set(a, index); }; // true: index buffer
+    scene.traverse(o => { if (o instanceof THREE.Mesh) { const g = o.geometry as THREE.BufferGeometry; Object.values(g.attributes).forEach(a => add(a, false)); add(g.index, true); } });
+    const like = pickScene.children[0] as THREE.Mesh | undefined; if (!like) return;
+    const g = new THREE.BufferGeometry(), none = new THREE.BufferAttribute(new Float32Array(3), 3), m = new THREE.Mesh(g, like.material), s = new THREE.Scene(); // never dispose g: that would delete the uploaded buffers
+    g.boundingSphere = new THREE.Sphere(); g.setDrawRange(0, 0); m.frustumCulled = false; s.add(m);
+    for (const [a, index] of big) {
+      if (V.lost) return;
+      g.setAttribute('position', index ? none : a); g.setIndex(index ? a : null);
+      renderer.setRenderTarget(pickRT); try { renderer.render(s, camera); } finally { renderer.setRenderTarget(null); }
+      await new Promise(r => setTimeout(r));
+    }
   };
 
   // ---- camera flights ----

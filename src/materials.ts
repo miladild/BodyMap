@@ -145,7 +145,7 @@ export function skinMaterial(shared: SharedUniforms) {
   return mat;
 }
 
-// Picking: encodes aPart+1 in RGB, respects visibility (not ghost distinction)
+// Picking: encodes aPart+1 in RGB, respects visibility. The pick pass prefers solid parts, solidOnly leaves ghosts out.
 export function idMaterial(shared: SharedUniforms, solidOnly?: boolean) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
@@ -155,6 +155,7 @@ attribute float aPart; uniform sampler2D uState; flat varying float vId;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
   vec4 st = texelFetch(uState, ivec2(int(aPart) % 1024, 0), 0); vId = aPart + 1.0;
   vec4 pe = texelFetch(uState, ivec2(int(aPart) % 1024, 1), 0);
+  if (SOLID < 0.5) gl_Position.z = (gl_Position.z + (st.g > 0.5 ? 1.0 : -1.0) * gl_Position.w) * 0.5; // solid parts in the near half of the depth range: they win over any ghost in front of them
   if (st.b < 0.5 || pe.a > 0.5 || (SOLID > 0.5 && st.g > 0.5)) gl_Position = vec4(4.0,4.0,4.0,1.0);`)
       .replace('#include <common>', '#include <common>\n#define SOLID ' + (solidOnly ? '1.0' : '0.0'));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nflat varying float vId;')
