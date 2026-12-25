@@ -5,7 +5,7 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 import { DATA } from './data';
-import { PARTS_NOTE, withParts } from '../info/parts';
+import { PARTS_NOTE, partsBasis, withParts } from '../info/parts';
 import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed, studied, STUDIES_NOTE } from './index-data';
 
 export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; connect(ex: Exercise): void }
@@ -119,7 +119,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
       h('div', 'kv',
         ...block('How to do it', h('ol', 'thow', ...ex.how.map(s => h('li', '', s)))), ...block('Where to feel it', para(ex.feel)), ...block('Common mistake', para(ex.avoid)),
         ...block(isStretch(ex) ? 'Stretches' : 'Main muscles', muscleBtns(ex, ex.primary, 'm')), ...block(isStretch(ex) ? 'Also stretches' : 'Assisting muscles', ex.secondary.length ? muscleBtns(ex, ex.secondary, 'a') : null),
-        ex.parts?.length ? h('p', 'trefs', PARTS_NOTE) : null,
+        ex.parts?.length ? h('p', 'trefs', `${PARTS_NOTE} ${partsBasis(ex, api.nameOf)}`) : null,
         ...block('Runs along these lines', lineBtns.length ? h('div', 'tbtns', ...lineBtns) : null, lineBtns.length ? h('p', 'trefs', 'After the Anatomy Trains model. Each line shows how well it is supported.') : null),
         ...(ex.sources?.length ? block('Related studies', h('p', 'trefs', STUDIES_NOTE), studies(ex.sources)) : [])));
     sync();

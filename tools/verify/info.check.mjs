@@ -75,6 +75,10 @@ export async function run() {
     if (![...e.primary, ...e.secondary].includes(k)) problems.push(`exercises.json ${e.id}: ${id}, but ${k} is not one of its muscles`);
     if (Object.keys(PARTS).filter((q) => PARTS[q][0] === k).every((q) => e.parts.includes(q))) problems.push(`exercises.json ${e.id}: every part of ${k} is named; leave them out`);
   }
+  for (const e of exercises) if (e.partsStudied) { // what the app shows as measured: only parts it names, and only with a study to show for it
+    for (const id of e.partsStudied) if (!e.parts?.includes(id)) problems.push(`exercises.json ${e.id}: ${id} is in partsStudied but not in parts`);
+    if (!e.sources?.some((s) => sources[s] && !sources[s].book)) problems.push(`exercises.json ${e.id}: partsStudied without a study in sources`);
+  }
   const from = new Map();
   for (const f of MUSCLES) for (const [k, m] of Object.entries(data[f] ?? {})) {
     if (!keys.has(k)) problems.push(`${f}: "${k}" is not a muscle key of the model`);

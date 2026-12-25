@@ -21,12 +21,15 @@ export interface AppApi {
   // light up muscle keys on the figure, ghost the rest; parts: only these of a muscle that has them (info/parts.ts). With `both` (also
   // when empty) it is a comparison of two exercises: primary = only in A, secondary = only in B, each of the three in its own colour;
   // partsOf: parts only A or only B names, in that colour also when the muscle is in both
-  setTrain(t: { primary: Set<string>; secondary: Set<string>; parts?: ReadonlySet<string>; both?: Set<string>; partsOf?: { a: readonly string[]; b: readonly string[] } } | null): void;
+  setTrain(t: { primary: Set<string>; secondary: Set<string>; parts?: ReadonlySet<string>; both?: Set<string>; partsOf?: { a: readonly string[]; b: readonly string[] }; note?: (p: Part) => string } | null): void; // note: what a muscle's card says about it
   comparing(): boolean;                              // a comparison is what is lit now
   showChain(chain: Chain): void;                     // only while an exercise is on the figure; setTrain drops it
   chain(): Chain | null;                             // what is drawn now
-  light(keys: readonly string[] | null): void;       // muscles lit in green while an entry of a list is hovered or focused; null: none
+  // muscles lit in green while an entry of a list is hovered or focused, with what covers them faded; null: none. parts: as in setTrain
+  light(keys: readonly string[] | null, parts?: ReadonlySet<string>): void;
   walkChain(station: number): void;                  // moves to a station of the focus line
   stopPlay(): void;
+  keepFigure(): (toured: LineId | null) => void;     // remembers the lines and the view; call the result to bring them back. toured: the line tourStation showed since
+  tourStation(line: LineId, station: number): void;  // shows that line alone and goes to one of its stations
   announce(text: string): void;                      // screen reader message
 }

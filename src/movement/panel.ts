@@ -5,7 +5,7 @@ import { compareMovements, COMPARE_NOTE, type Comparison, type JointSide } from 
 import { analyseMovement, CAVEATS, type LineAnalysis, type MovementAnalysis, type Station, type WorkedMuscle } from './analyse';
 import { contacts, type Contact } from './contact';
 import { jointActions, type JointAction } from './actions';
-import { PARTS_NOTE, withParts } from '../info/parts';
+import { PARTS_NOTE, partsBasis, rests, withParts } from '../info/parts';
 import { DATA } from '../train/data';
 import { citations, sourceGroups, sourcesOf, studied, STUDIES_NOTE } from '../train/index-data';
 import type { TrainUI } from '../train';
@@ -206,7 +206,10 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   const link = (s: Source, label: string) => { const a = h('a', '', label); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
   const studies = (ids: string[]) => { const ss = sourcesOf(DATA, ids); return h('ul', 'tstud', ...ss.map((s, i) => h('li', '', link(s, citations(ss)[i]), studied(s)))); };
   const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
-  const muscle = (key: MuscleKey, cls: string) => { const b = btn(cls, x => train.showMuscle(key, x), api.nameOf(key)); b.dataset.k = key; return b; };
+  const muscle = (key: MuscleKey, cls: string, parts: readonly string[] = []) => { // parts: the ones an exercise names, of any muscle
+    const b = btn(cls, x => train.showMuscle(key, x), withParts(api.nameOf(key), key, new Set(parts))); b.dataset.k = key; tagParts(b, parts); return b;
+  };
+  const tagParts = (b: HTMLElement, parts: readonly string[]) => { const mine = parts.filter(x => x.startsWith(b.dataset.k + '.')); if (mine.length) b.dataset.parts = mine.join(' '); };
   const muscles = (ws: WorkedMuscle[]) => h('span', 'mvms', ...ws.map(w => muscle(w.key, w.role)));
   const exButtons = (ids: string[]) => h('div', 'tbtns', ...ids.filter(id => byId.has(id)).map(id => btn('', () => choose(byId.get(id)!, query, others), byId.get(id)!.name)));
 
@@ -214,7 +217,10 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   document.addEventListener('pointerdown', () => { pointed = true; }, true); document.addEventListener('keydown', () => { pointed = false; }, true);
   /** Hovering or focusing inside el lights muscles on the figure; pick gets the muscle of the button under the pointer. */
   function lights(el: HTMLElement, pick: (k?: MuscleKey) => MuscleKey[]) {
-    const on = (e: Event) => api.light(pick((e.target as Element).closest<HTMLElement>('button[data-k]')?.dataset.k));
+    const on = (e: Event) => {
+      const keys = pick((e.target as Element).closest<HTMLElement>('button[data-k]')?.dataset.k);
+      api.light(keys, new Set([...el.querySelectorAll<HTMLElement>('button[data-parts]')].filter(b => keys.includes(b.dataset.k as MuscleKey)).flatMap(b => b.dataset.parts!.split(' '))));
+    };
     el.addEventListener('pointermove', on); el.addEventListener('focus', e => { if (!pointed) on(e); }, true);
     el.addEventListener('pointerleave', () => api.light(null)); el.addEventListener('blur', () => api.light(null), true);
     return el;
@@ -231,7 +237,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     const role = (k: MuscleKey) => ex.primary.includes(k) ? 'main' : ex.secondary.includes(k) ? 'assist' : 'passes';
     return [h('h3', '', 'What moves'), h('ul', 'mvjoints', ...moves.map(j => lights(h('li', j.holds ? 'holds' : '',
       h('p', '', h('b', '', j.joint), ' ', j.action, j.holds && h('small', '', 'holding')),
-      h('div', 'mvms', ...j.muscles.map(k => muscle(k, role(k))))), k => k ? [k] : j.muscles)))];
+      h('div', 'mvms', ...j.muscles.map(k => muscle(k, role(k), ex.parts)))), k => k ? [k] : j.muscles)))];
   }
 
   function station(l: LineAnalysis, s: Station, stretch: boolean) {
@@ -249,14 +255,14 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   // which of the muscles lie against each other: one row per muscle, each pair once
   function touchSection(ex: Exercise): (HTMLElement | false)[] {
     const keys = [...ex.primary, ...ex.secondary]; if (keys.length < 2) return [];
-    const role = (k: MuscleKey) => ex.primary.includes(k) ? 'main' : 'assist', named = (k: MuscleKey, bones: string[]) => { const b = muscle(k, role(k)); if (bones.length) { b.append(h('small', '', bones.length > 3 ? `${bones.slice(0, 2).join(', ')} +${bones.length - 2}` : bones.join(', '))); b.title = `Both are fixed to: ${bones.join(', ')}`; } return b; };
+    const role = (k: MuscleKey) => ex.primary.includes(k) ? 'main' : 'assist', named = (k: MuscleKey, bones: string[]) => { const b = muscle(k, role(k), ex.parts); if (bones.length) { b.append(h('small', '', bones.length > 3 ? `${bones.slice(0, 2).join(', ')} +${bones.length - 2}` : bones.join(', '))); b.title = `Both are fixed to: ${bones.join(', ')}`; } return b; };
     const found = keys.map(a => ({ a, with: touching.filter(c => c.a === a).sort((x, y) => y.share - x.share) })).filter(x => x.with.length);
     const hidden: HTMLElement[] = [], counts: HTMLElement[] = [];
     const fold = (els: HTMLElement[], max: number) => els.length - max > 1 ? els.slice(max) : []; // one more takes no more room than the button
     const rows = found.map(x => {
       const partners = x.with.map(c => named(c.b, c.bones)), cut = fold(partners, PARTNERS), group = h('span', 'mvms', ...partners);
       if (cut.length) { const n = h('span', 'n', `+${cut.length}`); cut.forEach(b => b.hidden = true); hidden.push(...cut); counts.push(n); group.append(n); }
-      return lights(h('li', '', muscle(x.a, role(x.a)), h('span', 'w', 'touches'), group), k => !k || k === x.a ? [x.a, ...x.with.map(c => c.b)] : [x.a, k]);
+      return lights(h('li', '', muscle(x.a, role(x.a), ex.parts), h('span', 'w', 'touches'), group), k => !k || k === x.a ? [x.a, ...x.with.map(c => c.b)] : [x.a, k]);
     });
     const rest = fold(rows, PAIRS); rest.forEach(li => li.hidden = true); hidden.unshift(...rest);
     return [h('h3', '', 'Muscles that touch'), ...(rows.length ? [h('ul', 'mvtouch', ...rows), showAll(`Show all ${touching.length} touching pairs`, hidden, counts),
@@ -307,7 +313,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     const title = h('h2', '', ex.name); title.tabIndex = -1;
     const more = others.filter(x => x.id !== ex.id && x.score > others[0].score * 0.7).slice(0, 4).map(x => x.id);
     const stretch = ex.pattern === 'Mobility';
-    const workedBlock = (label: string, keys: MuscleKey[], cls: 'main' | 'assist') => keys.length > 0 && lights(h('div', 'mvrole', h('span', 'w ' + cls, label), h('span', 'mvms', ...keys.map(k => chip(k, cls, ex)))), own);
+    const workedBlock = (label: string, keys: MuscleKey[], cls: 'main' | 'assist') => keys.length > 0 && lights(h('div', 'mvrole', h('span', 'w ' + cls, label), h('span', 'mvms', ...keys.map(k => chip(k, cls, ex.parts)))), own);
     const [versus, versusBox] = picker(ex, 'Compare with another movement');
     body.replaceChildren(...[
       title,
@@ -319,7 +325,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
       h('h3', '', stretch ? 'Muscles it stretches' : 'Muscles that work'),
       workedBlock(r?.mainLabel || (stretch ? 'Mainly stretched' : 'Main muscles'), ex.primary, 'main'),
       workedBlock(r?.assistLabel || (stretch ? 'Also stretched' : 'Assisting muscles'), ex.secondary, 'assist'),
-      ex.parts?.length ? h('p', 'mvnote', PARTS_NOTE) : null,
+      ex.parts?.length ? h('p', 'mvnote', `${PARTS_NOTE} ${partsBasis(ex, api.nameOf)}`) : null,
       ...movesSection(ex),
       ...(r ? [...touchSection(ex), ...chainSection(r)] : [h('h3', '', 'How they connect'), h('p', 'mvnote', api.V ? 'This is worked out from the 3D model. It appears once the figure has loaded.' : 'This is worked out from the 3D model, which is not available here.')]),
       h('h3', '', 'How to do it'), h('ol', 'thow', ...ex.how.map(s => h('li', '', s))),
@@ -338,10 +344,22 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   function paint() {
     const c = comparison();
     if (train.lit()) api.setTrain(null); // the Train tab's bar names one exercise: it has to go
-    api.setTrain({ primary: new Set([...c.aOnly.main, ...c.aOnly.assist]), secondary: new Set([...c.bOnly.main, ...c.bOnly.assist]), both: new Set(c.both.map(x => x.key)), parts: new Set(c.parts), partsOf: c.partsOf });
+    const a = current!, b = other!;
+    api.setTrain({ primary: new Set([...c.aOnly.main, ...c.aOnly.assist]), secondary: new Set([...c.bOnly.main, ...c.bOnly.assist]), both: new Set(c.both.map(x => x.key)), parts: new Set(c.parts), partsOf: c.partsOf, note: p => sides(a, b, p) });
   }
-  const chip = (key: MuscleKey, cls: string, ex: Exercise | null, note?: string) => {
-    const b = muscle(key, cls); if (ex) b.textContent = withParts(api.nameOf(key), key, new Set(ex.parts));
+  /** For the card of a muscle of a comparison: which side it is on, in the letters of the figure, and its role in each. */
+  function sides(a: Exercise, b: Exercise, p: Part) {
+    const [x, y] = [a, b].map(ex => {
+      const stretch = ex.pattern === 'Mobility', k = p.k as MuscleKey;
+      const role = ex.primary.includes(k) ? stretch ? 'stretched' : 'main' : ex.secondary.includes(k) ? stretch ? 'also stretched' : 'assisting' : '';
+      const other = !!role && rests(new Set(ex.parts), p);
+      return { in: !!role && !other, text: `${ex.name}: ${role ? role + (other ? ', another part named' : '') : 'not listed'}` };
+    });
+    const head = x.in && y.in ? 'Both A and B' : x.in ? 'A only' : y.in ? 'B only' : '';
+    return `${head ? head + '. ' : ''}A, ${x.text}. B, ${y.text}.`;
+  }
+  const chip = (key: MuscleKey, cls: string, parts?: readonly string[], note?: string) => {
+    const b = muscle(key, cls, parts);
     if (note) b.append(h('small', '', note));
     return b;
   };
@@ -355,13 +373,13 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   const group = (label: string, chips: HTMLElement[]) => chips.length > 0 && lights(h('div', 'mvrole', h('span', 'w', label), h('span', 'mvms', ...chips)), own);
   function muscleColumns(a: Exercise, b: Exercise, c: Comparison) {
     const words = (ex: Exercise) => ex.pattern === 'Mobility' ? ['Stretched', 'Also stretched'] as const : ['Main', 'Assisting'] as const;
-    const side = (ex: Exercise, s: Comparison['aOnly'], cls: string) => [group(words(ex)[0], s.main.map(k => chip(k, cls, ex))), group(words(ex)[1], s.assist.map(k => chip(k, cls, ex)))];
+    const side = (ex: Exercise, s: Comparison['aOnly'], cls: string) => [group(words(ex)[0], s.main.map(k => chip(k, cls, ex.parts))), group(words(ex)[1], s.assist.map(k => chip(k, cls, ex.parts)))];
     const shared = (k: MuscleKey) => { // the part of it each one names, when they differ
       const [x, y] = [a, b].map(ex => withParts(api.nameOf(k), k, new Set(ex.parts)));
-      return x === y ? { ex: a, note: '' } : { ex: null, note: [x !== api.nameOf(k) && `A: ${x.slice(api.nameOf(k).length + 2, -1)}`, y !== api.nameOf(k) && `B: ${y.slice(api.nameOf(k).length + 2, -1)}`].filter(Boolean).join(', ') };
+      return x === y ? { parts: a.parts, lit: a.parts, note: '' } : { parts: [], lit: x !== api.nameOf(k) && y !== api.nameOf(k) ? [...a.parts!, ...b.parts!] : [], note: [x !== api.nameOf(k) && `A: ${x.slice(api.nameOf(k).length + 2, -1)}`, y !== api.nameOf(k) && `B: ${y.slice(api.nameOf(k).length + 2, -1)}`].filter(Boolean).join(', ') };
     };
     const inBoth = (pick: (s: Comparison['both'][number]) => boolean, note: (s: Comparison['both'][number]) => string) =>
-      c.both.filter(pick).map(s => { const p = shared(s.key); return chip(s.key, 'cab', p.ex, [note(s), p.note].filter(Boolean).join(' · ')); });
+      c.both.filter(pick).map(s => { const p = shared(s.key); const el = chip(s.key, 'cab', p.parts, [note(s), p.note].filter(Boolean).join(' · ')); tagParts(el, p.lit ?? []); return el; });
     const mixed = a.pattern === 'Mobility' || b.pattern === 'Mobility';
     return columns([
       side(a, c.aOnly, 'ca'),

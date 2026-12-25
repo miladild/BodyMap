@@ -48,6 +48,20 @@ export async function run() {
     a.focus(); need(lit() >= pair, 'focusing the muscle of a row does not light it with its partners'); $('#mv-body h2').focus(); eq('and leaving it by keyboard', lit(), 0);
     pointer(document, 'pointerdown'); a.focus(); eq('focus moved by a click or tap lights nothing', lit(), 0); $('#mv-body h2').focus(); pointer(document, 'keydown');
   });
+  step('deep and named muscles, and the role on the card', () => {
+    const parts = () => [...app.rows().values()].flatMap((r) => r.parts), sd = app.state;
+    const solid = () => new Set(parts().filter((p) => sd[p.gid * 4 + 2] && !sd[p.gid * 4 + 1]).map((p) => p.gid)), lit = () => parts().filter((p) => S.hot.has(p.gid)).map((p) => p.n);
+    const chip = (where, k, text) => { const b = all(`#mv-body ${where} button`).find((x) => x.dataset.k === k && x.textContent.includes(text)); need(b, `no "${text}" chip of ${k} in ${where}`); return b; };
+    const hover = (b) => b.dispatchEvent(ui.fakeEvent('pointermove')), leave = (b) => b.closest('.mvrole, li').dispatchEvent(ui.fakeEvent('pointerleave'));
+    enter('seated row');
+    const before = solid(), rh = chip('.mvrole', 'rhomboids', ''); hover(rh);
+    const faded = parts().filter((p) => before.has(p.gid) && !solid().has(p.gid)); need(lit().length && faded.some((p) => p.k === 'trapezius'), `hovering the rhomboids does not fade the trapezius: ${faded.map((p) => p.n)}`);
+    eq('the rhomboids stay solid', parts().filter((p) => S.hot.has(p.gid) && !solid().has(p.gid)).length, 0); leave(rh); eq('and all is back', [...solid()].sort(), [...before].sort());
+    for (const where of ['.mvrole', '.mvjoints', '.mvtouch']) { const b = chip(where, 'deltoid', '(rear)'); hover(b); const d = lit().filter((n) => n.startsWith('Deltoid')); need(d.length && d.every((n) => n.includes('(spinal part)')), `${where}: "Deltoid (rear)" lights ${lit()}`); leave(b); }
+    click(chip('.mvrole', 'rhomboids', '')); eq('role on the card', [$('#card .role').hidden, $('#card .role').textContent], [false, 'Seated cable row: main']); click('#card .x');
+    enter('seated row vs push up'); click(chip('.mvcmp', 'rhomboids', '')); const role = $('#card .role').textContent;
+    need(role.startsWith('A only. A, Seated cable row: main. B, Push-up: not listed'), `role of a comparison "${role}"`); click('#card .x'); enter('Bench press');
+  });
   step('long lists', () => {
     const all_ = () => $('#mv-body .mvtouch + .mvall'); need(exercises.some((e) => { enter(e.name); return document.querySelector('#mv-body .mvtouch + .mvall'); }), 'no exercise folds its touching muscles'); const rows = () => all('#mv-body .mvtouch > li'), shown = () => rows().filter((r) => !r.hidden).length;
     const b = all_(); need(rows().length > shown(), 'nothing is folded away'); click(b); eq('Show all', [shown(), b.hidden, all('#mv-body .mvtouch button').filter((x) => x.hidden).length], [rows().length, true, 0]); enter('Bench press');
@@ -109,6 +123,7 @@ export async function run() {
     enter(e.name); eq(`${e.id}: title`, title(), e.name); clean(e.id, $('#mv-body'));
     const t = $('#mv-body').textContent; for (const s of [...e.how, e.feel, e.avoid]) need(t.includes(s), `${e.id}: "${s.slice(0, 40)}" is not shown`);
     for (const k of new Set((e.parts ?? []).map((x) => x.split('.')[0]))) { const w = e.parts.filter((x) => x.startsWith(k + '.')).map((x) => x.split('.')[1]).join(', '); need(all('#mv-body .mvrole button').some((b) => b.dataset.k === k && b.textContent.endsWith(`(${w})`)), `${e.id}: ${k} does not say (${w})`); }
+    if (e.parts) need(t.includes(e.partsStudied ? 'Measured in a study below: ' : 'Which part works follows general anatomy knowledge'), `${e.id}: does not say what its parts rest on`); else need(!t.includes('Which part works') && !t.includes('Measured in a study'), `${e.id}: speaks of parts it does not name`);
     const c = S.train?.chain; if (!c) return; drawn++;
     eq(`${e.id}: marks`, c.marks.length, lines.find((x) => x.id === c.focus).st.length); need(e.lines.every((id) => c.draw.includes(id)) && c.draw.includes(c.focus), `${e.id}: draws ${c.draw}`);
     for (const b of all('#mv-body .mvlines button')) click(`#mv-body .mvlines [data-l="${b.dataset.l}"]`);

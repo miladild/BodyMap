@@ -609,7 +609,8 @@
   "fenwick2009": {
     "title": "Comparison of different rowing exercises: trunk muscle activation and lumbar spine motion, load, and stiffness",
     "ref": "Fenwick CMJ, Brown SHM, McGill SM. J Strength Cond Res 2009;23(2):350-8.",
-    "url": "https://doi.org/10.1519/JSC.0b013e3181942019"
+    "url": "https://doi.org/10.1519/JSC.0b013e3181942019",
+    "tested": "inverted rows, standing bent-over rows and a one-armed cable row, none of them on a bench; trunk and hip muscles, the latissimus among them, and the load on the low back"
   },
   "neto2020": {
     "title": "Gluteus maximus activation during common strength and hypertrophy exercises: a systematic review",
@@ -721,7 +722,8 @@
   "coratella2023": {
     "title": "Biceps brachii and brachioradialis excitation in biceps curl exercise: different handgrips, different synergy",
     "ref": "Coratella G, Tornatore G, Longo S, et al. Sports (Basel) 2023;11(3):64.",
-    "url": "https://doi.org/10.3390/sports11030064"
+    "url": "https://doi.org/10.3390/sports11030064",
+    "tested": "curls with the palms up, down and facing each other, in bodybuilders; the grip with the palms facing gave less activity than palms up, and the brachialis was not measured"
   },
   "conley1995": {
     "title": "Noninvasive analysis of human neck muscle function",
@@ -874,7 +876,8 @@
   "mcgill2009": {
     "title": "Comparison of different strongman events: trunk muscle activation and lumbar spine motion, load, and stiffness",
     "ref": "McGill SM, McDermott A, Fenwick CM. J Strength Cond Res 2009;23(4):1148-1161.",
-    "url": "https://doi.org/10.1519/JSC.0b013e318198f8f7"
+    "url": "https://doi.org/10.1519/JSC.0b013e318198f8f7",
+    "tested": "carrying and lifting events, the farmer’s walk and suitcase carry among them; trunk and hip muscles and the load on the low back; the abstract does not mention the grip"
   },
   "garciajaen2020": {
     "title": "Influence of abdominal hollowing maneuver on the core musculature activation during the prone plank exercise",
@@ -954,5 +957,41 @@
     "title": "Remote changes of mechanical stiffness following local stretching or contraction: a systematic review with meta-analysis",
     "ref": "Kretschmer L, Wilke J. Sports Med Open 2026;12(1).",
     "url": "https://doi.org/10.1186/s40798-026-01030-z"
+  },
+  "riemann2013": {
+    "title": "Biomechanical comparison of forward and lateral lunges at varying step lengths",
+    "ref": "Riemann B, Congleton A, Ward R, Davies GJ. J Sports Med Phys Fitness 2013;53(2):130-138.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/23584319/",
+    "tested": "forces at the joints, not muscle activity; the sideways lunge asked more of the knee and ankle and less of the hip extensors than the forward lunge"
+  },
+  "munozgarces2026": {
+    "title": "Regional activation of the latissimus dorsi muscle by high-density surface electromyography during isometric shoulder and trunk exercises",
+    "ref": "Muñoz-Garcés M, Peñailillo L, Mendez-Rebolledo G. Sports Health 2026;18(4):841-850.",
+    "url": "https://doi.org/10.1177/19417381251393643",
+    "tested": "still holds, not the pulldown; pushing the arm backwards worked the latissimus more than the other holds, and only that muscle was measured"
+  },
+  "zhu2025": {
+    "title": "Biomechanical evaluation of posterior deltoid exercises and kinematic trajectory modeling",
+    "ref": "Zhu Q, Chen Z, Feng L. Acta Bioeng Biomech 2025;27(4):135-147.",
+    "url": "https://doi.org/10.37190/abb/217836",
+    "tested": "the force of the rear deltoid only, estimated by a computer model from the movements of ten men, not measured in the muscle"
+  },
+  "padovan2024pulldown": {
+    "title": "High-density electromyography excitation in front vs. back lat pull-down prime movers",
+    "ref": "Padovan R, Toninelli N, Longo S, et al. J Hum Kinet 2024;91(Spec Issue):47-60.",
+    "url": "https://doi.org/10.5114/jhk/185211",
+    "tested": "pulling the bar down in front of and behind the neck; the middle trapezius was measured, the lower was not"
+  },
+  "mcgovern2017": {
+    "title": "Length change of the short external rotators of the hip in common stretch positions: a cadaveric study",
+    "ref": "McGovern RP, Kivlan BR, Martin RL. Int J Sports Phys Ther 2017;12(7):1068-1077.",
+    "url": "https://doi.org/10.26603/ijspt20171068",
+    "tested": "the lengthening of the piriformis and its neighbours in cadaver hips; turning out a hip bent to 90 degrees was one of the positions, the gluteus maximus was not measured"
+  },
+  "ogawa2020": {
+    "title": "The effect of hip flexion angle on muscle elongation of the hip adductor muscles during stretching",
+    "ref": "Ogawa T, Saeki J, Ichihashi N. J Biomech 2020;101:109649.",
+    "url": "https://doi.org/10.1016/j.jbiomech.2020.109649",
+    "tested": "held stretches with the leg out to the side and the hip bent to different angles, not the rock-back; the adductor longus and, with the hip bent, the back part of the adductor magnus lengthened, the front part did not"
   }
 }

@@ -23,7 +23,8 @@ export interface Exercise {
   id: string; name: string; pattern: Pattern; equipment: Equipment[]; level: 1 | 2 | 3;
   primary: MuscleKey[];    // does most of the work
   secondary: MuscleKey[];  // clearly assists or stabilises
-  parts?: MusclePart[];    // the parts of a listed muscle that work (textbook anatomy or a cited study); left out: all of it
+  parts?: MusclePart[];    // the parts of a listed muscle that work; left out: all of it
+  partsStudied?: MusclePart[]; // those of `parts` that a study in `sources` measured; left out, like any other part: general anatomy knowledge
   lines: LineId[];         // myofascial lines of the model that the movement runs along ([] if none fits)
   how: string[];           // 3-4 short steps
   feel: string;            // where it should be felt

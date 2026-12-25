@@ -98,6 +98,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16p
 .card h3{font-size:24px;line-height:1.1;margin-right:40px}
 .card .side{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
 .card .act{color:#cdc5b6;font-size:13.5px;margin:6px 0 8px}
+.card .role{font-size:13px;font-weight:600;line-height:1.4;margin:6px 0 0;padding-left:7px;border-left:3px solid var(--gold)}
+.card .role[hidden]{display:none}
 .card ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .card li{font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
 .card li button{border:1px solid var(--rule);background:transparent;border-radius:2px;padding:2px 7px;cursor:pointer;font-family:var(--mono);font-size:11.5px;min-height:28px}
@@ -524,6 +526,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .trainbar .walk .n{font-family:var(--mono);font-size:11.5px;min-width:44px;text-align:center}
 @media (max-width:900px){ header.top{flex-wrap:wrap;row-gap:10px} .msearch{flex-basis:100%;max-width:none} }
 @media (max-width:560px){ .msfield kbd{display:none} .msfield input{font-size:16px} }
+@media (min-width:901px){ .tabs .tablist button{font-size:17px;padding-left:5px;padding-right:5px} } /* five tabs on one row of the 410 px panel */
 @media (max-width:460px){ .tablist{gap:0} .tabs .tablist button{font-size:16px;padding-left:5px;padding-right:5px} }
 @media (pointer:coarse){ .mschips button,.mvms button,.mvalso .tbtns button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvline,.mvwalk button,.msopt,.mvst,.trainbar .walk button{min-height:44px} .trainbar .walk button{width:44px;height:44px} }
 /* comparing two movements: A only red, both yellow, B only blue, as on the figure (main.ts CMP_COLORS) */
@@ -576,6 +579,30 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
   .viewport .caption{width:calc(100% - 16px);max-width:none;bottom:6px;padding:5px 10px;font-size:12.5px;line-height:1.35}
   .viewport .caption.on{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
   .welcome{bottom:6px;width:calc(100% - 16px);gap:8px;padding:6px 6px 6px 10px;font-size:12px}
+}
+
+/* learn (src/learn) */
+#learn-body .tnav{align-items:center}
+#learn-body .tnav button[aria-disabled=true]{opacity:.4;cursor:default}
+#learn-body h2.lq{font-size:21px;line-height:1.15;margin-bottom:8px}
+#learn-body .tacts{margin:2px 0 6px;padding-left:20px;font-size:13.5px;color:#d8d0c1}
+#learn-body .lcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+#learn-body .lcol button{display:flex;align-items:baseline}
+#learn-body .lcol small{margin-left:auto;padding-left:8px;flex:none}
+#learn-body h2:focus{outline:none}
+#learn-body .trefs{font-size:12px;color:var(--muted);margin:8px 0 0}
+.lchoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.lchoices button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:44px;padding:4px 8px;font-size:13.5px;line-height:1.25;cursor:pointer;overflow-wrap:anywhere}
+.lchoices button:hover:not([aria-disabled=true]){border-color:var(--gold)}
+.lchoices button[aria-disabled=true]{cursor:default}
+.lchoices button.ok{border:2px solid #7fe0a8}
+.lchoices button.no{border:2px dashed #f08a7a}
+.lchoices small{display:block;font-family:var(--mono);font-size:10px;color:var(--muted)}
+body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){visibility:hidden}
+/* narrow: the figure and the question fit on one screen */
+@media (max-width:900px){
+  body:has(#tab-learn:not([hidden]) .lq-live) .stage{height:52vh;min-height:300px}
+  body:has(#tab-learn:not([hidden]) .lq-live) .stage :is(.controls,.bottombar,.nav,.caption){display:none}
 }
 </style>
 </head>
@@ -639,6 +666,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
       <button class="cback" type="button" hidden></button>
       <h3 id="card-h" tabindex="-1"></h3>
       <div class="side"></div>
+      <p class="role" hidden></p>
       <p class="act"></p>
       <div class="acts"></div>
       <div class="near"></div>
@@ -689,7 +717,8 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
       <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Fascial lines</button>
       <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
       <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Train</button>
-      <button type="button" role="tab" id="t-move" data-tab="move" aria-selected="false" aria-controls="tab-move" tabindex="-1" hidden>Movement</button></div>
+      <button type="button" role="tab" id="t-move" data-tab="move" aria-selected="false" aria-controls="tab-move" tabindex="-1" hidden>Movement</button>
+      <button type="button" role="tab" id="t-learn" data-tab="learn" aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button></div>
       <button type="button" class="solochip" id="solo-chip" hidden>Isolated · clear ×</button>
     </div>
     <div role="tabpanel" id="tab-lines" aria-labelledby="t-lines">
@@ -735,6 +764,10 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
     <div role="tabpanel" id="tab-move" aria-labelledby="t-move" hidden>
       <section class="mv" id="mv-body"></section>
       <section class="tfoot"><p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p></section>
+    </div>
+    <div role="tabpanel" id="tab-learn" aria-labelledby="t-learn" hidden>
+      <section class="msec" id="learn-body"></section>
+      <section class="tfoot"><p>Educational only, not medical advice.</p></section>
     </div>
   </aside>
 </main>
