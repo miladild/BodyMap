@@ -6,10 +6,10 @@
     "actions": ["Lift the hyoid and voice box when you swallow", "Draw them back down and steady them", "Help to open the mouth"],
     "daily": "Every time you swallow, speak or sing, and when you open your mouth wide.",
     "feel": "Rest two fingertips lightly on the front of the voice box and swallow: it rises and falls again. Touch only, do not press on the throat.",
-    "train": "",
+    "train": "Opening the mouth wide against an elastic band for 8 weeks raised the activity of the muscles above the hyoid during a hard swallow in 21 healthy adults (no control group).",
     "stretch": "Sit tall, close the mouth and tip the head back slowly until you feel a light pull under the chin. Keep it small and come back if you feel dizzy.",
     "fascia": "The deep fascia of the neck wraps these strap muscles, and a sling of it ties the middle tendon of omohyoid to the collarbone. In this model they belong to the Deep Front Line.",
-    "sources": ["gray2020", "moore2018", "khan2025"]
+    "sources": ["gray2020", "moore2018", "khan2025", "oh2018"]
   },
   "scalenes": {
     "origin": "Side projections (transverse processes) of the neck vertebrae: anterior from C3 to C6, middle from about C2 to C7, posterior from the lower ones.",
@@ -42,10 +42,10 @@
     "actions": ["Both sides: tip the head and neck back", "Turn the head to the same side", "Side-bend the neck"],
     "daily": "Looking up, checking over your shoulder and holding your head up on a bike.",
     "feel": "Place fingertips behind and below the bump behind the ear, then turn the head to that side against light pressure from your other hand.",
-    "train": "Needs direct work: in a 12-week study, squats, deadlifts and rows alone did not grow the neck, but added head extensions did. Begin with your own hand as resistance; add light load later.",
+    "train": "Needs direct work: in a 12-week study, squats, deadlifts and rows alone did not grow the neck, but added head extensions did. Begin with your own hand as resistance; add light load later. An MRI study found that turning the head against resistance uses it too.",
     "stretch": "Sit tall, let the chin drop towards the chest and turn the face a little to the opposite side. Let the weight of the head do the work.",
     "fascia": "Lies under the trapezius and rhomboids and starts from the nuchal ligament, a midline band they share. In this model it begins the Spiral Line and is also part of the Lateral Line.",
-    "sources": ["gray2020", "conley1997", "myers2020"]
+    "sources": ["gray2020", "conley1997", "myers2020", "conley1995"]
   },
   "suboccipitals": {
     "origin": "The top two neck vertebrae: the spine of C2 (rectus major, obliquus inferior) and the back and side of C1 (rectus minor, obliquus superior).",
@@ -186,10 +186,10 @@
     "actions": ["Closes the lips", "Purses the lips", "Presses the lips against the teeth"],
     "daily": "Sealing the lips around a cup, whistling, kissing, and saying p, b and m.",
     "feel": "Purse your lips and press a fingertip against them: the ring around the mouth turns firm.",
-    "train": "",
+    "train": "In an EMG study, blowing and pressing the lips firmly together worked the muscles round the mouth well.",
     "stretch": "",
     "fascia": "The meeting point of the mouth: buccinator, zygomaticus major and the muscles that lift and lower the lips feed into it, many through the knot at the mouth corner (modiolus).",
-    "sources": ["gray2020", "moore2018", "jain2023"]
+    "sources": ["gray2020", "moore2018", "jain2023", "tada2021"]
   },
   "masseter": {
     "origin": "The cheekbone and the bony arch behind it (zygomatic arch), with a superficial and a deep part.",
@@ -426,10 +426,10 @@
     "actions": ["Bends the wrist forward", "Tilts the wrist to the thumb side"],
     "daily": "Swinging a racket, using a hammer and lifting a pan.",
     "feel": "Bend the wrist against resistance: it is the firm cord on the thumb side of the middle of the wrist.",
-    "train": "Wrist curls with the forearm supported and the palm up, lowering slowly into full extension. Hold a hammer with its heavy end forward and tip it up to train the thumb-side tilt.",
+    "train": "Wrist curls with the forearm supported and the palm up, lowering slowly into full extension. Hold a hammer with its heavy end forward and tip it up to train the thumb-side tilt. In a small 6-week trial, heavy wrist curls three times a week thickened the wrist flexors.",
     "stretch": "Straighten the arm in front of you, palm up, and use the other hand to draw the hand down and back.",
     "fascia": "Shares the common flexor tendon at the inner elbow with its neighbours, with fascial walls between them. In this model it is part of the Superficial Front Arm Line.",
-    "sources": ["gray2020", "neumann2017", "mitchell2023"]
+    "sources": ["gray2020", "neumann2017", "mitchell2023", "yamane2015"]
   },
   "palmaris": {
     "origin": "The inner elbow bone (medial epicondyle), by the common flexor tendon.",
@@ -474,10 +474,10 @@
     "actions": ["Bends the elbow", "Brings the forearm back to the thumb-up position"],
     "daily": "Lifting a mug, a hammer or a suitcase with the thumb up.",
     "feel": "Bend the elbow to 90 degrees, thumb up, and press up under a table: it stands out along the thumb side of the forearm.",
-    "train": "Hammer and palm-down curls are the usual choice, as the biceps can help less. An EMG study found it just as busy in palm-up curls, so any hard curl with a full range trains it.",
+    "train": "Hammer and palm-down curls are the usual choice, as the biceps can help less. An EMG study found it just as busy in palm-up curls, so any hard curl with a full range trains it. Another, in ten bodybuilders, found it busier in palm-up curls than in neutral or palm-down ones.",
     "stretch": "Straighten the elbow fully with the palm turned down and hold. The stretch is mild, because the muscle does not cross the wrist joint.",
     "fascia": "Partly arises from the fibrous wall on the outer side of the arm, between biceps and triceps. In this model it is part of the Superficial Back Arm Line.",
-    "sources": ["gray2020", "caufriez2018", "neumann2017"]
+    "sources": ["gray2020", "caufriez2018", "neumann2017", "coratella2023"]
   },
   "extDigitorum": {
     "origin": "Extensor digitorum and extensor digiti minimi: the outer elbow bone (lateral epicondyle). Extensor indicis: the back of the lower ulna and the interosseous membrane.",
@@ -522,10 +522,10 @@
     "actions": ["Turns the palm down, above all fast or against load", "Helps to bend the elbow"],
     "daily": "Throwing, a tennis serve and undoing a tight screw with the right hand.",
     "feel": "With the elbow half bent, place your fingers on the inner side of the elbow crease and turn the palm down against resistance.",
-    "train": "Hold a hammer or a dumbbell by one end and turn it slowly from palm up to palm down with the elbow at about 90 degrees. A cable or band gives more even resistance.",
+    "train": "Hold a hammer or a dumbbell by one end and turn it slowly from palm up to palm down with the elbow at about 90 degrees. A cable or band gives more even resistance. In an EMG study of ten men, turning the palm down against an elastic band worked it hard.",
     "stretch": "Straighten the arm, turn the palm fully up and let the wrist bend back; ease it a little further with the other hand.",
     "fascia": "Shares the common flexor tendon at the inner elbow. The flat band of the biceps tendon crosses it to reach the forearm fascia. In this model it is part of the Superficial Front Arm Line.",
-    "sources": ["gray2020", "neumann2017", "gordon2004"]
+    "sources": ["gray2020", "neumann2017", "gordon2004", "fukunaga2023"]
   },
   "fcu": {
     "origin": "The inner elbow bone (medial epicondyle), and a second head from the point of the elbow and the back edge of the ulna.",
@@ -534,10 +534,10 @@
     "actions": ["Bends the wrist forward", "Tilts the wrist to the little-finger side"],
     "daily": "Hammering, chopping, swinging a golf club and balancing in a handstand.",
     "feel": "Bend and tilt the wrist towards the little finger: the tendon on that edge leads down to the small round pisiform bone.",
-    "train": "Wrist curls, plus the little-finger tilt: stand with your arm hanging and hold a hammer with its heavy end behind you, then raise that end by tilting the wrist.",
+    "train": "Wrist curls, plus the little-finger tilt: stand with your arm hanging and hold a hammer with its heavy end behind you, then raise that end by tilting the wrist. In an EMG study of ten men, tilting the wrist to the little-finger side against a band worked it more than its neighbours tested.",
     "stretch": "Straighten the arm, palm up, draw the hand back with the other hand and tilt it slightly towards the thumb.",
     "fascia": "Its ulnar head starts from a broad fibrous sheet that merges with the forearm fascia. In this model it belongs to two lines: the Superficial Front Arm Line and the Deep Back Arm Line.",
-    "sources": ["gray2020", "neumann2017", "myers2020", "lung2024"]
+    "sources": ["gray2020", "neumann2017", "myers2020", "lung2024", "fukunaga2023"]
   },
   "fds": {
     "origin": "The inner elbow bone (medial epicondyle), the upper ulna, and a second head from the upper front of the radius.",

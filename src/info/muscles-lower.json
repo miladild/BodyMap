@@ -18,10 +18,10 @@
     "actions": ["Bends the knee", "Extends the hip", "Turns the bent knee's shin inward"],
     "daily": "Slows the swinging shin just before the foot lands when you run, then helps drive the hip back.",
     "feel": "Sit with the knee bent and dig the heel into the floor. The thin cord at the inner back of the knee is its tendon.",
-    "train": "Leg curls and Nordic curls load it hard. In one 12-week study, seated curls (hip bent, muscle longer) built more hamstring than lying curls. Add a hip hinge to load it from the hip as well.",
+    "train": "Leg curls and Nordic curls load it hard. In one 12-week study, seated curls (hip bent, muscle longer) built more hamstring than lying curls. Add a hip hinge to load it from the hip as well. In an EMG study of isometric knee bending, turning the shin and foot inward raised its activity.",
     "stretch": "Lie on your back, hold behind one thigh and slowly straighten that knee until you feel a mild pull in the back of the thigh.",
     "fascia": "Shares its upper tendon with biceps femoris. In this model it is part of the Superficial Back Line, between the sacrotuberous ligament and the calf.",
-    "sources": ["gray2020", "maeo2021", "bourne2017"]
+    "sources": ["gray2020", "maeo2021", "bourne2017", "zyznawska2024"]
   },
   "semimem": {
     "origin": "Sit bone (ischial tuberosity), on its upper outer part, by a long flat tendon.",
@@ -150,10 +150,10 @@
     "actions": ["Bends the knee", "Extends the hip (long head)", "Turns the bent knee's shin outward"],
     "daily": "Pushing off and slowing the leg in sprinting; the long head works hard just before the foot lands.",
     "feel": "Sit, bend the knee and dig in the heel. The thick cord at the outer back of the knee is its tendon.",
-    "train": "Use both ends. Hip extension work grew the long head more than Nordic curls in one 10-week study; the short head crosses only the knee, so it needs leg curls.",
+    "train": "Use both ends. Hip extension work grew the long head more than Nordic curls in one 10-week study; the short head crosses only the knee, so it needs leg curls. In an EMG study of isometric knee bending, turning the shin and foot outward raised its activity.",
     "stretch": "Lying hamstring stretch with a strap round the foot, knee nearly straight and leg vertical or slightly across the body.",
     "fascia": "Long head fibres are often continuous with the sacrotuberous ligament, and the lower tendon blends with the leg fascia. In this model it is in the Superficial Back and Spiral Lines.",
-    "sources": ["gray2020", "bourne2017", "wilke2016"]
+    "sources": ["gray2020", "bourne2017", "wilke2016", "zyznawska2024"]
   },
   "itb": {
     "origin": "Outer rim of the pelvis (iliac crest). Tensor fasciae latae and most of gluteus maximus feed into it below.",
@@ -222,10 +222,10 @@
     "actions": ["Turn the sole outward", "Help point the foot", "Longus presses down the ball of the big toe"],
     "daily": "Steadying the ankle on uneven ground and keeping weight on the ball of the big toe as you push off.",
     "feel": "Turn the sole outward against your hand. The muscle on the outer shin firms up and the tendons tighten behind the outer ankle bone.",
-    "train": "Band-resisted turning out of the foot, calf raises with pressure through the ball of the big toe, and single-leg balance on a firm, then softer, surface.",
+    "train": "Band-resisted turning out of the foot, calf raises with pressure through the ball of the big toe, and single-leg balance on a firm, then softer, surface. In a fine-wire study of 14 men, heel raises with the toes turned out worked fibularis longus harder.",
     "stretch": "Sit with the ankle across the other knee, flex the foot up and gently turn the sole towards you. Keep it mild if you roll that ankle easily.",
     "fascia": "They fill their own fascial sleeve on the outer shin (lateral compartment). In this model they are in the Lateral Line, and in the Spiral Line with tibialis anterior.",
-    "sources": ["gray2020", "neumann2017", "wilke2016"]
+    "sources": ["gray2020", "neumann2017", "wilke2016", "akuzawa2017"]
   },
   "soleus": {
     "origin": "Back of the upper fibula and the middle of the shin bone, with a fibrous arch between them.",
@@ -258,10 +258,10 @@
     "actions": ["Unlocks the straight knee by turning the shin inward (or the thigh outward when standing)", "Helps steady the outer back corner of the knee"],
     "daily": "Starts the bend from a fully straight knee and helps control the knee when you walk downhill.",
     "feel": "It is too deep to feel reliably. Sit with the knee bent and turn the shin inward without moving the thigh: it helps with that small rotation.",
-    "train": "Seldom needs its own exercise. Slow step-downs and single-leg squats ask it to help control rotation of the knee.",
+    "train": "Seldom needs its own exercise. Slow step-downs and single-leg squats ask it to help control rotation of the knee. An early EMG study found it active when the shin turned inwards on the thigh.",
     "stretch": "",
     "fascia": "Covered by a fascial sheet from the semimembranosus tendon, and its own tendon runs inside the knee capsule. In this model it is part of the Deep Front Line.",
-    "sources": ["gray2020", "jadhav2014", "neumann2017"]
+    "sources": ["gray2020", "jadhav2014", "neumann2017", "mann1977"]
   },
   "achilles": {
     "origin": "Middle of the calf, where the tendons of gastrocnemius and soleus merge.",
@@ -294,10 +294,10 @@
     "actions": ["Draws the big toe away from the second toe", "Helps bend the big toe", "Supports the inner arch"],
     "daily": "Helps to stiffen the arch as your weight moves over the foot, more so as load increases.",
     "feel": "Stand and try to slide the big toe away from the others. The soft muscle along the inner edge of the foot, below the arch, firms up.",
-    "train": "Toe-spreading and 'short foot' drills: draw the ball of the foot towards the heel without curling the toes. Then try barefoot single-leg balance.",
+    "train": "Toe-spreading and 'short foot' drills: draw the ball of the foot towards the heel without curling the toes. Then try barefoot single-leg balance. In an EMG study of 18 people with mild bunions, spreading the toes worked it much harder than the short-foot drill.",
     "stretch": "",
     "fascia": "The plantar fascia continues inward into the fascia that wraps this muscle. The nerves and vessels of the sole pass beneath it.",
-    "sources": ["gray2020", "kelly2014", "stecco2013"]
+    "sources": ["gray2020", "kelly2014", "stecco2013", "kim2013"]
   },
   "shortToeFlexors": {
     "origin": "Inner side of the underside of the heel bone and the plantar fascia.",
@@ -330,10 +330,10 @@
     "actions": ["Bend the toes at the ball of the foot", "Spread and close the toes", "Steady the big toe", "Stiffen the arches"],
     "daily": "Adjust the foot to the ground when you balance and stiffen it as you push off.",
     "feel": "Stand barefoot on one leg. The small, constant adjustments in the sole and toes include these muscles.",
-    "train": "Short-foot drills, toe spreading, pressing the big toe down with the others lifted (then the reverse), and barefoot balance. Little and often, then add load with calf raises.",
+    "train": "Short-foot drills, toe spreading, pressing the big toe down with the others lifted (then the reverse), and barefoot balance. Little and often, then add load with calf raises. In an MRI study of eight athletes, short-foot, toe spreading and separate toe lifts all used the small sole muscles.",
     "stretch": "Interlace your fingers between the toes and circle the forefoot gently.",
     "fascia": "They lie in layers above the plantar fascia, which sends walls (septa) up between them. The lumbricals arise from the tendons of flexor digitorum longus.",
-    "sources": ["gray2020", "kelly2014", "mckeon2015"]
+    "sources": ["gray2020", "kelly2014", "mckeon2015", "gooding2016"]
   },
   "longPlantar": {
     "origin": "Underside of the heel bone.",
@@ -378,10 +378,10 @@
     "actions": ["Bends the big toe", "Helps point the foot", "Supports the inner arch"],
     "daily": "The last push through the big toe in walking, running and jumping; dancers use it heavily when they rise onto the toes.",
     "feel": "Press the tip of the big toe into the floor. You may feel effort deep in the outer lower calf and along the inner arch.",
-    "train": "Calf raises that finish over the big toe, and curling the big toe against a band. In an EMG study gripping used it far more than pressing with a straight toe.",
+    "train": "Calf raises that finish over the big toe, and curling the big toe against a band. In an EMG study gripping used it far more than pressing with a straight toe. In an EMG study of 17 women with bunions, towel curls, calf raises and diagonal foot patterns worked it harder than toe spreading.",
     "stretch": "Big toe propped up against a wall, heel down: bend the knee forward gently until the arch or lower calf pulls mildly.",
     "fascia": "Its tendon runs in grooves behind the talus and under the heel bone's inner shelf, then crosses and sends a slip to flexor digitorum longus. In this model it is in the Deep Front Line.",
-    "sources": ["gray2020", "moore2018", "neumann2017", "rowley2023", "murdock2023"]
+    "sources": ["gray2020", "moore2018", "neumann2017", "rowley2023", "murdock2023", "esen2026"]
   },
   "fdl": {
     "origin": "Back of the shin bone, on the inner side below the soleus line.",
@@ -402,10 +402,10 @@
     "actions": ["Turns the sole inward", "Helps point the foot", "Supports the inner arch"],
     "daily": "Controls how far the arch lowers as your weight comes onto the foot, then helps stiffen it for push-off.",
     "feel": "Point the foot and turn the sole inward. Its tendon tightens just behind and below the inner ankle bone.",
-    "train": "Foot on the floor, pull the forefoot inward against a band: the most selective of three exercises in a small MRI study. Add slow single-leg calf raises with the arch held up.",
+    "train": "Foot on the floor, pull the forefoot inward against a band: the most selective of three exercises in a small MRI study. Add slow single-leg calf raises with the arch held up. In a fine-wire study of 14 men, heel raises with the toes turned in worked it harder.",
     "stretch": "Bent-knee wall calf stretch with the heel down. It reaches the deep calf along with soleus.",
     "fascia": "Attaches to the interosseous membrane and spreads into the ligaments under the midfoot. In this model it begins the Deep Front Line.",
-    "sources": ["gray2020", "kulig2004", "neumann2017"]
+    "sources": ["gray2020", "kulig2004", "neumann2017", "akuzawa2017"]
   },
   "plantarFascia": {
     "origin": "Inner side of the underside of the heel bone.",

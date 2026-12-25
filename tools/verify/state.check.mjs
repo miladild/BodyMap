@@ -64,6 +64,24 @@ export async function run() {
     click('[data-peel="2"]'); eq('peeled rows are marked', [$('#mlist [data-r="soleus"]').classList.contains('peeled'), $('#mlist [data-r="psoas-major"]')?.classList.contains('peeled') ?? false], [true, false]); click('[data-peel="0"]');
     type('#mfind', 'psoas'); $('#card .x').focus(); key('Escape'); eq('closing gives the focus to the figure when the old button is gone', active() === figure, true); click('#mlist .mname'); const name = $('#mlist .mname'); key('Escape'); eq('closing gives the focus back', active() === name, true); app.app.setPeel(0);
   });
+  await step('exploring a muscle', async () => {
+    const { V } = app.app, card = $('#card'), heading = () => $('#card h3').textContent, shown = () => card.classList.contains('on'), pose = () => V.camera.position.toArray().map((v) => +v.toFixed(3));
+    click('#t-lines'); click('#lines [data-id="SBL"] .pick'); await settle(); click('#peel-next'); click('#t-mus'); type('#mfind', 'psoas major'); await settle();
+    const before = pose(), peel = S.peel; click('#mlist [data-r="psoas-major"] .mname'); await settle(); const x = S.mus;
+    need(x && x.data, 'no muscle is explored'); eq('the card', [shown(), heading(), $('#card .cback').hidden], [true, 'Psoas major', true]);
+    eq('the rest is faded, nothing is peeled for it', [x.fade, x.sel.size > 0, S.peel], [true, true, peel]);
+    need(pose().join() !== before.join(), 'the camera stayed');
+    need(all('#card .stack li').length > 1, 'no layer stack'); eq('this muscle in the stack', $('#card .stack [aria-current] .n').textContent, 'Psoas major'); need(all('#card .near .chips button').length > 0, 'nothing is connected'); need(all('#card .cl .flines li').length > 0, 'no fascial line');
+    const entry = $('#card .near .chips button'), name = entry.dataset.go; entry.focus(); need(x.preview.size > 0, 'focusing an entry lights nothing up'); $('#card .x').focus(); eq('and leaving it', x.preview.size, 0);
+    click(entry); await settle(); eq('hopping to a connected part', [heading(), $('#card .cback').textContent, active() === $('#card h3')], [name, '‹ Back to Psoas major', true]);
+    click('#card .cback'); await settle(); eq('back', [heading(), $('#card .cback').hidden], ['Psoas major', true]);
+    const step = all('#card .depth button').find((b) => !b.hasAttribute('aria-disabled')), dir = step.dataset.d; click(step); await settle(); need(heading() !== 'Psoas major', 'one layer on stays on the same muscle'); eq('the stepper keeps the focus', active().dataset.d, dir);
+    click('#card [data-a=fade]'); eq('fading can be switched off', [S.mus.fade, $('#card [data-a=fade]').getAttribute('aria-pressed')], [false, 'false']); click('#card [data-a=fade]');
+    $('#card .x').focus(); key('Escape'); await settle(); eq('Escape restores', [shown(), S.mus, S.sel, S.peel], [false, null, ['SBL'], peel]); eq('and the camera', pose(), before);
+    click('#mlist [data-r="psoas-major"] .mname'); await settle(); click('#card .x'); eq('closing restores', [S.mus, shown()], [null, false]);
+    click('#mlist [data-r="psoas-major"] .mname'); click('#card .cl [data-l]'); eq('choosing a line leaves the muscle', [S.mus, shown()], [null, false]);
+    click('#t-lines'); type('#find', 'soleus'); need(S.mus?.quiet, 'a search does not light the muscle'); blur(); key('Escape'); eq('Escape ends it', S.mus, null); type('#find', ''); click('#clear'); app.app.setPeel(0); click('#t-mus'); type('#mfind', 'psoas'); await settle();
+  });
   await step('Escape order', () => {
     const f = $('#mfind'); f.focus(); S.sel = ['SBL']; S.primary = 'SBL'; app.app.applyAll(); key('Escape'); eq('Escape in a search field only clears it', [f.value, S.sel], ['', ['SBL']]);
     click('#mlist .mname'); click('#layers-btn'); $('#ly-skin').focus(); key('Escape'); eq('the open menu closes before the card', [$('#lpop').classList.contains('on'), $('#card').classList.contains('on'), active().id], [false, true, 'layers-btn']); key('Escape'); app.app.setPeel(0);

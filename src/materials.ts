@@ -17,7 +17,7 @@ vec3 bumpN(vec3 surf_pos, vec3 surf_norm, float h){
 export function makeShared(stateTex: THREE.DataTexture, tintTex: THREE.DataTexture): SharedUniforms {
   return {
     uState: { value: stateTex }, uTint: { value: tintTex },
-    uTime: { value: 0 }, uGhostA: { value: 1 }, uHL: { value: 1 }, uMorph: { value: 0 },
+    uTime: { value: 0 }, uGhostA: { value: 1 }, uHL: { value: 1 }, uMorph: { value: 0 }, uFocus: { value: 0 },
   };
 }
 
@@ -58,7 +58,7 @@ varying vec3 vObj; varying vec3 vAx; varying float vT; varying float vAO; varyin
   if (!show) gl_Position = vec4(4.0, 4.0, 4.0, 1.0);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uTime; uniform float uPass; uniform float uBone; uniform float uGhostA; uniform float uHL;
+uniform float uTime; uniform float uPass; uniform float uBone; uniform float uGhostA; uniform float uHL; uniform float uFocus;
 varying vec3 vObj; varying vec3 vAx; varying float vT; varying float vAO; varying vec4 vSt; varying vec4 vTn; varying float vPid; varying vec4 vPe;
 ${GLSL_NOISE}
 float gStri; float gTend; float gRough;`)
@@ -92,6 +92,8 @@ float gStri; float gTend; float gRough;`)
     diffuseColor.rgb = mix(m, tendon, gTend);
     gRough = mix(0.50 - 0.16*gStri, 0.30, gTend);
   }
+  // while a muscle is explored, the lit parts take their colour as a whole, not only on the rim
+  if (uFocus > 0.5 && vSt.r > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vTn.rgb * (0.35 + 0.55*gStri), uBone > 0.5 ? 0.45 : 0.85);
   diffuseColor.rgb *= mix(1.0, vAO*vAO, 0.9);
   if (uPass > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3,0.5,0.2)))*1.6, 0.55);
 }`)
@@ -118,6 +120,7 @@ if (uPass > 0.5) {
   float fr = pow(1.0-nv, 1.8);
   gl_FragColor.a = uGhostA * (uBone > 0.5 ? (0.12 + 0.34*fr) : (0.20 + 0.45*fr));
   gl_FragColor.rgb = gl_FragColor.rgb*1.35 + vec3(0.05,0.06,0.08) + vec3(0.16,0.20,0.26)*fr;
+  if (uFocus > 0.5 && vSt.r > 0.5) { gl_FragColor.rgb = vTn.rgb * (0.30 + 0.85*fr); gl_FragColor.a = 0.16 + 0.55*fr; } // a connected muscle: a veil of its own colour, the chosen one is seen through it
   gl_FragColor.a *= (1.0 - vPe.g);
   if (gl_FragColor.a < 0.004) discard;
 }`);

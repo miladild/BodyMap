@@ -13,7 +13,9 @@ export const DEPTH: Record<string, number> = {
   psoas: 4, iliacus: 4, quadLumb: 4, multifidus: 4, diaphragm: 4, intercostals: 4, pelvicFloor: 4, longusColli: 4, longusCapitis: 4, interosseous: 4, interosseousArm: 4, longPlantar: 4,
 };
 // name-level overrides (lowercase substring of the part name)
-export const DEPTH_BY_NAME: [name: string, depth: number][] = [['short head of biceps femoris', 2], ['biceps femoris (short head)', 2], ['fibularis brevis', 2], ['fibularis tertius', 2], ['extensor indicis', 3], ['extensor pollicis longus', 3]];
+export const DEPTH_BY_NAME: [name: string, depth: number][] = [['short head of biceps femoris', 2], ['biceps femoris (short head)', 2], ['fibularis brevis', 2], ['fibularis tertius', 2], ['extensor indicis', 3], ['extensor pollicis longus', 3], ['adductor pollicis', 3], ['opponens pollicis', 2], ['flexor pollicis brevis', 2], ['opponens digiti minimi of hand', 2]];
+/** Name shown for a part: without its head or side in brackets, and with a misspelling of the source data corrected. */
+export const rowName = (n: string) => n.replace(/\s*\(.*?\)\s*/g, '').trim().replace('intertransversariuss', 'intertransversarii');
 export const REGIONS = ['Head & neck', 'Shoulder & arm', 'Forearm & hand', 'Chest & abdomen', 'Back', 'Hip & glute', 'Thigh', 'Leg & foot'];
 const R = (r: string, ks: string) => ks.split(' ').forEach(k => REGION[k] = r);
 export const REGION: Record<string, string> = {};

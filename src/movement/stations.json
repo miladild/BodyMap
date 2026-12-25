@@ -1,0 +1,115 @@
+{
+  "SBL": [
+    ["Plantar fascia & short toe flexors", ["plantarFascia","shortToeFlexors"]],
+    ["Calcaneus & Achilles tendon", ["achilles"]],
+    ["Gastrocnemius", ["gastrocnemius"]],
+    ["Hamstrings", ["bicepsFem","semitend","semimem"]],
+    ["Ischial tuberosity", []],
+    ["Sacrotuberous ligament", ["sacrotuberous"]],
+    ["Sacral fascia", []],
+    ["Erector spinae & thoracolumbar fascia", ["erector","tlf"]],
+    ["Occiput & suboccipitals", ["suboccipitals"]],
+    ["Epicranial fascia (galea)", ["galea"]],
+    ["Brow ridge", []]
+  ],
+  "SFL": [
+    ["Toe extensors (dorsal toes)", ["extDigLong","extDigBrevis"]],
+    ["Tibialis anterior", ["tibAnt"]],
+    ["Patellar tendon", ["patellarTendon"]],
+    ["Quadriceps (rectus femoris)", ["rectusFem","vastLat","vastMed"]],
+    ["ASIS / AIIS", []],
+    ["Rectus abdominis", ["rectusAbd"]],
+    ["Sternum & sternal fascia", []],
+    ["Sternocleidomastoid", ["scm"]],
+    ["Mastoid process", []]
+  ],
+  "LL": [
+    ["Fibularis longus & brevis", ["fibularis"]],
+    ["Fibular head", []],
+    ["Iliotibial tract", ["itb"]],
+    ["TFL & gluteus maximus / medius", ["tfl","gluteMax","gluteMed"]],
+    ["Iliac crest", []],
+    ["Obliques & intercostals", ["extOblique","intOblique","intercostals"]],
+    ["Splenius capitis & SCM", ["splenius","scm"]],
+    ["Skull near the ear", []]
+  ],
+  "SPL": [
+    ["Splenius capitis & cervicis", ["splenius"]],
+    ["Rhomboids (opposite side)", ["rhomboids"]],
+    ["Serratus anterior", ["serratus"]],
+    ["External oblique", ["extOblique"]],
+    ["Linea alba / abdominal aponeurosis", ["lineaAlba","abdAponeurosis"]],
+    ["Opposite internal oblique", ["intOblique"]],
+    ["TFL & iliotibial tract", ["tfl","itb"]],
+    ["Tibialis anterior", ["tibAnt"]],
+    ["Fibularis longus", ["fibularis"]],
+    ["Biceps femoris", ["bicepsFem"]],
+    ["Sacrotuberous ligament", ["sacrotuberous"]],
+    ["Erector spinae", ["erector"]]
+  ],
+  "DFL": [
+    ["Tibialis posterior, FDL & FHL", ["tibPost","fdl","fhl"]],
+    ["Popliteus & back of the knee", ["popliteus"]],
+    ["Adductor magnus", ["adductorMagnus"]],
+    ["Adductors longus & brevis", ["adductorLongus","adductorBrevis"]],
+    ["Pelvic floor", ["pelvicFloor"]],
+    ["Psoas & iliacus", ["psoas","iliacus"]],
+    ["Diaphragm", ["diaphragm"]],
+    ["Anterior longitudinal ligament & longus colli", ["longusColli"]],
+    ["Scalenes", ["scalenes"]],
+    ["Hyoid muscles", ["hyoid"]],
+    ["Jaw (mandible)", []]
+  ],
+  "SFAL": [
+    ["Pectoralis major & latissimus dorsi", ["pecMajor","lat"]],
+    ["Medial intermuscular septum", []],
+    ["Medial epicondyle", []],
+    ["Wrist & finger flexors", ["fcr","palmaris","fcu","fds"]],
+    ["Carpal tunnel", ["flexRetinaculum"]],
+    ["Palmar fascia", ["palmarFascia"]],
+    ["Palm side of the fingers", ["fingersPalm"]]
+  ],
+  "DFAL": [
+    ["Pectoralis minor", ["pecMinor"]],
+    ["Coracoid & clavipectoral fascia", []],
+    ["Biceps brachii", ["biceps"]],
+    ["Bicipital aponeurosis & radial tuberosity", []],
+    ["Radial periosteum", []],
+    ["Radial styloid", []],
+    ["Thenar muscles", ["thenar"]],
+    ["Thumb & index", ["thumb"]]
+  ],
+  "SBAL": [
+    ["Trapezius", ["trapezius"]],
+    ["Deltoid", ["deltoid"]],
+    ["Lateral intermuscular septum", []],
+    ["Lateral epicondyle", []],
+    ["Wrist & finger extensors", ["wristExtensors","extDigitorum"]],
+    ["Dorsal hand fascia", ["dorsalHand"]],
+    ["Back of the fingers", ["fingersBack"]]
+  ],
+  "DBAL": [
+    ["Rhomboids", ["rhomboids"]],
+    ["Levator scapulae", ["levator"]],
+    ["Rotator cuff", ["supraspinatus","infraspinatus","teresMinor"]],
+    ["Triceps brachii", ["triceps"]],
+    ["Olecranon", ["olecranon"]],
+    ["Ulnar periosteum", []],
+    ["Hypothenar muscles", ["hypothenar"]],
+    ["Little finger", []]
+  ],
+  "BFL": [
+    ["Latissimus dorsi", ["lat"]],
+    ["Thoracolumbar & sacral fascia", ["tlf"]],
+    ["Opposite gluteus maximus", ["gluteMax"]],
+    ["Vastus lateralis", ["vastLat"]],
+    ["Patella & patellar tendon", ["patellarTendon","patella"]]
+  ],
+  "FFL": [
+    ["Pectoralis major (lower fibres)", ["pecMajor"]],
+    ["Rectus abdominis sheath", ["rectusAbd","abdAponeurosis"]],
+    ["Pubic symphysis", []],
+    ["Opposite adductor longus", ["adductorLongus"]],
+    ["Linea aspera", []]
+  ]
+}

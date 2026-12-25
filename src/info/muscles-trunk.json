@@ -66,10 +66,10 @@
     "actions": ["Draws the shoulder blade forwards around the ribs", "Turns it upwards so the arm can rise overhead", "Holds its inner border against the ribs"],
     "daily": "Reaching, punching, pushing a door and putting things on a high shelf.",
     "feel": "On hands and knees with straight elbows, push the floor away so the upper back lifts between the shoulder blades. Feel it on the ribs below the armpit.",
-    "train": "Finish push-ups with an extra reach, and raise or press the arms overhead slightly in front of the body. In EMG tests it worked hardest with the arm above about 120°.",
+    "train": "Finish push-ups with an extra reach, and raise or press the arms overhead slightly in front of the body. In EMG tests it worked hardest with the arm above about 120°. A review of push-up EMG studies found its highest activity in the push-up with the extra reach, flat or on an incline.",
     "stretch": "Rarely needs stretching. Its long position is simply the shoulder blades drawn gently back and down with the arms by your sides.",
     "fascia": "Its lower slips interlock with external oblique on the ribs, and it shares the inner border of the shoulder blade with the rhomboids. In this model both links lie on the Spiral Line.",
-    "sources": ["gray2020", "ekstrom2003", "wilke2016"]
+    "sources": ["gray2020", "ekstrom2003", "wilke2016", "kowalski2022"]
   },
   "subclavius": {
     "origin": "First rib, where it meets its cartilage.",
@@ -222,10 +222,10 @@
     "actions": ["Capitis extends the head", "Cervicis and thoracis extend the neck and upper back", "Cervicis and thoracis help turn the spine to the opposite side"],
     "daily": "Holding your head up while you read, cycle or look down at a screen.",
     "feel": "Fingers just either side of the midline below the skull, press your head gently back into your other hand. The thick cords that harden are mostly semispinalis capitis.",
-    "train": "Gentle holds: press the head back into a hand, band or cushion with the chin slightly tucked. Holding a long neck in rows and deadlifts also works it.",
+    "train": "Gentle holds: press the head back into a hand, band or cushion with the chin slightly tucked. Holding a long neck in rows and deadlifts also works it. In an MRI study it did much of the work of head extension with splenius capitis, and also helped turn the head.",
     "stretch": "Sit tall, tuck the chin and let the head nod forwards. Its own weight is enough; do not pull on the head.",
     "fascia": "Lies under trapezius and splenius within the deep neck fascia, beside the ligamentum nuchae. The greater occipital nerve usually passes through capitis on its way to the scalp.",
-    "sources": ["gray2020", "neumann2017", "conley1997"]
+    "sources": ["gray2020", "neumann2017", "conley1997", "conley1995"]
   },
   "multifidus": {
     "origin": "Multifidus: sacrum, back of the hip bone and vertebrae up to C4. Rotators: transverse processes. The small interspinales and intertransversarii sit between neighbouring vertebrae.",
@@ -258,10 +258,10 @@
     "actions": ["Upper part lifts the shoulder blade", "Middle part draws it back", "Lower part draws it down", "Upper and lower parts together turn it upwards for overhead reach"],
     "daily": "Carrying shopping, reaching to a high shelf, and supporting the weight of your arms.",
     "feel": "Upper: shrug with a hand on top of the shoulder. Lower: raise the arm overhead in a Y with the thumb up and feel a band tighten between shoulder blade and mid-back.",
-    "train": "Each part needs its own angle: shrugs for the upper, reverse flys with the arms turned out for the middle, and Y raises lying face down for the lower.",
+    "train": "Each part needs its own angle: shrugs for the upper, reverse flys with the arms turned out for the middle, and Y raises lying face down for the lower. In a small EMG study of seated rows, a wide grip worked all three parts harder, while a narrow grip favoured the latissimus.",
     "stretch": "Upper: tip the head to the left with the right arm hanging heavy, then change sides. Middle: hug yourself and round between the shoulder blades.",
     "fascia": "Meets deltoid along the spine of the shoulder blade, a link in the Superficial Back Arm Line of this model. At the neck its fascia continues around to wrap sternocleidomastoid.",
-    "sources": ["gray2020", "ekstrom2003", "neumann2017"]
+    "sources": ["gray2020", "ekstrom2003", "neumann2017", "padovan2026row"]
   },
   "tlf": {
     "origin": "Back layer: spinous processes of the thoracic and lumbar vertebrae and the back of the sacrum. Middle layer: tips of the lumbar transverse processes.",
@@ -282,10 +282,10 @@
     "actions": ["Flexes the hip", "Tilts the pelvis forwards when the leg is fixed"],
     "daily": "Lifting the knee to climb stairs or get into a car, and swinging the leg forwards when you run.",
     "feel": "Sit tall, rest your fingertips just inside the front hip bone and lift the knee a little: a deep tightening appears under your fingers. Keep the pressure light.",
-    "train": "Raise the knee above hip height against a band, cable or ankle weight, pelvis still. There rectus femoris is short and weaker, so iliacus and psoas take more of the work.",
+    "train": "Raise the knee above hip height against a band, cable or ankle weight, pelvis still. There rectus femoris is short and weaker, so iliacus and psoas take more of the work. A 2024 review of nine small EMG studies found the iliopsoas busier at greater hip bends, especially in leg raising and lowering.",
     "stretch": "Half-kneeling lunge: tuck the pelvis and squeeze the back-leg buttock first, then shift forwards a few centimetres. Keep the ribs down so the low back does not arch.",
     "fascia": "The iliac fascia covers it, continues over psoas and joins the inguinal ligament on the way to the thigh. With psoas it is the hip-flexor link of the Deep Front Line in this model.",
-    "sources": ["gray2020", "neumann2010"]
+    "sources": ["gray2020", "neumann2010", "juan2024"]
   },
   "deepRotators": {
     "origin": "Obturator internus: inside of the obturator membrane and the bone around it. Gemellus superior: ischial spine. Gemellus inferior: top of the sit bone (ischial tuberosity).",
@@ -330,10 +330,10 @@
     "actions": ["Moves the thigh out to the side", "Keeps the pelvis level on one leg", "Front fibres turn the thigh in, back fibres turn it out"],
     "daily": "Every step: as one foot leaves the ground, the muscle on the standing side stops the pelvis dropping.",
     "feel": "Fingers between the rim of the hip bone and the bony point at the side of the hip. Shift onto that leg and lift the other foot: it hardens.",
-    "train": "Side-lying leg raises came out top in one EMG comparison, well ahead of clams. Move on to single-leg squats and single-leg deadlifts, keeping the pelvis level and the knee over the foot. Walking with a weight in one hand trains the hip on the other side.",
+    "train": "Side-lying leg raises came out top in one EMG comparison, well ahead of clams. Move on to single-leg squats and single-leg deadlifts, keeping the pelvis level and the knee over the foot. Walking with a weight in one hand trains the hip on the other side. Side planks also worked it hard in EMG tests.",
     "stretch": "Stand and cross one leg behind the other, let the hip of the back leg slide out to that side and reach the same arm overhead. Hold a wall for balance.",
     "fascia": "Its strong covering fascia runs down into the fascia lata of the thigh, between tensor fasciae latae in front and gluteus maximus behind. Part of the Lateral Line in this model.",
-    "sources": ["gray2020", "distefano2009", "neumann2010", "graber2021"]
+    "sources": ["gray2020", "distefano2009", "neumann2010", "graber2021", "youdas2014"]
   },
   "gluteMin": {
     "origin": "Outer surface of the hip bone between the anterior and inferior gluteal lines, under gluteus medius.",
@@ -342,10 +342,10 @@
     "actions": ["Moves the thigh out to the side", "Keeps the pelvis level on one leg", "Turns the thigh inwards, more so when the hip is bent"],
     "daily": "Works with gluteus medius at every step, helping to hold the ball of the hip firmly in its socket.",
     "feel": "It lies under gluteus medius, so you feel both at once: stand on one leg with your fingers on the side of the hip, towards the front.",
-    "train": "The same work as gluteus medius: side-lying leg raises, band walks, step-downs and single-leg hinges. A steady, level pelvis matters more than a big swing.",
+    "train": "The same work as gluteus medius: side-lying leg raises, band walks, step-downs and single-leg hinges. A steady, level pelvis matters more than a big swing. A 2020 review of EMG studies also found high activity in pelvic drops and standing isometric abduction.",
     "stretch": "The same as gluteus medius: stand, cross the leg behind the other and let that hip lean gently out to the side.",
     "fascia": "Its deep fibres blend with the hip joint capsule, and its front edge can merge with gluteus medius.",
-    "sources": ["gray2020", "neumann2010", "delp1999"]
+    "sources": ["gray2020", "neumann2010", "delp1999", "moore2020"]
   },
   "quadFemoris": {
     "origin": "Outer edge of the sit bone (ischial tuberosity).",
@@ -354,10 +354,10 @@
     "actions": ["Turns the thigh outwards", "Helps draw the thigh inwards", "Holds the ball of the hip in its socket"],
     "daily": "Helps when you turn on the standing leg, step out of a car or steady the hip as you walk.",
     "feel": "Deep between the sit bone and the thigh bone, under gluteus maximus. The sciatic nerve runs over it, so do not press hard here.",
-    "train": "Banded or cable outward rotation with the hip straight, standing or lying on your front. It also steadies the hip in squats and single-leg work.",
+    "train": "Banded or cable outward rotation with the hip straight, standing or lying on your front. It also steadies the hip in squats and single-leg work. In a fine-wire study of ten people, outward rotation and clam holds with the hip straight drove it hardest among the maximal test holds.",
     "stretch": "Lie on your front, bend one knee to 90° and let the foot drift outwards, which turns the thigh in. Let gravity do it.",
     "fascia": "Lies edge to edge with gemellus inferior above and adductor magnus below, in the same deep layer behind the hip.",
-    "sources": ["gray2020", "neumann2010"]
+    "sources": ["gray2020", "neumann2010", "semciw2015"]
   },
   "piriformis": {
     "origin": "Front of the sacrum (S2–S4), with some fibres from the hip bone near the sciatic notch and from the sacrotuberous ligament.",
@@ -378,10 +378,10 @@
     "actions": ["Flexes the hip", "Lifts the trunk from lying when the legs are fixed", "Presses the lumbar segments together, which steadies them"],
     "daily": "Lifting the knee to walk uphill, run or climb, and sitting up from lying.",
     "feel": "It lies too deep to press through the belly safely. Sit tall and lift one knee above hip height: the deep effort at the front of the hip is psoas with iliacus.",
-    "train": "Hanging or seated knee raises above hip height and banded marches, pelvis steady. In a model study it pressed strongly on the lumbar segments, so add load gradually.",
+    "train": "Hanging or seated knee raises above hip height and banded marches, pelvis steady. In a model study it pressed strongly on the lumbar segments, so add load gradually. In a fine-wire study of ten men, straight-leg raises worked psoas and iliacus harder at 60 degrees than at 30 or 45.",
     "stretch": "Half-kneeling lunge with the pelvis tucked; raise the arm on the back-leg side and lean slightly away. Do not arch the low back to go deeper.",
     "fascia": "Its upper end passes behind the diaphragm beside the crura, and its fascia runs with that of iliacus under the inguinal ligament. A central link of the Deep Front Line in this model.",
-    "sources": ["gray2020", "bogduk1992psoas", "neumann2010"]
+    "sources": ["gray2020", "bogduk1992psoas", "neumann2010", "yamane2019"]
   },
   "tfl": {
     "origin": "Front part of the iliac crest and the bony point at the front of the hip (anterior superior iliac spine).",
@@ -390,10 +390,10 @@
     "actions": ["Flexes the hip", "Moves the thigh out to the side", "Turns the thigh inwards", "Tightens the iliotibial tract"],
     "daily": "Swinging the leg forwards and keeping the pelvis level as you walk and run.",
     "feel": "Fingers just behind and below the front hip point, about where a trouser pocket starts. Turn the straight leg in and lift it slightly out: a short, thick muscle stands out.",
-    "train": "Band walks and knee raises load it. It is often blamed for hip and knee trouble, but a 2020 review found those ideas little studied and poorly supported.",
+    "train": "Band walks and knee raises load it. It is often blamed for hip and knee trouble, but a 2020 review found those ideas little studied and poorly supported. In a fine-wire EMG study of 20 people, clams and sidesteps were among the best ways to work the buttock muscles with little help from this one.",
     "stretch": "Half-kneeling lunge with the pelvis tucked, then shift the hips towards the back-leg side and reach that arm overhead.",
     "fascia": "Lies between two layers of the fascia lata and pulls on the iliotibial tract from the front, as gluteus maximus does from behind. On the Lateral and Spiral Lines in this model.",
-    "sources": ["gray2020", "neumann2010", "besomi2020"]
+    "sources": ["gray2020", "neumann2010", "besomi2020", "selkowitz2013"]
   },
   "pelvicFloor": {
     "origin": "Back of the pubic bone, the tendinous arch (a thick band in the obturator fascia) and the ischial spine at the side of the pelvis.",

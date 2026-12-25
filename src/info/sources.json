@@ -632,5 +632,105 @@
     "title": "Trunk muscle activation during different quadruped stabilization exercises in individuals with chronic low back pain",
     "ref": "Yoon TL, Cynn HS, Choi SA, et al. Physiother Res Int 2015;20(2):126-32.",
     "url": "https://doi.org/10.1002/pri.1611"
+  },
+  "juan2024": {
+    "title": "Hip flexor muscle activation during common rehabilitation and strength exercises",
+    "ref": "Juan J, Leff G, Kevorken K, Jeanfavre M. J Clin Med 2024;13(21):6617.",
+    "url": "https://doi.org/10.3390/jcm13216617"
+  },
+  "yamane2019": {
+    "title": "Understanding the muscle activity pattern of the hip flexors during straight leg raising in healthy subjects",
+    "ref": "Yamane M, Aoki M, Sasaki Y, Kawaji H. Prog Rehabil Med 2019;4:20190007.",
+    "url": "https://doi.org/10.2490/prm.20190007"
+  },
+  "selkowitz2013": {
+    "title": "Which exercises target the gluteal muscles while minimizing activation of the tensor fascia lata? Electromyographic assessment using fine-wire electrodes",
+    "ref": "Selkowitz DM, Beneck GJ, Powers CM. J Orthop Sports Phys Ther 2013;43(2):54-64.",
+    "url": "https://doi.org/10.2519/jospt.2013.4116"
+  },
+  "youdas2014": {
+    "title": "Surface electromyographic analysis of core trunk and hip muscles during selected rehabilitation exercises in the side-bridge to neutral spine position",
+    "ref": "Youdas JW, Boor MMP, Darfler AL, Koenig MK, Mills KM, Hollman JH. Sports Health 2014;6(5):416-421.",
+    "url": "https://doi.org/10.1177/1941738114539266"
+  },
+  "moore2020": {
+    "title": "A systematic review and meta-analysis of common therapeutic exercises that generate highest muscle activity in the gluteus medius and gluteus minimus segments",
+    "ref": "Moore D, Semciw AI, Pizzari T. Int J Sports Phys Ther 2020;15(6):856-881.",
+    "url": "https://doi.org/10.26603/ijspt20200856"
+  },
+  "semciw2015": {
+    "title": "Quadratus femoris: an EMG investigation during walking and running",
+    "ref": "Semciw AI, Freeman M, Kunstler BE, Mendis MD, Pizzari T. J Biomech 2015;48(12):3433-3439.",
+    "url": "https://doi.org/10.1016/j.jbiomech.2015.05.029"
+  },
+  "zyznawska2024": {
+    "title": "The effect of isometric exercise position on the effectiveness of isolated work of the thigh flexor muscles based on the results of the sEMG study",
+    "ref": "Zyznawska J, Frankowski G, Wodka-Natkaniec E, Skoczek J. Clin Pract 2024;14(6):2217-2227.",
+    "url": "https://doi.org/10.3390/clinpract14060174"
+  },
+  "mann1977": {
+    "title": "The popliteus muscle",
+    "ref": "Mann RA, Hagy JL. J Bone Joint Surg Am 1977;59(7):924-927.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/908724/"
+  },
+  "akuzawa2017": {
+    "title": "The influence of foot position on lower leg muscle activity during a heel raise exercise measured with fine-wire and surface EMG",
+    "ref": "Akuzawa H, Imai A, Iizuka S, Matsunaga N, Kaneoka K. Phys Ther Sport 2017;28:23-28.",
+    "url": "https://doi.org/10.1016/j.ptsp.2017.08.077"
+  },
+  "esen2026": {
+    "title": "Electromyographic activation of extrinsic and intrinsic foot muscles during nine different foot exercises in women with hallux valgus: a cross-sectional comparative study",
+    "ref": "Esen DH, Taş S, Salkın Y, Alcan V. BMC Musculoskelet Disord 2026;27(1).",
+    "url": "https://doi.org/10.1186/s12891-026-09949-w"
+  },
+  "kim2013": {
+    "title": "Comparison of muscle activities of abductor hallucis and adductor hallucis between the short foot and toe-spread-out exercises in subjects with mild hallux valgus",
+    "ref": "Kim MH, Kwon OY, Kim SH, Jung DY. J Back Musculoskelet Rehabil 2013;26(2):163-168.",
+    "url": "https://doi.org/10.3233/BMR-2012-00363"
+  },
+  "gooding2016": {
+    "title": "Intrinsic foot muscle activation during specific exercises: a T2 time magnetic resonance imaging study",
+    "ref": "Gooding TM, Feger MA, Hart JM, Hertel J. J Athl Train 2016;51(8):644-650.",
+    "url": "https://doi.org/10.4085/1062-6050-51.10.07"
+  },
+  "padovan2026row": {
+    "title": "High-density surface electromyography excitation of prime movers in the narrow vs. wide grip seated row exercise",
+    "ref": "Padovan R, Cè E, Longo S, et al. J Hum Kinet 2026;104:71-86.",
+    "url": "https://doi.org/10.5114/jhk/209550"
+  },
+  "kowalski2022": {
+    "title": "Shoulder electromyography activity during push-up variations: a scoping review",
+    "ref": "Kowalski KL, Connelly DM, Jakobi JM, Sadi J. Shoulder Elbow 2022;14(3):326-340.",
+    "url": "https://doi.org/10.1177/17585732211019373"
+  },
+  "fukunaga2023": {
+    "title": "Flexor-pronator mass training exercises selectively activate forearm musculature",
+    "ref": "Fukunaga T, Fedge C, Tyler T, et al. Int J Sports Phys Ther 2023;18(1):208-214.",
+    "url": "https://doi.org/10.26603/001c.68073"
+  },
+  "yamane2015": {
+    "title": "Does regular post-exercise cold application attenuate trained muscle adaptation?",
+    "ref": "Yamane M, Ohnishi N, Matsumoto T. Int J Sports Med 2015;36(8):647-653.",
+    "url": "https://doi.org/10.1055/s-0034-1398652"
+  },
+  "coratella2023": {
+    "title": "Biceps brachii and brachioradialis excitation in biceps curl exercise: different handgrips, different synergy",
+    "ref": "Coratella G, Tornatore G, Longo S, et al. Sports (Basel) 2023;11(3):64.",
+    "url": "https://doi.org/10.3390/sports11030064"
+  },
+  "conley1995": {
+    "title": "Noninvasive analysis of human neck muscle function",
+    "ref": "Conley MS, Meyer RA, Bloomberg JJ, Feeback DL, Dudley GA. Spine 1995;20(23):2505-2512.",
+    "url": "https://doi.org/10.1097/00007632-199512000-00009"
+  },
+  "oh2018": {
+    "title": "Effects of resistive jaw-opening exercise with elastic bands on suprahyoid muscle activation in normal subjects",
+    "ref": "Oh JC, Kwon JS. Folia Phoniatr Logop 2018;70(3-4):101-108.",
+    "url": "https://doi.org/10.1159/000491082"
+  },
+  "tada2021": {
+    "title": "Electromyographic evaluation of perioral muscle activities during facial expression and button-pull exercise",
+    "ref": "Tada M, Ofusa W, Shiratori T, et al. J Oral Rehabil 2021;48(11):1226-1234.",
+    "url": "https://doi.org/10.1111/joor.13241"
   }
 }

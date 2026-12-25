@@ -24,7 +24,7 @@ export interface Part extends PartMeta {
   gid: number; vo: number; io: number;     // global part id, first vertex, first index
   nm: Float32Array; nfm: Float32Array;     // normals male / female
   c: Vec3; cf: Vec3; r: number;            // centroid male / female, half of the largest extent
-  // build / initDissect (region, row and rowRef: muscles only; skin gets none of these)
+  // build / initDissect (region and rowRef: muscles only, a bone's row is its name; skin gets none of these)
   grp: 'm' | 'b'; depth: number; region: string; row: string; rowRef: Row;
   // applyAll
   _st?: PartState;
@@ -69,5 +69,6 @@ export interface Viewer {
 export interface SharedUniforms {
   uState: IUniform<DataTexture>; uTint: IUniform<DataTexture>;
   uTime: IUniform<number>; uGhostA: IUniform<number>; uHL: IUniform<number>;
+  uFocus: IUniform<number>; // 1 while a muscle is explored: highlighted parts are coloured as a whole
   uMorph: IUniform<number>; // 0 male .. 1 female
 }

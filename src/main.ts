@@ -9,10 +9,13 @@ import { PartMesh, partPack, trackParts, type PartPack } from './render/part-mes
 import { PASS, type Pass } from './render/ranges';
 import CONTENT from './content.json';
 import L3D from './lines3d.json';
-import { DEPTH, DEPTH_BY_NAME, REGION, REGIONS, NOT_IN_MODEL } from './dissect-data';
+import { DEPTH, DEPTH_BY_NAME, REGION, REGIONS, NOT_IN_MODEL, rowName } from './dissect-data';
 import { createNav } from './nav';
 import { initTrain, type TrainUI } from './train';
 import { labelParts, labelVertex, peelFor, viewFor } from './train/view';
+import { attachments } from './muscle/anatomy';
+import { bestView, layering, neighbours, type Near } from './muscle/geometry';
+import { connections, layerStack, lineList, TOUCHING, type CardData, type LineRow, type PanelHooks, type Station } from './muscle/panel';
 import type { AppApi } from './app-api';
 import type { AnchorRef, Content, Evidence, Line, Line3D, LineId, Part, PartState, Row, SideChoice, Viewer } from './types';
 
@@ -23,6 +26,16 @@ interface AppState {
   sel: LineId[]; primary: LineId | null; step: number; playing: boolean; layers: Record<'skin' | 'sup' | 'deep' | 'fas' | 'bone', boolean>;
   skinOp: number; hover: number; found: Set<number>; spin: boolean;
   train: TrainState | null; // exercise shown on the figure; it goes before the selected lines, which come back when it ends
+  mus: Explore | null;      // muscle (or bone) being explored; it goes before the exercise and the lines
+}
+interface Pose { target: THREE.Vector3; pos: THREE.Vector3 }
+interface Explore {
+  sel: Set<number>; lit: Set<number>; solid: Set<number>; preview: Set<number>; // gids: chosen, connected, its bones, hovered entry
+  data: CardData | null; main: Part[];
+  fade: boolean;  // the rest is faded; off after peeling by hand: the muscle is shown in its surroundings
+  quiet: boolean; // found by typing in the search field: no card
+  view: Pose;     // where the camera was before
+  dest: Pose | null; // where it was sent since; still there on closing: it goes back
 }
 interface TrainState { primary: Set<string>; secondary: Set<string>; peel: number; back: { peel: number; auto: boolean } } // peel: level it chose, back: what to restore
 type NodeMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -48,7 +61,7 @@ const $ = <E extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const EVC: Record<Evidence, string> = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' };
 const EVL: Record<Evidence, string> = { strong: 'Strong', partial: 'Partial', moderate: 'Moderate', none: 'Not supported', na: 'Not assessed' };
 const DEEP_LINES: Partial<Record<LineId, number>> = { DFL: 1 };
-const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: ['SPL'], primary: 'SPL', step: -1, playing: false, layers: { skin: true, sup: true, deep: true, fas: true, bone: true }, skinOp: 0.35, hover: -1, found: new Set(), spin: false, train: null };
+const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: ['SPL'], primary: 'SPL', step: -1, playing: false, layers: { skin: true, sup: true, deep: true, fas: true, bone: true }, skinOp: 0.35, hover: -1, found: new Set(), spin: false, train: null, mus: null };
 window.__S = S;
 let trainUI: TrainUI | null = null;
 const live = $('#live');
@@ -226,7 +239,16 @@ const AN = { lift: new Float32Array(STW), fade: new Float32Array(STW), pulse: ne
 const animating = new Set<number>();
 let HL = new Map<number, THREE.Color>();
 function baseState(p: Part): PartState {
-  const anySel = S.sel.length > 0, isHl = p.grp === 'm' && HL.has(p.gid);
+  const x = S.mus, anySel = !x && S.sel.length > 0, isHl = HL.has(p.gid);
+  if (x) {
+    const shown = x.preview.has(p.gid);
+    if (p.grp === 'b') return !S.layers.bone ? 'hidden' : shown || x.sel.has(p.gid) || x.solid.has(p.gid) ? 'solid' : x.fade || S.solo.size ? 'ghost' : 'solid';
+    if (S.hidden.has(p.gid) || (p.d === 1 && !S.layers.fas && !x.sel.has(p.gid))) return 'hidden';
+    if (S.solo.size) return S.solo.has(p.gid) || shown ? 'solid' : 'ghost';
+    if (shown || x.sel.has(p.gid)) return 'solid';
+    if (p.depth <= S.peel) return isHl ? 'ghost' : S.ghostRemoved ? 'rghost' : 'rhidden';
+    return x.fade ? 'ghost' : 'solid';
+  }
   if (p.grp === 'b') return !S.layers.bone ? 'hidden' : (anySel || S.solo.size || S.train) ? 'ghost' : 'solid';
   if (S.hidden.has(p.gid) || (p.d === 1 && !S.layers.fas)) return 'hidden';
   if (S.solo.size) return S.solo.has(p.gid) ? 'solid' : 'ghost';
@@ -237,7 +259,7 @@ function baseState(p: Part): PartState {
 }
 function writePart(p: Part) {
   const o = p.gid * 4, o1 = (STW + p.gid) * 4; const st = p._st || baseState(p);
-  const isHl = p.grp === 'm' && HL.has(p.gid);
+  const isHl = HL.has(p.gid);
   const removed = st === 'rghost' || st === 'rhidden';
   const moving = AN.fade[p.gid] > 0.01 || AN.lift[p.gid] > 0.01;
   let vis = st !== 'hidden', ghost = st !== 'solid';
@@ -247,16 +269,18 @@ function writePart(p: Part) {
   sd[o + 3] = (p.gid === S.hover) ? 200 : S.found.has(p.gid) ? 150 : 0;
   sd[o1] = AN.lift[p.gid] * 255; sd[o1 + 1] = AN.fade[p.gid] * 255; sd[o1 + 2] = AN.pulse[p.gid] * 255; sd[o1 + 3] = removed ? 255 : 0;
   if (isHl) { const c = HL.get(p.gid)!; td[o] = c.r * 255; td[o + 1] = c.g * 255; td[o + 2] = c.b * 255; } else { td[o] = td[o + 1] = td[o + 2] = 0; }
-  if (p.grp === 'm' && p.d !== 1) td[o + 3] = trainRole(p.k) === 2 ? 82 : 0; // assisting muscles turn ivory (the tendon tint), so they differ from the main ones by more than the rim
+  if (p.grp === 'm' && p.d !== 1) td[o + 3] = !S.mus && trainRole(p.k) === 2 ? 82 : 0; // assisting muscles turn ivory (the tendon tint), so they differ from the main ones by more than the rim
 }
 function applySkin() {
-  skinMesh.visible = S.layers.skin && S.skinOp > 0.001;
+  skinMesh.visible = !S.mus && S.layers.skin && S.skinOp > 0.001;
   skinMesh.material.userData.op.value = S.skinOp * (S.sel.length || S.train || S.peel || S.solo.size ? 0.7 : 1);
 }
 function applyAll(instant?: boolean) {
   if (!ALLP.length) return; // build() calls it when the model is there
   HL = new Map();
-  if (S.train) MUSP.forEach(p => { const role = trainRole(p.k); if (role) HL.set(p.gid, role === 1 ? TRAIN_MAIN : TRAIN_ASSIST); });
+  const x = S.mus; shared.uFocus.value = x ? 1 : 0; shared.uGhostA.value = x?.fade ? 0.3 : 1;
+  if (x) { x.lit.forEach(g => HL.set(g, MUS_LIT)); x.sel.forEach(g => HL.set(g, MUS_SEL)); x.preview.forEach(g => HL.set(g, MUS_PREVIEW)); }
+  else if (S.train) MUSP.forEach(p => { const role = trainRole(p.k); if (role) HL.set(p.gid, role === 1 ? TRAIN_MAIN : TRAIN_ASSIST); });
   else [S.primary, ...S.sel.filter(x => x !== S.primary)].forEach(id => { if (!id) return; const c = new THREE.Color(LBY[id].color); L3D[id].hl.forEach(pi => { if (!HL.has(pi)) HL.set(pi, c); }); });
   ALLP.forEach(p => {
     const st = baseState(p); p._st = st;
@@ -273,7 +297,7 @@ function applyAll(instant?: boolean) {
   stateTex.needsUpdate = true; tintTex.needsUpdate = true;
   applySkin();
   LINES.forEach(l => {
-    const o = lineObjs[l.id]; const on = !S.train && S.sel.includes(l.id); o.group.visible = on;
+    const o = lineObjs[l.id]; const on = !S.mus && !S.train && S.sel.includes(l.id); o.group.visible = on;
     const pri = l.id === S.primary;
     o.tubes.forEach(t => t.mats.forEach(m => { m.uniforms.uI.value = pri ? 1.25 : 0.85; }));
     o.nodes.forEach(n => { n.mesh.visible = pri; n.halo.visible = pri; });
@@ -302,10 +326,10 @@ let LBL: Label[] = [], lblKey = '', lblDirty = true; // dirty: place them again 
 const OFFSTAGE = 'translate(-999px,0)'; // until the first updLabels()
 function shortName(n: string) { return n.replace(/ \(.*?\)/, '').split(/ & | \/ |, /)[0]; }
 function buildLabels() {
-  const id = S.primary, worked = S.train ? labelParts(MUSP.filter(p => trainRole(p.k) && p._st !== 'hidden')) : []; lblDirty = true;
-  const key = S.train ? 'train ' + worked.map(p => p.gid + roleWord(p.k)).join() : id && S.sel.includes(id) ? id : ''; if (key === lblKey) return; lblKey = key;
+  const train = !S.mus && !!S.train, id = S.primary, worked = train ? labelParts(MUSP.filter(p => trainRole(p.k) && p._st !== 'hidden')) : []; lblDirty = true;
+  const key = S.mus ? '' : train ? 'train ' + worked.map(p => p.gid + roleWord(p.k)).join() : id && S.sel.includes(id) ? id : ''; if (key === lblKey) return; lblKey = key;
   labelsEl.innerHTML = ''; LBL = []; leadSvg.innerHTML = ''; labelsEl.appendChild(leadSvg);
-  if (S.train) { trainLabels(worked); return; }
+  if (train) { trainLabels(worked); return; }
   if (!key || !id) return;
   const line = LBY[id], o = lineObjs[id];
   o.nodes.forEach(n => {
@@ -390,7 +414,7 @@ let morph: { a: number; b: number; t0: number; ms: number } | null = null, lastI
 const FLOW_MS = 20000; // the dashes flow this long after the last camera move, press or change; hovering does not count
 function tick(dt: number, t: number) {
   let keep: Keep = false;
-  const flowOn = !window.__still && !reduceMotion && S.sel.length && !S.train && (performance.now() - lastInteract < FLOW_MS) && !document.hidden;
+  const flowOn = !window.__still && !reduceMotion && S.sel.length && !S.train && !S.mus && (performance.now() - lastInteract < FLOW_MS) && !document.hidden;
   if (flowOn) { flowT += dt; keep = 'ambient'; } // own clock: a single redraw while it rests must not make the dashes jump
   LINES.forEach(l => { if (!S.sel.includes(l.id)) return; lineObjs[l.id].tubes.forEach(tb => tb.mats.forEach(m => { m.uniforms.uTime.value = flowT; m.uniforms.uFlow.value = reduceMotion ? 0 : 1; })); });
   if (morph) {
@@ -430,6 +454,7 @@ function bodyFit() {
   return { d: Math.max(dh, dw), cy: H * 0.5 };
 }
 function camPreset(k: CamName, instant?: boolean) {
+  if (S.mus) S.mus.dest = null; // chosen by the reader: closing the card leaves it
   const az = CAMS[k] * Math.PI / 180; const { d, cy } = bodyFit();
   const el = k === 'q' ? 0.10 : 0.03; const tgt = new THREE.Vector3(0, cy, 0);
   const pos = new THREE.Vector3(Math.sin(az) * Math.cos(el) * d, cy + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d);
@@ -487,19 +512,19 @@ function renderList() {
 function autoDepth(line?: Line) { if (line && DEEP_LINES[line.id]) { if (S.peel < 2) { setPeel(2, { silent: true }); S.autoPeeled = true; } } else if (S.autoPeeled) { S.autoPeeled = false; setPeel(0, { silent: true }); } }
 function afterSel() { renderList(); renderDetail(); if (V && ALLP.length) applyAll(); }
 function selectOnly(id: LineId) {
-  stopPlay(); endTrain(); S.sel = [id]; S.primary = id; S.step = -1; const line = LBY[id];
+  stopPlay(); leaveMuscle(); endTrain(); S.sel = [id]; S.primary = id; S.step = -1; const line = LBY[id];
   autoDepth(line); afterSel(); if (V && ALLP.length) frameLine(id);
   announce(`${line.name} selected. ${line.st.length} stations. Evidence: ${EVL[line.ev]}.`);
 }
 function toggleLine(id: LineId) {
-  stopPlay(); endTrain();
+  stopPlay(); leaveMuscle(); endTrain();
   if (S.sel.includes(id)) { S.sel = S.sel.filter(x => x !== id); if (S.primary === id) S.primary = S.sel[S.sel.length - 1] || null; autoDepth(LBY[S.primary!]); announce(`${LBY[id].name} removed`); }
   else { S.sel.push(id); S.primary = id; autoDepth(LBY[id]); announce(`${LBY[id].name} added. ${S.sel.length} lines shown.`); }
   S.step = -1; afterSel();
 }
 function clearLines() { S.sel = []; S.primary = null; S.step = -1; autoDepth(); afterSel(); }
-$('#all').addEventListener('click', () => { stopPlay(); endTrain(); S.sel = LINES.map(l => l.id); if (!S.primary) S.primary = 'SPL'; afterSel(); if (V) camPreset('q'); announce('All eleven lines shown'); });
-$('#clear').addEventListener('click', () => { stopPlay(); endTrain(); clearLines(); announce('All lines cleared'); });
+$('#all').addEventListener('click', () => { stopPlay(); leaveMuscle(); endTrain(); S.sel = LINES.map(l => l.id); if (!S.primary) S.primary = 'SPL'; afterSel(); if (V) camPreset('q'); announce('All eleven lines shown'); });
+$('#clear').addEventListener('click', () => { stopPlay(); leaveMuscle(); endTrain(); clearLines(); announce('All lines cleared'); });
 
 const detail = $('#detail');
 function stationSide(line: Line, i: number) {
@@ -528,7 +553,7 @@ function drawDetail() {
   <div class="kv"><h3>What it does</h3><p>${line.does}</p><h3>When this line is tight, look along it</h3><p>${line.tight}</p><h3>Movement cue</h3><p>${line.cue}</p></div>
   <p class="multi">${DEEP_LINES[line.id] ? 'This line runs in the deep layer, so the superficial muscles are hidden while it is shown. ' : ''}${line.id === 'SPL' || line.id === 'BFL' || line.id === 'FFL' ? 'This line crosses the midline; both mirror-image chains are drawn, and the numbered one is traced in the stations. ' : 'Drawn on both sides; stations are numbered on the left side of the body. '}${others.length ? `Also shown: ${others.map(o => `<span style="color:${LBY[o].color};font-family:var(--mono)">${o}</span>`).join(', ')}.` : ''}</p>`;
   detail.querySelector<HTMLElement>('#play')!.addEventListener('click', () => S.playing ? stopPlay() : play());
-  detail.querySelector<HTMLElement>('#frameln')!.addEventListener('click', () => { if (!ready()) return; endTrain(); frameLine(line.id); });
+  detail.querySelector<HTMLElement>('#frameln')!.addEventListener('click', () => { if (!ready()) return; leaveMuscle(); endTrain(); frameLine(line.id); });
   detail.querySelectorAll<HTMLElement>('[data-st]').forEach(b => b.addEventListener('click', () => focusStation(+b.dataset.st!)));
   const tr = trainUI?.lineSection(line.id); if (tr) detail.appendChild(tr);
 }
@@ -551,7 +576,7 @@ function flyToNode(n: LineNode, dist = 0.95, ms?: number) {
 }
 function focusStation(i: number) {
   const line: Line | undefined = LBY[S.primary!]; if (!line || !ready()) return;
-  stopPlay(); endTrain(); S.step = i; markStep();
+  stopPlay(); leaveMuscle(); endTrain(); S.step = i; markStep();
   const n = lineObjs[line.id].nodes[i]; flyToNode(n); pulseNode(n);
   showCaption(line, i); announce(`Station ${i + 1}: ${line.st[i][0]}. ${line.st[i][1]}`);
 }
@@ -565,7 +590,7 @@ function stopPlay() {
 }
 function play() {
   const line: Line | undefined = LBY[S.primary!]; if (!line || !ready()) return;
-  endTrain(); S.playing = true; const tok = ++playTok; const o = lineObjs[line.id]; const tube = o.primaryTube; const nodes = o.nodes;
+  leaveMuscle(); endTrain(); S.playing = true; const tok = ++playTok; const o = lineObjs[line.id]; const tube = o.primaryTube; const nodes = o.nodes;
   $('#play').querySelector('span')!.textContent = 'Stop';
   let i = 0; const dwell = reduceMotion ? 2600 : 2300;
   const stepTo = () => {
@@ -620,6 +645,7 @@ document.addEventListener('keydown', e => {
   if (typing && f.type === 'search' && f.value) { e.preventDefault(); f.value = ''; f.dispatchEvent(new Event('input')); return; }
   if (lpop.classList.contains('on')) { if (focusIn(lpop)) lbtn.focus(); lpop.classList.remove('on'); lbtn.setAttribute('aria-expanded', 'false'); return; }
   if (card.classList.contains('on')) { closeCard(); return; }
+  if (exitExplore(true)) { announce('Muscle highlight cleared'); return; }
   if (S.playing) { stopPlay(); return; }
   if (endTrain()) { announce('Exercise highlight cleared'); return; }
   if (S.sel.length) { clearLines(); announce('Selection cleared'); }
@@ -675,37 +701,110 @@ function setHover(gid: number) {
   [old, partByGid.get(gid)].forEach(p => { if (p) sd[p.gid * 4 + 3] = p.gid === S.hover ? 200 : S.found.has(p.gid) ? 150 : 0; });
   stateTex.needsUpdate = true; V.request();
 }
-let cardReturn: HTMLElement | null = null, cardPart: Part | null = null;
+// on narrow pages the figure is above the list a card is opened from: go up to it, and back to the row on closing
+let cardScrolled = false;
+function showStage() {
+  const st = $('#stage'), r = st.getBoundingClientRect(), seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+  if (seen >= Math.min(r.height, innerHeight) * 0.6) return false;
+  st.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' }); return true;
+}
+let cardReturn: HTMLElement | null = null, cardPart: Part | null = null, cardSide: SideChoice = 'B';
+const cardHistory: { p: Part; side: SideChoice }[] = [];
+const cardH = card.querySelector<HTMLElement>('h3')!, cardBack = card.querySelector<HTMLButtonElement>('.cback')!;
 function linesThrough(k: string, side?: SideChoice) { return LINES.filter(l => L3D[l.id].hl.some(pi => MUSP[pi].k === k)); }
 function stationFor(line: Line, p: Part) {
   const o = lineObjs[line.id]; let best = null as { d: number; st: number } | null; const c = new THREE.Vector3(...(S.m > 0.5 ? p.cf : p.c));
   o.nodes.forEach(n => { const d = nodePos(n, new THREE.Vector3()).distanceTo(c); if (!best || d < best.d) best = { d, st: n.si }; });
   return best && best.d < 0.25 ? best.st : null;
 }
-function openCard(p: Part, from?: HTMLElement | null) {
-  cardReturn = from || canvas; cardPart = p;
+interface CardOptions { side?: SideChoice; hop?: boolean; back?: boolean; keep?: string } // hop: from inside the card
+function openCard(p: Part, from?: HTMLElement | null, o: CardOptions = {}) {
+  const open = card.classList.contains('on'), side = o.side || sideOf(p);
+  if (!open) cardHistory.length = 0;
+  else if (!o.back && cardPart && (partName(cardPart) !== partName(p) || cardPart.s !== p.s)) { cardHistory.push({ p: cardPart, side: cardSide }); if (cardHistory.length > 30) cardHistory.shift(); }
+  if (!o.hop) cardReturn = from || canvas;
+  cardPart = p; cardSide = side;
   const isBone = p.grp === 'b'; const k = p.k;
-  card.querySelector<HTMLElement>('h3')!.textContent = isBone ? p.n : p.row;
-  card.querySelector<HTMLElement>('.side')!.textContent = [sideWord(p) && sideWord(p) + ' side', isBone ? 'bone' : (p.d === 1 ? 'fascia / tendon' : 'muscle') + ' · layer ' + p.depth + ' of 4', (!isBone && p.n.toLowerCase() !== p.row.toLowerCase()) ? p.n : '', (!isBone && nameOf(k).toLowerCase() !== p.row.toLowerCase()) ? 'group: ' + nameOf(k) : ''].filter(Boolean).join(' · ');
+  explore(isBone ? [p] : rowParts(p.rowRef, side), isBone ? [p] : rowParts(p.rowRef, sideOf(p)));
+  const x = S.mus!, data = x.data;
+  cardH.textContent = partName(p);
+  card.querySelector<HTMLElement>('.side')!.textContent = [side === 'B' && p.s !== 'C' ? 'both sides' : sideWord(p) && sideWord(p) + ' side', isBone ? 'bone' : (p.d === 1 ? 'fascia / tendon' : 'muscle') + ' · layer ' + p.depth + ' of 4', (!isBone && p.n.toLowerCase() !== p.row.toLowerCase() && side !== 'B' && x.main.length === 1 && p.n.includes('(')) ? p.n : '', (!isBone && nameOf(k).toLowerCase() !== p.row.toLowerCase()) ? 'group: ' + nameOf(k) : ''].filter(Boolean).join(' · ');
   card.querySelector<HTMLElement>('.act')!.textContent = isBone ? (MUS[boneKey(p.n)] || ['', ''])[1] || 'Part of the skeleton; muscles and fascial lines anchor here.' : (MUS[k] || ['', ''])[1];
-  const cl = card.querySelector<HTMLElement>('.cl')!;
-  const lines = isBone ? [] : linesThrough(k);
-  if (!lines.length) cl.innerHTML = `<p class="none">${isBone ? 'Bones are the anchor points the lines attach to.' : 'No Anatomy Trains line is drawn through this structure here.'}</p>`;
-  else {
-    cl.innerHTML = '<ul>' + lines.map(l => {
-      const st = stationFor(l, p); let txt = '';
-      if (st != null) { const prev = l.st[st - 1], next = l.st[st + 1]; txt = `Station ${st + 1}. ` + (prev && next ? `Links ${shortName(prev[0])} to ${shortName(next[0])}.` : prev ? `Continues from ${shortName(prev[0])}; end of the line.` : next ? `Start of the line; continues to ${shortName(next[0])}.` : ''); }
-      else txt = 'Part of this chain.';
-      return `<li><button type="button" data-l="${l.id}" style="color:${l.color};border-color:${l.color}55">${l.id}</button><span><b style="font-weight:600">${l.name}</b><br><span style="color:#b9b2a5">${txt}</span></span></li>`;
-    }).join('') + '</ul>';
-    cl.querySelectorAll<HTMLElement>('[data-l]').forEach(b => b.addEventListener('click', () => selectOnly(b.dataset.l as LineId)));
-  }
+  const prev = cardHistory[cardHistory.length - 1];
+  cardBack.hidden = !prev; cardBack.textContent = prev ? `‹ Back to ${partName(prev.p)}` : '';
   renderCardActs(p);
-  card.classList.add('on'); card.querySelector<HTMLElement>('.x')!.focus({ preventScroll: true });
-  announce(`${card.querySelector<HTMLElement>('h3')!.textContent}. ${lines.length ? 'Lines: ' + lines.map(l => l.name).join(', ') : ''}`);
+  const near = card.querySelector<HTMLElement>('.near')!, cl = card.querySelector<HTMLElement>('.cl')!;
+  near.replaceChildren(...(data ? [...layerStack(data, panelHooks), ...connections(data, panelHooks)] : []));
+  const lines = isBone ? [] : linesThrough(k);
+  if (lines.length) cl.replaceChildren(...lineList(p, lines.map(l => lineRow(l, p)), panelHooks));
+  else { const none = document.createElement('p'); none.className = 'none'; none.textContent = isBone ? 'Bones are the anchor points the lines attach to.' : 'No Anatomy Trains line is drawn through this structure here.'; cl.replaceChildren(none); }
+  card.classList.add('on');
+  if (!o.keep) card.scrollTop = 0;
+  const to = o.keep ? card.querySelector<HTMLElement>(o.keep) : null;
+  stepping = true; (to || (o.hop ? cardH : card.querySelector<HTMLElement>('.x')!)).focus({ preventScroll: true }); stepping = false;
+  if (to) to.scrollIntoView({ block: 'nearest' });
+  if (!o.hop && from) cardScrolled = showStage() || (open && cardScrolled);
+  frame(x.main, x.sel);
+  const names = (ps: { part: Part }[]) => ps.slice(0, 3).map(n => partName(n.part)).join(', ');
+  announce([partName(p), data && `Layer ${p.depth} of 4`, data && data.layers.over.length && `Over it: ${names(data.layers.over.slice(-3))}`, data && data.layers.under.length && `Under it: ${names(data.layers.under)}`, lines.length && 'Lines: ' + lines.map(l => l.name).join(', ')].filter(Boolean).join('. '));
+}
+function lineRow(l: Line, p: Part): LineRow {
+  const st = stationFor(l, p), o = lineObjs[l.id];
+  const station = (i: number): Station | undefined => { const n = o.nodes[i], ref = n?.ref; return l.st[i] && ref ? { name: shortName(l.st[i][0]), part: ref[0] ? PACKS()[ref[0]][ref[1]] : null } : undefined; };
+  return { id: l.id, name: l.name, color: l.color, text: st == null ? 'Part of this chain.' : `Station ${st + 1} of ${l.st.length}: ${shortName(l.st[st][0])}.`, prev: st == null ? undefined : station(st - 1), next: st == null ? undefined : station(st + 1), select: () => selectOnly(l.id) };
+}
+let stepping = false; // the card gives the focus back after a step: no preview for that
+const panelHooks: PanelHooks = {
+  go: (p, keep) => openCard(p, null, { hop: true, keep }),
+  preview(p) {
+    const x = S.mus; if (!x || stepping) return;
+    const ps = p ? p.grp === 'b' ? [p] : rowParts(p.rowRef, sideOf(p)) : [];
+    if (ps.length === x.preview.size && ps.every(q => x.preview.has(q.gid))) return;
+    x.preview = new Set(ps.map(q => q.gid)); applyAll();
+  },
+};
+cardBack.addEventListener('click', () => { const h = cardHistory.pop(); if (h) openCard(h.p, null, { side: h.side, hop: true, back: true, keep: cardHistory.length ? '.cback' : undefined }); });
+
+/* ---- exploring one muscle: chosen in amber, what it connects to in blue, the rest faded, lines and skin out of the way ---- */
+const MUS_SEL = new THREE.Color('#ffab14'), MUS_LIT = new THREE.Color('#2fb8ff'), MUS_PREVIEW = new THREE.Color('#7dff6a');
+function partName(p: Part) { return p.grp === 'b' ? p.n : p.row; }
+function sideOf(p: Part): SideChoice { return p.s === 'C' ? 'B' : p.s; }
+function explore(sel: Part[], main: Part[], quiet = false) {
+  stopPlay();
+  const old = S.mus, view = old?.view ?? { target: V.controls.target.clone(), pos: V.camera.position.clone() };
+  sel.forEach(p => S.hidden.delete(p.gid));
+  const x: Explore = { sel: new Set(sel.map(p => p.gid)), lit: new Set(), solid: new Set(), preview: new Set(), data: null, main, fade: true, quiet, view, dest: old?.dest ?? null };
+  if (!quiet && main[0].grp === 'm') {
+    const { over: o, under, next, floor } = layering(main, MUSP, BONEP, S.m); // one entry per muscle: of several heads the one nearest the chosen muscle
+    const data: CardData = x.data = { part: main[0], layers: { over: oneEach([...o].reverse()).reverse(), under: oneEach(under), next, floor }, near: oneEach(neighbours(main, MUSP, S.m).filter(n => n.part.row !== main[0].row)), attach: attachments(main[0], BONEP) };
+    data.near.slice(0, TOUCHING).forEach(n => rowParts(n.part.rowRef, sideOf(n.part)).forEach(q => { if (!x.sel.has(q.gid)) x.lit.add(q.gid); }));
+    for (const g of data.attach ? [...data.attach.start, ...data.attach.end] : []) g.bones.forEach(b => { x.lit.add(b.part.gid); x.solid.add(b.part.gid); });
+  }
+  S.mus = x; applyAll(); renderMuscleListState();
+}
+function oneEach(xs: Near[]): Near[] {
+  const seen = new Set<string>();
+  return xs.filter(x => { const key = partName(x.part); if (seen.has(key)) return false; seen.add(key); return true; });
+}
+function setFade(on: boolean) { if (S.mus && S.mus.fade !== on) { S.mus.fade = on; applyAll(); cardState(); } }
+/** Back to what was there before; the camera too, unless it has been moved by hand since. */
+function exitExplore(restore: boolean) {
+  const x = S.mus; if (!x) return false; S.mus = null;
+  const d = x.dest, untouched = d && (V.flying() || (V.camera.position.distanceTo(d.pos) < 0.02 && V.controls.target.distanceTo(d.target) < 0.02));
+  applyAll(); renderMuscleListState();
+  if (restore && untouched) V.flyTo(x.view.target, x.view.pos, 900);
+  return true;
+}
+/** For actions elsewhere that show something else: the card and the muscle highlight go, the camera is theirs. */
+function leaveMuscle() {
+  if (focusIn(card)) toFigure();
+  card.classList.remove('on'); cardPart = null; cardHistory.length = 0; exitExplore(false);
 }
 function boneKey(n: string) { const s = n.toLowerCase(); for (const k of ['sacrum', 'scapula', 'clavicle', 'humerus', 'radius', 'ulna', 'femur', 'fibula', 'tibia', 'patella', 'mandible']) if (s.includes(k)) return k; if (s.includes('sternum') || s.includes('manubrium')) return 'sternum'; if (s.includes('hip bone')) return 'pelvis'; return ''; }
-function closeCard() { card.classList.remove('on'); cardPart = null; (cardReturn?.isConnected && !cardReturn.closest('[hidden]') ? cardReturn : canvas).focus({ preventScroll: true }); }
+function closeCard() { card.classList.remove('on'); cardPart = null; cardHistory.length = 0; exitExplore(true);
+  const to = cardReturn?.isConnected && !cardReturn.closest('[hidden]') ? cardReturn : canvas; to.focus({ preventScroll: true });
+  if (cardScrolled && to !== canvas) to.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }); cardScrolled = false;
+}
 card.querySelector<HTMLElement>('.x')!.addEventListener('click', closeCard);
 
 /* ---------------- search ---------------- */
@@ -713,34 +812,23 @@ const findEl = $<HTMLInputElement>('#find'), resEl = $('#results');
 function searchable() { const ks = new Map<string, string>(); MUSP.forEach(p => { if (!ks.has(p.k)) ks.set(p.k, nameOf(p.k)); }); return ks; }
 findEl.addEventListener('input', () => {
   const q = findEl.value.trim().toLowerCase(); S.found.clear();
-  if (!q || !ALLP.length) { resEl.innerHTML = ''; ALLP.length && applyAll(); return; }
+  if (!q || !ALLP.length) { resEl.innerHTML = ''; if (S.mus?.quiet) exitExplore(true); ALLP.length && applyAll(); return; }
   const { hits, fuzzy } = findRows(q);
   hits.forEach(r => r.parts.forEach(p => S.found.add(p.gid)));
   resEl.innerHTML = hits.length ? hits.slice(0, 14).map(r => `<button type="button" data-r="${r.id}">${r.name}</button>`).join('') + (fuzzy ? '<span class="none" style="width:100%">Closest names</span>' : '') : '<span class="none">No match in this model.</span>';
-  resEl.querySelectorAll<HTMLElement>('[data-r]').forEach(b => b.addEventListener('click', () => { const r = ROWS.get(b.dataset.r!)!; focusRow(r, 'B'); openCard(r.parts[0], b); }));
+  resEl.querySelectorAll<HTMLElement>('[data-r]').forEach(b => b.addEventListener('click', () => { openRow(ROWS.get(b.dataset.r!)!, 'B', b); }));
+  if (hits.length && !fuzzy && q.length >= 3) { // the hits light up; the camera looks at the first one
+    leaveCard(); explore(hits.flatMap(r => r.parts), rowParts(hits[0], sideOf(leftPart(hits[0].parts))), true); frame(S.mus!.main, S.mus!.sel);
+  } else if (S.mus?.quiet) exitExplore(true);
   applyAll();
-  if (hits.length && !fuzzy) focusRow(hits[0], 'B', true);
   announce(hits.length ? (fuzzy ? 'No exact match. Closest: ' + hits.slice(0, 3).map(r => r.name).join(', ') : `${hits.length} matching muscles highlighted`) : 'No match', 600);
 });
 findEl.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = resEl.querySelector<HTMLElement>('[data-r]'); if (b) b.click(); } });
-function flyToKey(k: string, from?: HTMLElement | null, quiet?: boolean) {
-  const ps = MUSP.filter(p => p.k === k); if (!ps.length) return;
-  const md = Math.min(...ps.map(p => p.depth)); if (md <= S.peel) setPeel(md - 1, { silent: true });
-  const lat = ps.filter(p => p.s === 'L'); const framePs = (lat.length && ps.some(p => p.s === 'R') && Math.abs(lat[0].c[0]) > 0.07) ? lat : ps;
-  const box = new THREE.Box3(); framePs.forEach(p => { const c = new THREE.Vector3(...p.c).lerp(new THREE.Vector3(...p.cf), S.m); box.expandByPoint(c.clone().addScalar(p.r)); box.expandByPoint(c.clone().addScalar(-p.r)); });
-  const c = box.getCenter(new THREE.Vector3());
-  // look from the side where the structure is most exposed (its centre relative to body axis)
-  const az = Math.atan2(c.x * 1.2, c.z - 0.07 + (Math.abs(c.x) < 0.04 ? 0.05 : 0));
-  frameSphere(c, box.getSize(new THREE.Vector3()).length() / 2, az);
-  if (!quiet) { const p = ps[0]; openCard(p, from); }
-}
-
 window.__fly = (x, y, z, cx, cy, cz) => { const t = new THREE.Vector3(x, y, z); V.flyTo(t, t.clone().add(new THREE.Vector3(cx, cy, cz)), 10); };
 window.__app = { S, applyAll: () => applyAll(), camPreset, setDepth, setMorph, V, setPeel: (n, o) => setPeel(n, o), rows: () => ROWS, isolateRow: (id, side) => isolateRow(ROWS.get(id)!, side || 'B'), findRows: q => findRows(q).hits.map(r => r.name) };
 /* ---------------- dissection ---------------- */
 const ROWS = new Map<string, Row>();
 function depthOf(p: Part) { const n = p.n.toLowerCase(); for (const [k, d] of DEPTH_BY_NAME) if (n.includes(k)) return d; return DEPTH[p.k] || 2; }
-function rowName(n: string) { return n.replace(/\s*\(.*?\)\s*/g, '').trim(); }
 function initDissect(lift: Float32Array) {
   // per-part metadata + rows (left/right merged)
   MUSP.forEach((p, i) => {
@@ -751,7 +839,7 @@ function initDissect(lift: Float32Array) {
     // lift direction: away from the nearest bone point (outward from the skeleton), see mesh/lift.ts
     const o = (STW + p.gid) * 4; for (let k = 0; k < 3; k++) td[o + k] = (lift[i * 3 + k] * 0.5 + 0.5) * 255;
   });
-  BONEP.forEach(p => { p.depth = 5; });
+  BONEP.forEach(p => { p.depth = 5; p.row = p.n; });
   tintTex.needsUpdate = true;
   renderMuscleList();
   updPeelUI();
@@ -784,12 +872,12 @@ function setPeel(n: number, opt: PeelOptions = {}) {
   }
   if (!opt.silent) { showPeelCaption(msg); announce(msg); }
 }
-function peelBy(d: number) { S.autoPeeled = false; setPeel(S.peel + d); } // by hand: choosing a line does not undo it
+function peelBy(d: number) { setFade(false); S.autoPeeled = false; setPeel(S.peel + d); } // by hand: choosing a line does not undo it
 function showPeelCaption(msg: string) {
   capEl.style.setProperty('--lc', '#d6b88a'); capEl.innerHTML = `<b>PEEL</b>${msg}`; capEl.classList.add('on');
   clearTimeout(capTimer); capTimer = setTimeout(() => capEl.classList.remove('on'), 4200);
 }
-peelEl.querySelectorAll<HTMLElement>('[data-peel]').forEach(b => b.addEventListener('click', () => { S.autoPeeled = false; setPeel(+b.dataset.peel!); }));
+peelEl.querySelectorAll<HTMLElement>('[data-peel]').forEach(b => b.addEventListener('click', () => { setFade(false); S.autoPeeled = false; setPeel(+b.dataset.peel!); }));
 $('#peel-prev').addEventListener('click', () => peelBy(-1));
 $('#peel-next').addEventListener('click', () => peelBy(1));
 $('#ghostrm').addEventListener('click', e => { S.ghostRemoved = !S.ghostRemoved; (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(S.ghostRemoved)); applyAll(); announce(S.ghostRemoved ? 'Removed layers shown as ghosts' : 'Removed layers hidden'); });
@@ -798,21 +886,38 @@ $('#mlabels').addEventListener('click', e => { S.labels = !S.labels; (e.currentT
 /* ---- row helpers ---- */
 function rowParts(r: Row, side: SideChoice) { return r.parts.filter(p => side === 'B' || p.s === side || p.s === 'C'); }
 function sideTxt(side: SideChoice) { return side === 'L' ? 'left side' : side === 'R' ? 'right side' : 'both sides'; }
+function leftPart(ps: Part[]) { return ps.find(p => p.s === 'L') || ps[0]; }
+/** Turn the camera to where the parts can be seen best. main: one side of one muscle; all: everything that is lit. */
+function frame(main: Part[], all?: Set<number>) {
+  const both = all ? MUSP.filter(p => all.has(p.gid)) : main, ps = both.length && both.every(p => Math.abs(p.c[0]) < 0.07) ? both : main;
+  const box = new THREE.Box3(); ps.forEach(p => { const at = (k: number) => p.b[k] + (p.bf[k] - p.b[k]) * S.m; box.expandByPoint(new THREE.Vector3(at(0), at(1), at(2))); box.expandByPoint(new THREE.Vector3(at(3), at(4), at(5))); });
+  const c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  const cur = new THREE.Vector3().subVectors(V.camera.position, V.controls.target).normalize(), dir = cur.clone();
+  if (main[0].grp === 'm') { dir.set(...bestView(main, MUSP, BONEP, S.m, BONEP.filter(p => S.mus?.solid.has(p.gid))).dir); if (dir.lengthSq() < 0.01) dir.copy(cur); dir.normalize(); dir.y = Math.max(-0.6, Math.min(0.75, dir.y)); dir.normalize(); } // the controls do not go far below the figure
+  const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), up = dir.clone().cross(right), across = (v: THREE.Vector3) => Math.abs(v.x) * half.x + Math.abs(v.y) * half.y + Math.abs(v.z) * half.z;
+  // the open card and the body map cover the sides, on a narrow page the card the bottom: the muscle goes into the free part
+  const view = canvas.getBoundingClientRect(), W = view.width || 1, H = view.height || 1, k = card.classList.contains('on') ? card.getBoundingClientRect() : null, map = $('.nav').getBoundingClientRect();
+  let left = 0, end = W, low = H;
+  if (map.width && map.width < W * 0.35) end = map.left - view.left;
+  if (k) { if (k.width < W * 0.6) left = k.right - view.left; else low = Math.max(H * 0.4, k.top - view.top); }
+  if (end - left < W * 0.25) { left = 0; end = W; }
+  const t = Math.tan(V.camera.fov * Math.PI / 360), d = across(dir) + Math.max(0.4, 1.55 * Math.max(across(up) * H / low, across(right) * H / (end - left)) / t), unit = 2 * d * t / H; // metres per pixel at the muscle
+  const target = c.clone().addScaledVector(right, -((left + end - W) / 2) * unit).addScaledVector(up, -((H - low) / 2) * unit), pos = target.clone().addScaledVector(dir, d);
+  if (S.mus) S.mus.dest = { target, pos };
+  V.flyTo(target, pos, 1100);
+  document.querySelectorAll<HTMLElement>('[data-cam]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+}
 function focusParts(ps: Part[], pulse = true) {
   if (!ps.length) return;
-  const md = Math.min(...ps.map(p => p.depth)); if (!S.solo.size && !(S.train && ps[0]._st === 'solid') && md <= 4 && md - 1 !== S.peel && (md <= S.peel || md > S.peel + 1)) { setPeel(md - 1, { silent: true }); announce(`Peeled to layer ${md} so ${ps[0].row} is on top`); }
   ps.forEach(p => S.hidden.delete(p.gid));
-  const lat = ps.filter(p => p.s === 'L'); const framePs = (lat.length && ps.some(p => p.s === 'R') && Math.abs(lat[0].c[0]) > 0.07) ? lat : ps;
-  const box = new THREE.Box3(); framePs.forEach(p => { const c = new THREE.Vector3(...p.c).lerp(new THREE.Vector3(...p.cf), S.m); box.expandByPoint(c.clone().addScalar(p.r * 0.8)); box.expandByPoint(c.clone().addScalar(-p.r * 0.8)); });
-  const c = box.getCenter(new THREE.Vector3());
-  const back = ['Back', 'Hip & glute'].includes(ps[0].region) || /gluteus|hamstring|biceps femoris|semi|gastroc|soleus|triceps|infraspinatus|teres|rhomboid|erector|iliocostalis|longissimus|spinalis|multifidus|levator scapulae|splenius|trapezius|latissimus|popliteus|piriformis|gemellus|quadratus/i.test(ps[0].row);
-  let az = Math.atan2(c.x * (Math.abs(c.x) > 0.09 ? 2.2 : 0.8), back ? -0.25 : 0.25); if (back && Math.abs(c.x) < 0.12) az = Math.PI + (c.x > 0 ? -0.35 : 0.35);
-  frameSphere(c, box.getSize(new THREE.Vector3()).length() / 2, az);
+  const a = leftPart(ps); frame(ps.filter(p => p.grp === a.grp && partName(p) === partName(a) && p.s === a.s));
   applyAll(); renderMuscleListState(); if (pulse) pulseParts(ps);
 }
-function focusRow(r: Row, side: SideChoice, quiet?: boolean) { focusParts(rowParts(r, side), true); if (!quiet) announce(`Focused on ${r.name}`); }
+function openRow(r: Row, side: SideChoice, from: HTMLElement) { openCard(leftPart(rowParts(r, side)) || r.parts[0], from, { side }); }
+function leaveCard() { if (card.classList.contains('on') || S.mus && !S.mus.quiet) leaveMuscle(); }
 function isolateRow(r: Row, side: SideChoice) {
   endTrain(); const ps = rowParts(r, side); const same = ps.length === S.solo.size && ps.every(p => S.solo.has(p.gid));
+  if (!cardPart || cardPart.row !== r.name) leaveMuscle();
   S.solo.clear(); if (!same) ps.forEach(p => { S.solo.add(p.gid); S.hidden.delete(p.gid); });
   applyAll(); renderMuscleListState();
   if (!same) { focusParts(ps, true); announce(`Isolated ${r.name}, ${sideTxt(side)}; everything else is ghosted`); } else announce('Isolation cleared');
@@ -861,12 +966,12 @@ function renderMuscleList() {
   mlist.innerHTML = html;
   mlist.querySelectorAll<HTMLElement>('.mrow').forEach(li => {
     const r = ROWS.get(li.dataset.r!)!;
-    li.querySelector<HTMLElement>('.mname')!.addEventListener('click', e => { const ps = rowParts(r, r.side); focusParts(ps); openCard(ps[0] || r.parts[0], e.currentTarget as HTMLElement); });
+    li.querySelector<HTMLElement>('.mname')!.addEventListener('click', e => openRow(r, r.side, e.currentTarget as HTMLElement));
     const sb = li.querySelector<HTMLElement>('button.mside');
     if (sb) sb.addEventListener('click', () => { r.side = r.side === 'B' ? 'L' : r.side === 'L' ? 'R' : 'B'; renderMuscleListState(); announce(`${r.name}: ${sideTxt(r.side)}`); });
     li.querySelector<HTMLElement>('.eye')!.addEventListener('click', () => toggleRowHidden(r, r.side));
     li.querySelector<HTMLElement>('.solo')!.addEventListener('click', () => isolateRow(r, r.side));
-    li.querySelector<HTMLElement>('.foc')!.addEventListener('click', () => focusRow(r, r.side));
+    li.querySelector<HTMLElement>('.foc')!.addEventListener('click', e => openRow(r, r.side, e.currentTarget as HTMLElement));
   });
   renderMuscleListState();
 }
@@ -883,7 +988,7 @@ function renderMuscleListState() {
 }
 mfind.addEventListener('input', () => renderMuscleList());
 $('#m-all').addEventListener('click', () => { endTrain(); S.hidden.clear(); S.solo.clear(); applyAll(); renderMuscleListState(); announce('All muscles shown'); });
-$('#m-reset').addEventListener('click', () => { endTrain(); S.hidden.clear(); S.solo.clear(); S.autoPeeled = false; mfind.value = ''; renderMuscleList(); setPeel(0, { silent: true }); applyAll(); if (V) camPreset('q'); announce('Dissection reset: all muscles, no isolation'); });
+$('#m-reset').addEventListener('click', () => { leaveMuscle(); endTrain(); S.hidden.clear(); S.solo.clear(); S.autoPeeled = false; mfind.value = ''; renderMuscleList(); setPeel(0, { silent: true }); applyAll(); if (V) camPreset('q'); announce('Dissection reset: all muscles, no isolation'); });
 $('#solo-chip').addEventListener('click', () => { S.solo.clear(); applyAll(); renderMuscleListState(); announce('Isolation cleared'); });
 document.querySelectorAll<HTMLElement>('[role=tab]').forEach(t => t.addEventListener('click', () => selectTab(t.dataset.tab!)));
 function selectTab(id: string) {
@@ -897,22 +1002,24 @@ $('.tablist').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e
 function renderCardActs(p: Part) {
   const el = card.querySelector<HTMLElement>('.acts')!;
   if (p.grp === 'b') { el.innerHTML = `<button type="button" data-a="focus">${ICON.focus}Focus</button>`; el.querySelector<HTMLElement>('button')!.addEventListener('click', () => { const c = new THREE.Vector3(...p.c).lerp(new THREE.Vector3(...p.cf), S.m); frameBox(new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(p.r * 2, p.r * 2, p.r * 2)), null); }); trainUI?.cardGuide(p, el); return; }
-  const r = p.rowRef, side = p.s === 'C' ? 'B' : p.s;
-  el.innerHTML = `<button type="button" data-a="hide">${ICON.eye}<span></span></button><button type="button" data-a="solo">${ICON.solo}<span></span></button><button type="button" data-a="focus">${ICON.focus}Focus</button><button type="button" data-a="peel">Peel to here</button><button type="button" data-a="beneath">What’s beneath</button>`;
+  const r = p.rowRef, side = cardSide;
+  el.innerHTML = `<button type="button" data-a="hide">${ICON.eye}<span></span></button><button type="button" data-a="solo">${ICON.solo}<span></span></button><button type="button" data-a="focus">${ICON.focus}Focus</button><button type="button" data-a="peel">Peel to here</button><button type="button" data-a="beneath">What’s beneath</button><button type="button" data-a="fade" title="Fade everything that is not this muscle or connected to it">Fade others</button>`;
   el.querySelector<HTMLElement>('[data-a=hide]')!.addEventListener('click', () => toggleRowHidden(r, side));
   el.querySelector<HTMLElement>('[data-a=solo]')!.addEventListener('click', () => isolateRow(r, side));
-  el.querySelector<HTMLElement>('[data-a=focus]')!.addEventListener('click', () => focusRow(r, side));
-  el.querySelector<HTMLElement>('[data-a=peel]')!.addEventListener('click', () => { S.solo.clear(); S.autoPeeled = false; rowParts(r, side).forEach(q => S.hidden.delete(q.gid)); setPeel(p.depth - 1, { silent: true }); applyAll(); pulseParts(rowParts(r, side)); const m = `Peeled to layer ${p.depth}: ${r.name} is now on top`; showPeelCaption(m); announce(m); renderMuscleListState(); });
-  el.querySelector<HTMLElement>('[data-a=beneath]')!.addEventListener('click', () => whatsBeneath(p));
+  el.querySelector<HTMLElement>('[data-a=focus]')!.addEventListener('click', () => { setFade(true); const ps = rowParts(r, side); ps.forEach(q => S.hidden.delete(q.gid)); frame(rowParts(r, sideOf(p)), S.mus?.sel); applyAll(); renderMuscleListState(); pulseParts(ps); announce(`Focused on ${r.name}`); });
+  el.querySelector<HTMLElement>('[data-a=fade]')!.addEventListener('click', () => { setFade(!S.mus?.fade); announce(S.mus?.fade ? 'Other parts faded' : 'Other parts shown'); });
+  el.querySelector<HTMLElement>('[data-a=peel]')!.addEventListener('click', () => { setFade(false); S.solo.clear(); S.autoPeeled = false; rowParts(r, side).forEach(q => S.hidden.delete(q.gid)); setPeel(p.depth - 1, { silent: true }); applyAll(); pulseParts(rowParts(r, side)); const m = `Peeled to layer ${p.depth}: ${r.name} is now on top`; showPeelCaption(m); announce(m); renderMuscleListState(); });
+  el.querySelector<HTMLElement>('[data-a=beneath]')!.addEventListener('click', () => { setFade(false); S.solo.clear(); S.autoPeeled = false; setPeel(p.depth - 1, { silent: true }); whatsBeneath(p); });
   cardState(); trainUI?.cardGuide(p, el);
 }
 function cardState() { // hiding and isolating also happen outside the card while it is open
-  const p = cardPart; if (!p || p.grp === 'b') return; const solo = S.solo.has(p.gid), b = card.querySelector<HTMLElement>('[data-a=solo]')!;
+  const p = cardPart; if (!p || p.grp === 'b') return; const solo = S.solo.has(p.gid), b = card.querySelector<HTMLElement>('[data-a=solo]'); if (!b) return; // not drawn yet
   card.querySelector<HTMLElement>('[data-a=hide] span')!.textContent = S.hidden.has(p.gid) ? 'Show' : 'Hide';
   b.setAttribute('aria-pressed', String(solo)); b.querySelector<HTMLElement>('span')!.textContent = solo ? 'Un-isolate' : 'Isolate';
+  card.querySelector<HTMLElement>('[data-a=fade]')!.setAttribute('aria-pressed', String(!!S.mus?.fade));
 }
 function whatsBeneath(p: Part) {
-  const r = p.rowRef, side = p.s === 'C' ? 'B' : p.s; const mine = rowParts(r, side);
+  const r = p.rowRef, side = cardSide; const mine = rowParts(r, side);
   mine.forEach(q => S.hidden.add(q.gid)); S.solo.clear();
   const cs = mine.map(q => new THREE.Vector3(...q.c));
   const cand = MUSP.filter(q => q.rowRef !== r && q.depth >= p.depth && !S.hidden.has(q.gid) && q.depth > S.peel && q.d !== 1)
@@ -931,7 +1038,7 @@ function trainRole(k: string) { return !S.train ? 0 : S.train.primary.has(k) ? 1
 function roleWord(k: string) { const r = trainRole(k); return r ? trainUI?.roles()[r - 1] || '' : ''; }
 function setTrain(t: { primary: Set<string>; secondary: Set<string> } | null) {
   if (!t) { endTrain(); return; }
-  stopPlay(); const old = S.train;
+  stopPlay(); leaveMuscle(); const old = S.train;
   // the level to return to: the one before the first exercise, unless it was changed by hand since
   const back = old && old.peel === S.peel ? old.back : { peel: S.peel, auto: S.autoPeeled };
   S.train = { primary: t.primary, secondary: t.secondary, peel: S.peel, back };

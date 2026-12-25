@@ -1,0 +1,91 @@
+// src/movement: the aliases name real exercises, everyday queries find the right one first, and the analysis of every
+// exercise agrees with exercises.json, content.json, lines3d.json and the station table.
+import { bundle, need, read, report } from './lib.mjs';
+
+export const name = 'movement';
+
+// query -> the exercise that must come first
+const FIRST = {
+  'chest press': 'bench-press', 'press chest': 'bench-press', 'chest pres': 'bench-press', 'benchpress': 'bench-press', 'squat': 'back-squat', 'sqaut': 'back-squat',
+  'rdl': 'romanian-deadlift', 'RDLs': 'romanian-deadlift', 'deadlift': 'deadlift', 'dedlift': 'deadlift', 'dead lift': 'deadlift', 'pull up': 'pull-up', 'pullups': 'pull-up',
+  'pull-up': 'pull-up', 'plank': 'plank', 'side plank': 'side-plank', 'abs': 'plank', 'glute bridge': 'glute-bridge', 'bridge glute': 'glute-bridge', 'row': 'one-arm-row',
+  'press': 'bench-press', 'hinge': 'romanian-deadlift', 'shoulder press': 'overhead-press', 'push ups': 'push-up', 'lat pull down': 'lat-pulldown', 'leg curl': 'leg-curl',
+  'bicep curls': 'biceps-curl', 'the goblet squat': 'goblet-squat', 'gobl': 'goblet-squat', "farmer's carry": 'farmers-carry', 'gluteus maximus': 'glute-bridge',
+};
+
+export async function run() {
+  const m = await bundle(`export { searchMovements, missingMovement } from './movement/search';
+    export { analyseMovement, CAVEATS } from './movement/analyse';`);
+  const json = (p) => JSON.parse(read(p));
+  const aliases = json('src/movement/aliases.json'), stations = json('src/movement/stations.json'), exercises = json('src/info/exercises.json');
+  const content = json('src/content.json'), lines3d = json('src/lines3d.json'), training = json('src/info/lines-training.json'), parts = json('dist/muscles.json').meta;
+  const ids = new Set(exercises.map((e) => e.id)), nameOf = (k) => content.MUS[k]?.[0] ?? k, problems = [];
+
+  for (const [alias, list] of Object.entries(aliases.aliases)) {
+    if (!list.length || new Set(list).size !== list.length) problems.push(`aliases.json: "${alias}" is empty or names something twice`);
+    for (const id of list) if (!ids.has(id)) problems.push(`aliases.json: "${alias}" points to "${id}", which is not an exercise`);
+    if (aliases.missing[alias]) problems.push(`aliases.json: "${alias}" is both an alias and missing`);
+  }
+  for (const [move, x] of Object.entries(aliases.missing)) {
+    for (const id of x.closest) if (!ids.has(id)) problems.push(`aliases.json: missing "${move}" suggests "${id}", which is not an exercise`);
+    if (m.searchMovements(move, exercises, aliases, nameOf).length) problems.push(`search: "${move}" is listed as missing but returns exercises`);
+    if (m.missingMovement(move, aliases)?.name !== move) problems.push(`search: missingMovement does not find "${move}"`);
+  }
+
+  const search = (q) => m.searchMovements(q, exercises, aliases, nameOf);
+  for (const [q, want] of Object.entries(FIRST)) {
+    const got = search(q); if (got[0]?.id !== want) problems.push(`search "${q}": first is ${got[0]?.id}, not ${want}`);
+    else if (!got[0].why.length) problems.push(`search "${q}": no reason given`);
+  }
+  for (const e of exercises) if (search(e.name)[0]?.id !== e.id) problems.push(`search "${e.name}": first is ${search(e.name)[0]?.id}, not ${e.id}`);
+  for (const q of ['', ' ', 'x', 'qzxv', 'leg press', 'dips']) if (search(q).length) problems.push(`search "${q}": should find nothing, found ${search(q)[0].id}`);
+
+  // the station table is content.json's stations, and it only puts on a station what the line already holds
+  for (const line of content.LINES) {
+    const table = stations[line.id] ?? [], held = new Set([...line.muscles, ...lines3d[line.id].hl.map((i) => parts[i].k)]);
+    if (line.id === 'SBL') held.add('suboccipitals'); // named by the station "Occiput & suboccipitals", not in the line's muscle list
+    if (table.map((s) => s[0]).join('|') !== line.st.map((s) => s[0]).join('|')) problems.push(`stations.json ${line.id}: the station names differ from content.json`);
+    for (const [station, keys] of table) for (const k of keys) if (!held.has(k)) problems.push(`stations.json ${line.id} "${station}": ${k} is not on this line`);
+  }
+  need(!problems.length, problems.slice(0, 20).join('\n'));
+
+  const data = { lines: content.LINES, lines3d, parts, nameOf, training };
+  const isMuscle = new Set(parts.filter((p) => p.d === 0).map((p) => p.k));
+  let shown = 0, links = 0;
+  for (const e of exercises) {
+    const a = m.analyseMovement(e, data), bad = (t) => problems.push(`analyse ${e.id}: ${t}`);
+    const same = (x, y) => [...x].sort().join() === [...y].sort().join();
+    if (!same(a.main.map((w) => w.key), e.primary) || !same(a.assist.map((w) => w.key), e.secondary)) bad('the muscles differ from exercises.json');
+    if (a.lines.filter((l) => l.listed).map((l) => l.id).join() !== e.lines.join()) bad('the listed lines differ from exercises.json');
+    if (a.stretch !== (e.pattern === 'Mobility') || a.caveats.includes(m.CAVEATS.stretch) !== a.stretch) bad('stretch wording is wrong');
+    if (a.lines.length && !(a.caveats.includes(m.CAVEATS.model) && a.caveats.includes(m.CAVEATS.force))) bad('the model or force caveat is missing');
+    const role = (k) => (e.primary.includes(k) ? 'main' : e.secondary.includes(k) ? 'assist' : null), seen = new Set(a.notOnLines.map((w) => w.key));
+    for (const l of a.lines) {
+      shown++;
+      const line = content.LINES.find((x) => x.id === l.id), hl = new Set(lines3d[l.id].hl.map((i) => parts[i].k));
+      if (l.evidence !== line.ev || l.evidenceText !== line.evText || !l.evidenceLabel || l.trainingEvidence !== training[l.id]?.evidence) bad(`${l.id}: evidence differs from the data`);
+      if (!l.listed && [...e.primary, ...e.secondary].filter((k) => hl.has(k) || stations[l.id].some((s) => s[1].includes(k))).length < 2) bad(`${l.id}: added with fewer than two muscles`);
+      l.stations.forEach((s, i) => {
+        const want = s.keys.filter(role);
+        if (s.name !== line.st[i][0] || s.keys.join() !== stations[l.id][i][1].join()) bad(`${l.id} station ${i}: wrong name or keys`);
+        if (!same(s.worked.map((w) => w.key), want) || s.status !== (want.some((k) => role(k) === 'main') ? 'main' : want.length ? 'assist' : 'passes')) bad(`${l.id} station ${i}: wrong marking`);
+        s.worked.forEach((w) => seen.add(w.key));
+      });
+      for (const c of l.connections) {
+        links++;
+        const between = l.stations.slice(c.from + 1, c.to);
+        if (!(c.from < c.to) || !l.stations[c.from]?.worked.length || !l.stations[c.to]?.worked.length) bad(`${l.id}: a connection ends on an unworked station`);
+        else if (between.some((s) => s.worked.length || s.keys.some((k) => isMuscle.has(k))) || c.via.join('|') !== between.map((s) => s.name).join('|')) bad(`${l.id} ${c.from}-${c.to}: not neighbours`);
+      }
+      for (const w of l.offStation) { if (!hl.has(w.key) || l.stations.some((s) => s.keys.includes(w.key))) bad(`${l.id}: ${w.key} is wrongly off station`); seen.add(w.key); }
+    }
+    for (const k of [...e.primary, ...e.secondary]) if (!seen.has(k)) bad(`${k} appears nowhere`);
+  }
+
+  // one known case, so that an analysis that marks nothing cannot pass
+  const rdl = m.analyseMovement(exercises.find((e) => e.id === 'romanian-deadlift'), data).lines[0];
+  if (rdl?.id !== 'SBL' || rdl.stations[3].status !== 'main' || rdl.stations[7].status !== 'assist' || !rdl.connections.some((c) => c.from === 3 && c.to === 7 && c.via.length === 3))
+    problems.push('analyse romanian-deadlift: the hamstrings should connect to the erectors on the Superficial Back Line');
+  report(problems);
+  return `${Object.keys(aliases.aliases).length} aliases, ${Object.keys(aliases.missing).length} missing movements, ${exercises.length} exercises, ${shown} line views, ${links} connections`;
+}

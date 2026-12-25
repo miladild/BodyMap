@@ -11,8 +11,8 @@ export interface AppApi {
   morph(): number;                                   // 0 male .. 1 female
   peel(): number;
   primaryLine(): LineId | null;
-  focusParts(parts: Part[]): void;                   // peels if needed, frames and pulses them
-  openCard(part: Part, from?: HTMLElement): void;    // from: gets the focus back when the card closes, otherwise the figure
+  focusParts(parts: Part[]): void;                   // shows, frames and pulses them
+  openCard(part: Part, from?: HTMLElement): void;    // explores the part (highlight, fade, camera) and shows its card; from: gets the focus back when the card closes, otherwise the figure
   selectLine(id: LineId): void;
   camPreset(name: 'front' | 'back' | 'left' | 'right' | 'q'): void;
   setTrain(t: { primary: Set<string>; secondary: Set<string> } | null): void;   // light up muscle keys on the figure, ghost the rest

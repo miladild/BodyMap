@@ -87,7 +87,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16p
 .tip{position:fixed;z-index:30;pointer-events:none;background:#f3ead9;color:#151820;font-size:13px;font-weight:600;padding:5px 9px;border-radius:2px;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;transform:translate(-50%,-140%);transition:opacity .12s;white-space:nowrap}
 .tip small{font-weight:500;color:#5b5f6a;margin-left:6px;font-family:var(--mono);font-size:10.5px}
 .tip.on{opacity:1}
-.card{position:absolute;left:12px;bottom:46px;width:min(340px,calc(100% - 24px));z-index:7;background:rgba(12,17,27,.95);border:1px solid var(--rule);border-radius:4px;padding:14px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5);display:none}
+.card{position:absolute;left:12px;bottom:46px;width:min(362px,calc(100% - 24px));z-index:7;background:rgba(12,17,27,.95);border:1px solid var(--rule);border-radius:4px;padding:14px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5);display:none}
 .card.on{display:block}
 .card h3{font-size:24px;line-height:1.1;margin-right:40px}
 .card .side{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
@@ -95,7 +95,43 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16p
 .card ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .card li{font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
 .card li button{border:1px solid var(--rule);background:transparent;border-radius:2px;padding:2px 7px;cursor:pointer;font-family:var(--mono);font-size:11.5px;min-height:28px}
-.card .x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:transparent;cursor:pointer;font-size:22px;color:var(--muted)}
+.card .x{position:sticky;top:0;display:block;margin:-8px -10px -32px auto;width:40px;height:40px;border:0;border-radius:2px;background:rgba(12,17,27,.95);cursor:pointer;font-size:22px;color:var(--muted);z-index:2}
+.card .cback{display:block;max-width:calc(100% - 44px);margin:-4px 0 6px;min-height:32px;padding:0 9px;border:1px solid var(--rule);border-radius:2px;background:transparent;cursor:pointer;font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .cback[hidden]{display:none}
+/* layers and connections in the muscle card */
+.card h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:12px 0 5px}
+.card h5{font-size:12px;font-weight:500;color:var(--muted);margin:8px 0 4px}
+.card .end{font-size:11.5px;color:var(--muted);margin:3px 0}
+.depth{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px}
+.depth button{display:grid;min-width:0;min-height:44px;padding:4px 9px;text-align:left;border:1px solid var(--rule);border-radius:2px;background:rgba(239,230,214,.04);cursor:pointer;font-size:12.5px;font-weight:600;line-height:1.25}
+.depth button small{font-size:11px;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.depth button[aria-disabled=true]{opacity:.45;cursor:default}
+.layers{display:grid;gap:2px}
+.card ul.stack{gap:2px}
+.card ul.stack:empty{display:none}
+.card ul.stack li,.card ul.chips li{display:block}
+.card li[hidden],.card ul.stack li[hidden],.card ul.chips li[hidden]{display:none}
+.card li button.more{border:0;color:var(--gold);min-height:28px;font-family:var(--body);font-size:12px;background:transparent}
+.card ul.stack li.here,.card li button.go{display:flex;align-items:center;gap:7px;min-height:30px;padding:2px 7px;border:1px solid transparent;border-radius:2px;font-family:var(--body);font-size:12.5px;line-height:1.25;text-align:left}
+.card ul.stack li.here{background:rgba(255,171,20,.18);border-color:#ffab14;font-weight:600}
+.card ul.stack li.here small,.card li button.go small{margin-left:auto;font-weight:400;font-size:11px;color:var(--muted)}
+.card ul.stack button.go{width:100%;background:rgba(239,230,214,.04)}
+.card li button.go:hover,.card li button.go:focus-visible,.depth button:not([aria-disabled]):hover{border-color:#7dff6a}
+.card li .lv{flex:none;padding:0 3px}
+.card ul.chips{display:flex;flex-wrap:wrap;gap:4px}
+.card li button.go.lit{border-color:var(--rule);border-left:3px solid #2fb8ff}
+.card li button.go.lit.bone{border-left-color:#efe6d6}
+.card li button.go.lit:hover,.card li button.go.lit:focus-visible{border-color:#7dff6a}
+.card ul.flines li b{display:block;font-weight:600}
+.card ul.flines .t{color:#b9b2a5}
+.card .fine{opacity:.85;font-size:11px}
+.card .run{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:2px 4px 2px 7px;border:1px solid var(--rule);border-left:3px solid #efe6d6;border-radius:2px;font-size:12.5px}
+.card .run>.n{margin-right:3px}
+.card li .run button.go{min-width:26px;min-height:26px;justify-content:center;padding:0 4px;background:rgba(239,230,214,.05)}
+.card .st{display:flex;align-items:center;gap:6px;margin-top:3px}
+.card .st .w{flex:none;width:54px;font-size:11px;color:var(--muted)}
+.card .st button.go{min-width:0;border-color:var(--rule)}
+.card .cl{margin-top:4px}
 .card .none{font-size:13px;color:var(--muted)}
 
 .loading{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(14,21,34,.6),rgba(10,14,22,.96));transition:opacity .6s}
@@ -191,8 +227,8 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .mi.eye[aria-pressed=false]{color:#f08a7a;opacity:.8}
 .mi.solo[aria-pressed=true]{color:var(--ink);background:var(--gold)}
 .mnote{font-size:12.5px;color:var(--muted);margin:6px 0}
-.card .acts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.card .acts button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--rule);background:rgba(239,230,214,.04);border-radius:2px;min-height:32px;padding:0 9px;font-size:12px;cursor:pointer}
+.card .acts{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
+.card .acts button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--rule);background:rgba(239,230,214,.04);border-radius:2px;min-height:30px;padding:0 7px;font-size:12px;cursor:pointer}
 .card .acts button:hover{border-color:var(--gold)}
 .card .acts button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 .card .acts svg{width:13px;height:13px}
@@ -223,6 +259,8 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .viewport:has(.card.on) .caption{left:12px;top:12px;bottom:auto;transform:none;z-index:8;max-width:min(680px,calc(100% - 84px))}
 .viewport.mapped:has(.card.on) .caption{max-width:min(680px,calc(100% - 200px))}
 .viewport:has(.card.on):has(.trainbar:not([hidden])) .caption{top:60px}
+@media (min-width:561px){ .viewport:has(.card.on) .caption,.viewport.mapped:has(.card.on) .caption,.viewport:has(.card.on):has(.trainbar:not([hidden])) .caption{left:386px;top:auto;bottom:14px;max-width:calc(100% - 400px)} } /* beside the card, clear of its close button */
+@media (max-width:560px){ .viewport:has(.card.on) .caption{top:52px} }
 @media (max-width:1100px){ .stage .hintbar{display:none} }
 @media (prefers-reduced-motion: reduce){ .loading,.lb,.caption{transition:none} }
 @media (max-width:900px){
@@ -246,7 +284,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
   .lrow .pick .ev{display:none}
 
   .camrow .seg button{padding:0 8px}
-  .viewport .card{left:8px;bottom:8px;width:calc(100% - 16px);max-height:70%;overflow:auto}
+  .viewport .card{left:8px;bottom:8px;width:calc(100% - 16px);max-height:58%;overflow:auto}
   .bottombar{padding:6px 8px 8px;gap:6px}
   .peel .ctl-label{display:none}
   .peel .seg button{padding:0 7px;min-height:32px}
@@ -313,7 +351,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .card .guide li{display:list-item;color:#d8d0c1}
 @media (min-width:561px){ .viewport .card{max-height:calc(100% - 24px);overflow:auto} }
 @media (max-width:560px){ .trainbar{padding-left:8px;gap:4px 8px} .trainbar b{font-size:16px} .card.gopen .guide{min-height:120px} }
-@media (pointer:coarse){ .tbtns button,.tnav button,.tfil select,.trainbar .x{min-height:44px} }
+@media (pointer:coarse){ .tbtns button,.tnav button,.tfil select,.trainbar .x,.card li button.go,.card li button.more,.card .cback{min-height:44px} }
 
 /* navigation */
 .nav{position:absolute;top:10px;right:10px;bottom:10px;z-index:5;display:flex;flex-direction:row-reverse;align-items:flex-start;gap:8px;pointer-events:none}
@@ -409,10 +447,12 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
     <div class="caption" id="caption" aria-hidden="true"></div>
     <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-h">
       <button class="x" type="button" aria-label="Close muscle card">×</button>
-      <h3 id="card-h"></h3>
+      <button class="cback" type="button" hidden></button>
+      <h3 id="card-h" tabindex="-1"></h3>
       <div class="side"></div>
       <p class="act"></p>
       <div class="acts"></div>
+      <div class="near"></div>
       <div class="cl"></div>
     </div>
     </div>
