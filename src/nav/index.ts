@@ -98,7 +98,7 @@ export function createNav(api: AppApi): Nav {
     if (turning) turning = false; else if (swing && !(still && Math.abs(v.d / old.d - 1) < 1e-3)) swing = null; // zoomed, moved or flown: the distance is the user's choice again
     if (turned && v.d < NEAR_ORBIT && !swing) swing = makeSwing(old); else if (turned && swing && states !== stateOf()) swing = makeSwing(v, swing.d, swing.start);
     if (!swing) return false; const want = swing.at(v.dir); if (Math.abs(want / v.d - 1) < 5e-4) return false;
-    reach(v, reduceMotion ? want : v.d + (want - v.d) * (1 - Math.exp(-dt * 12))); return true;
+    reach(v, v.d + (want - v.d) * (1 - Math.exp(-dt * 12))); return true;
   }
   let shape = api.morph();
   function follow(m: number) { // the female form is shorter: keep looking at the same place while the figure changes
@@ -112,7 +112,7 @@ export function createNav(api: AppApi): Nav {
     if (due && ready() && !held && !zoomLeft) { due = false; rest(); }
     dt = Math.min(dt, 1 / 30); let keep = ready() && clear(dt); if (!(zoomLeft || free)) return keep; let p = pose();
     if (zoomLeft) {
-      const by = reduceMotion || Math.abs(zoomLeft) < 0.004 ? zoomLeft : zoomLeft * (1 - Math.exp(-dt * 14)), d = distance(p);
+      const by = Math.abs(zoomLeft) < 0.004 ? zoomLeft : zoomLeft * (1 - Math.exp(-dt * (reduceMotion ? 24 : 14))), d = distance(p); // always glides, for a tenth of a second at least: jumps of a fifth lose the eye
       p = zoomAbout(p, anchor, Math.exp(by), controls.minDistance, controls.maxDistance); zoomLeft = Math.abs(distance(p) / d - 1) < 1e-5 ? 0 : zoomLeft - by; keep = true;
     }
     if (free && zoomLeft >= 0) { // soft edge: a pull back that grows with the distance, so a drag meets resistance

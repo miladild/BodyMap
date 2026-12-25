@@ -219,6 +219,10 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .stage .hintbar{font-family:var(--body);font-size:11.5px;letter-spacing:0;line-height:1.4;color:var(--muted);position:static;margin-left:auto;align-self:center;max-width:250px;text-align:right;background:none;padding:0;pointer-events:none}
 .viewport .caption{bottom:14px}
 .viewport .card{bottom:12px}
+/* an open card fills the bottom of the figure: the message moves above it */
+.viewport:has(.card.on) .caption{left:12px;top:12px;bottom:auto;transform:none;z-index:8;max-width:min(680px,calc(100% - 84px))}
+.viewport.mapped:has(.card.on) .caption{max-width:min(680px,calc(100% - 200px))}
+.viewport:has(.card.on):has(.trainbar:not([hidden])) .caption{top:60px}
 @media (max-width:1100px){ .stage .hintbar{display:none} }
 @media (prefers-reduced-motion: reduce){ .loading,.lb,.caption{transition:none} }
 @media (max-width:900px){
@@ -439,7 +443,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
         <button type="button" data-cam="right" aria-pressed="false">Right</button>
         <button type="button" data-cam="q" aria-pressed="true">¾</button>
       </div>
-      <div class="seg"><button type="button" id="spin" aria-pressed="false" title="Gentle auto-rotate">Auto-rotate</button></div>
+      <div class="seg"><button type="button" id="smooth" aria-pressed="true" title="Glide to the parts you open. Off: the view jumps there at once">Smooth motion</button><button type="button" id="spin" aria-pressed="false" title="Gentle auto-rotate">Auto-rotate</button></div>
     </div>
     </div>
     <div class="loading" id="loading">

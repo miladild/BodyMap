@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { loadBody, type Body, type PackName } from './mesh';
 import { bodyGeometry } from './body';
-import { createViewer, reduceMotion } from './viewer';
+import { createViewer, reduceMotion, setSmoothMotion } from './viewer';
 import { bodyMaterial, skinMaterial, makeShared, idMaterial, ghostDepthMaterial, lineMaterial } from './materials';
 import { createHover } from './render/hover';
 import { moreOf, type Keep } from './render/pacing';
@@ -604,7 +604,13 @@ document.querySelectorAll<HTMLElement>('[data-sex]').forEach(b => b.addEventList
 /* ---------------- camera buttons, spin, keyboard ---------------- */
 document.querySelectorAll<HTMLElement>('[data-cam]').forEach(b => b.addEventListener('click', () => { stopPlay(); V && camPreset(b.dataset.cam as CamName); }));
 const spinB = $<HTMLButtonElement>('#spin');
-if (reduceMotion || !V) spinB.disabled = true;
+const smoothB = $<HTMLButtonElement>('#smooth');
+function showMotion() { smoothB.setAttribute('aria-pressed', String(!reduceMotion)); smoothB.disabled = !V; spinB.disabled = reduceMotion || !V; }
+showMotion();
+smoothB.addEventListener('click', () => {
+  setSmoothMotion(reduceMotion); showMotion(); V.controls.enableDamping = !reduceMotion; if (reduceMotion && S.spin) { S.spin = V.controls.autoRotate = false; spinB.setAttribute('aria-pressed', 'false'); }
+  lastInteract = performance.now(); V.request(); announce(reduceMotion ? 'Smooth motion off: the view jumps to where you go' : 'Smooth motion on');
+});
 spinB.addEventListener('click', () => { S.spin = !S.spin; V.controls.autoRotate = S.spin; spinB.setAttribute('aria-pressed', String(S.spin)); V.request(); });
 document.addEventListener('keydown', e => {
   const typing = e.target && ((e.target as Element).tagName === 'INPUT' || (e.target as Element).tagName === 'TEXTAREA');

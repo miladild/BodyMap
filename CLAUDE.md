@@ -19,7 +19,7 @@ Interactive 3D fascial-chain anatomy atlas (three.js r187, TypeScript, no UI fra
 - Rendering is on demand: call `V.request()` after state changes. Never start another `requestAnimationFrame` loop: two loops at once multiplied until the GPU was overloaded. A frame hook returns `true` while the camera or figure moves, `'ambient'` for decoration (30 fps), otherwise nothing.
 - The conditions that hide a part exist twice, in the vertex shaders of `materials.ts` and in `render/ranges.ts`. Change both; `npm run verify` compares them.
 - Picking uses a GPU colour-ID pass (`idMaterial`), not per-triangle raycasts; keep new meshes registered with a part id.
-- Respect `prefers-reduced-motion` (`reduceMotion` from `viewer.ts`) for any new animation.
+- Respect `reduceMotion` from `viewer.ts` for any new animation. It follows `prefers-reduced-motion` until the user presses "Smooth motion", so it can change at run time: read it when needed, don't copy it.
 - Body is metres, Y-up, +Z facing front, feet at y=0.
 - Keep the evidence wording honest (see README "Content and evidence"). Studies are sources, textbooks (`book: true`) are only further reading. In `Mobility` exercises, `primary` means stretched, not trained.
 - Keep the BodyParts3D CC BY-SA attribution in the credits.
@@ -27,4 +27,4 @@ Interactive 3D fascial-chain anatomy atlas (three.js r187, TypeScript, no UI fra
 ## Checking work
 Run `npm run typecheck` and `npm run verify`. After changes that touch `app/`, also run `dotnet build BodyMap.slnx`.
 
-Do not launch a browser (headless included), take screenshots or start the desktop app unless the user asks for it: GPU-heavy test runs have put this PC to sleep. Say plainly what was not checked on screen.
+Checking on screen is allowed, but long GPU-heavy runs have put this PC to sleep: one window at a time, short runs, watch the load with `nvidia-smi`, stop when it stays high, and close what you opened. Say plainly what was not checked on screen.

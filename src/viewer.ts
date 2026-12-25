@@ -6,7 +6,11 @@ import { createQuality, restRatio } from './render/quality';
 import { trackParts, updateParts } from './render/part-mesh';
 import type { Viewer } from './types';
 
-export const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+// The "Smooth motion" button wins over the setting of the system. Windows also reports `reduce` when its animation effects are off, which many people do for speed.
+const MOTION = 'bodymap.motion';
+function calm() { try { const s = localStorage.getItem(MOTION); if (s) return s === '0'; } catch { /* storage may be blocked */ } return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+export let reduceMotion = calm();
+export function setSmoothMotion(on: boolean) { reduceMotion = !on; try { localStorage.setItem(MOTION, on ? '1' : '0'); } catch { /* storage may be blocked */ } }
 const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
 export function createViewer(canvas: HTMLCanvasElement): Viewer {

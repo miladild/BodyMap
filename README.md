@@ -24,7 +24,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 | Front, back, left, right, ¾ | buttons | buttons | `1` to `5` |
 | Peel layers | buttons | buttons | `[` `]` |
 
-The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app.
+The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app. **Smooth motion** below the figure decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
 
 ## Quick start
 
@@ -96,7 +96,7 @@ legacy-2d/           the first, 2D SVG version (single file)
 | Main thread blocked while decoding the model (Node) | about 530 ms | 1–3 ms |
 | Mesh download, web app with brotli | 7.7 MB as first converted | 4.0 MB |
 
-These numbers come from running the code in Node. The current version has not been measured on a real GPU.
+These numbers come from running the code in Node. On a laptop with an RTX 4090 (1486 × 914 window at 125 %), turning the figure ran at a steady 60 frames a second, with the GPU at 18 to 26 W and at most 40 % busy at a low clock speed.
 
 ## Mesh data format
 
@@ -119,7 +119,7 @@ These scripts were written during an iterative build, not as a polished tool: ex
 
 ## Known limitations
 
-- The current version was checked in Node, without a browser or a GPU. How it looks and feels on screen has not been tested yet, and the desktop app has not been launched yet.
+- Tried on screen only on one Windows 11 PC, with a mouse, in Edge and in the desktop app. Trackpad, touch, screen readers, other browsers and slower graphics cards have not been tried.
 - The female form is the male dataset smoothly reshaped plus a skin-only bust, not separate female anatomy.
 - Line routes are approximate surface paths over the muscles, not dissection-exact.
 - Platysma is not in the model.
