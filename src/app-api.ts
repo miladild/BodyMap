@@ -1,6 +1,9 @@
 // What main.ts offers to the feature modules in src/nav and src/train.
 import type { LineId, Part, Row, Viewer } from './types';
 
+/** Lines drawn over the exercise on the figure. marks: what each station of the focus line has to do with the exercise. */
+export interface Chain { draw: LineId[]; focus: LineId; marks: ('main' | 'assist' | 'passes')[]; step: number } // step: station walked to, -1 = none
+
 export interface AppApi {
   V: Viewer;
   canvas: HTMLCanvasElement;
@@ -16,6 +19,9 @@ export interface AppApi {
   selectLine(id: LineId): void;
   camPreset(name: 'front' | 'back' | 'left' | 'right' | 'q'): void;
   setTrain(t: { primary: Set<string>; secondary: Set<string> } | null): void;   // light up muscle keys on the figure, ghost the rest
+  showChain(chain: Chain): void;                     // only while an exercise is on the figure; setTrain drops it
+  chain(): Chain | null;                             // what is drawn now
+  walkChain(station: number): void;                  // moves to a station of the focus line
   stopPlay(): void;
   announce(text: string): void;                      // screen reader message
 }

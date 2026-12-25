@@ -5,10 +5,15 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 import { DATA } from './data';
-import { buildIndex, citation, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed } from './index-data';
+import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed } from './index-data';
 
-export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void }
+export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; connect(ex: Exercise): void }
 export interface TrainUI {
+  light(ex: Exercise): void;                              // show an exercise on the figure, with its legend
+  lit(): Exercise | null;                                 // the one shown now
+  open(ex: Exercise): void;                               // its page in the Train tab, also on the figure
+  showMuscle(key: MuscleKey, from: HTMLElement): void;    // the muscle card; from gets the focus back
+  showStage(): void;                                      // on small screens: scroll up to the figure
   roles(): [main: string, other: string];                 // what the two highlight colours mean for the exercise on the figure
   ended(): void;                                          // the highlight is gone from the figure (line chosen, Escape, isolate ...)
   cardGuide(p: Part, acts: HTMLElement): void;            // after the card's action buttons were drawn
@@ -57,7 +62,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   const exBtn = (ex: Exercise, from: 'card' | 'line', role?: string) => btn('', () => open(ex, from), ex.name, role && h('small', '', role));
   const muscleBtns = (ks: MuscleKey[], cls: string) => h('div', 'tbtns ' + cls, ...ks.map(k => btn('', b => showMuscle(k, b), api.nameOf(k))));
   const link = (s: Source, text: string) => { const a = h('a', '', text); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
-  const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citation(s))])));
+  const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
   const block = (title: string, ...body: (HTMLElement | string | null | undefined | false)[]) => { const kids = body.filter((k): k is HTMLElement => !!k); return kids.length ? [h('h3', '', title), ...kids] : []; };
   const para = (t?: string) => t ? h('p', '', t) : null;
 
@@ -107,11 +112,12 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
     detail.replaceChildren(
       h('div', 'tnav', btn('', back, '‹ All exercises'), btn('', clear, 'Clear')), title,
       h('p', 'tm', [ex.pattern, LEVELS[ex.level], ex.equipment.join(', ')].join(' · ')),
-      h('div', 'playrow', btn('play', () => { light(ex); showStage(); }, 'Show on figure'), ...keys(ex)),
+      h('div', 'playrow', btn('play', () => { light(ex); showStage(); }, 'Show on figure'), btn('frame', () => hooks.connect(ex), 'How it connects'), ...keys(ex)),
       h('div', 'kv',
         ...block('How to do it', h('ol', 'thow', ...ex.how.map(s => h('li', '', s)))), ...block('Where to feel it', para(ex.feel)), ...block('Common mistake', para(ex.avoid)),
         ...block(isStretch(ex) ? 'Stretches' : 'Main muscles', muscleBtns(ex.primary, 'm')), ...block(isStretch(ex) ? 'Also stretches' : 'Assisting muscles', ex.secondary.length ? muscleBtns(ex.secondary, 'a') : null),
-        ...block('Runs along these lines', lineBtns.length ? h('div', 'tbtns', ...lineBtns) : null, lineBtns.length ? h('p', 'trefs', 'After the Anatomy Trains model. Each line shows how well it is supported.') : null)));
+        ...block('Runs along these lines', lineBtns.length ? h('div', 'tbtns', ...lineBtns) : null, lineBtns.length ? h('p', 'trefs', 'After the Anatomy Trains model. Each line shows how well it is supported.') : null),
+        ...block('Studies on the main muscles', ...refs(ex.sources))));
     sync();
   }
 
@@ -161,5 +167,5 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
     h('p', '', 'Most attachments and nerves were compared with StatPearls chapters; the rest follow standard anatomy. The textbooks were not consulted.'));
   renderList();
   // when the highlight ends, the bar goes away and Clear is switched off: neither may keep the focus
-  return { roles: () => lit ? roles(lit) : ['main', 'assists'], ended() { const at = document.activeElement; if (bar.contains(at) || at === clearB) api.canvas.focus({ preventScroll: true }); lit = null; bar.hidden = true; sync(); }, cardGuide, lineSection };
+  return { light, lit: () => lit, open: ex => open(ex, 'line'), showMuscle, showStage, roles: () => lit ? roles(lit) : ['main', 'assists'], ended() { const at = document.activeElement; if (bar.contains(at) || at === clearB) api.canvas.focus({ preventScroll: true }); lit = null; bar.hidden = true; sync(); }, cardGuide, lineSection };
 }

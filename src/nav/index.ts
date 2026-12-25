@@ -6,7 +6,7 @@ import type { Spot } from './classify';
 import { clearDistance, NEAR_ORBIT, Swing } from './clearance';
 import { ViewHistory } from './history';
 import { createMap } from './map';
-import { azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, zoomAbout, type Pose, type Preset } from './pivot';
+import { axes, azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, zoomAbout, type Pose, type Preset } from './pivot';
 import { regionAt, regionName, regionView } from './regions';
 import { createWheel } from './wheel';
 
@@ -105,7 +105,9 @@ export function createNav(api: AppApi): Nav {
     reach(v, v.d + (want - v.d) * (1 - Math.exp(-dt * (want > v.d ? 14 : 5)))); return true; // out quickly, back in gently
   }
   function clear(dt: number): boolean {
-    const v = look(), old = was, still = near(v.target, old.target, 1e-6), turned = still && !near(v.dir, old.dir, 1e-5); was = v; easing = sidestep(v, old, still, dt); if (easing) { swing = null; return true; }
+    const v = look(), old = was, still = near(v.target, old.target, 1e-6), turned = still && !near(v.dir, old.dir, 1e-5); was = v; easing = sidestep(v, old, still, dt);
+    controls.panSpeed = slide ? slide.d / v.d : 1; // a pixel stays worth what it was where the move began, however far the camera has backed off: there and back ends where it started
+    if (easing) { swing = null; return true; }
     if (turning) turning = false; else if (swing && !(still && Math.abs(v.d / old.d - 1) < 1e-3)) swing = null; // zoomed, moved or flown: the distance is the user's choice again
     if (turned && v.d < NEAR_ORBIT && !swing) swing = makeSwing(old); else if (turned && swing && states !== stateOf()) swing = makeSwing(v, swing.d, swing.start);
     if (!swing) return false; const want = swing.at(v.dir); if (Math.abs(want / v.d - 1) < 5e-4) return false;
@@ -170,16 +172,26 @@ export function createNav(api: AppApi): Nav {
 
   /* ---- flights ---- */
   function whole() { if (!ready()) return; api.stopPlay(); api.camPreset(nearestPreset(azimuth(pose())).name); api.announce('Whole body'); }
-  function flyToPart(p: Part, cx: number, cy: number) {
-    const cam = pose(), m = api.morph(), l = lens(), dir = rayAt(cam, cx, cy); if (!solid(p)) p = surface(api.parts(), m, cam.eye, dir, solid)?.part ?? p; // a ghost was hit, the solid part behind it was meant
+  // The info card may lie over the middle of the picture, on a phone over most of it: what was asked for then goes into the middle of what is left
+  function clearOfCard(p: Pose): Pose {
+    const k = document.querySelector('.card.on')?.getBoundingClientRect(); if (!k?.width) return p;
+    const r = view.getBoundingClientRect(), W = r.width || 1, H = r.height || 1, sheet = k.width > W * 0.6, left = sheet ? 0 : k.right - r.left, low = sheet ? k.top - r.top : H;
+    if (left < W / 2 - 40 && low > H / 2 + 40) return p; // the middle is free: leave it there, turning then keeps it there
+    const m = map.el.hidden ? null : map.el.getBoundingClientRect(), end = !sheet && m?.width && m.width < W * 0.35 ? m.left - r.left : W, fw = Math.max(0.35, (end - left) / W), fh = Math.max(0.25, low / H);
+    const l = lens(), d = Math.min(controls.maxDistance, distance(p) * Math.max(1, Math.min(1, l.aspect) / Math.min(fh, fw * l.aspect))), [right, up, f] = axes(p); // smaller room: from farther away
+    const x = ((left + end) / W - 1) * half(l) * l.aspect * d, y = (1 - low / H) * half(l) * d, target = p.target.map((v, i) => v - right[i] * x - up[i] * y) as Vec3;
+    return { target, eye: target.map((v, i) => v - f[i] * d) as Vec3 };
+  }
+  function flyToPart(p: Part, cam: Pose, cx: number, cy: number) { // cam: the view in which the part was clicked
+    const m = api.morph(), l = lens(), dir = rayAt(cam, cx, cy); if (!solid(p)) p = surface(api.parts(), m, cam.eye, dir, solid)?.part ?? p; // a ghost was hit, the solid part behind it was meant
     const c = p.c.map((v, i) => v + (p.cf[i] - v) * m), s = surface([p], m, cam.eye, dir), w = s ? Math.max(0, Math.min(1, (p.r - 0.04) / 0.12)) : 0, depth = s ? s.front + Math.min(0.03, (s.back - s.front) / 2) : 0;
     const target = c.map((v, i) => v + (cam.eye[i] + dir[i] * depth - v) * w) as Vec3; // small parts: their centre, long ones: the place that was clicked
     const now = distance(cam), wish = Math.max(Math.min(0.32, now), Math.min(1.5, p.r / (0.6 * half(l) * Math.min(1, l.aspect)) + p.r, now * 0.7)), f = forward(cam);
     const d = Math.max(wish, Math.min(now, clearDistance(api.parts(), m, target, [-f[0], -f[1], -f[2]], wish)));
-    api.stopPlay(); flyPose({ target, eye: target.map((v, i) => v - f[i] * d) as Vec3 }, 750); api.announce((p.grp === 'b' ? p.n : p.row) + (p.s === 'C' ? '' : p.s === 'L' ? ', left side' : ', right side') + ', in the middle of the view');
+    api.stopPlay(); flyPose(clearOfCard({ target, eye: target.map((v, i) => v - f[i] * d) as Vec3 }), 750); api.announce((p.grp === 'b' ? p.n : p.row) + (p.s === 'C' ? '' : p.s === 'L' ? ', left side' : ', right side') + ', in view');
   }
   function goRegion(s: Spot, back: boolean) {
-    if (!ready()) return; api.stopPlay(); flyPose(regionView(s, back, api.morph(), lens()), 900);
+    if (!ready()) return; api.stopPlay(); flyPose(clearOfCard(regionView(s, back, api.morph(), lens())), 900);
     api.announce(regionName(s) + (back ? ', from behind' : ', from the front')); if (narrow()) openMap(false);
   }
   function turn() {
@@ -190,13 +202,13 @@ export function createNav(api: AppApi): Nav {
   }
 
   /* ---- click, double click ---- */
-  let last: { t: number; x: number; y: number; part: Part | undefined } | null = null, opening = 0;
+  let last: { t: number; x: number; y: number; part: Part | undefined; cam: Pose } | null = null, opening = 0;
   function tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void) {
     const t = performance.now(), touch = e.pointerType === 'touch', first = last; clearTimeout(opening);
     if (first && ready() && t - first.t < DOUBLE_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) < (touch ? 28 : 8)) {
-      last = null; const p = first.part ?? part; if (p) flyToPart(p, e.clientX, e.clientY); else whole(); return;
+      last = null; const p = first.part ?? part; if (p) flyToPart(p, first.cam, first.x, first.y); else whole(); return; // the first click may have opened the card, which already moves the camera
     }
-    last = { t, x: e.clientX, y: e.clientY, part }; if (!part) return;
+    last = { t, x: e.clientX, y: e.clientY, part, cam: pose() }; if (!part) return;
     // the card would cover this place before a second tap: wait for it first
     const r = view.getBoundingClientRect(), under = touch || (e.clientX < r.left + 380 && e.clientY > r.top + r.height * 0.2);
     if (under) opening = window.setTimeout(() => open(part), DOUBLE_MS); else open(part);
@@ -232,7 +244,7 @@ export function createNav(api: AppApi): Nav {
   let pressed = 0;
   function arrow(dx: number, dy: number, pan: boolean, repeat: boolean) { // one press: a step; held down: a steady speed, whatever the repeat rate of the keyboard. The damping of the controls smooths both
     takeOver(); if (dirty) repivot(); const now = performance.now(), n = repeat ? Math.min(100, now - pressed) / 80 : 1; pressed = now;
-    if (pan) { const px = 0.12 * canvas.clientHeight * n; loose(); controls.pan(-dx * px, dy * px); return; }
+    if (pan) { const px = 0.12 * canvas.clientHeight * n * controls.panSpeed; loose(); controls.pan(-dx * px, dy * px); return; }
     const s = 0.13 * n * turnSpeed(distance(pose())) / turnSpeed(9); if (dx) controls.rotateLeft(-dx * s); if (dy) controls.rotateUp(dy * s);
   }
   const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };

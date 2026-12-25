@@ -8,7 +8,7 @@ export const name = 'layers';
 const LIMIT = 60; // ms for the best of three; about 30 is wanted on an idle PC, and the other checks run at the same time
 
 export async function run() {
-  const N = await bundle(`export * from './muscle/geometry'; export { attachments, boneNames, NOT_OVER, OVER } from './muscle/anatomy'; export { default as TABLE } from './muscle/attachments.json'; export { DEPTH, DEPTH_BY_NAME, rowName } from './dissect-data'; export { fetchPack } from './mesh/decode'; export { mergePack, attachViews } from './mesh/merge';`);
+  const N = await bundle(`export * from './muscle/geometry'; export { contacts } from './movement/contact'; export { attachments, boneNames, NOT_OVER, OVER } from './muscle/anatomy'; export { default as TABLE } from './muscle/attachments.json'; export { DEPTH, DEPTH_BY_NAME, rowName } from './dissect-data'; export { fetchPack } from './mesh/decode'; export { mergePack, attachViews } from './mesh/merge';`);
   globalThis.fetch = async (url) => { const b = readFileSync(join(root, 'dist', String(url).split('/').pop())); return new Response(b, { headers: { 'content-length': String(b.length) } }); };
   const load = async (k, base) => N.attachViews(N.mergePack(await N.fetchPack(k + '.json', () => {}), base)).parts;
   const muscles = await load('muscles', 0), bones = await load('bones', 512);
@@ -86,6 +86,15 @@ export async function run() {
     }
   }
   for (const pair of [...N.OVER, ...N.NOT_OVER]) { for (const row of pair.split('>')) if (!rowsOf.has(row)) bad.push(`anatomy.ts: no muscle ${row}`); if (N.OVER.has(pair) && N.NOT_OVER.has(pair)) bad.push(`anatomy.ts: ${pair} is in both lists`); }
+  // the touching muscles of the movement search: true neighbours are found with the bones they share, muscles that only hang side by side are not
+  for (const m of [0, 1]) {
+    const pairs = (...keys) => new Map(timed(`contacts of ${keys.length} muscles`, () => N.contacts(keys, muscles, m)).map((c) => [`${c.a} ${c.b}`, c]));
+    const want = (got, pair, ...bones) => { const c = got.get(pair); if (!c) bad.push(`contacts (m ${m}): ${pair} is missing`); else for (const b of bones) if (!c.bones.includes(b)) bad.push(`contacts (m ${m}): ${pair} share [${c.bones}], not ${b}`); };
+    const no = (got, ...list) => { for (const p of list) if (got.has(p)) bad.push(`contacts (m ${m}): ${p} do not touch`); };
+    const press = pairs('pecMajor', 'triceps', 'deltoid'); want(press, 'pecMajor deltoid', 'clavicle', 'humerus'); want(press, 'triceps deltoid', 'scapula'); no(press, 'pecMajor triceps');
+    const pull = pairs('lat', 'biceps', 'brachialis', 'teresMajor', 'trapezius'); want(pull, 'lat teresMajor', 'humerus'); want(pull, 'biceps brachialis'); want(pull, 'lat trapezius', 'thoracic vertebrae'); no(pull, 'lat biceps', 'biceps trapezius');
+    const squat = pairs('vastLat', 'vastMed', 'vastInt', 'gluteMax', 'rectusFem', 'soleus'); want(squat, 'vastInt rectusFem', 'patella'); no(squat, 'gluteMax rectusFem', 'gluteMax soleus', 'vastLat soleus');
+  }
   for (const f of ['layering', 'neighbours', 'bestView']) { const out = f === 'neighbours' ? N[f]([], muscles, 0) : N[f]([], muscles, bones, 0); if (f === 'neighbours' ? out.length : f === 'layering' ? out.over.length + out.under.length : out.seen) bad.push(`${f} of nothing is not empty`); }
   if (slowest > LIMIT) bad.push(`${slowWhat} takes ${slowest.toFixed(0)} ms`);
   report([...new Set(bad)]);

@@ -24,7 +24,7 @@
   },
   {
     "id": "back-squat", "name": "Barbell back squat", "pattern": "Squat", "equipment": ["Barbell"], "level": 3,
-    "primary": ["vastLat", "vastMed", "vastInt", "gluteMax"], "secondary": ["adductorMagnus", "rectusFem", "erector", "soleus"], "lines": ["SFL", "SBL"],
+    "primary": ["vastLat", "vastMed", "vastInt", "gluteMax"], "secondary": ["adductorMagnus", "rectusFem", "erector", "soleus"], "lines": ["SFL", "SBL"], "sources": ["kubo2019", "plotkin2023"],
     "how": [
       "Set the safety bars, then rest the bar on your upper back.",
       "Take a breath, brace your trunk and bend hips and knees together.",
@@ -36,7 +36,7 @@
   },
   {
     "id": "deadlift", "name": "Barbell deadlift", "pattern": "Hinge", "equipment": ["Barbell"], "level": 3,
-    "primary": ["gluteMax", "erector", "vastLat", "vastMed", "vastInt"], "secondary": ["bicepsFem", "semitend", "semimem", "adductorMagnus", "trapezius", "lat", "fds", "fdp"], "lines": ["SBL"],
+    "primary": ["gluteMax", "erector", "vastLat", "vastMed", "vastInt"], "secondary": ["bicepsFem", "semitend", "semimem", "adductorMagnus", "trapezius", "lat", "fds", "fdp"], "lines": ["SBL"], "sources": ["martinfuentes2020"],
     "how": [
       "Stand with the bar over the middle of your feet.",
       "Hinge down, grip the bar and take the slack out of it.",
@@ -48,7 +48,7 @@
   },
   {
     "id": "romanian-deadlift", "name": "Romanian deadlift", "pattern": "Hinge", "equipment": ["Barbell", "Dumbbell"], "level": 2,
-    "primary": ["bicepsFem", "semitend", "semimem", "gluteMax"], "secondary": ["erector", "adductorMagnus", "fds", "fdp"], "lines": ["SBL"],
+    "primary": ["bicepsFem", "semitend", "semimem", "gluteMax"], "secondary": ["erector", "adductorMagnus", "fds", "fdp"], "lines": ["SBL"], "sources": ["martinfuentes2020"],
     "how": [
       "Stand tall with the weight at your thighs, knees slightly bent.",
       "Push your hips straight back and let the weight slide down your legs.",
@@ -59,7 +59,7 @@
   },
   {
     "id": "single-leg-deadlift", "name": "Single-leg Romanian deadlift", "pattern": "Hinge", "equipment": ["Dumbbell", "Kettlebell"], "level": 3,
-    "primary": ["bicepsFem", "semitend", "semimem", "gluteMax"], "secondary": ["gluteMed", "erector", "adductorMagnus"], "lines": ["SBL", "BFL"],
+    "primary": ["bicepsFem", "semitend", "semimem", "gluteMax"], "secondary": ["gluteMed", "erector", "adductorMagnus"], "lines": ["SBL", "BFL"], "sources": ["distefano2009"],
     "how": [
       "Hold a weight in the hand opposite the standing leg.",
       "Hinge at the hip and let the free leg float back as a counterweight.",
@@ -71,7 +71,7 @@
   },
   {
     "id": "glute-bridge", "name": "Glute bridge", "pattern": "Hinge", "equipment": ["Bodyweight"], "level": 1,
-    "primary": ["gluteMax"], "secondary": ["bicepsFem", "semitend", "semimem", "adductorMagnus"], "lines": ["BFL", "SBL"],
+    "primary": ["gluteMax"], "secondary": ["bicepsFem", "semitend", "semimem", "adductorMagnus"], "lines": ["BFL", "SBL"], "sources": ["selkowitz2013"],
     "how": [
       "Lie on your back, knees bent, feet close to your buttocks.",
       "Press through your heels and lift your hips.",
@@ -82,7 +82,7 @@
   },
   {
     "id": "hip-thrust", "name": "Hip thrust", "pattern": "Hinge", "equipment": ["Barbell", "Bench"], "level": 2,
-    "primary": ["gluteMax"], "secondary": ["erector", "bicepsFem", "semitend", "semimem", "adductorMagnus", "vastLat", "vastMed", "vastInt"], "lines": ["BFL"],
+    "primary": ["gluteMax"], "secondary": ["erector", "bicepsFem", "semitend", "semimem", "adductorMagnus", "vastLat", "vastMed", "vastInt"], "lines": ["BFL"], "sources": ["neto2020", "plotkin2023"],
     "how": [
       "Rest your shoulder blades on a bench with a padded bar over your hips.",
       "Plant your feet so your shins are upright at the top.",
@@ -105,7 +105,7 @@
   },
   {
     "id": "split-squat", "name": "Split squat", "pattern": "Lunge", "equipment": ["Bodyweight", "Dumbbell"], "level": 2,
-    "primary": ["vastLat", "vastMed", "vastInt", "gluteMax"], "secondary": ["gluteMed", "adductorMagnus", "rectusFem"], "lines": ["SFL", "LL"],
+    "primary": ["vastLat", "vastMed", "vastInt", "gluteMax"], "secondary": ["gluteMed", "adductorMagnus", "rectusFem"], "lines": ["SFL", "LL"], "sources": ["neto2020"],
     "how": [
       "Take a long step and stay in that stance, back heel raised.",
       "Lower straight down until the back knee nears the floor.",
@@ -127,7 +127,7 @@
   },
   {
     "id": "step-up", "name": "Step-up", "pattern": "Lunge", "equipment": ["Bench", "Dumbbell"], "level": 2,
-    "primary": ["gluteMax", "vastLat", "vastMed", "vastInt"], "secondary": ["gluteMed", "adductorMagnus", "rectusFem"], "lines": ["LL"],
+    "primary": ["gluteMax", "vastLat", "vastMed", "vastInt"], "secondary": ["gluteMed", "adductorMagnus", "rectusFem"], "lines": ["LL"], "sources": ["neto2020"],
     "how": [
       "Place one whole foot on a stable step or low bench.",
       "Lean forward slightly and stand up on that leg.",
@@ -149,7 +149,7 @@
   },
   {
     "id": "push-up", "name": "Push-up", "pattern": "Push", "equipment": ["Bodyweight"], "level": 2,
-    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid", "serratus", "rectusAbd"], "lines": ["SFAL", "DBAL", "SFL"],
+    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid", "serratus", "rectusAbd"], "lines": ["SFAL", "DBAL", "SFL"], "sources": ["kowalski2022"],
     "how": [
       "Place your hands slightly wider than your shoulders.",
       "Keep a straight line from head to heels.",
@@ -161,7 +161,7 @@
   },
   {
     "id": "push-up-plus", "name": "Push-up plus", "pattern": "Push", "equipment": ["Bodyweight"], "level": 2,
-    "primary": ["serratus"], "secondary": ["pecMajor", "pecMinor", "triceps", "rectusAbd"], "lines": ["SPL", "DBAL"],
+    "primary": ["serratus"], "secondary": ["pecMajor", "pecMinor", "triceps", "rectusAbd"], "lines": ["SPL", "DBAL"], "sources": ["kowalski2022"],
     "how": [
       "Take the top of a push-up, or start on your knees.",
       "Keep your elbows straight and let your chest sink between your shoulder blades.",
@@ -172,7 +172,7 @@
   },
   {
     "id": "bench-press", "name": "Bench press", "pattern": "Push", "equipment": ["Barbell", "Dumbbell", "Bench"], "level": 2,
-    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid"], "lines": ["SFAL"],
+    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid"], "lines": ["SFAL"], "sources": ["rodriguezridao2020", "lauver2016"],
     "how": [
       "Lie with feet planted and shoulder blades drawn gently together.",
       "Lower the weight to the lower chest under control.",
@@ -184,7 +184,7 @@
   },
   {
     "id": "overhead-press", "name": "Overhead press", "pattern": "Push", "equipment": ["Dumbbell", "Barbell"], "level": 2,
-    "primary": ["deltoid"], "secondary": ["triceps", "trapezius", "serratus", "supraspinatus"], "lines": ["SBAL", "DBAL"],
+    "primary": ["deltoid"], "secondary": ["triceps", "trapezius", "serratus", "supraspinatus"], "lines": ["SBAL", "DBAL"], "sources": ["campos2020"],
     "how": [
       "Hold the weights at shoulder height, forearms upright.",
       "Tighten your buttocks and belly, then press overhead.",
@@ -228,7 +228,7 @@
   },
   {
     "id": "pull-up", "name": "Pull-up", "pattern": "Pull", "equipment": ["Pull-up bar"], "level": 3,
-    "primary": ["lat"], "secondary": ["biceps", "brachialis", "brachioradialis", "teresMajor", "trapezius", "infraspinatus", "fds", "fdp"], "lines": ["SFAL"],
+    "primary": ["lat"], "secondary": ["biceps", "brachialis", "brachioradialis", "teresMajor", "trapezius", "infraspinatus", "fds", "fdp"], "lines": ["SFAL"], "sources": ["youdas2010", "dickie2017"],
     "how": [
       "Hang from the bar with straight arms, hands just wider than your shoulders.",
       "Draw your shoulder blades down, then pull your elbows to your ribs.",
@@ -240,7 +240,7 @@
   },
   {
     "id": "lat-pulldown", "name": "Lat pulldown", "pattern": "Pull", "equipment": ["Cable", "Machine"], "level": 1,
-    "primary": ["lat"], "secondary": ["teresMajor", "biceps", "brachialis", "trapezius", "rhomboids"], "lines": ["SFAL", "BFL"],
+    "primary": ["lat"], "secondary": ["teresMajor", "biceps", "brachialis", "trapezius", "rhomboids"], "lines": ["SFAL", "BFL"], "sources": ["andersen2014"],
     "how": [
       "Sit tall with your thighs under the pads.",
       "Pull the bar to your upper chest, elbows pointing down.",
@@ -273,7 +273,7 @@
   },
   {
     "id": "shrug", "name": "Shrug", "pattern": "Pull", "equipment": ["Dumbbell", "Barbell"], "level": 1,
-    "primary": ["trapezius", "levator"], "secondary": ["fds", "fdp"], "lines": ["SBAL"],
+    "primary": ["trapezius", "levator"], "secondary": ["fds", "fdp"], "lines": ["SBAL"], "sources": ["ekstrom2003"],
     "how": [
       "Stand tall with a weight in each hand.",
       "Lift your shoulders straight up towards your ears.",
@@ -396,7 +396,7 @@
   },
   {
     "id": "lateral-raise", "name": "Lateral raise", "pattern": "Isolation", "equipment": ["Dumbbell"], "level": 1,
-    "primary": ["deltoid", "supraspinatus"], "secondary": ["trapezius", "serratus"], "lines": ["SBAL"],
+    "primary": ["deltoid", "supraspinatus"], "secondary": ["trapezius", "serratus"], "lines": ["SBAL"], "sources": ["coratella2020", "campos2020"],
     "how": [
       "Hold light weights at your sides, thumbs turned slightly up.",
       "Raise your arms out and a little in front of you to shoulder height.",
@@ -407,7 +407,7 @@
   },
   {
     "id": "external-rotation", "name": "Side-lying external rotation", "pattern": "Isolation", "equipment": ["Dumbbell"], "level": 1,
-    "primary": ["infraspinatus", "teresMinor"], "secondary": ["supraspinatus", "deltoid"], "lines": ["DBAL"],
+    "primary": ["infraspinatus", "teresMinor"], "secondary": ["supraspinatus", "deltoid"], "lines": ["DBAL"], "sources": ["reinold2004"],
     "how": [
       "Lie on your side, a folded towel between elbow and ribs.",
       "Bend the top elbow to a right angle.",
@@ -451,7 +451,7 @@
   },
   {
     "id": "triceps-pushdown", "name": "Triceps pushdown", "pattern": "Isolation", "equipment": ["Cable", "Band"], "level": 1,
-    "primary": ["triceps"], "secondary": ["anconeus"], "lines": ["DBAL"],
+    "primary": ["triceps"], "secondary": ["anconeus"], "lines": ["DBAL"], "sources": ["maeo2023"],
     "how": [
       "Face a high cable or band, elbows at your sides.",
       "Push down until your arms are straight.",
@@ -539,7 +539,7 @@
   },
   {
     "id": "leg-extension", "name": "Leg extension", "pattern": "Isolation", "equipment": ["Machine"], "level": 1,
-    "primary": ["rectusFem", "vastLat", "vastMed", "vastInt"], "secondary": [], "lines": ["SFL"],
+    "primary": ["rectusFem", "vastLat", "vastMed", "vastInt"], "secondary": [], "lines": ["SFL"], "sources": ["larsen2025"],
     "how": [
       "Line your knees up with the hinge of the machine.",
       "Straighten your legs smoothly.",
@@ -550,7 +550,7 @@
   },
   {
     "id": "leg-curl", "name": "Leg curl", "pattern": "Isolation", "equipment": ["Machine"], "level": 1,
-    "primary": ["bicepsFem", "semitend", "semimem"], "secondary": ["gastrocnemius", "gracilis", "sartorius"], "lines": ["SBL"],
+    "primary": ["bicepsFem", "semitend", "semimem"], "secondary": ["gastrocnemius", "gracilis", "sartorius"], "lines": ["SBL"], "sources": ["maeo2021"],
     "how": [
       "Line your knees up with the hinge of the machine.",
       "Bend your knees and pull the pad towards you.",
@@ -561,7 +561,7 @@
   },
   {
     "id": "calf-raise", "name": "Calf raise, straight knee", "pattern": "Isolation", "equipment": ["Bodyweight", "Dumbbell"], "level": 1,
-    "primary": ["gastrocnemius", "soleus"], "secondary": ["plantaris", "tibPost", "fibularis", "fhl"], "lines": ["SBL"],
+    "primary": ["gastrocnemius", "soleus"], "secondary": ["plantaris", "tibPost", "fibularis", "fhl"], "lines": ["SBL"], "sources": ["kinoshita2023"],
     "how": [
       "Stand with the balls of your feet on a step and hold on to something.",
       "Rise as high as you can with straight knees.",
@@ -572,7 +572,7 @@
   },
   {
     "id": "bent-knee-calf-raise", "name": "Calf raise, bent knee", "pattern": "Isolation", "equipment": ["Dumbbell", "Machine"], "level": 1,
-    "primary": ["soleus"], "secondary": ["gastrocnemius", "tibPost", "fibularis"], "lines": ["SBL"],
+    "primary": ["soleus"], "secondary": ["gastrocnemius", "tibPost", "fibularis"], "lines": ["SBL"], "sources": ["kinoshita2023"],
     "how": [
       "Sit with your knees bent to a right angle and a weight on your thighs.",
       "Lift your heels as high as you can.",
@@ -649,7 +649,7 @@
   },
   {
     "id": "hip-abduction", "name": "Side-lying hip abduction", "pattern": "Isolation", "equipment": ["Bodyweight"], "level": 1,
-    "primary": ["gluteMed", "gluteMin"], "secondary": ["tfl"], "lines": ["LL"],
+    "primary": ["gluteMed", "gluteMin"], "secondary": ["tfl"], "lines": ["LL"], "sources": ["distefano2009"],
     "how": [
       "Lie on your side with your body in a straight line.",
       "Lift the top leg, heel slightly behind you, toes facing forward.",
@@ -660,7 +660,7 @@
   },
   {
     "id": "clamshell", "name": "Clamshell", "pattern": "Isolation", "equipment": ["Band"], "level": 1,
-    "primary": ["gluteMed", "gluteMax"], "secondary": ["piriformis", "deepRotators"], "lines": ["LL"],
+    "primary": ["gluteMed", "gluteMax"], "secondary": ["piriformis", "deepRotators"], "lines": ["LL"], "sources": ["selkowitz2013", "distefano2009"],
     "how": [
       "Lie on your side, hips and knees bent, a light band above the knees.",
       "Keep your feet together and open the top knee.",
@@ -704,7 +704,7 @@
   },
   {
     "id": "copenhagen-plank", "name": "Copenhagen plank", "pattern": "Isolation", "equipment": ["Bench"], "level": 3,
-    "primary": ["adductorLongus", "adductorBrevis"], "secondary": ["adductorMagnus", "gracilis", "pectineus", "extOblique", "intOblique", "quadLumb"], "lines": ["FFL", "DFL"],
+    "primary": ["adductorLongus", "adductorBrevis"], "secondary": ["adductorMagnus", "gracilis", "pectineus", "extOblique", "intOblique", "quadLumb"], "lines": ["FFL", "DFL"], "sources": ["serner2014"],
     "how": [
       "Lie on your side with the top knee resting on a bench.",
       "Prop yourself on your forearm.",
@@ -968,5 +968,297 @@
     ],
     "feel": "Palm side of the forearm first, then the back of it.",
     "avoid": "Pulling hard on the fingers. Ease off if you feel tingling."
+  },
+  {
+    "id": "incline-press", "name": "Incline bench press", "pattern": "Push", "equipment": ["Barbell", "Dumbbell", "Bench"], "level": 2,
+    "primary": ["pecMajor", "deltoid"], "secondary": ["triceps"], "lines": ["SFAL"], "sources": ["rodriguezridao2020", "lauver2016"],
+    "how": [
+      "Set the bench to a low incline, about 30 degrees, and keep your feet on the floor.",
+      "Hold the weight over your upper chest with your wrists above your elbows.",
+      "Lower under control to the upper chest, elbows a little below shoulder height.",
+      "Press up until your arms are straight."
+    ],
+    "feel": "Upper chest and front of the shoulders, with the back of the upper arms.",
+    "avoid": "Setting the bench so steep that it turns into a shoulder press."
+  },
+  {
+    "id": "decline-press", "name": "Decline bench press", "pattern": "Push", "equipment": ["Barbell", "Dumbbell", "Bench"], "level": 2,
+    "primary": ["pecMajor"], "secondary": ["triceps", "deltoid"], "lines": ["SFAL"], "sources": ["lauver2016"],
+    "how": [
+      "Lie on a slight downward slope with your legs held securely.",
+      "Start with the weight over your lower chest and your arms straight.",
+      "Lower under control to the lower chest, then press back up."
+    ],
+    "feel": "Chest, with the back of the upper arms.",
+    "avoid": "Lifting heavy without a spotter or safety supports, with the head below the hips."
+  },
+  {
+    "id": "floor-press", "name": "Floor press", "pattern": "Push", "equipment": ["Barbell", "Dumbbell", "Kettlebell"], "level": 1,
+    "primary": ["pecMajor", "triceps"], "secondary": ["deltoid"], "lines": ["SFAL"],
+    "how": [
+      "Lie on the floor with your knees bent and the weight above your chest.",
+      "Lower until your upper arms rest lightly on the floor.",
+      "Pause without relaxing, then press back up."
+    ],
+    "feel": "Chest and the back of the upper arms.",
+    "avoid": "Dropping the elbows onto the floor."
+  },
+  {
+    "id": "dip", "name": "Parallel bar dip", "pattern": "Push", "equipment": ["Bodyweight"], "level": 3,
+    "primary": ["pecMajor", "triceps"], "secondary": ["deltoid", "pecMinor", "trapezius"], "lines": ["SFAL"], "sources": ["mckenzie2022"],
+    "how": [
+      "Support yourself on two bars with straight arms and your shoulders pressed down.",
+      "Bend your elbows and lean slightly forward as you lower.",
+      "Stop where your shoulders still feel comfortable.",
+      "Press back up to straight arms."
+    ],
+    "feel": "Back of the upper arms and the lower chest.",
+    "avoid": "Sinking deeper than your shoulders can control."
+  },
+  {
+    "id": "pullover", "name": "Pullover", "pattern": "Push", "equipment": ["Dumbbell", "Barbell", "Bench"], "level": 2,
+    "primary": ["pecMajor"], "secondary": ["lat", "teresMajor", "triceps", "serratus"], "lines": ["SFAL"], "sources": ["marchetti2011"],
+    "how": [
+      "Lie along a bench and hold one weight above your chest, elbows slightly bent.",
+      "Take the weight back over your head in an arc while keeping your ribs down.",
+      "Stop before your shoulders strain, then bring it back over your chest."
+    ],
+    "feel": "Chest and the sides of the trunk below the armpits.",
+    "avoid": "Arching the lower back to get the weight further behind you."
+  },
+  {
+    "id": "barbell-row", "name": "Barbell bent-over row", "pattern": "Pull", "equipment": ["Barbell"], "level": 2,
+    "primary": ["lat", "rhomboids", "trapezius"], "secondary": ["erector", "deltoid", "teresMajor", "biceps", "brachialis", "fds", "fdp"], "lines": ["BFL", "SBL"], "sources": ["fenwick2009"],
+    "how": [
+      "Hinge forward with soft knees, a long back and the bar hanging at arm’s length.",
+      "Brace your trunk and pull the bar toward your lower ribs.",
+      "Lower until your arms are straight without letting your back round."
+    ],
+    "feel": "Sides and middle of the back, with firm effort along the lower back.",
+    "avoid": "Heaving the trunk upright to move the weight."
+  },
+  {
+    "id": "seated-row", "name": "Seated cable row", "pattern": "Pull", "equipment": ["Cable", "Machine"], "level": 1,
+    "primary": ["lat", "rhomboids", "trapezius"], "secondary": ["deltoid", "biceps", "brachialis", "teresMajor", "erector"], "lines": ["BFL"], "sources": ["padovan2026row"],
+    "how": [
+      "Sit tall with your feet on the plate and your knees slightly bent.",
+      "Pull the handle to your stomach, elbows close to your sides.",
+      "Let your arms straighten slowly and your shoulder blades slide forward."
+    ],
+    "feel": "Sides of the back and between the shoulder blades.",
+    "avoid": "Rocking the trunk back and forth."
+  },
+  {
+    "id": "chin-up", "name": "Chin-up", "pattern": "Pull", "equipment": ["Pull-up bar"], "level": 3,
+    "primary": ["lat", "biceps"], "secondary": ["brachialis", "pecMajor", "trapezius", "infraspinatus", "teresMajor", "brachioradialis", "fds", "fdp"], "lines": ["SFAL", "DFAL"], "sources": ["youdas2010", "dickie2017"],
+    "how": [
+      "Hang from the bar with your palms facing you, hands about shoulder width apart.",
+      "Draw your shoulders down, then pull your chest toward the bar.",
+      "Lower all the way under control."
+    ],
+    "feel": "Sides of the back and the front of the upper arms.",
+    "avoid": "Kicking and swinging to finish the repetition."
+  },
+  {
+    "id": "upright-row", "name": "Upright row", "pattern": "Pull", "equipment": ["Barbell", "Dumbbell", "Cable"], "level": 2,
+    "primary": ["deltoid", "trapezius"], "secondary": ["supraspinatus", "biceps", "brachialis", "brachioradialis", "levator"], "lines": ["SBAL"],
+    "how": [
+      "Stand holding the weight in front of your thighs, hands about shoulder width apart.",
+      "Lift it close to your body, leading with your elbows.",
+      "Stop around lower chest height, then lower slowly."
+    ],
+    "feel": "Sides of the shoulders and the upper back near the neck.",
+    "avoid": "Pulling the elbows high with a narrow grip when it pinches the shoulder."
+  },
+  {
+    "id": "reverse-fly", "name": "Reverse fly", "pattern": "Pull", "equipment": ["Dumbbell", "Machine", "Band"], "level": 1,
+    "primary": ["deltoid"], "secondary": ["infraspinatus", "teresMinor", "rhomboids", "trapezius"], "lines": ["SBAL", "DBAL"], "sources": ["schoenfeld2013"],
+    "how": [
+      "Hinge forward or sit against a chest pad with your arms in front of you.",
+      "With elbows slightly bent, open your arms out to the sides.",
+      "Pause in line with your shoulders, then return slowly."
+    ],
+    "feel": "Back of the shoulders and the upper back.",
+    "avoid": "Using a weight so heavy that you have to swing it."
+  },
+  {
+    "id": "front-raise", "name": "Front raise", "pattern": "Isolation", "equipment": ["Dumbbell", "Barbell", "Cable"], "level": 1,
+    "primary": ["deltoid"], "secondary": ["pecMajor", "serratus", "trapezius", "coracobrachialis"], "lines": ["SFAL"], "sources": ["coratella2020"],
+    "how": [
+      "Stand tall with the weight in front of your thighs.",
+      "Raise your nearly straight arms forward to about shoulder height.",
+      "Lower slowly without swaying."
+    ],
+    "feel": "Front of the shoulders.",
+    "avoid": "Leaning back to swing the weight up."
+  },
+  {
+    "id": "preacher-curl", "name": "Preacher curl", "pattern": "Isolation", "equipment": ["Dumbbell", "Barbell", "Cable", "Machine"], "level": 1,
+    "primary": ["biceps", "brachialis"], "secondary": ["brachioradialis"], "lines": ["DFAL"], "sources": ["attarieh2025"],
+    "how": [
+      "Sit with the backs of your upper arms resting on the slanted pad.",
+      "Curl the weight up without lifting your elbows from the pad.",
+      "Lower slowly until your arms are nearly straight."
+    ],
+    "feel": "Front of the upper arms.",
+    "avoid": "Letting the weight drop into the bottom position."
+  },
+  {
+    "id": "lying-triceps-extension", "name": "Lying triceps extension", "pattern": "Isolation", "equipment": ["Dumbbell", "Barbell", "Bench"], "level": 2,
+    "primary": ["triceps"], "secondary": ["anconeus"], "lines": ["DBAL"], "sources": ["alves2018"],
+    "how": [
+      "Lie on a bench and hold a light weight above your shoulders with straight arms.",
+      "Bend only your elbows to lower it toward your forehead or just behind it.",
+      "Straighten your arms again without moving your upper arms much."
+    ],
+    "feel": "Back of the upper arms.",
+    "avoid": "Using a weight you cannot stop safely above your head."
+  },
+  {
+    "id": "front-squat", "name": "Front squat", "pattern": "Squat", "equipment": ["Barbell"], "level": 3,
+    "primary": ["vastLat", "vastMed", "vastInt", "gluteMax"], "secondary": ["erector", "adductorMagnus", "rectusFem", "soleus"], "lines": ["SFL", "SBL"], "sources": ["gullett2009", "yavuz2015", "coratella2021"],
+    "how": [
+      "Rest the bar on the front of your shoulders with your elbows lifted high.",
+      "Brace your trunk and sit down between your hips.",
+      "Go as low as you can while your elbows stay up and your heels stay down.",
+      "Drive up without letting the elbows drop."
+    ],
+    "feel": "Front of the thighs and buttocks, with the upper back working to hold the bar.",
+    "avoid": "Elbows dropping so that the bar rolls forward."
+  },
+  {
+    "id": "leg-press", "name": "Leg press", "pattern": "Squat", "equipment": ["Machine"], "level": 1,
+    "primary": ["vastLat", "vastMed", "vastInt", "gluteMax"], "secondary": ["adductorMagnus", "rectusFem", "soleus"], "lines": ["SFL"], "sources": ["alkner2019"],
+    "how": [
+      "Sit with your back and hips against the pads and your feet flat on the plate.",
+      "Lower the plate until your knees are well bent and your hips still touch the seat.",
+      "Press through the whole foot without snapping your knees straight."
+    ],
+    "feel": "Front of the thighs and buttocks.",
+    "avoid": "Going so deep that your hips curl up off the seat."
+  },
+  {
+    "id": "hack-squat", "name": "Hack squat", "pattern": "Squat", "equipment": ["Machine"], "level": 2,
+    "primary": ["vastLat", "vastMed", "vastInt"], "secondary": ["gluteMax", "adductorMagnus", "rectusFem", "soleus"], "lines": ["SFL"],
+    "how": [
+      "Stand in the machine with your back on the pad and your feet a little forward.",
+      "Release the safety catches and lower by bending hips and knees.",
+      "Push back up through the whole foot, then reset the catches when done."
+    ],
+    "feel": "Front of the thighs.",
+    "avoid": "Heels lifting from the platform."
+  },
+  {
+    "id": "bulgarian-split-squat", "name": "Bulgarian split squat", "pattern": "Lunge", "equipment": ["Bodyweight", "Dumbbell", "Bench"], "level": 3,
+    "primary": ["vastLat", "vastMed", "vastInt", "gluteMax"], "secondary": ["gluteMed", "adductorMagnus", "rectusFem"], "lines": ["SFL", "LL"],
+    "how": [
+      "Stand a long step in front of a bench and rest the top of your back foot on it.",
+      "Lower your hips straight down, front heel on the floor.",
+      "Drive up through the front foot; do all repetitions, then change sides."
+    ],
+    "feel": "Front thigh and buttock of the front leg.",
+    "avoid": "Standing so close to the bench that the front heel lifts."
+  },
+  {
+    "id": "cossack-squat", "name": "Cossack squat", "pattern": "Lunge", "equipment": ["Bodyweight", "Kettlebell", "Dumbbell"], "level": 2,
+    "primary": ["vastLat", "vastMed", "vastInt", "gluteMax"], "secondary": ["adductorMagnus", "adductorLongus", "gluteMed"], "lines": ["DFL"],
+    "how": [
+      "Stand with your feet much wider than your hips, toes slightly turned out.",
+      "Sit toward one side with that heel down while the other leg stays straight.",
+      "Let the straight leg’s toes lift if it helps, then push back to the middle.",
+      "Change sides."
+    ],
+    "feel": "Thigh and buttock of the bent leg, with a stretch inside the straight leg.",
+    "avoid": "Forcing depth before the inner thigh and ankle allow it."
+  },
+  {
+    "id": "sumo-deadlift", "name": "Sumo deadlift", "pattern": "Hinge", "equipment": ["Barbell"], "level": 3,
+    "primary": ["gluteMax", "vastLat", "vastMed", "vastInt", "erector"], "secondary": ["adductorMagnus", "bicepsFem", "semitend", "semimem", "trapezius", "fds", "fdp", "tibAnt"], "lines": ["SBL"], "sources": ["escamilla2002", "gundersen2025"],
+    "how": [
+      "Take a wide stance with your toes turned out and your hands inside your knees.",
+      "Lower your hips, set a long back and take the slack out of the bar.",
+      "Push the floor away with your knees following your toes.",
+      "Stand tall, then lower under control."
+    ],
+    "feel": "Buttocks and thighs, with firm effort along the back.",
+    "avoid": "Knees caving inwards as the bar leaves the floor."
+  },
+  {
+    "id": "good-morning", "name": "Good morning", "pattern": "Hinge", "equipment": ["Barbell", "Band"], "level": 2,
+    "primary": ["bicepsFem", "semitend", "semimem", "gluteMax"], "secondary": ["erector", "adductorMagnus"], "lines": ["SBL"],
+    "how": [
+      "Rest a light bar on your upper back and stand with soft knees.",
+      "Push your hips back and tip your trunk forward with a long back.",
+      "Stop when the hips cannot go further back, then bring them forward to stand."
+    ],
+    "feel": "Back of the thighs and buttocks, with the back holding firm.",
+    "avoid": "Rounding the back to reach lower."
+  },
+  {
+    "id": "nordic-curl", "name": "Nordic hamstring curl", "pattern": "Isolation", "equipment": ["Bodyweight"], "level": 3,
+    "primary": ["bicepsFem", "semitend", "semimem"], "secondary": ["gastrocnemius"], "lines": ["SBL"], "sources": ["bourne2017sel", "bourne2017"],
+    "how": [
+      "Kneel on a pad with your ankles held firmly by a partner or a fixed bar.",
+      "Keep a straight line from knees to head and lower forward as slowly as you can.",
+      "Catch yourself with your hands, then push lightly to help yourself back up."
+    ],
+    "feel": "Back of the thighs.",
+    "avoid": "Bending at the hips to make the lowering shorter."
+  },
+  {
+    "id": "kettlebell-swing", "name": "Kettlebell swing", "pattern": "Hinge", "equipment": ["Kettlebell"], "level": 2,
+    "primary": ["gluteMax", "bicepsFem", "semitend", "semimem"], "secondary": ["erector", "multifidus", "rectusAbd", "fds", "fdp"], "lines": ["SBL"], "sources": ["mcgill2012"],
+    "how": [
+      "Stand with the kettlebell a little in front of you and hinge to take hold of it.",
+      "Swing it back between your thighs with a long back.",
+      "Snap your hips forward to float the bell up; the arms only guide it.",
+      "Let it fall, and hinge again as it comes down."
+    ],
+    "feel": "Buttocks, back of the thighs and lower back.",
+    "avoid": "Squatting and lifting with the arms instead of driving from the hips."
+  },
+  {
+    "id": "crunch", "name": "Crunch", "pattern": "Core", "equipment": ["Bodyweight"], "level": 1,
+    "primary": ["rectusAbd"], "secondary": ["extOblique", "intOblique"], "lines": ["SFL"], "sources": ["parfrey2008"],
+    "how": [
+      "Lie on your back with your knees bent and your feet flat.",
+      "Lift your head and shoulder blades a little by curling your ribs toward your hips.",
+      "Pause, then lower slowly."
+    ],
+    "feel": "Front of the abdomen.",
+    "avoid": "Pulling on your neck with your hands."
+  },
+  {
+    "id": "sit-up", "name": "Sit-up", "pattern": "Core", "equipment": ["Bodyweight"], "level": 2,
+    "primary": ["rectusAbd"], "secondary": ["psoas", "iliacus", "rectusFem", "extOblique", "intOblique"], "lines": ["SFL"], "sources": ["burden2013"],
+    "how": [
+      "Lie on your back with your knees bent and your arms across your chest.",
+      "Curl up and keep going until your trunk is nearly upright.",
+      "Roll back down one part of the back at a time."
+    ],
+    "feel": "Front of the abdomen and the front of the hips.",
+    "avoid": "Throwing yourself up with momentum."
+  },
+  {
+    "id": "hanging-leg-raise", "name": "Hanging leg raise", "pattern": "Core", "equipment": ["Pull-up bar"], "level": 3,
+    "primary": ["rectusAbd", "extOblique"], "secondary": ["intOblique", "psoas", "iliacus", "rectusFem", "lat", "fds", "fdp"], "lines": ["SFL"], "sources": ["mcgill2015"],
+    "how": [
+      "Hang from the bar with your shoulders drawn down.",
+      "Raise your legs, bent at first if needed, and curl your pelvis up at the top.",
+      "Lower slowly without swinging."
+    ],
+    "feel": "Front of the abdomen and the front of the hips.",
+    "avoid": "Swinging the legs up without moving the pelvis."
+  },
+  {
+    "id": "russian-twist", "name": "Russian twist", "pattern": "Core", "equipment": ["Bodyweight", "Dumbbell", "Ball"], "level": 2,
+    "primary": ["extOblique", "intOblique"], "secondary": ["rectusAbd", "psoas", "iliacus"], "lines": ["SPL"],
+    "how": [
+      "Sit with your knees bent and lean back with a long spine, heels on the floor.",
+      "Turn your ribs to one side, taking your hands with you.",
+      "Turn through the middle to the other side at a steady pace."
+    ],
+    "feel": "Sides of the abdomen.",
+    "avoid": "Moving only the arms while the trunk stays still, or slumping the lower back."
   }
 ]

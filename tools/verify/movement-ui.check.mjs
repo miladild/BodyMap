@@ -1,0 +1,85 @@
+// The movement search as a reader uses it: the real app, Train tab and search on an element tree made from src/index.html.
+// Shows that the flow works and says the right things, not how it looks.
+import { bundle, read, need, report } from './lib.mjs';
+import { startApp } from './fake-app.mjs';
+import { useTree } from './fake-tree.mjs';
+
+export const name = 'movement-ui';
+
+export async function run() {
+  const exercises = JSON.parse(read('src/info/exercises.json')), lines = JSON.parse(read('src/content.json')).LINES;
+  let ui; const { app, settle } = await startApp({ stub: { './train': null, './nav': null, './movement/panel': null }, setup: (p, gl) => { ui = useTree(p, gl, read('src/index.html')); } });
+  const { S } = app, { $, all, click, type, key, document } = ui, bad = [];
+  const eq = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${what}: ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
+  const step = (what, f) => { try { f(); } catch (e) { bad.push(`${what}: ${e.stack.split('\n').slice(0, 3).join(' ')}`); } };
+  // a movement the atlas says it does not have, taken from the data: exercises are added over time
+  const { searchMovements } = await bundle(`export { searchMovements } from './movement/search';`), aliases = JSON.parse(read('src/movement/aliases.json'));
+  const absent = Object.keys(aliases.missing).find((x) => !searchMovements(x, exercises, aliases, (k) => k).length); need(absent, 'no missing movement left in aliases.json to try');
+  await settle(100);
+  const q = () => $('#mv-q'), list = () => $('#mv-list'), options = () => all('.msopt', list()), title = () => $('#mv-body h2').textContent;
+  const search = (text) => { q().focus(); type('#mv-q', text); }, enter = (text) => { search(text); key('Enter', q()); };
+  const clean = (what, e) => { const m = /undefined|NaN|\[object |\bnull\b/.exec(e.textContent); if (m) bad.push(`${what}: shows "${e.textContent.slice(Math.max(0, m.index - 30), m.index + 30)}"`); };
+
+  step('suggestions and keyboard', () => {
+    eq('the Movement tab before a search', $('#t-move').hidden, true);
+    key('/', document.body); eq('"/" goes to the search field', document.activeElement === q(), true);
+    eq('examples for an empty field', [list().hidden, options().map((o) => o.textContent.replace('example', ''))], [false, ['chest press', 'squat', 'pull up']]);
+    search('chest press'); eq('expanded', q().getAttribute('aria-expanded'), 'true'); need(options()[0].textContent.startsWith('Bench press'), `first suggestion "${options()[0].textContent}"`);
+    key('ArrowDown', q()); key('ArrowDown', q()); key('ArrowUp', q()); eq('arrows', [q().getAttribute('aria-activedescendant'), options().map((o) => o.getAttribute('aria-selected')).indexOf('true')], ['mv-opt-0', 0]);
+    key('ArrowUp', q()); eq('up from the first goes to the last', q().getAttribute('aria-activedescendant'), 'mv-opt-' + (options().length - 1)); key('ArrowDown', q());
+    key('Enter', q()); eq('Enter', [list().hidden, $('#tab-move').hidden, $('#t-move').hidden, title()], [true, false, false, 'Bench press']);
+  });
+  step('result', () => {
+    eq('on the figure', [S.train && [...S.train.primary], S.train?.chain?.focus, S.train?.chain?.step, $('.trainbar').hidden], [['pecMajor'], 'SFAL', -1, false]);
+    const c = S.train.chain, l = lines.find((x) => x.id === c.focus); eq('one mark per station', c.marks.length, l.st.length); eq('marks', [c.marks[0], c.marks.includes('passes')], ['main', true]);
+    const t = $('#mv-body').textContent, e = exercises.find((x) => x.id === 'bench-press');
+    for (const s of [...e.how, e.feel, e.avoid, l.name, l.evText, 'Pectoralis', 'Anatomy Trains', 'does not prove force', 'best match for “chest press”', 'Push-up', 'lies on the Deep Back Arm Line', 'clavicle']) need(t.includes(s), `the result does not show "${s.slice(0, 60)}"`);
+    eq('touching muscles', all('#mv-body .mvtouch > li').map((x) => all('button', x).map((b) => b.dataset.k)), [['pecMajor', 'deltoid'], ['triceps', 'deltoid']]);
+    eq('no button for what is on the figure already', $('#mv-body .play').hidden, true);
+    eq('a station for each of the line', all('#mv-body .mvchain > li').length, l.st.length); clean('result', $('#mv-body'));
+  });
+  step('walking the chain', () => {
+    const walk = () => $('.trainbar .walk'), at = () => S.train.chain.step, on = () => all('#mv-body .mvchain > li').findIndex((x) => x.classList.contains('on'));
+    eq('no step buttons on the figure before walking', walk().hidden, true);
+    click('#mv-body .mvwalk button'); eq('starts at the first worked station', [at(), on(), walk().hidden], [0, 0, false]);
+    click(all('button', walk())[1]); eq('next on the figure', [at(), on()], [1, 1]); click(all('#mv-body .mvwalk button')[1]); eq('previous in the result', at(), 0);
+    click(all('#mv-body .mvwalk button')[1]); eq('stops at the first station', at(), 0); click(all('#mv-body .mvst')[3]); eq('a station of the list', [at(), on()], [3, 3]);
+    need($('#caption').textContent.length > 10, 'no caption for the station'); clean('caption', $('#caption'));
+  });
+  step('muscle card and back', () => {
+    const b = all('#mv-body .mvms button').find((x) => x.dataset.k === 'pecMajor'); click(b); eq('card open, exercise kept', [$('#card').classList.contains('on'), !!S.train.chain, !!S.mus], [true, true, true]);
+    click('#card .x'); eq('closed', [$('#card').classList.contains('on'), S.mus, document.activeElement === b, $('#tab-move').hidden], [false, null, true, false]);
+  });
+  step('Escape', () => {
+    search('squat'); key('Escape', q()); eq('first closes the list', [list().hidden, q().value, !!S.train], [true, 'squat', true]); key('Escape', q()); eq('then empties the field', [q().value, !!S.train], ['', true]);
+    q().blur(); key('Escape', document.body); eq('then ends the highlight', [S.train, $('.trainbar .walk').hidden], [null, true]);
+    click('#mv-body .play'); eq('and Show on figure brings the lines back', S.train?.chain?.focus, 'SFAL');
+  });
+  step('another line ends it', () => {
+    click(all('#mv-body .mvwalk button')[0]); click('#mv-body .mvline'); eq('open this line', [S.primary, S.train, $('#tab-lines').hidden, $('.trainbar .walk').hidden], ['SFAL', null, false, true]);
+    click('#t-move'); click(all('#mv-body .mvwalk button')[0]); eq('walking lights it again', [!!S.train?.chain, S.train?.chain?.step >= 0], [true, true]);
+  });
+  step('not in the atlas', () => {
+    search(absent); need(/not in the atlas/.test(list().textContent), 'the suggestions do not say that it is missing'); eq('closest offered', options().length > 0, true);
+    key('Enter', q()); need(title().includes('not in the atlas'), `title "${title()}"`); eq('nothing on the figure', [S.train, $('.trainbar').hidden], [null, true]); clean('missing', $('#mv-body'));
+    click(all('#mv-body .tbtns button')[0]); eq('a closest one', [title(), !!S.train], [exercises.find((e) => e.id === aliases.missing[absent].closest[0]).name, true]);
+    enter('xyzzy'); need(title().includes('Nothing matches'), `title "${title()}"`); clean('nothing', $('#mv-body'));
+  });
+  step('example chips', () => { for (const [chip, want] of [['squat', 'Barbell back squat'], ['pull up', 'Pull-up']]) { click(`.mschips [data-q="${chip}"]`); eq(`chip ${chip}`, title(), want); } });
+  step('from the Train tab and back', () => {
+    click('#t-train'); if ($('#tr-detail').hidden) click('#tr-list [data-ex="bench-press"]'); click('#tr-detail .frame'); eq('How it connects', [$('#tab-move').hidden, title()], [false, $('#tr-detail h2').textContent]);
+    click('#mv-body .playrow .frame'); eq('Exercise page', [$('#tab-train').hidden, $('#tr-detail h2').textContent], [false, title()]);
+  });
+  let drawn = 0;
+  for (const e of exercises) step(`exercise ${e.id}`, () => {
+    enter(e.name); eq(`${e.id}: title`, title(), e.name); clean(e.id, $('#mv-body'));
+    const t = $('#mv-body').textContent; for (const s of [...e.how, e.feel, e.avoid]) need(t.includes(s), `${e.id}: "${s.slice(0, 40)}" is not shown`);
+    const c = S.train?.chain; if (!c) return; drawn++;
+    eq(`${e.id}: marks`, c.marks.length, lines.find((x) => x.id === c.focus).st.length); need(e.lines.every((id) => c.draw.includes(id)) && c.draw.includes(c.focus), `${e.id}: draws ${c.draw}`);
+    for (const b of all('#mv-body .mvlines button')) click(`#mv-body .mvlines [data-l="${b.dataset.l}"]`);
+  });
+
+  try { await settle(1500); } catch (e) { bad.push('drawing afterwards: ' + e.message); }
+  report([...new Set(bad)]);
+  return `search, keyboard, missing movements, chain walk, muscle card and back; ${exercises.length} exercises open, ${drawn} with lines`;
+}

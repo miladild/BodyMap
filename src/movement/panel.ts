@@ -1,0 +1,271 @@
+// Movement search: the box in the page header and the result that says which muscles work and how the model links them.
+import aliasData from './aliases.json';
+import { searchMovements, missingMovement, type Aliases, type MatchReason, type SearchHit } from './search';
+import { analyseMovement, CAVEATS, type LineAnalysis, type MovementAnalysis, type Station, type WorkedMuscle } from './analyse';
+import { contacts, type Contact } from './contact';
+import { DATA } from '../train/data';
+import { citations, sourceGroups, sourcesOf } from '../train/index-data';
+import type { TrainUI } from '../train';
+import type { AppApi } from '../app-api';
+import type { Exercise, MuscleKey, Source } from '../info/schema';
+import type { Line, LineId, Part } from '../types';
+
+export interface MoveHooks { lines: readonly Line[]; lines3d: Readonly<Record<string, { hl: readonly number[] }>>; train: TrainUI; selectTab(id: string): void }
+export interface MoveUI {
+  open(ex: Exercise): void;  // show the result for one exercise
+  sync(): void;              // the highlight, the drawn lines or the station changed
+  loaded(): void;            // the model has arrived: the lines can be worked out now
+}
+export const EXAMPLES = ['chest press', 'squat', 'pull up'];
+const SHOWN = 7, PAIRS = 4; // suggestions, and rows of touching muscles before "more"
+const ALIASES = aliasData as unknown as Aliases;
+
+type Kid = Node | string | null | undefined | false;
+// All text goes in as text nodes.
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k): k is Node | string => !!k)); return e;
+}
+function btn(cls: string, act: (b: HTMLButtonElement) => void, ...kids: Kid[]) { const b = h('button', cls, ...kids); b.type = 'button'; b.addEventListener('click', () => act(b)); return b; }
+const get = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E;
+
+const STATUS = { main: 'main muscle', assist: 'assisting muscle', passes: 'passes through' } as const;
+const STRETCH_STATUS = { main: 'stretched', assist: 'also stretched', passes: 'passes through' } as const;
+const EV_CLASS = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' } as const;
+interface Option { text: string; sub: string; run(): void }
+
+export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
+  const { train } = hooks;
+  const input = get<HTMLInputElement>('#mv-q'), listEl = get('#mv-list'), body = get('#mv-body'), tab = get('#t-move'), panel = get('aside.panel');
+  const byId = new Map(DATA.exercises.map(e => [e.id, e]));
+  const find = (q: string) => searchMovements(q, DATA.exercises, ALIASES, api.nameOf);
+
+  let current: Exercise | null = null, result: MovementAnalysis | null = null, touching: Contact[] = [], focus: LineId | null = null, query = '', others: SearchHit[] = [];
+
+  /* ---------------- the search box ---------------- */
+  let options: Option[] = [], active = -1;
+  const shut = () => { listEl.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  function why(r: MatchReason | undefined, ex: Exercise) {
+    const typed = !r || r.kind === 'name' || (r.kind === 'alias' && r.matched === input.value.trim().toLowerCase()); // repeating what was typed says nothing: name the muscles
+    const t = typed ? ex.primary.slice(0, 2).map(api.nameOf).join(', ') + (ex.primary.length > 2 ? ' …' : '') : r.kind === 'alias' ? `for “${r.matched}”` : r.kind === 'muscle' ? `${r.role === 'main' ? 'main' : 'assists'}: ${r.matched}` : r.matched;
+    return r?.typo ? t + ' · spelling' : t;
+  }
+  const hitOption = (id: string, sub: string, q: string): Option => { const ex = byId.get(id)!; return { text: ex.name, sub, run: () => choose(ex, q, find(q)) }; };
+  function suggest() {
+    const q = input.value.trim(); let note = '';
+    if (!q) { options = EXAMPLES.map(x => ({ text: x, sub: 'example', run: () => submit(x) })); note = 'Type a movement or a muscle'; }
+    else {
+      const hits = find(q), missing = hits.length ? null : missingMovement(q, ALIASES);
+      if (missing) { note = `“${missing.name}” is not in the atlas. Closest:`; options = missing.closest.filter(id => byId.has(id)).map(id => hitOption(id, byId.get(id)!.pattern, byId.get(id)!.name)); }
+      else { options = hits.slice(0, SHOWN).map(x => hitOption(x.id, why(x.why[0], byId.get(x.id)!), q)); if (!hits.length) note = q.length < 2 ? 'Type a little more' : 'No exercise matches. Try a movement or a muscle.'; }
+    }
+    active = -1; input.removeAttribute('aria-activedescendant');
+    listEl.replaceChildren(...(note ? [h('div', 'msnote', note)] : []), ...options.map((o, i) => {
+      const b = h('div', 'msopt', h('span', '', o.text), h('small', '', o.sub)); b.id = 'mv-opt-' + i; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', 'false');
+      b.addEventListener('click', () => pick(o));
+      return b;
+    }));
+    listEl.hidden = false; input.setAttribute('aria-expanded', 'true');
+    if (q) api.announce(options.length ? `${options.length} suggestion${options.length === 1 ? '' : 's'}${note ? '. ' + note : ''}` : note);
+  }
+  function mark(i: number) {
+    active = i;
+    listEl.querySelectorAll<HTMLElement>('.msopt').forEach((o, n) => { o.setAttribute('aria-selected', String(n === i)); o.classList.toggle('on', n === i); if (n === i) o.scrollIntoView({ block: 'nearest' }); });
+    if (i >= 0) input.setAttribute('aria-activedescendant', 'mv-opt-' + i); else input.removeAttribute('aria-activedescendant');
+  }
+  function pick(o: Option) { shut(); o.run(); }
+  /** Enter, or an example: the best exercise for what was typed, or what to say when there is none. */
+  function submit(text: string) {
+    const q = text.trim(); if (!q) return;
+    input.value = q; shut();
+    const hits = find(q);
+    if (hits.length) choose(byId.get(hits[0].id)!, q, hits); else notFound(q);
+  }
+  input.addEventListener('input', suggest);
+  input.addEventListener('focus', suggest);
+  input.addEventListener('click', () => { if (listEl.hidden) suggest(); });
+  input.addEventListener('blur', shut);
+  listEl.addEventListener('mousedown', e => e.preventDefault()); // also on its scrollbar: the field keeps the focus
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (listEl.hidden) suggest();
+      const n = options.length; if (n) mark(e.key === 'ArrowDown' ? (active + 1) % n : (active <= 0 ? n : active) - 1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault(); if (!listEl.hidden && options[active]) pick(options[active]); else submit(input.value);
+    } else if (e.key === 'Escape' && (!listEl.hidden || input.value)) { // first the list, then the text; the figure stays
+      e.preventDefault(); e.stopPropagation(); if (!listEl.hidden) shut(); else input.value = '';
+    }
+  });
+  document.querySelectorAll<HTMLElement>('.mschips button').forEach(b => b.addEventListener('click', () => submit(b.dataset.q!)));
+  document.addEventListener('keydown', e => { // "/" from anywhere
+    const at = e.target as Element | null;
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (at && ['INPUT', 'TEXTAREA', 'SELECT'].includes(at.tagName))) return;
+    e.preventDefault(); input.focus(); input.select?.();
+  });
+
+  /* ---------------- on the figure ---------------- */
+  const shownHere = () => !!current && train.lit()?.id === current.id;
+  const line = () => result?.lines.find(l => l.id === focus) || null;
+  const marks = (l: LineAnalysis) => l.stations.map(s => s.status);
+  function draw() {
+    const l = line(); if (!l || !shownHere()) return;
+    api.showChain({ draw: [...new Set([...result!.lines.filter(x => x.listed).map(x => x.id), l.id])], focus: l.id, marks: marks(l), step: -1 });
+  }
+  function show() { if (!current) return; if (!shownHere()) { train.light(current); draw(); } else if (!api.chain()) draw(); }
+  const firstWorked = (l: LineAnalysis) => Math.max(0, l.stations.findIndex(s => s.status !== 'passes'));
+  function walk(i: number) {
+    const l = line(); if (!l) return; show();
+    api.walkChain(Math.max(0, Math.min(l.stations.length - 1, i))); train.showStage();
+  }
+  const stepBy = (d: number) => { const c = api.chain(), l = line(); if (c && l) walk(c.step < 0 ? firstWorked(l) : c.step + d); };
+
+  // the step buttons over the figure, so that the chain can be walked without looking away
+  const where = h('span', 'n');
+  const barPrev = btn('', () => stepBy(-1), '‹'), barNext = btn('', () => stepBy(1), '›');
+  const barStep = h('span', 'walk', barPrev, where, barNext);
+  barPrev.setAttribute('aria-label', 'Previous station'); barNext.setAttribute('aria-label', 'Next station'); barStep.hidden = true;
+  document.querySelector('.trainbar .tkeys')?.after(barStep); // before the close button
+
+  function sync() {
+    const c = shownHere() ? api.chain() : null, l = line(), on = !!c && !!l && c.focus === l.id, step = on ? c.step : -1, n = l?.stations.length ?? 0;
+    barStep.hidden = step < 0; const play = body.querySelector<HTMLElement>('.play'); if (play) play.hidden = shownHere(); // it is there already
+    where.textContent = step < 0 ? '' : `${step + 1} / ${n}`;
+    for (const [prev, next] of [[barPrev, barNext], ...(stepper ? [[stepper.prev, stepper.next]] : [])]) { // not `disabled`: that drops the keyboard focus
+      prev.setAttribute('aria-disabled', String(step <= 0)); next.setAttribute('aria-disabled', String(step >= n - 1));
+    }
+    if (!stepper) return;
+    stepper.at.textContent = step < 0 ? '' : `Station ${step + 1} of ${n}: ${l!.stations[step].name}`;
+    stepper.prev.hidden = stepper.next.hidden = step < 0;
+    stepper.go.textContent = step < 0 ? 'Walk the chain' : 'Start again';
+    body.querySelectorAll<HTMLElement>('.mvchain > li').forEach((li, i) => { li.classList.toggle('on', i === step); const b = li.querySelector('button')!; if (i === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+  }
+  let stepper: { go: HTMLElement; prev: HTMLElement; next: HTMLElement; at: HTMLElement } | null = null; // in the result
+
+  /* ---------------- the result ---------------- */
+  const link = (s: Source, label: string) => { const a = h('a', '', label); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
+  const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
+  const muscle = (key: MuscleKey, cls: string) => { const b = btn(cls, x => train.showMuscle(key, x), api.nameOf(key)); b.dataset.k = key; return b; };
+  const muscles = (ws: WorkedMuscle[]) => h('span', 'mvms', ...ws.map(w => muscle(w.key, w.role)));
+  const exButtons = (ids: string[]) => h('div', 'tbtns', ...ids.filter(id => byId.has(id)).map(id => btn('', () => choose(byId.get(id)!, query, others), byId.get(id)!.name)));
+
+  function station(l: LineAnalysis, s: Station, stretch: boolean) {
+    const onFigure = new Set(api.parts().map(p => p.k));
+    const chips = [...s.worked.map(w => muscle(w.key, w.role)), ...(s.worked.length ? [] : s.keys.filter(k => onFigure.has(k)).map(k => muscle(k, 'passes')))];
+    const go = btn('mvst', () => walk(s.index), h('span', 'dot', String(s.index + 1)), h('span', 't', s.name), h('small', '', (stretch ? STRETCH_STATUS : STATUS)[s.status]));
+    go.title = s.note;
+    const from = l.connections.find(c => c.from === s.index), inside = l.connections.some(c => c.from <= s.index && s.index < c.to);
+    const later = l.stations.some(x => x.index > s.index && x.worked.length);
+    const join = from ? `Follows on to ${l.stations[from.to].name}${from.via.length ? ' through ' + from.via.join(', ') : ''}`
+      : s.worked.length && later && !inside ? 'No link to the next marked station: a muscle this exercise does not list lies between' : '';
+    return h('li', [s.status, inside ? 'link' : ''].filter(Boolean).join(' '), go, chips.length > 0 && h('div', 'mvms', ...chips), join && h('p', 'mvjoin', join));
+  }
+
+  // which of the muscles lie against each other: one row per muscle, each pair once
+  function touchSection(ex: Exercise): (HTMLElement | false)[] {
+    const keys = [...ex.primary, ...ex.secondary]; if (keys.length < 2) return [];
+    const role = (k: MuscleKey) => ex.primary.includes(k) ? 'main' : 'assist', named = (k: MuscleKey, bones: string[]) => { const b = muscle(k, role(k)); if (bones.length) { b.append(h('small', '', bones.length > 3 ? `${bones.slice(0, 2).join(', ')} +${bones.length - 2}` : bones.join(', '))); b.title = `Both are fixed to: ${bones.join(', ')}`; } return b; };
+    const rows = keys.map(a => ({ a, with: touching.filter(c => c.a === a).sort((x, y) => y.share - x.share) })).filter(x => x.with.length)
+      .map(x => h('li', '', muscle(x.a, role(x.a)), h('span', 'w', 'touches'), h('span', 'mvms', ...x.with.map(c => named(c.b, c.bones)))));
+    const list = (some: HTMLElement[]) => h('ul', 'mvtouch', ...some), rest = rows.length - PAIRS > 1 ? rows.splice(PAIRS) : [];
+    return [h('h3', '', 'Muscles that touch'), ...(rows.length ? [list(rows), rest.length > 0 && h('details', 'mvmore', h('summary', '', `${rest.length} more muscles`), list(rest)),
+      h('p', 'mvnote', 'Thin layers of fascia part muscles that lie against each other. Small print: bones both are fixed to. Measured on this model; it does not show that one pulls on the other.')]
+      : [h('p', 'mvnote', 'None of them lie against each other on this model.')])];
+  }
+
+  function chainSection(r: MovementAnalysis): HTMLElement[] {
+    const out: HTMLElement[] = [h('h3', '', 'Along the fascial lines')], l = line();
+    const caveats = r.caveats.filter(c => c !== CAVEATS.stretch).map(c => h('p', 'mvnote', c)); // the stretch note stands at the top
+    if (!r.lines.length || !l) {
+      out.push(...caveats);
+      return out;
+    }
+    if (r.lines.length > 1) {
+      const [mine, crossed] = [true, false].map(listed => r.lines.filter(x => x.listed === listed).map(x => {
+        const b = btn('', () => { focus = x.id; draw(); render(); body.querySelector<HTMLElement>(`[data-l="${x.id}"]`)?.focus({ preventScroll: true }); api.announce(`${x.name}. Evidence: ${x.evidenceLabel}.`); }, x.name);
+        b.dataset.l = x.id; b.style.setProperty('--lc', x.color); b.setAttribute('aria-pressed', String(x.id === focus)); return b;
+      }));
+      for (const [tabs, word] of [[mine, ''], [crossed, mine.length ? 'Also crosses:' : 'Crosses:']] as const) {
+        if (!tabs.length) continue;
+        const g = h('div', 'mvlines', word && h('span', '', word), ...tabs); g.setAttribute('role', 'group'); g.setAttribute('aria-label', word || 'Fascial line'); out.push(g);
+      }
+    }
+    const full = btn('mvline', () => { api.selectLine(l.id); hooks.selectTab('lines'); panel.scrollTop = 0; const t = get('#detail h2'); t.tabIndex = -1; t.focus({ preventScroll: true }); }, 'Open line');
+    full.title = 'Open it in the Fascial lines tab'; full.setAttribute('aria-label', `Open the ${l.name}`);
+    const head = h('div', 'mvhead', h('b', '', l.name), h('span', 'ev ' + EV_CLASS[l.evidence], l.evidenceLabel)); head.style.setProperty('--lc', l.color);
+    const chain = h('ol', 'mvchain', ...l.stations.map(s => station(l, s, r.stretch))); chain.style.setProperty('--lc', l.color);
+    const at = stepper = { go: btn('go', () => walk(firstWorked(l)), 'Walk the chain'), prev: btn('', () => stepBy(-1), '‹ Previous'), next: btn('', () => stepBy(1), 'Next ›'), at: h('span', 'mvat') };
+    out.push(head, h('p', 'mvev', l.evidenceText));
+    if (!l.listed) out.push(h('p', 'mvnote', 'This exercise does not list the line; two or more of its muscles lie on it.'));
+    out.push(h('div', 'mvwalk', at.go, at.prev, at.next, full, at.at),
+      h('p', 'mvkey', h('i', 'main'), r.stretch ? 'stretched' : 'main', h('i', 'assist'), r.stretch ? 'also stretched' : 'assisting', h('i', 'passes'), 'the line only passes through'), chain);
+    if (l.offStation.length) out.push(h('p', 'mvoff', 'Also on this line, at none of its stations: ', muscles(l.offStation)));
+    if (r.notOnLines.length) out.push(h('div', 'mvoff', r.lines.length > 1 ? 'On none of these lines:' : 'Not on this line:', h('ul', '', ...r.notOnLines.map(w => h('li', '', muscle(w.key, w.role), w.on.length ? ` lies on the ${w.on.join(' and the ')}` : ' lies on no line of the model')))));
+    out.push(...caveats);
+    if (l.trainingEvidence) out.push(h('details', 'mvmore', h('summary', '', 'What research shows about training this line'), h('p', '', l.trainingEvidence), ...refs(l.sources)));
+    return out;
+  }
+
+  function render() {
+    const ex = current!, r = result; stepper = null;
+    const title = h('h2', '', ex.name); title.tabIndex = -1;
+    const more = others.filter(x => x.id !== ex.id && x.score > others[0].score * 0.7).slice(0, 4).map(x => x.id);
+    const stretch = ex.pattern === 'Mobility';
+    const workedBlock = (label: string, keys: MuscleKey[], cls: 'main' | 'assist') => keys.length > 0 && h('div', 'mvrole', h('span', 'w ' + cls, label), h('span', 'mvms', ...keys.map(k => muscle(k, cls))));
+    body.replaceChildren(...[
+      title,
+      h('p', 'tm', [ex.pattern, ex.equipment.join(', '), query && query.toLowerCase() !== ex.name.toLowerCase() && `best match for “${query}”`].filter(Boolean).join(' · ')),
+      more.length > 0 && h('div', 'mvalso', h('span', '', 'Also:'), exButtons(more)),
+      stretch && h('p', 'mvnote', CAVEATS.stretch),
+      h('div', 'playrow', btn('play', () => { show(); train.showStage(); }, 'Show on figure')),
+      h('h3', '', stretch ? 'Muscles it stretches' : 'Muscles that work'),
+      workedBlock(r?.mainLabel || (stretch ? 'Mainly stretched' : 'Main muscles'), ex.primary, 'main'),
+      workedBlock(r?.assistLabel || (stretch ? 'Also stretched' : 'Assisting muscles'), ex.secondary, 'assist'),
+      ...(r ? [...touchSection(ex), ...chainSection(r)] : [h('h3', '', 'How they connect'), h('p', 'mvnote', api.V ? 'This is worked out from the 3D model. It appears once the figure has loaded.' : 'This is worked out from the 3D model, which is not available here.')]),
+      h('h3', '', 'How to do it'), h('ol', 'thow', ...ex.how.map(s => h('li', '', s))),
+      h('h3', '', stretch ? 'Where to feel the stretch' : 'Where to feel it'), h('p', '', ex.feel),
+      h('h3', '', 'Avoid'), h('p', '', ex.avoid),
+      ex.sources?.length ? h('h3', '', 'Studies on the main muscles') : null, ...refs(ex.sources),
+      h('div', 'playrow', btn('frame', () => train.open(ex), 'Open in the Train tab')),
+    ].filter((k): k is HTMLElement => !!k));
+    sync();
+  }
+
+  let packOf: Part[] | null = null, parts: Part[] = [];
+  function analyse(ex: Exercise): MovementAnalysis | null {
+    const all = api.parts(); if (!all.length) return null;
+    if (packOf !== all) { packOf = all; parts = all.filter(p => p.grp === 'm'); } // in pack order, which lines3d counts in; kept: contacts() needs the same array each time
+    touching = contacts([...ex.primary, ...ex.secondary], parts, api.morph());
+    return analyseMovement(ex, { lines: hooks.lines, lines3d: hooks.lines3d, parts, nameOf: api.nameOf, training: DATA.lines });
+  }
+  const defaultLine = (r: MovementAnalysis | null) => (r?.lines.find(l => l.stations.some(s => s.status !== 'passes')) || r?.lines[0])?.id ?? null;
+
+  function reveal() {
+    tab.hidden = false; hooks.selectTab('move'); panel.scrollTop = 0;
+    body.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  }
+  function choose(ex: Exercise, q: string, hits: SearchHit[]) {
+    current = ex; query = q; others = hits; result = analyse(ex); focus = defaultLine(result);
+    input.value = ex.name; shut();
+    train.light(ex); draw(); render(); reveal(); train.showStage();
+  }
+  function notFound(q: string) {
+    const missing = missingMovement(q, ALIASES);
+    if (shownHere()) api.setTrain(null); // the figure must not look like an answer
+    current = result = focus = stepper = null; query = q; others = [];
+    const title = h('h2', '', missing ? `“${missing.name}” is not in the atlas` : `Nothing matches “${q}”`); title.tabIndex = -1;
+    body.replaceChildren(...[title,
+      h('p', 'mvnote', missing ? missing.note : 'Try the name of a movement (row, hinge, plank) or of a muscle (glutes, lats).'),
+      h('h3', '', missing ? 'Closest in the atlas' : 'For example'),
+      missing ? exButtons(missing.closest) : h('div', 'tbtns', ...EXAMPLES.map(x => btn('', () => submit(x), x))),
+    ]);
+    sync(); reveal(); api.announce(title.textContent!);
+  }
+
+  return {
+    open: ex => choose(ex, '', []),
+    sync,
+    loaded() {
+      if (!current || result) return;
+      result = analyse(current); focus = defaultLine(result); draw(); render();
+    },
+  };
+}

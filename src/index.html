@@ -53,7 +53,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16p
 .lb{touch-action:none;position:absolute;left:0;top:0;transform:translate(-50%,-50%);will-change:transform;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;
   font-family:var(--mono);font-size:11px;color:#f6efe2;white-space:nowrap;transition:opacity .25s}
 .lb .k{min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(9,13,21,.82);border:1.5px solid var(--lc);font-weight:500;box-shadow:0 0 12px color-mix(in srgb,var(--lc) 45%,transparent)}
-.lb .t{background:rgba(9,13,21,.72);padding:2px 6px;border-radius:2px;font-family:var(--body);font-size:11.5px;color:#e6ddcd;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.lb .t{background:rgba(9,13,21,.72);padding:2px 6px;border-radius:2px;font-family:var(--body);font-size:11.5px;color:#e6ddcd;max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .lb.back{opacity:.32}
 .lb.on .k{background:var(--lc);color:var(--ink)}
 .lb.hide{opacity:0;pointer-events:none}
@@ -399,6 +399,106 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 }
 @media (min-width:561px) and (max-width:900px),(min-width:561px) and (pointer:coarse){ .viewport .card{max-height:calc(100% - 76px)} }
 @media (prefers-reduced-motion: reduce){ .nav-r{transition:none} }
+
+/* movement search */
+.msearch{position:relative;flex:1 1 260px;max-width:520px;min-width:0}
+.msfield{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 10px;border:1px solid rgba(214,184,138,.45);border-radius:3px;background:#0e1420}
+.msfield:focus-within{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.msfield svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--gold);stroke-width:1.5;stroke-linecap:round}
+.msfield input{flex:1;min-width:0;min-height:40px;border:0;background:transparent;outline:none;font-size:15px}
+.msfield kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--rule);border-radius:2px;padding:0 5px;color:var(--muted)}
+.mschips{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.mschips button{border:1px solid var(--rule);background:transparent;border-radius:12px;min-height:26px;padding:0 10px;font-size:12px;cursor:pointer}
+.mschips button:hover{border-color:var(--gold)}
+.mslist{position:absolute;left:0;right:0;top:46px;z-index:40;max-height:min(60vh,380px);overflow:auto;background:rgba(12,17,27,.98);border:1px solid var(--rule);border-radius:4px;padding:4px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.mslist[hidden]{display:none}
+.msnote{font-size:12.5px;color:var(--muted);padding:6px 8px}
+.msopt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:38px;padding:4px 8px;border-radius:2px;cursor:pointer;font-size:14px}
+.msopt small{font-size:11.5px;color:var(--muted);text-align:right}
+.msopt:hover{background:rgba(239,230,214,.06)}
+.msopt.on{background:rgba(214,184,138,.18);box-shadow:inset 2px 0 0 var(--gold)}
+.mv h2{font-size:28px;line-height:1.05}
+.mv h2:focus{outline:none}
+.mv h3{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:16px 0 6px}
+.mv p{margin:4px 0;font-size:13.5px;color:#d8d0c1}
+.mv .tm{font-size:12px;color:var(--muted)}
+.mv .mvfor,.mv .mvnote,.mv .trefs{font-size:12px;color:var(--muted)}
+.mv .playrow{margin:10px 0 0}
+.mv .play{--lc:#ff6a55}
+.mvalso{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.mvalso .tbtns{display:contents}
+.mvalso .tbtns button{min-height:28px;padding:2px 8px;font-size:12px}
+.mv .playrow:has(>[hidden]:only-child){display:none}
+.mvms button small,.mvtouch button small{font-size:11px;color:var(--muted);margin-left:7px}
+.mvtouch,.mvoff ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mvtouch>li{display:grid;grid-template-columns:minmax(0,124px) auto minmax(0,1fr);align-items:start;gap:4px 7px}
+.mvtouch button,.mvoff button{text-align:left}
+.mvtouch .w{font-size:12px;color:var(--muted);line-height:30px}
+.mvoff ul{gap:4px;margin-top:4px}
+.mvmore .mvtouch{margin:4px 0 8px}
+.mvrole{margin:6px 0}
+.mvrole .w{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.mvms{display:flex;flex-wrap:wrap;gap:4px}
+.mv span.mvms{display:inline-flex}
+.mvms button,.mvtouch>li>button,.mvoff li button{border:1px solid var(--rule);border-left:3px solid #ff6a55;background:rgba(239,230,214,.04);border-radius:2px;min-height:30px;padding:2px 8px;font-size:12.5px;cursor:pointer}
+.mvms button.assist,.mvtouch button.assist,.mvoff button.assist{border-left-color:#f0dfc0}
+.mvms button.passes{border-left-color:var(--rule);color:var(--muted)}
+.mvms button:hover,.mvtouch button:hover,.mvoff button:hover,.mvlines button:hover,.mvwalk button:hover,.mvline:hover{border-color:var(--gold)}
+.mv .mvkey{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:11.5px;color:var(--muted);margin-top:8px}
+.mvkey i{width:10px;height:10px;border-radius:50%;margin-left:6px;background:#ff6a55}
+.mvkey i:first-child{margin-left:0}
+.mvkey i.assist{background:#f0dfc0}
+.mvkey i.passes{background:transparent;border:1.5px solid var(--muted)}
+.mvlines{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.mvlines button{border:1px solid var(--rule);border-bottom:2px solid var(--lc);background:transparent;border-radius:2px;min-height:32px;padding:2px 9px;font-size:12.5px;cursor:pointer}
+.mvlines button[aria-pressed=true]{background:color-mix(in srgb,var(--lc) 22%,transparent)}
+.mvlines{align-items:center}
+.mvlines span{font-size:12px;color:var(--muted);margin:0 2px}
+.mvhead{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.mvhead b{font-family:var(--display);font-size:20px;font-weight:600;border-bottom:2px solid var(--lc);line-height:1.15}
+.mvline{margin-left:auto;border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:36px;padding:0 9px;font-size:12px;cursor:pointer;color:var(--muted)}
+.mv .mvev{font-size:12.5px;color:#cfc8ba}
+.mvwalk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.mvwalk button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:36px;padding:0 11px;font-size:12.5px;cursor:pointer}
+.mvwalk button.go{border-color:var(--gold);font-weight:600}
+.mvwalk button[hidden]{display:none}
+.mvwalk button[aria-disabled=true],.trainbar .walk button[aria-disabled=true]{opacity:.35;cursor:default}
+.mvat{font-size:12px;color:var(--muted)}
+.mvchain{list-style:none;margin:0;padding:0}
+.mvchain>li{position:relative;padding:0 0 4px}
+.mvchain>li::before{content:"";position:absolute;left:13px;top:30px;bottom:-4px;border-left:1px dashed var(--rule)}
+.mvchain>li.link::before{border-left:3px solid var(--lc);left:12px}
+.mvchain>li:last-child::before{display:none}
+.mvst{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:34px;border:0;background:transparent;border-radius:2px;padding:2px 4px 2px 0;text-align:left;cursor:pointer}
+.mvst:hover{background:rgba(239,230,214,.05)}
+.mvst .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11px;background:#ff6a55;color:var(--ink);font-weight:500}
+.mvst .t{font-size:13.5px;font-weight:600;line-height:1.25}
+.mvst small{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:right}
+.mvchain li.assist .dot{background:#f0dfc0}
+.mvchain li.passes .dot{background:var(--ink);color:var(--muted);border:1px solid var(--rule);width:22px;height:22px;margin-left:3px}
+.mvchain li.passes .t{font-weight:400;font-size:12.5px;color:var(--muted)}
+.mvchain li.passes small{display:none}
+.mvchain li.on>.mvst{background:rgba(214,184,138,.16);box-shadow:inset 0 0 0 1px var(--gold)}
+.mvchain>li>.mvms{padding:2px 0 2px 36px}
+.mvchain>li.passes:not(.on)>.mvms{display:none}
+.mv .mvjoin{font-size:11.5px;color:var(--muted);padding-left:36px;margin:2px 0}
+.mv .mvoff{font-size:12px;color:var(--muted);margin-top:8px}
+.mvmore{margin-top:6px;font-size:12.5px}
+.mvmore summary{cursor:pointer;padding:6px 0;color:var(--bone);min-height:32px}
+.lb.dim:not(.hide){opacity:.55}
+.lb.dim .t{display:none}
+.lb.dim.on:not(.hide){opacity:1}
+.lb.dim.on .t{display:inline}
+.caption em{color:var(--gold);font-style:normal;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+.trainbar .walk{display:flex;align-items:center;gap:2px;flex:none}
+.trainbar:has(.walk:not([hidden])) .tkeys{display:none}
+.trainbar .walk[hidden]{display:none}
+.trainbar .walk button{border:1px solid var(--rule);background:transparent;border-radius:2px;width:36px;height:36px;font-size:18px;cursor:pointer}
+.trainbar .walk .n{font-family:var(--mono);font-size:11.5px;min-width:44px;text-align:center}
+@media (max-width:900px){ header.top{flex-wrap:wrap;row-gap:10px} .msearch{flex-basis:100%;max-width:none} }
+@media (max-width:560px){ .msfield kbd{display:none} .msfield input{font-size:16px} }
+@media (max-width:460px){ .tablist{gap:0} .tabs .tablist button{font-size:16px;padding-left:5px;padding-right:5px} }
+@media (pointer:coarse){ .mschips button,.mvms button,.mvalso .tbtns button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvline,.mvwalk button,.msopt,.mvst,.trainbar .walk button{min-height:44px} .trainbar .walk button{width:44px;height:44px} }
 </style>
 </head>
 <body>
@@ -406,6 +506,16 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
   <div>
     <div class="kicker">Plate IV · Myofascial continuity · 3D</div>
     <h1>Fascia <em>body map</em></h1>
+  </div>
+  <div class="msearch" role="search">
+    <label class="sr" for="mv-q">Search a training movement or muscle</label>
+    <div class="msfield">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6L14 14"/></svg>
+      <input id="mv-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mv-list" placeholder="Search a movement, e.g. chest press" autocomplete="off" spellcheck="false">
+      <kbd title="Press / to search">/</kbd>
+    </div>
+    <div class="mschips"><span>Try</span><button type="button" data-q="chest press">chest press</button><button type="button" data-q="squat">squat</button><button type="button" data-q="pull up">pull up</button></div>
+    <div class="mslist" id="mv-list" role="listbox" aria-label="Suggestions" hidden></div>
   </div>
   <div class="plate-no">AFTER THE ANATOMY TRAINS MODEL<br>11 MERIDIANS · 2 FORMS · DRAG TO ROTATE</div>
 </header>
@@ -499,7 +609,8 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
     <div class="tabs"><div class="tablist" role="tablist" aria-label="Panel">
       <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Fascial lines</button>
       <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
-      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Train</button></div>
+      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Train</button>
+      <button type="button" role="tab" id="t-move" data-tab="move" aria-selected="false" aria-controls="tab-move" tabindex="-1" hidden>Movement</button></div>
       <button type="button" class="solochip" id="solo-chip" hidden>Isolated · clear ×</button>
     </div>
     <div role="tabpanel" id="tab-lines" aria-labelledby="t-lines">
@@ -541,6 +652,10 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
         <p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p>
         <details id="tr-sources" hidden><summary>Studies, references and further reading</summary></details>
       </section>
+    </div>
+    <div role="tabpanel" id="tab-move" aria-labelledby="t-move" hidden>
+      <section class="mv" id="mv-body"></section>
+      <section class="tfoot"><p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p></section>
     </div>
   </aside>
 </main>

@@ -41,7 +41,7 @@ export interface MovementAnalysis {
   mainLabel: string; assistLabel: string;    // headings for main / assist
   main: WorkedMuscle[]; assist: WorkedMuscle[];
   lines: LineAnalysis[];                     // the listed lines first, then the others by how many worked muscles they hold
-  notOnLines: WorkedMuscle[];                // worked muscles that are on none of those lines
+  notOnLines: (WorkedMuscle & { on: string[] })[]; // worked muscles that are on none of those lines; on: the names of the lines they do lie on
   caveats: string[];                         // show these with the result
 }
 
@@ -81,13 +81,13 @@ export function analyseMovement(exercise: Exercise, data: AnalyseData): Movement
     const named = new Set(stations.flatMap((s) => s.keys));
     const highlighted = new Set((data.lines3d[line.id]?.hl ?? []).map((i) => data.parts[i]?.k));
     const offStation = [...roles.keys()].filter((k) => highlighted.has(k) && !named.has(k)).map(worked);
-    const count = [...roles.keys()].filter((k) => highlighted.has(k) || named.has(k)).length;
-    return { line, stations, connections, offStation, count };
+    const held = [...roles.keys()].filter((k) => highlighted.has(k) || named.has(k));
+    return { line, stations, connections, offStation, held };
   };
 
   const all = data.lines.map(analyse);
   const listed = exercise.lines.map((id) => all.find((a) => a.line.id === id)).filter((a) => a !== undefined);
-  const others = all.filter((a) => !exercise.lines.includes(a.line.id) && a.count >= 2).sort((a, b) => b.count - a.count);
+  const others = all.filter((a) => !exercise.lines.includes(a.line.id) && a.held.length >= 2).sort((a, b) => b.held.length - a.held.length);
   const lines: LineAnalysis[] = [...listed, ...others].map(({ line, stations, connections, offStation }) => {
     const training = data.training?.[line.id];
     return {
@@ -104,7 +104,7 @@ export function analyseMovement(exercise: Exercise, data: AnalyseData): Movement
     mainLabel: stretch ? 'Mainly stretched' : 'Main muscles', assistLabel: stretch ? 'Also stretched' : 'Assisting muscles',
     main: exercise.primary.map(worked), assist: exercise.secondary.map(worked),
     lines,
-    notOnLines: [...roles.keys()].filter((k) => !covered.has(k)).map(worked),
+    notOnLines: [...roles.keys()].filter((k) => !covered.has(k)).map((k) => ({ ...worked(k), on: all.filter((a) => a.held.includes(k)).map((a) => a.line.name) })),
     caveats: [...(stretch ? [CAVEATS.stretch] : []), ...(lines.length ? [CAVEATS.model, CAVEATS.force] : [CAVEATS.none])],
   };
 }

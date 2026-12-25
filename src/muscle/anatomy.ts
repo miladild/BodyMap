@@ -31,6 +31,11 @@ export function boneNames(codes: string): { group: string; name: string; short: 
     const from = +s[2], to = +(s[3] ?? from); return Array.from({ length: to - from + 1 }, (_, i) => ({ group: series[1], name: series[0](from + i), short: series[2](from + i) }));
   });
 }
+/** The bones a muscle is fixed to at either end, each with the words for it: a rib counts by itself and reads "ribs". */
+export function bonesOf(row: string): [bone: string, label: string][] {
+  const [start = '', end = ''] = (TABLE as unknown as Record<string, [string, string, string?]>)[row] ?? [];
+  return boneNames(`${start} ${end}`).map(b => [b.name, (b.group || b.name).toLowerCase()]);
+}
 /** Where a muscle starts and ends. null: not in the table. */
 export function attachments(part: Part, bones: Part[]): Attachments | null {
   const row = (TABLE as unknown as Record<string, [string, string, string?]>)[part.row]; if (!row) return null;

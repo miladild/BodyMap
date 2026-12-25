@@ -106,7 +106,8 @@ export function sourcesOf(data: TrainData, ids?: string[]): Source[] {
   return (ids ? ids.map(id => data.sources[id]) : Object.values(data.sources)).filter(s => s && s.title && /^https:\/\//.test(s.url));
 }
 export function sourcesUsed(data: TrainData): Source[] { // cited anywhere, once each, by title
-  const ids = new Set([...Object.values(data.muscles), ...Object.values(data.lines)].flatMap(x => x.sources || []));
+  const cited = [...Object.values(data.muscles), ...Object.values(data.lines), ...data.exercises];
+  const ids = new Set(cited.flatMap(x => x.sources || []));
   return sourcesOf(data, [...ids]).sort((a, b) => a.title.localeCompare(b.title));
 }
 
@@ -127,6 +128,7 @@ export function validate(data: TrainData, muscleKeys: Iterable<string>, lineIds:
     if (!e.how.length) out.push(`${at}: no steps`);
     const seen = new Set<string>(); [...e.primary, ...e.secondary].forEach(k => { if (!keys.has(k)) out.push(`${at}: unknown muscle ${k}`); if (seen.has(k)) out.push(`${at}: muscle ${k} listed twice`); seen.add(k); });
     e.lines.forEach(l => { if (!lines.has(l)) out.push(`${at}: unknown line ${l}`); });
+    refs(at, e.sources);
   });
   for (const [k, m] of Object.entries(data.muscles)) { if (!keys.has(k)) out.push(`muscle ${k}: not in the model`); text(`muscle ${k}`, m, ['origin', 'insertion', 'daily', 'fascia']); if (!m.actions?.length) out.push(`muscle ${k}: no actions`); refs(`muscle ${k}`, m.sources); }
   for (const [k, l] of Object.entries(data.lines)) {
@@ -145,4 +147,9 @@ export function sourceGroups(list: Source[]): [title: string, items: Source[]][]
 export function citation(s: Source): string {
   const who = /^([\p{L}'’ -]+?) \p{Lu}{1,3}(?=[,.;:]| )/u.exec(s.ref)?.[1], year = /\b(?:19|20)\d\d\b/.exec(s.ref)?.[0];
   return who ? who + (year ? ' ' + year : '') : s.title;
+}
+/** The same for a list: two studies of one author and year become 2017a and 2017b, as in a printed list. */
+export function citations(list: Source[]): string[] {
+  const all = list.map(citation);
+  return all.map((c, i) => all.indexOf(c) === all.lastIndexOf(c) ? c : c + 'abcdefgh'[all.slice(0, i).filter(x => x === c).length]);
 }

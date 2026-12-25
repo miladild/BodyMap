@@ -157,7 +157,7 @@ function layout(bad) {
 /** createNav on the real viewer: events in, camera out. */
 async function stage(bad, parts, size = {}) {
   const page = fakePage({ gl: fakeGL(), ...size }), state = { m: 0, parts, said: '', timers: 0 }, W = size.width ?? 900, H = size.height ?? 700, { canvas, document } = page, view = canvas.parentElement, wholes = [], opened = []; const later = globalThis.setTimeout; globalThis.setTimeout = (...a) => { state.timers++; return later(...a); };
-  const make = () => { const kids = new Map(), l = new Map(), e = { style: {}, dataset: {}, hidden: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, attributes: {}, setAttribute(k, v) { e.attributes[k] = v; }, removeAttribute() {}, appendChild() {}, focus() {}, contains: () => false, closest: () => null, querySelectorAll: () => [],
+  const make = () => { const kids = new Map(), l = new Map(), e = { style: {}, dataset: {}, hidden: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, attributes: {}, setAttribute(k, v) { e.attributes[k] = v; }, removeAttribute() {}, appendChild() {}, focus() {}, contains: () => false, closest: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
     querySelector: (s) => kids.get(s) ?? kids.set(s, make()).get(s), addEventListener: (t, f) => l.set(t, f), dispatchEvent: (v) => l.get(v.type)?.(v) }; return e; };
   const made = []; document.createElement = () => { const e = make(); made.push(e); return e; }; document.createElementNS = document.createElement; view.appendChild ??= () => {}; canvas.closest = () => null; globalThis.Element = class { static [Symbol.hasInstance](x) { return !!x?.closest; } }; document.body.closest = () => null; view.contains = () => true;
   const { createViewer, createNav, nearestPreset } = await bundle(`export { createViewer } from './viewer'; export { createNav } from './nav'; export { nearestPreset } from './nav/pivot';`), V = createViewer(canvas);
@@ -209,6 +209,20 @@ async function driven(bad, parts) {
   const [cx, cy] = screen([0, 1.5, 0.15]), touch = (type, id, x, y) => on(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: x, clientY: y, pageX: x, pageY: y }); const before = dist();
   touch('pointerdown', 1, cx - 30, cy); touch('pointerdown', 2, cx + 30, cy); for (let i = 1; i <= 20; i++) { touch('pointermove', 1, cx - 30 - i * 4, cy); touch('pointermove', 2, cx + 30 + i * 4, cy); await page.frame(); } touch('pointerup', 2, cx + 110, cy); touch('pointerup', 1, cx - 110, cy); await rest('pinch');
   const [px, py] = screen([0, 1.5, 0.15]); if (!(dist() < before * 0.45)) bad.push(`a pinch went from ${before.toFixed(2)} m to ${dist().toFixed(2)} m`); if (Math.hypot(px - cx, py - cy) > 90) bad.push(`the head moved ${Math.hypot(px - cx, py - cy).toFixed(0)} px while pinching on it`);
+
+  // the first click opens the card, which moves the camera: the double click still goes by what was clicked, in the view it was clicked in
+  const thigh = parts.find((p) => /rectus femoris/i.test(p.n) && p.s === 'L'), ends = [];
+  for (const card of [false, true]) {
+    key('1'); await rest('key 1'); const [x, y] = screen(thigh.c.map((v, i) => v + (i === 1 ? 0.12 : 0))), open = () => { if (card) V.flyTo(V.camera.position.clone().set(0.1, 0.6, 0), V.camera.position.clone().set(1.5, 0.7, 1.2), 1100); };
+    nav.tap(thigh, { clientX: x, clientY: y, pointerType: 'mouse' }, open); await run(0.3); nav.tap(thigh, { clientX: x, clientY: y, pointerType: 'mouse' }, open); await rest('double click'); ends.push(pose());
+  }
+  if (!same(...ends, 0.005)) bad.push(`a double click lands ${len(sub(ends[0][1], ends[1][1])).toFixed(3)} m elsewhere when the first click moves the camera`);
+  // with the card over the picture, a double tap and the body map put the place into the part that is left
+  const card = (r) => { const q = document.querySelector; document.querySelector = (s) => (s === '.card.on' ? { getBoundingClientRect: () => r } : null); return () => { document.querySelector = q; }; };
+  for (const [what, r, free] of [['a card over the bottom', { left: 8, top: 210, right: 892, bottom: 692, width: 884, height: 482 }, (x, y) => y > 0 && y < 210], ['a card over the left', { left: 12, top: 12, right: 520, bottom: 688, width: 508, height: 676 }, (x, y) => x > 520 && x < 900 && y > 0 && y < 700]]) {
+    key('1'); await rest('key 1'); const [x, y] = screen(finger.c), undo = card(r); tap(finger, x, y, 'touch'); await run(0.1); tap(finger, x, y, 'touch'); await rest(what); const at = screen(finger.c); undo(); opened.length = 0;
+    if (!free(...at)) bad.push(`${what}: the double-tapped part ends behind it, at ${at.map(Math.round)}`);
+  }
 }
 
 /** What goes wrong in practice: flights cut short, leftovers of a flick, a hidden page, odd sizes, a figure that changes. */
@@ -237,7 +251,7 @@ async function rough(bad, parts) {
       const [e, o] = pose(), u = dirOf(); if (i % 3 === 0) { least = Math.min(least, nearest(e)); plain = Math.min(plain, nearest(o.map((v, q) => v + (Math.abs(e[q] - v) > 0 ? (e[q] - v) / dist() * held : 0)))); } if (i > 1) jump = Math.max(jump, Math.abs(Math.log(dist() / last))); last = dist(); }
     T.on('pointerup', { clientX: 450, clientY: 350, pageX: 450, pageY: 350, buttons: 0, ...right }); await rest(name); const off = len(sub(pose()[0], eye0));
     slid = Math.min(slid, least); unslid = Math.min(unslid, plain);
-    if (least < Math.min(0.05, d0 * 0.8)) bad.push(`${name}: moving sideways brings the camera within ${(least * 1000).toFixed(0)} mm of the body`); if (jump > 0.12) bad.push(`${name}: the distance jumps by ${(jump * 100).toFixed(0)}% in a frame`); if (Math.abs(dist() / held - 1) > 0.01 || off > 0.15) bad.push(`${name}: moving there and back ends ${dist().toFixed(2)} m away instead of ${held.toFixed(2)}, ${off.toFixed(2)} m from where it began`); // it drifts a little: a pixel is worth more while the camera is out
+    if (least < Math.min(0.05, d0 * 0.8)) bad.push(`${name}: moving sideways brings the camera within ${(least * 1000).toFixed(0)} mm of the body`); if (jump > 0.12) bad.push(`${name}: the distance jumps by ${(jump * 100).toFixed(0)}% in a frame`); if (Math.abs(dist() / held - 1) > 0.01 || off > 0.005) bad.push(`${name}: moving there and back ends ${dist().toFixed(2)} m away instead of ${held.toFixed(2)}, ${off.toFixed(2)} m from where it began`);
   }
   // a long flight close up rises on the way
   await go([0.15, 1.33, 0.06], 0.5); fly([0.1, 0.04, 0.12], 0.5); let high = 0, blur = 0, b = pose()[1]; for (let i = 0; i < 90; i++) { await page.frame(); high = Math.max(high, dist()); const c = pose()[1]; blur = Math.max(blur, len(sub(b, c)) * 60 / (0.4987 * dist())); b = c; } await rest('a long flight'); if (high < 1.2) bad.push(`from the shoulder to the foot the camera stays ${high.toFixed(2)} m close`); if (blur > 4) bad.push(`from the shoulder to the foot ${blur.toFixed(1)} picture heights a second go by`); if (Math.abs(dist() - 0.5) > 0.01) bad.push('a long flight ends at the wrong distance');

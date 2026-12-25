@@ -10,7 +10,8 @@ const FIRST = {
   'rdl': 'romanian-deadlift', 'RDLs': 'romanian-deadlift', 'deadlift': 'deadlift', 'dedlift': 'deadlift', 'dead lift': 'deadlift', 'pull up': 'pull-up', 'pullups': 'pull-up',
   'pull-up': 'pull-up', 'plank': 'plank', 'side plank': 'side-plank', 'abs': 'plank', 'glute bridge': 'glute-bridge', 'bridge glute': 'glute-bridge', 'row': 'one-arm-row',
   'press': 'bench-press', 'hinge': 'romanian-deadlift', 'shoulder press': 'overhead-press', 'push ups': 'push-up', 'lat pull down': 'lat-pulldown', 'leg curl': 'leg-curl',
-  'bicep curls': 'biceps-curl', 'the goblet squat': 'goblet-squat', 'gobl': 'goblet-squat', "farmer's carry": 'farmers-carry', 'gluteus maximus': 'glute-bridge',
+  'bicep curls': 'biceps-curl',
+  'incline press': 'incline-press', 'dips': 'dip', 'leg press': 'leg-press', 'nordic curl': 'nordic-curl', 'seated row': 'seated-row', 'skull crusher': 'lying-triceps-extension', 'the goblet squat': 'goblet-squat', 'gobl': 'goblet-squat', "farmer's carry": 'farmers-carry', 'gluteus maximus': 'glute-bridge',
 };
 
 export async function run() {
@@ -38,7 +39,7 @@ export async function run() {
     else if (!got[0].why.length) problems.push(`search "${q}": no reason given`);
   }
   for (const e of exercises) if (search(e.name)[0]?.id !== e.id) problems.push(`search "${e.name}": first is ${search(e.name)[0]?.id}, not ${e.id}`);
-  for (const q of ['', ' ', 'x', 'qzxv', 'leg press', 'dips']) if (search(q).length) problems.push(`search "${q}": should find nothing, found ${search(q)[0].id}`);
+  for (const q of ['', ' ', 'x', 'qzxv', 'burpee', 'snatch']) if (search(q).length) problems.push(`search "${q}": should find nothing, found ${search(q)[0].id}`);
 
   // the station table is content.json's stations, and it only puts on a station what the line already holds
   for (const line of content.LINES) {
@@ -60,6 +61,7 @@ export async function run() {
     if (a.stretch !== (e.pattern === 'Mobility') || a.caveats.includes(m.CAVEATS.stretch) !== a.stretch) bad('stretch wording is wrong');
     if (a.lines.length && !(a.caveats.includes(m.CAVEATS.model) && a.caveats.includes(m.CAVEATS.force))) bad('the model or force caveat is missing');
     const role = (k) => (e.primary.includes(k) ? 'main' : e.secondary.includes(k) ? 'assist' : null), seen = new Set(a.notOnLines.map((w) => w.key));
+    for (const w of a.notOnLines) for (const name of w.on) { const line = content.LINES.find((x) => x.name === name); if (!line || a.lines.some((l) => l.name === name) || !(lines3d[line.id].hl.some((i) => parts[i].k === w.key) || stations[line.id].some((s) => s[1].includes(w.key)))) bad(`${w.key} is said to lie on ${name}`); }
     for (const l of a.lines) {
       shown++;
       const line = content.LINES.find((x) => x.id === l.id), hl = new Set(lines3d[l.id].hl.map((i) => parts[i].k));

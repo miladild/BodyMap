@@ -12,11 +12,12 @@ import L3D from './lines3d.json';
 import { DEPTH, DEPTH_BY_NAME, REGION, REGIONS, NOT_IN_MODEL, rowName } from './dissect-data';
 import { createNav } from './nav';
 import { initTrain, type TrainUI } from './train';
+import { initMovement, type MoveUI } from './movement/panel';
 import { labelParts, labelVertex, peelFor, viewFor } from './train/view';
 import { attachments } from './muscle/anatomy';
 import { bestView, layering, neighbours, type Near } from './muscle/geometry';
 import { connections, layerStack, lineList, TOUCHING, type CardData, type LineRow, type PanelHooks, type Station } from './muscle/panel';
-import type { AppApi } from './app-api';
+import type { AppApi, Chain } from './app-api';
 import type { AnchorRef, Content, Evidence, Line, Line3D, LineId, Part, PartState, Row, SideChoice, Viewer } from './types';
 
 type DepthKey = 's' | 'd'; type Sex = 'm' | 'f'; type CamName = 'front' | 'back' | 'left' | 'right' | 'q';
@@ -37,7 +38,7 @@ interface Explore {
   view: Pose;     // where the camera was before
   dest: Pose | null; // where it was sent since; still there on closing: it goes back
 }
-interface TrainState { primary: Set<string>; secondary: Set<string>; peel: number; back: { peel: number; auto: boolean } } // peel: level it chose, back: what to restore
+interface TrainState { primary: Set<string>; secondary: Set<string>; chain?: Chain; peel: number; back: { peel: number; auto: boolean } } // peel: level it chose, back: what to restore
 type NodeMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 interface LineNode { si: number; ref: AnchorRef; pm: THREE.Vector3; pf: THREE.Vector3; nm: THREE.Vector3; nf: THREE.Vector3; u: number; mesh: NodeMesh; halo: NodeMesh; pulseT?: number }
 interface Tube { len: number; curveM: THREE.CatmullRomCurve3; curveF: THREE.CatmullRomCurve3; primary: boolean; mats: THREE.ShaderMaterial[] }
@@ -63,7 +64,8 @@ const EVL: Record<Evidence, string> = { strong: 'Strong', partial: 'Partial', mo
 const DEEP_LINES: Partial<Record<LineId, number>> = { DFL: 1 };
 const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: ['SPL'], primary: 'SPL', step: -1, playing: false, layers: { skin: true, sup: true, deep: true, fas: true, bone: true }, skinOp: 0.35, hover: -1, found: new Set(), spin: false, train: null, mus: null };
 window.__S = S;
-let trainUI: TrainUI | null = null;
+let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null;
+const chainOn = () => !S.mus && S.train?.chain || null; // the lines of a movement, unless a muscle card is in front
 const live = $('#live');
 let toSay: string[] = [], sayTimer = 0;
 function announce(t: string, wait = 30) { // messages of one action are read together; a newer one within `wait` ms while typing replaces them
@@ -162,6 +164,7 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   renderList(); renderDetail();
   if (S.train) setTrain(S.train); // picked while the model was loading
   else if (findEl.value) findEl.dispatchEvent(new Event('input'));
+  moveUI?.loaded();
 }
 
 /* ---------------- fascial lines: tubes + nodes ---------------- */
@@ -296,11 +299,17 @@ function applyAll(instant?: boolean) {
   });
   stateTex.needsUpdate = true; tintTex.needsUpdate = true;
   applySkin();
+  const chain = chainOn();
   LINES.forEach(l => {
-    const o = lineObjs[l.id]; const on = !S.mus && !S.train && S.sel.includes(l.id); o.group.visible = on;
-    const pri = l.id === S.primary;
-    o.tubes.forEach(t => t.mats.forEach(m => { m.uniforms.uI.value = pri ? 1.25 : 0.85; }));
-    o.nodes.forEach(n => { n.mesh.visible = pri; n.halo.visible = pri; });
+    const o = lineObjs[l.id]; const on = chain ? chain.draw.includes(l.id) : !S.mus && !S.train && S.sel.includes(l.id); o.group.visible = on;
+    const pri = l.id === (chain ? chain.focus : S.primary);
+    o.tubes.forEach(t => t.mats.forEach(m => { m.uniforms.uI.value = chain ? (pri ? 0.6 : 0.3) : pri ? 1.25 : 0.85; }));
+    o.nodes.forEach(n => {
+      n.mesh.visible = pri; n.halo.visible = pri;
+      const mark = chain && pri ? chain.marks[n.si] : null; // worked stations in the colour of their role, the others faint
+      n.mesh.material.color.set(mark === 'main' ? TRAIN_MAIN : mark === 'assist' ? TRAIN_ASSIST : l.color); if (!mark || mark === 'passes') n.mesh.material.color.multiplyScalar(mark ? 0.7 : 1.6);
+      n.mesh.material.opacity = mark === 'passes' ? 0.55 : 1;
+    });
   });
   buildLabels(); queueMuscleLabels();
   lastInteract = performance.now(); V.request();
@@ -324,17 +333,18 @@ function pulseParts(ps: Part[]) { ps.forEach(p => { AN.pulse[p.gid] = reduceMoti
 /* ---------------- labels (HTML overlay, primary line only) ---------------- */
 let LBL: Label[] = [], lblKey = '', lblDirty = true; // dirty: place them again although the camera has not moved
 const OFFSTAGE = 'translate(-999px,0)'; // until the first updLabels()
-function shortName(n: string) { return n.replace(/ \(.*?\)/, '').split(/ & | \/ |, /)[0]; }
+function shortName(n: string) { const s = n.replace(/ \(.*?\)/, ''); return s.startsWith('Wrist & ') ? s : s.split(/ & | \/ |, /)[0]; } // "Wrist" alone would name the joint
 function buildLabels() {
-  const train = !S.mus && !!S.train, id = S.primary, worked = train ? labelParts(MUSP.filter(p => trainRole(p.k) && p._st !== 'hidden')) : []; lblDirty = true;
-  const key = S.mus ? '' : train ? 'train ' + worked.map(p => p.gid + roleWord(p.k)).join() : id && S.sel.includes(id) ? id : ''; if (key === lblKey) return; lblKey = key;
+  const chain = chainOn(), train = !S.mus && !!S.train && !chain, id = chain ? chain.focus : S.primary, worked = train ? labelParts(MUSP.filter(p => trainRole(p.k) && p._st !== 'hidden')) : []; lblDirty = true;
+  const key = S.mus ? '' : chain ? 'chain ' + chain.focus + chain.marks.join() : train ? 'train ' + worked.map(p => p.gid + roleWord(p.k)).join() : id && S.sel.includes(id) ? id : ''; if (key === lblKey) return; lblKey = key;
   labelsEl.innerHTML = ''; LBL = []; leadSvg.innerHTML = ''; labelsEl.appendChild(leadSvg);
   if (train) { trainLabels(worked); return; }
   if (!key || !id) return;
   const line = LBY[id], o = lineObjs[id];
   o.nodes.forEach(n => {
-    const d = document.createElement('div'); d.className = 'lb'; d.style.transform = OFFSTAGE; d.style.setProperty('--lc', line.color);
-    d.innerHTML = `<span class="k">${n.si + 1}</span><span class="t">${shortName(line.st[n.si][0])}</span>`;
+    const mark = chain?.marks[n.si], col = mark === 'main' ? '#ff6a55' : mark === 'assist' ? '#f0dfc0' : line.color;
+    const d = document.createElement('div'); d.className = mark === 'passes' ? 'lb dim' : 'lb'; d.style.transform = OFFSTAGE; d.style.setProperty('--lc', col);
+    d.innerHTML = `<span class="k">${n.si + 1}</span><span class="t">${chain ? line.st[n.si][0].replace(/ \(.*?\)/, '') : shortName(line.st[n.si][0])}</span>`; // of a movement in full: the second muscle may be the one that works
     d.addEventListener('pointerdown', e => { canvas.dispatchEvent(new PointerEvent('pointerdown', e)); chipDown = { si: n.si }; });
     labelsEl.appendChild(d);
     const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); ln.setAttribute('stroke', line.color); ln.setAttribute('stroke-opacity', '0.55'); ln.setAttribute('stroke-width', '1'); leadSvg.appendChild(ln);
@@ -379,7 +389,8 @@ function updLabels() {
     return { L, x, y, facing, dist, off: p.z > 1 || x < -40 || x > W + 40 || y < -20 || y > H + 20 };
   });
   // front-facing first get priority
-  items.sort((a, b) => +(b.facing > 0) - +(a.facing > 0) || a.dist - b.dist);
+  const step = chainOn()?.step ?? S.step, marks = chainOn()?.marks, rank = (si: number) => si === step ? 2 : marks && marks[si] !== 'passes' ? 1 : 0; // the station walked to and the worked ones are placed first
+  items.sort((a, b) => rank(b.L.n.si) - rank(a.L.n.si) || +(b.facing > 0) - +(a.facing > 0) || a.dist - b.dist);
   const placed = [...rects];
   const fc = V.controls.target.clone().project(cam); const figCx = (fc.x * 0.5 + 0.5) * W;
   items.forEach(it => {
@@ -399,7 +410,7 @@ function updLabels() {
     }
     if (!ok) { el.classList.add('hide'); return; }
     placed.push(ok[2]);
-    el.classList.remove('hide'); el.classList.toggle('back', it.facing < -0.05); el.classList.toggle('on', L.n.si === S.step);
+    el.classList.remove('hide'); el.classList.toggle('back', it.facing < -0.05); const on = L.n.si === step; if (el.classList.contains('on') !== on) { el.classList.toggle('on', on); if (marks) { L.w = 0; if (on) { lblDirty = true; V.request(); } } } // a faint one gets its name while it is on: measure again
     el.style.transform = `translate(${(ok[0] - (w / 2)).toFixed(1)}px,${(ok[1] - h / 2).toFixed(1)}px)`;
     // leader line from the node to the chip's number bubble when displaced
     const rc = ok[2]; const bx = Math.max(rc[0], Math.min(it.x, rc[2])), by = Math.max(rc[1], Math.min(it.y, rc[3]));
@@ -414,20 +425,21 @@ let morph: { a: number; b: number; t0: number; ms: number } | null = null, lastI
 const FLOW_MS = 20000; // the dashes flow this long after the last camera move, press or change; hovering does not count
 function tick(dt: number, t: number) {
   let keep: Keep = false;
-  const flowOn = !window.__still && !reduceMotion && S.sel.length && !S.train && !S.mus && (performance.now() - lastInteract < FLOW_MS) && !document.hidden;
+  const chain = chainOn(), flowOn = !window.__still && !reduceMotion && (chain || S.sel.length && !S.train && !S.mus) && (performance.now() - lastInteract < FLOW_MS) && !document.hidden;
   if (flowOn) { flowT += dt; keep = 'ambient'; } // own clock: a single redraw while it rests must not make the dashes jump
-  LINES.forEach(l => { if (!S.sel.includes(l.id)) return; lineObjs[l.id].tubes.forEach(tb => tb.mats.forEach(m => { m.uniforms.uTime.value = flowT; m.uniforms.uFlow.value = reduceMotion ? 0 : 1; })); });
+  LINES.forEach(l => { if (!S.sel.includes(l.id) && !chain?.draw.includes(l.id)) return; lineObjs[l.id].tubes.forEach(tb => tb.mats.forEach(m => { m.uniforms.uTime.value = flowT; m.uniforms.uFlow.value = reduceMotion ? 0 : 1; })); });
   if (morph) {
     const k = Math.min(1, (performance.now() - morph.t0) / morph.ms); const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     setMorph(morph.a + (morph.b - morph.a) * e); if (k >= 1) morph = null; queueMuscleLabels(); keep = true;
   }
   if (pulse && pulse(t)) keep = moreOf(keep, 'ambient');
   // node halo pulse
-  const o = S.primary && lineObjs[S.primary];
+  const traced = chain ? chain.focus : S.primary, o = traced && lineObjs[traced], at = chain ? chain.step : S.step;
   if (o) o.nodes.forEach(n => {
     nodePos(n, n.mesh.position); n.halo.position.copy(n.mesh.position);
     const dist = V.camera.position.distanceTo(n.mesh.position); const sc = Math.max(0.0055, Math.min(0.016, dist * 0.0042));
-    n.mesh.scale.setScalar(sc * (n.si === S.step ? 1.35 : 1));
+    const mark = chain?.marks[n.si];
+    n.mesh.scale.setScalar(sc * (n.si === at ? 1.5 : mark ? mark === 'passes' ? 0.65 : 1.25 : 1));
     if (n.pulseT) { const k = (performance.now() - n.pulseT) / 1100; if (k > 2.2) { n.pulseT = 0; n.halo.material.opacity = 0; } else { const f = k % 1; n.halo.scale.setScalar(sc * (1.4 + f * 3.4)); n.halo.material.opacity = 0.9 * (1 - f); keep = moreOf(keep, 'ambient'); } }
   });
   if (V.controls.autoRotate) keep = true;
@@ -561,9 +573,9 @@ function markStep() { detail.querySelectorAll<HTMLElement>('.steps li').forEach(
 
 /* ---------------- stations, caption, play ---------------- */
 const capEl = $('#caption'); let capTimer = 0;
-function showCaption(line: Line, i: number, sticky?: boolean) {
+function showCaption(line: Line, i: number, sticky?: boolean, extra = '') {
   capEl.style.setProperty('--lc', line.color);
-  capEl.innerHTML = `<b>${line.id} · ${i + 1}</b>${line.st[i][0]} — <span style="color:#cfc7b8">${line.st[i][1]}</span>`;
+  capEl.innerHTML = `<b>${line.id} · ${i + 1}</b>${line.st[i][0]} — <span style="color:#cfc7b8">${line.st[i][1]}</span>${extra ? ` <em>${extra}</em>` : ''}`;
   capEl.classList.add('on'); clearTimeout(capTimer); if (!sticky) capTimer = setTimeout(() => capEl.classList.remove('on'), 4200);
 }
 function flyToNode(n: LineNode, dist = 0.95, ms?: number) {
@@ -690,7 +702,7 @@ if (V) {
     const moved = !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > (e.pointerType === 'touch' ? TAP : 5); downAt = null;
     const chip = chipDown; chipDown = null;
     if (moved || e.button !== 0) return;
-    if (chip) { if (chip.part) openCard(chip.part); else focusStation(chip.si); return; }
+    if (chip) { if (chip.part) openCard(chip.part); else if (chainOn()) walkChain(chip.si); else focusStation(chip.si); return; }
     nav!.tap(partByGid.get(doPick(e)), e, openCard); // a second tap at the same place flies there
   });
 }
@@ -723,6 +735,7 @@ function openCard(p: Part, from?: HTMLElement | null, o: CardOptions = {}) {
   if (!open) cardHistory.length = 0;
   else if (!o.back && cardPart && (partName(cardPart) !== partName(p) || cardPart.s !== p.s)) { cardHistory.push({ p: cardPart, side: cardSide }); if (cardHistory.length > 30) cardHistory.shift(); }
   if (!o.hop) cardReturn = from || canvas;
+  capEl.classList.remove('on'); // it spoke of a station
   cardPart = p; cardSide = side;
   const isBone = p.grp === 'b'; const k = p.k;
   explore(isBone ? [p] : rowParts(p.rowRef, side), isBone ? [p] : rowParts(p.rowRef, sideOf(p)));
@@ -991,12 +1004,15 @@ $('#m-all').addEventListener('click', () => { endTrain(); S.hidden.clear(); S.so
 $('#m-reset').addEventListener('click', () => { leaveMuscle(); endTrain(); S.hidden.clear(); S.solo.clear(); S.autoPeeled = false; mfind.value = ''; renderMuscleList(); setPeel(0, { silent: true }); applyAll(); if (V) camPreset('q'); announce('Dissection reset: all muscles, no isolation'); });
 $('#solo-chip').addEventListener('click', () => { S.solo.clear(); applyAll(); renderMuscleListState(); announce('Isolation cleared'); });
 document.querySelectorAll<HTMLElement>('[role=tab]').forEach(t => t.addEventListener('click', () => selectTab(t.dataset.tab!)));
+const tabTop: Record<string, number> = {}; // the tabs share one scroller: each keeps its own place
 function selectTab(id: string) {
+  const panel = $('aside.panel'), was = document.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.dataset.tab ?? id, top = panel.scrollTop;
   document.querySelectorAll<HTMLElement>('[role=tab]').forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
   document.querySelectorAll<HTMLElement>('[role=tabpanel]').forEach(p => p.hidden = p.id !== 'tab-' + id);
   if (id === 'mus') { if (listDue) renderMuscleList(); else renderMuscleListState(); }
+  if (id !== was) { tabTop[was] = top; panel.scrollTop = tabTop[id] ?? 0; }
 }
-$('.tablist').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const ts = [...document.querySelectorAll<HTMLElement>('[role=tab]')]; const i = ts.findIndex(t => t.getAttribute('aria-selected') === 'true'); const n = ts[(i + (e.key === 'ArrowRight' ? 1 : ts.length - 1)) % ts.length]; selectTab(n.dataset.tab!); n.focus(); } });
+$('.tablist').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const ts = [...document.querySelectorAll<HTMLElement>('[role=tab]:not([hidden])')]; const i = ts.findIndex(t => t.getAttribute('aria-selected') === 'true'); const n = ts[(i + (e.key === 'ArrowRight' ? 1 : ts.length - 1)) % ts.length]; selectTab(n.dataset.tab!); n.focus(); } });
 
 /* ---- card actions ---- */
 function renderCardActs(p: Part) {
@@ -1042,17 +1058,34 @@ function setTrain(t: { primary: Set<string>; secondary: Set<string> } | null) {
   // the level to return to: the one before the first exercise, unless it was changed by hand since
   const back = old && old.peel === S.peel ? old.back : { peel: S.peel, auto: S.autoPeeled };
   S.train = { primary: t.primary, secondary: t.secondary, peel: S.peel, back };
-  if (!V || !ALLP.length) return;
+  if (!V || !ALLP.length) { moveUI?.sync(); return; }
   const of = (ks: Set<string>) => [...ks].flatMap(k => MUSP.filter(p => p.k === k)); const main = of(t.primary), all = [...main, ...of(t.secondary)]; const lead = main.length ? main : all;
   S.solo.clear(); all.forEach(p => S.hidden.delete(p.gid)); S.autoPeeled = false; S.train.peel = peelFor(lead);
   setPeel(S.train.peel, { silent: true }); renderMuscleListState();
   const v = viewFor(lead, S.m); if (v) frameBox(new THREE.Box3(new THREE.Vector3(...v.min), new THREE.Vector3(...v.max)), v.az);
+  moveUI?.sync();
 }
 function endTrain() {
   const t = S.train; if (!t) return false; S.train = null; trainUI?.ended();
   const same = S.peel === t.peel; if (same) S.autoPeeled = t.back.auto;
   if (V && ALLP.length) { if (same) setPeel(t.back.peel, { silent: true }); else applyAll(); }
+  capEl.classList.remove('on'); moveUI?.sync();
   return true;
+}
+
+/* ---- the lines of a movement over its exercise (src/movement) ---- */
+/** A muscle card in front would hide them: it goes, and the camera with it back to the exercise. */
+function uncover() { if (focusIn(card)) toFigure(); card.classList.remove('on'); cardPart = null; cardHistory.length = 0; exitExplore(true); }
+function showChain(c: Chain) {
+  if (!S.train) return;
+  uncover(); S.train.chain = c; capEl.classList.remove('on'); applyAll(); moveUI?.sync();
+}
+function walkChain(i: number) {
+  const c = S.train?.chain; if (!c || !ready()) return;
+  const line = LBY[c.focus], n = lineObjs[c.focus].nodes[i]; if (!n) return;
+  leaveMuscle(); c.step = i; lblDirty = true; lastInteract = performance.now(); flyToNode(n); pulseNode(n);
+  const mark = c.marks[i] === 'passes' ? 'passes through' : trainUI?.roles()[c.marks[i] === 'main' ? 0 : 1] ?? '';
+  showCaption(line, i, false, mark); announce(`Station ${i + 1} of ${line.st.length}: ${line.st[i][0]}, ${mark}`); moveUI?.sync();
 }
 
 /* ---- muscle name labels (from an ID render: largest visible areas first) ---- */
@@ -1111,9 +1144,13 @@ if (V) {
 /* ---------------- go ---------------- */
 const api: AppApi = {
   V, canvas, parts: () => ALLP, rows: () => ROWS, nameOf, pick: (x, y) => ALLP.length ? partByGid.get(V.pick(x, y)) : undefined, morph: () => S.m, peel: () => S.peel, primaryLine: () => S.primary,
-  focusParts: ps => focusParts(ps), openCard: (p, from) => openCard(p, from), selectLine: selectOnly, camPreset: k => camPreset(k), setTrain, stopPlay, announce,
+  focusParts: ps => focusParts(ps), openCard: (p, from) => openCard(p, from), selectLine: selectOnly, camPreset: k => camPreset(k), setTrain, stopPlay, announce, showChain, chain: () => S.train?.chain ?? null, walkChain,
 };
 const nav = V ? createNav(api) : null;
 renderList(); renderDetail();
 if (V) boot(); // first, so that the downloads run during what follows
-setTimeout(() => { trainUI = initTrain(api, { lines: LBY, selectTab, closeCard }); renderDetail(); });
+setTimeout(() => {
+  trainUI = initTrain(api, { lines: LBY, selectTab, closeCard, connect: ex => moveUI?.open(ex) });
+  moveUI = initMovement(api, { lines: LINES, lines3d: L3D as unknown as Record<string, Line3D>, train: trainUI, selectTab });
+  renderDetail();
+});

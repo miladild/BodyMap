@@ -4,7 +4,8 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 
 - **Fascial lines:** select any of 11 myofascial lines and watch it glow through its muscles, with stations, evidence badges and a play-through.
 - **Muscles:** browse, isolate or focus any of 207 muscles. Each card has a guide with attachments, nerve, actions, training, stretching and fascial neighbours.
-- **Training:** 87 exercises and stretches. Opening one lights up the muscles it targets; every line lists what loads it, what lengthens it and what research shows.
+- **Training:** 113 exercises and stretches. Opening one lights up the muscles it targets; every line lists what loads it, what lengthens it and what research shows.
+- **Movement search:** type a movement such as “chest press” and see which muscles work, which of them touch and share a bone, and where they sit on a fascial line. Step along the line on the figure, or open any muscle to see the layers around it.
 - **Dissection:** peel the muscles off in four layers (L1 superficial → L4 deepest → bones), and morph between male and female forms.
 
 ![Opening view of the first version](docs/screenshots/opening-v2.png)
@@ -71,7 +72,7 @@ src/                 the app (TypeScript, edit here)
   nav/               camera movement, body map, view history, keys
   train/             Train tab, muscle guide, highlight on the figure
   muscle/            muscle card: layers over and under, attachments, neighbours, best view
-  movement/          movement search and what an exercise does along the lines (no screen yet)
+  movement/          movement search: which muscles work, which of them touch, and what they do along the lines
   info/              muscle, exercise and training texts with their sources
   content.json       the 11 fascial lines: stations, text, evidence
   lines3d.json       3D routes and station anchors for each line (generated)
@@ -134,7 +135,7 @@ The myofascial lines follow the Anatomy Trains model. This is a model, not settl
 - Anatomy Trains: https://www.anatomytrains.com/
 - Wilke J, Krause F, Vogt L, Banzer W. What is evidence-based about myofascial chains: a systematic review. *Arch Phys Med Rehabil* 2016;97(3):454–461. https://pubmed.ncbi.nlm.nih.gov/26281953/
 
-The muscle and training texts cite 118 studies and reviews and 24 StatPearls chapters, listed in `src/info/sources.json` and in the Train tab. Attachments and nerves of over 80 of the 118 muscles were compared with StatPearls; the rest follow general anatomy knowledge. 100 of the 118 muscle texts cite at least one study, and 26 cite a StatPearls chapter. The 87 exercises carry no references of their own: which muscles each one lists follows general training knowledge, compared with abstracts of published studies where some were found; those studies are cited with the muscles. Where each muscle of the model starts and ends (`src/muscle/attachments.json`) is general anatomy knowledge too, checked for its distance to the bones of the model. Which muscle lies over or under which is measured on the model, with a short hand-made list of corrections in `src/muscle/anatomy.ts`. The four textbooks were not consulted, so they appear as further reading, not as sources.
+The muscle and training texts cite 137 studies and reviews and 24 StatPearls chapters, all listed in `src/info/sources.json`; the Train tab lists those cited by the muscle, line and exercise texts. 100 of the 118 muscle texts cite at least one study, and 26 cite a StatPearls chapter; for attachments and nerves not covered by a cited source, the texts follow general anatomy knowledge. 44 of the 113 exercises name studies of their own, chosen from their abstracts: they bear on the main muscles listed, not on every muscle, step or line. The other 69 exercises follow general training knowledge, as do the secondary muscles; which lines an exercise runs along is this atlas’s own judgement. Where each muscle of the model starts and ends (`src/muscle/attachments.json`) is general anatomy knowledge too, checked for its distance to the bones of the model. Which muscle lies over, under or against which is measured on the model, with a short hand-made list of corrections in `src/muscle/anatomy.ts`. The four textbooks were not consulted, so they appear as further reading, not as sources.
 
 ## Licences
 

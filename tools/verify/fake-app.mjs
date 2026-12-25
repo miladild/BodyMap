@@ -18,7 +18,7 @@ function element(base, tag) {
 
 // Feature modules that only add panels: an object that can be called, read and written in any way
 const ANY = `const any = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : any), apply: () => any, construct: () => any, set: () => true }); module.exports = Object.create(new Proxy({}, { get: (_, k) => (k === '__esModule' ? undefined : any) }));`;
-const PANELS = Object.fromEntries(['./train', './nav'].map((m) => [m, ANY]));
+const PANELS = Object.fromEntries(['./train', './nav', './movement/panel'].map((m) => [m, ANY]));
 
 /** `code` replaces the entry module and `stub` works as in lib.mjs (used to run an older version of the app); { './train': null } keeps the real module.
     `setup(page, gl)` runs before the app is loaded, for example to put a real element tree in place (fake-tree.mjs). */

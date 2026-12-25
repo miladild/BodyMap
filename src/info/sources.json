@@ -29,7 +29,7 @@
   },
   "bourne2017": {
     "title": "Impact of the Nordic hamstring and hip extension exercises on hamstring architecture and morphology: implications for injury prevention",
-    "ref": "Bourne MN, Duhig SJ, Timmins RG, et al. Br J Sports Med 2017;51(5):469-477.",
+    "ref": "Bourne MN, Duhig SJ, Timmins RG, et al. Br J Sports Med 2017;51(5):469-477. Correction: 2019;53(6):e2.",
     "url": "https://pubmed.ncbi.nlm.nih.gov/27660368/"
   },
   "serner2014": {
@@ -154,7 +154,7 @@
   },
   "plotkin2023": {
     "title": "Hip thrust and back squat training elicit similar gluteus muscle hypertrophy and transfer similarly to the deadlift",
-    "ref": "Plotkin DL, Rodas MA, Vigotsky AD, et al. Front Physiol 2023;14:1279170.",
+    "ref": "Plotkin DL, Rodas MA, Vigotsky AD, et al. Front Physiol 2023;14:1279170. Correction: 2026;17:1987823.",
     "url": "https://doi.org/10.3389/fphys.2023.1279170"
   },
   "delp1999": {
@@ -732,5 +732,100 @@
     "title": "Electromyographic evaluation of perioral muscle activities during facial expression and button-pull exercise",
     "ref": "Tada M, Ofusa W, Shiratori T, et al. J Oral Rehabil 2021;48(11):1226-1234.",
     "url": "https://doi.org/10.1111/joor.13241"
+  },
+  "lauver2016": {
+    "title": "Influence of bench angle on upper extremity muscular activation during bench press exercise",
+    "ref": "Lauver JD, Cayot TE, Scheuermann BW. Eur J Sport Sci 2016;16(3):309-316.",
+    "url": "https://doi.org/10.1080/17461391.2015.1022605"
+  },
+  "mckenzie2022": {
+    "title": "Fatigue increases muscle activations but does not change maximal joint angles during the bar dip",
+    "ref": "McKenzie A, Crowley-McHattan Z, Meir R, et al. Int J Environ Res Public Health 2022;19(21):14390.",
+    "url": "https://doi.org/10.3390/ijerph192114390"
+  },
+  "marchetti2011": {
+    "title": "Effects of the pullover exercise on the pectoralis major and latissimus dorsi muscles as evaluated by EMG",
+    "ref": "Marchetti PH, Uchida MC. J Appl Biomech 2011;27(4):380-384.",
+    "url": "https://doi.org/10.1123/jab.27.4.380"
+  },
+  "youdas2010": {
+    "title": "Surface electromyographic activation patterns and elbow joint motion during a pull-up, chin-up, or perfect-pullup rotational exercise",
+    "ref": "Youdas JW, Amundson CL, Cicero KS, et al. J Strength Cond Res 2010;24(12):3404-3414.",
+    "url": "https://doi.org/10.1519/JSC.0b013e3181f1598c"
+  },
+  "dickie2017": {
+    "title": "Electromyographic analysis of muscle activation during pull-up variations",
+    "ref": "Dickie JA, Faulkner JA, Barnes MJ, et al. J Electromyogr Kinesiol 2017;32:30-36.",
+    "url": "https://doi.org/10.1016/j.jelekin.2016.11.004"
+  },
+  "schoenfeld2013": {
+    "title": "Effect of hand position on EMG activity of the posterior shoulder musculature during a horizontal abduction exercise",
+    "ref": "Schoenfeld B, Sonmez RGT, Kolber MJ, et al. J Strength Cond Res 2013;27(10):2644-2649.",
+    "url": "https://doi.org/10.1519/JSC.0b013e318281e1e9"
+  },
+  "attarieh2025": {
+    "title": "Comparison between shoulder flexed and extended positions in elbow flexion resistance training on regional hypertrophy and maximum strength: preacher versus Bayesian cable curls",
+    "ref": "Attarieh P, Nunes JP, Khani S, et al. Eur J Sport Sci 2025;25(4):e12279.",
+    "url": "https://doi.org/10.1002/ejsc.12279"
+  },
+  "alves2018": {
+    "title": "Effect of shoulder position on triceps brachii heads activity in dumbbell elbow extension exercises",
+    "ref": "Alves D, Matta T, Oliveira L. J Sports Med Phys Fitness 2018;58(9):1247-1252.",
+    "url": "https://doi.org/10.23736/S0022-4707.17.06849-9"
+  },
+  "gullett2009": {
+    "title": "A biomechanical comparison of back and front squats in healthy trained individuals",
+    "ref": "Gullett JC, Tillman MD, Gutierrez GM, et al. J Strength Cond Res 2009;23(1):284-292.",
+    "url": "https://doi.org/10.1519/JSC.0b013e31818546bb"
+  },
+  "yavuz2015": {
+    "title": "Kinematic and EMG activities during front and back squat variations in maximum loads",
+    "ref": "Yavuz HU, Erdağ D, Amca AM, et al. J Sports Sci 2015;33(10):1058-1066.",
+    "url": "https://doi.org/10.1080/02640414.2014.984240"
+  },
+  "coratella2021": {
+    "title": "The activation of gluteal, thigh, and lower back muscles in different squat variations performed by competitive bodybuilders: implications for resistance training",
+    "ref": "Coratella G, Tornatore G, Caccavale F, et al. Int J Environ Res Public Health 2021;18(2):772.",
+    "url": "https://doi.org/10.3390/ijerph18020772"
+  },
+  "alkner2019": {
+    "title": "Muscle activation during gravity-independent resistance exercise compared to common exercises",
+    "ref": "Alkner BA, Bring DKI. Aerosp Med Hum Perform 2019;90(6):506-512. Correction: 2020;91(8):684.",
+    "url": "https://doi.org/10.3357/AMHP.5097.2019"
+  },
+  "escamilla2002": {
+    "title": "An electromyographic analysis of sumo and conventional style deadlifts",
+    "ref": "Escamilla RF, Francisco AC, Kayes AV, et al. Med Sci Sports Exerc 2002;34(4):682-688.",
+    "url": "https://doi.org/10.1097/00005768-200204000-00019"
+  },
+  "gundersen2025": {
+    "title": "A biomechanical comparison between conventional, sumo, and hex-bar deadlifts among resistance trained women",
+    "ref": "Gundersen AH, van den Tillaar R, Falch HN, et al. J Strength Cond Res 2025;39(3):281-288.",
+    "url": "https://doi.org/10.1519/JSC.0000000000005011"
+  },
+  "bourne2017sel": {
+    "title": "Impact of exercise selection on hamstring muscle activation",
+    "ref": "Bourne MN, Williams MD, Opar DA, et al. Br J Sports Med 2017;51(13):1021-1028.",
+    "url": "https://doi.org/10.1136/bjsports-2015-095739"
+  },
+  "mcgill2012": {
+    "title": "Kettlebell swing, snatch, and bottoms-up carry: back and hip muscle activation, motion, and low back loads",
+    "ref": "McGill SM, Marshall LW. J Strength Cond Res 2012;26(1):16-27.",
+    "url": "https://doi.org/10.1519/JSC.0b013e31823a4063"
+  },
+  "parfrey2008": {
+    "title": "The effects of different sit- and curl-up positions on activation of abdominal and hip flexor musculature",
+    "ref": "Parfrey KC, Docherty D, Workman RC, et al. Appl Physiol Nutr Metab 2008;33(5):888-895.",
+    "url": "https://doi.org/10.1139/H08-061"
+  },
+  "burden2013": {
+    "title": "Abdominal and hip flexor muscle activity during 2 minutes of sit-ups and curl-ups",
+    "ref": "Burden AM, Redmond CG. J Strength Cond Res 2013;27(8):2119-2128.",
+    "url": "https://doi.org/10.1519/JSC.0b013e318278f0ac"
+  },
+  "mcgill2015": {
+    "title": "Muscle activity and spine load during anterior chain whole body linkage exercises: the body saw, hanging leg raise and walkout from a push-up",
+    "ref": "McGill S, Andersen J, Cannon J. J Sports Sci 2015;33(4):419-426.",
+    "url": "https://doi.org/10.1080/02640414.2014.946437"
   }
 }

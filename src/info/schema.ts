@@ -25,6 +25,7 @@ export interface Exercise {
   how: string[];           // 3-4 short steps
   feel: string;            // where it should be felt
   avoid: string;           // the most common mistake
+  sources?: string[];      // ids in sources.json of studies that support the main muscles listed; left out where none was found
 }
 export interface LineTraining {
   idea: string;            // how this chain works in movement, in plain words
