@@ -1,0 +1,505 @@
+{
+  "squat-to-bench": [
+    {"joint":"Knee","action":"Straightens as you stand up, and bends under control on the way down","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens as you stand up from the bench","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Ankle","action":"Shin leans forward on the way down, and is drawn upright again as you rise","muscles":["soleus"],"holds":false}
+  ],
+  "goblet-squat": [
+    {"joint":"Knee","action":"Straightens as you stand up, and bends under control on the way down","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens as you drive up","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Spine","action":"Held still and upright against the weight","muscles":["erector"],"holds":true},
+    {"joint":"Ankle","action":"Shin leans forward on the way down, and is drawn upright again as you rise","muscles":["soleus"],"holds":false}
+  ],
+  "back-squat": [
+    {"joint":"Knee","action":"Straightens as you stand up, and bends under control on the way down","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens as you drive up","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Spine","action":"Held still and upright against the weight","muscles":["erector"],"holds":true},
+    {"joint":"Ankle","action":"Shin leans forward on the way down, and is drawn upright again as you rise","muscles":["soleus"],"holds":false}
+  ],
+  "deadlift": [
+    {"joint":"Hip","action":"Straightens to bring you upright (hip hinge)","muscles":["gluteMax","bicepsFem","semitend","semimem","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Knee","action":"Straightens as the bar leaves the floor","muscles":["vastLat","vastMed","vastInt"],"holds":false,"move":["extension"]},
+    {"joint":"Spine","action":"Held long and still so it does not round","muscles":["erector"],"holds":true},
+    {"joint":"Shoulder blade","action":"Held in place while the weight pulls down","muscles":["trapezius"],"holds":true},
+    {"joint":"Shoulder","action":"Holds the bar close to your legs","muscles":["lat"],"holds":true},
+    {"joint":"Fingers","action":"Stay closed to hold the bar","muscles":["fds","fdp"],"holds":true}
+  ],
+  "romanian-deadlift": [
+    {"joint":"Hip","action":"Straightens to stand up, and folds slowly on the way down (hip hinge)","muscles":["gluteMax","bicepsFem","semitend","semimem","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Spine","action":"Held long and still so it does not round","muscles":["erector"],"holds":true},
+    {"joint":"Fingers","action":"Stay closed to hold the weight","muscles":["fds","fdp"],"holds":true}
+  ],
+  "single-leg-deadlift": [
+    {"joint":"Hip","action":"Straightens on the standing leg to bring you upright (hip hinge)","muscles":["gluteMax","bicepsFem","semitend","semimem","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Holds the pelvis level on one leg","muscles":["gluteMed"],"holds":true},
+    {"joint":"Spine","action":"Held long and still so it does not round","muscles":["erector"],"holds":true}
+  ],
+  "glute-bridge": [
+    {"joint":"Hip","action":"Straightens as you lift the hips","muscles":["gluteMax","bicepsFem","semitend","semimem","adductorMagnus"],"holds":false,"move":["extension"]}
+  ],
+  "hip-thrust": [
+    {"joint":"Hip","action":"Straightens as you drive the hips up","muscles":["gluteMax","bicepsFem","semitend","semimem","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Knee","action":"Stays bent while the thigh muscles steady it","muscles":["vastLat","vastMed","vastInt"],"holds":true},
+    {"joint":"Spine","action":"Held still so the trunk moves as one piece","muscles":["erector"],"holds":true}
+  ],
+  "back-extension": [
+    {"joint":"Spine","action":"Stays long or straightens back to a straight line, resisting the fold","muscles":["erector","multifidus"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens to lift the trunk","muscles":["gluteMax","bicepsFem","semitend","semimem"],"holds":false,"move":["extension"]}
+  ],
+  "split-squat": [
+    {"joint":"Knee","action":"Straightens the working leg as you come up","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens the working hip as you come up","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Holds the pelvis level over the working leg","muscles":["gluteMed"],"holds":true}
+  ],
+  "reverse-lunge": [
+    {"joint":"Knee","action":"Straightens the working leg as you come up","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens the working hip as you come up","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Holds the pelvis level over the working leg","muscles":["gluteMed"],"holds":true}
+  ],
+  "step-up": [
+    {"joint":"Knee","action":"Straightens the working leg as you come up","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens the working hip as you come up","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Holds the pelvis level over the working leg","muscles":["gluteMed"],"holds":true}
+  ],
+  "lateral-lunge": [
+    {"joint":"Knee","action":"Straightens the bent leg as you push back","muscles":["vastLat","vastMed","vastInt"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens the bent hip as you push back","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Draws the thigh back toward the middle as you return","muscles":["adductorLongus","adductorMagnus"],"holds":false,"move":["adduction"]},
+    {"joint":"Hip","action":"Holds the pelvis steady over the bent leg","muscles":["gluteMed"],"holds":true}
+  ],
+  "push-up": [
+    {"joint":"Elbow","action":"Straightens as you push the floor away","muscles":["triceps"],"holds":false,"move":["extension"]},
+    {"joint":"Shoulder","action":"Brings the upper arm across toward the chest","muscles":["pecMajor","deltoid"],"holds":false,"move":["horizontal adduction"]},
+    {"joint":"Shoulder blade","action":"Slides forward round the ribs at the top","muscles":["serratus"],"holds":false,"move":["protraction"]},
+    {"joint":"Spine","action":"Held in a straight line, no sagging","muscles":["rectusAbd"],"holds":true}
+  ],
+  "push-up-plus": [
+    {"joint":"Shoulder blade","action":"Slides forward round the ribs as you push the floor away","muscles":["serratus","pecMinor"],"holds":false,"move":["protraction"]},
+    {"joint":"Elbow","action":"Held straight","muscles":["triceps"],"holds":true},
+    {"joint":"Shoulder","action":"Holds the arms under the chest","muscles":["pecMajor"],"holds":true},
+    {"joint":"Spine","action":"Held in a straight line, no sagging","muscles":["rectusAbd"],"holds":true}
+  ],
+  "bench-press": [
+    {"joint":"Elbow","action":"Straightens as you press up","muscles":["triceps"],"holds":false,"move":["extension"]},
+    {"joint":"Shoulder","action":"Brings the upper arm across toward the chest","muscles":["pecMajor","deltoid"],"holds":false,"move":["horizontal adduction"]}
+  ],
+  "overhead-press": [
+    {"joint":"Elbow","action":"Straightens as you press overhead","muscles":["triceps"],"holds":false,"move":["extension"]},
+    {"joint":"Shoulder","action":"Raises the upper arm overhead","muscles":["deltoid","supraspinatus"],"holds":false,"move":["abduction","flexion"]},
+    {"joint":"Shoulder blade","action":"Turns upward so the arm can reach overhead","muscles":["trapezius","serratus"],"holds":false,"move":["upward rotation"]}
+  ],
+  "support-shrug": [
+    {"joint":"Shoulder blade","action":"Draws down to make you taller, and rises under control","muscles":["pecMinor","trapezius"],"holds":false,"move":["depression"]},
+    {"joint":"Shoulder","action":"Lifts the trunk up between the fixed arms","muscles":["lat"],"holds":false},
+    {"joint":"Shoulder blade","action":"Held against the ribs","muscles":["serratus"],"holds":true},
+    {"joint":"Elbow","action":"Held straight","muscles":["triceps"],"holds":true}
+  ],
+  "low-to-high-fly": [
+    {"joint":"Shoulder","action":"Sweeps the arm up and in toward the middle","muscles":["pecMajor","deltoid","coracobrachialis"],"holds":false,"move":["flexion","horizontal adduction"]},
+    {"joint":"Shoulder blade","action":"Slides forward and turns up with the arm","muscles":["serratus"],"holds":false,"move":["protraction","upward rotation"]},
+    {"joint":"Elbow","action":"Held slightly bent","muscles":["biceps"],"holds":true}
+  ],
+  "one-arm-row": [
+    {"joint":"Shoulder","action":"Draws the upper arm back toward the hip","muscles":["lat","teresMajor","deltoid"],"holds":false,"move":["extension"]},
+    {"joint":"Elbow","action":"Bends as you pull","muscles":["biceps","brachialis"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder blade","action":"Draws back toward the spine","muscles":["rhomboids","trapezius"],"holds":false,"move":["retraction"]}
+  ],
+  "pull-up": [
+    {"joint":"Shoulder","action":"Draws the upper arms down to the ribs, lifting the body","muscles":["lat","teresMajor"],"holds":false,"move":["adduction","extension"]},
+    {"joint":"Elbow","action":"Bends as you pull up","muscles":["biceps","brachialis","brachioradialis"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder blade","action":"Draws down at the start of the pull","muscles":["trapezius"],"holds":false,"move":["depression"]},
+    {"joint":"Shoulder","action":"Keeps the ball centred in the socket","muscles":["infraspinatus"],"holds":true},
+    {"joint":"Fingers","action":"Stay closed to hang from the bar","muscles":["fds","fdp"],"holds":true}
+  ],
+  "lat-pulldown": [
+    {"joint":"Shoulder","action":"Draws the upper arms down to the sides","muscles":["lat","teresMajor"],"holds":false,"move":["adduction","extension"]},
+    {"joint":"Elbow","action":"Bends as you pull the bar down","muscles":["biceps","brachialis"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder blade","action":"Draws down as you pull","muscles":["trapezius"],"holds":false,"move":["depression"]},
+    {"joint":"Shoulder blade","action":"Draws back toward the spine","muscles":["rhomboids","trapezius"],"holds":false,"move":["retraction"]}
+  ],
+  "straight-arm-pulldown": [
+    {"joint":"Shoulder","action":"Sweeps the straight arms down toward the thighs","muscles":["lat","teresMajor","triceps"],"holds":false,"move":["extension"]},
+    {"joint":"Spine","action":"Held still so only the arms move","muscles":["rectusAbd"],"holds":true}
+  ],
+  "face-pull": [
+    {"joint":"Shoulder","action":"Takes the upper arms back with elbows high","muscles":["deltoid"],"holds":false,"move":["horizontal abduction"]},
+    {"joint":"Shoulder","action":"Rotates outward so the knuckles point back","muscles":["infraspinatus","teresMinor","deltoid"],"holds":false,"move":["external rotation"]},
+    {"joint":"Shoulder blade","action":"Draws back toward the spine","muscles":["trapezius","rhomboids"],"holds":false,"move":["retraction"]}
+  ],
+  "shrug": [
+    {"joint":"Shoulder blade","action":"Lifts straight up toward the ears","muscles":["trapezius","levator"],"holds":false,"move":["elevation"]},
+    {"joint":"Fingers","action":"Stay closed to hold the weights","muscles":["fds","fdp"],"holds":true}
+  ],
+  "farmers-carry": [
+    {"joint":"Fingers","action":"Stay closed round the handles","muscles":["fds","fdp"],"holds":true},
+    {"joint":"Wrist","action":"Held steady while you grip","muscles":["wristExtensors"],"holds":true},
+    {"joint":"Shoulder blade","action":"Held up against the pull of the weights","muscles":["trapezius","levator"],"holds":true},
+    {"joint":"Spine","action":"Held tall while you walk","muscles":["erector"],"holds":true}
+  ],
+  "suitcase-carry": [
+    {"joint":"Spine","action":"Held upright, resisting a side bend toward the weight","muscles":["quadLumb","extOblique","intOblique","erector"],"holds":true},
+    {"joint":"Hip","action":"Holds the pelvis level as you step","muscles":["gluteMed"],"holds":true},
+    {"joint":"Fingers","action":"Stay closed to hold the weight","muscles":["fds","fdp"],"holds":true}
+  ],
+  "plank": [
+    {"joint":"Spine","action":"Held in a straight line, resisting a sag","muscles":["rectusAbd","extOblique","intOblique","transAbd"],"holds":true},
+    {"joint":"Shoulder blade","action":"Held against the ribs","muscles":["serratus"],"holds":true},
+    {"joint":"Hip","action":"Held straight without dropping","muscles":["rectusFem"],"holds":true}
+  ],
+  "side-plank": [
+    {"joint":"Spine","action":"Held straight, resisting a sag toward the floor","muscles":["extOblique","intOblique","quadLumb","transAbd"],"holds":true},
+    {"joint":"Hip","action":"Holds the pelvis lifted and level","muscles":["gluteMed"],"holds":true}
+  ],
+  "dead-bug": [
+    {"joint":"Spine","action":"Low back held still while the arm and leg move","muscles":["rectusAbd","extOblique","intOblique","transAbd"],"holds":true},
+    {"joint":"Hip","action":"Lowers one leg slowly and draws it back up","muscles":["psoas","iliacus","rectusFem"],"holds":false,"move":["flexion"]}
+  ],
+  "bird-dog": [
+    {"joint":"Hip","action":"Straightens to reach the leg back","muscles":["gluteMax"],"holds":false,"move":["extension"]},
+    {"joint":"Shoulder","action":"Reaches the arm forward","muscles":["deltoid"],"holds":false,"move":["flexion"]},
+    {"joint":"Spine","action":"Held level without tipping or turning","muscles":["multifidus","erector","extOblique","intOblique"],"holds":true}
+  ],
+  "pallof-press": [
+    {"joint":"Spine","action":"Held square, resisting the pull to turn","muscles":["extOblique","intOblique","transAbd","multifidus"],"holds":true}
+  ],
+  "band-chop": [
+    {"joint":"Spine","action":"Turns and folds the ribs toward the opposite hip","muscles":["extOblique","intOblique","rectusAbd"],"holds":false,"move":["rotation","flexion"]},
+    {"joint":"Shoulder","action":"Pulls the long arms down across the body","muscles":["lat"],"holds":false,"move":["extension"]}
+  ],
+  "pelvic-floor-lift": [
+    {"joint":"Pelvic floor","action":"Draws up and in, then lets go fully","muscles":["pelvicFloor"],"holds":false},
+    {"joint":"Spine","action":"Lower belly gently drawn in to support the trunk","muscles":["transAbd"],"holds":true}
+  ],
+  "diaphragm-breathing": [
+    {"joint":"Ribs","action":"Lower ribs widen as you breathe in","muscles":["diaphragm","intercostals"],"holds":false},
+    {"joint":"Ribs","action":"Upper ribs lift a little as you breathe in","muscles":["scalenes"],"holds":false}
+  ],
+  "lateral-raise": [
+    {"joint":"Shoulder","action":"Raises the arm out to the side","muscles":["deltoid","supraspinatus"],"holds":false,"move":["abduction"]},
+    {"joint":"Shoulder blade","action":"Turns upward with the arm","muscles":["trapezius","serratus"],"holds":false,"move":["upward rotation"]}
+  ],
+  "external-rotation": [
+    {"joint":"Shoulder","action":"Turns the upper arm outward, forearm rising","muscles":["infraspinatus","teresMinor","deltoid"],"holds":false,"move":["external rotation"]},
+    {"joint":"Shoulder","action":"Holds the ball in the socket","muscles":["supraspinatus"],"holds":true}
+  ],
+  "internal-rotation": [
+    {"joint":"Shoulder","action":"Turns the upper arm inward, hand toward the belly","muscles":["subscapularis","pecMajor","lat","teresMajor"],"holds":false,"move":["internal rotation"]}
+  ],
+  "biceps-curl": [
+    {"joint":"Elbow","action":"Bends to lift the weight, and lowers it under control","muscles":["biceps","brachialis","brachioradialis"],"holds":false,"move":["flexion"]},
+    {"joint":"Forearm","action":"Held palm up as the elbow bends","muscles":["biceps"],"holds":true}
+  ],
+  "hammer-curl": [
+    {"joint":"Elbow","action":"Bends to lift the weight, and lowers it under control","muscles":["brachialis","brachioradialis","biceps"],"holds":false,"move":["flexion"]}
+  ],
+  "triceps-pushdown": [
+    {"joint":"Elbow","action":"Straightens against the load","muscles":["triceps","anconeus"],"holds":false,"move":["extension"]}
+  ],
+  "forearm-turns": [
+    {"joint":"Forearm","action":"Turns the palm down","muscles":["pronatorTeres","pronatorQuad"],"holds":false,"move":["pronation"]},
+    {"joint":"Forearm","action":"Turns the palm up","muscles":["supinator","biceps"],"holds":false,"move":["supination"]}
+  ],
+  "wrist-curl": [
+    {"joint":"Wrist","action":"Bends forward to curl the knuckles toward you","muscles":["fcr","fcu","palmaris"],"holds":false,"move":["flexion"]},
+    {"joint":"Fingers","action":"Curl round the handle","muscles":["fds","fdp"],"holds":false,"move":["flexion"]}
+  ],
+  "reverse-wrist-curl": [
+    {"joint":"Wrist","action":"Bends back, lifting the back of the hand","muscles":["wristExtensors","extDigitorum"],"holds":false,"move":["extension"]}
+  ],
+  "pinch-hold": [
+    {"joint":"Thumb","action":"Pinches against the fingers and holds","muscles":["fpl","thenar"],"holds":true},
+    {"joint":"Fingers","action":"Hold still against the thumb","muscles":["fds","fdp","handIntrinsic"],"holds":true}
+  ],
+  "finger-opening": [
+    {"joint":"Fingers","action":"Open wide against the band","muscles":["extDigitorum","handIntrinsic"],"holds":false,"move":["extension"]},
+    {"joint":"Thumb","action":"Opens out from the hand","muscles":["thumbExt"],"holds":false,"move":["extension"]},
+    {"joint":"Wrist","action":"Held steady","muscles":["wristExtensors"],"holds":true}
+  ],
+  "thumb-opposition": [
+    {"joint":"Thumb","action":"Comes across to meet the little finger","muscles":["thenar"],"holds":false,"move":["opposition"]},
+    {"joint":"Thumb","action":"Bends to press pad to pad","muscles":["fpl"],"holds":false,"move":["flexion"]},
+    {"joint":"Fingers","action":"Little finger draws in to cup the palm","muscles":["hypothenar"],"holds":false,"move":["opposition"]}
+  ],
+  "finger-fold": [
+    {"joint":"Fingers","action":"Bend at the big knuckles while staying straight beyond them","muscles":["handIntrinsic"],"holds":false,"move":["flexion"]},
+    {"joint":"Fingers","action":"Spread apart and close together","muscles":["handIntrinsic"],"holds":false,"move":["abduction","adduction"]},
+    {"joint":"Fingers","action":"Held straight at the outer joints","muscles":["extDigitorum"],"holds":true}
+  ],
+  "leg-extension": [
+    {"joint":"Knee","action":"Straightens against the pad, and lowers it under control","muscles":["rectusFem","vastLat","vastMed","vastInt"],"holds":false,"move":["extension"]}
+  ],
+  "leg-curl": [
+    {"joint":"Knee","action":"Bends to pull the pad toward you","muscles":["bicepsFem","semitend","semimem","gastrocnemius","gracilis","sartorius"],"holds":false,"move":["flexion"]}
+  ],
+  "calf-raise": [
+    {"joint":"Ankle","action":"Points the foot, lifting the heel","muscles":["gastrocnemius","soleus","plantaris","tibPost","fibularis","fhl"],"holds":false,"move":["plantarflexion"]}
+  ],
+  "bent-knee-calf-raise": [
+    {"joint":"Ankle","action":"Points the foot, lifting the heel","muscles":["soleus","gastrocnemius","tibPost","fibularis"],"holds":false,"move":["plantarflexion"]}
+  ],
+  "tibialis-raise": [
+    {"joint":"Ankle","action":"Lifts the front of the foot toward the shin","muscles":["tibAnt","extDigLong","ehl"],"holds":false,"move":["dorsiflexion"]},
+    {"joint":"Toes","action":"Lift with the foot","muscles":["extDigLong","ehl"],"holds":false,"move":["extension"]}
+  ],
+  "toe-lifts": [
+    {"joint":"Toes","action":"Lift off the floor, big toe and small toes in turn","muscles":["ehl","extDigLong","extDigBrevis"],"holds":false,"move":["extension"]},
+    {"joint":"Ankle","action":"Steadies the foot","muscles":["tibAnt"],"holds":true}
+  ],
+  "toe-curls": [
+    {"joint":"Toes","action":"Curl to drag the towel in","muscles":["shortToeFlexors","fdl","fhl","footIntrinsic"],"holds":false,"move":["flexion"]}
+  ],
+  "short-foot": [
+    {"joint":"Foot","action":"Draws the ball of the foot toward the heel so the arch rises","muscles":["abductorHallucis","footIntrinsic","shortToeFlexors","tibPost"],"holds":false},
+    {"joint":"Toes","action":"Little toe held long and steady","muscles":["abductorDigMin"],"holds":true}
+  ],
+  "toe-spread": [
+    {"joint":"Toes","action":"Spread apart from each other","muscles":["abductorHallucis","abductorDigMin","footIntrinsic"],"holds":false,"move":["abduction"]}
+  ],
+  "band-foot-turns": [
+    {"joint":"Foot","action":"Turns the sole inward against the band","muscles":["tibPost","tibAnt","fdl"],"holds":false,"move":["inversion"]},
+    {"joint":"Foot","action":"Turns the sole outward against the band","muscles":["fibularis"],"holds":false,"move":["eversion"]}
+  ],
+  "hip-abduction": [
+    {"joint":"Hip","action":"Lifts the straight leg out to the side","muscles":["gluteMed","gluteMin","tfl"],"holds":false,"move":["abduction"]}
+  ],
+  "clamshell": [
+    {"joint":"Hip","action":"Turns the thigh out, opening the top knee","muscles":["gluteMed","gluteMax","piriformis","deepRotators"],"holds":false,"move":["external rotation","abduction"]}
+  ],
+  "hip-external-rotation": [
+    {"joint":"Hip","action":"Turns the thigh outward, so the foot comes across the other leg","muscles":["deepRotators","quadFemoris","obtExt","piriformis","gluteMax"],"holds":false,"move":["external rotation"]}
+  ],
+  "hip-internal-rotation": [
+    {"joint":"Hip","action":"Turns the thigh inward, so the foot moves outward","muscles":["tfl","gluteMin","gluteMed"],"holds":false,"move":["internal rotation"]}
+  ],
+  "ball-squeeze": [
+    {"joint":"Hip","action":"Presses the thighs together against the ball","muscles":["adductorLongus","adductorBrevis","pectineus","gracilis","adductorMagnus"],"holds":true,"move":["adduction"]}
+  ],
+  "copenhagen-plank": [
+    {"joint":"Hip","action":"Presses the top knee down into the bench to hold you up","muscles":["adductorLongus","adductorBrevis","adductorMagnus","gracilis","pectineus"],"holds":true,"move":["adduction"]},
+    {"joint":"Spine","action":"Held straight, resisting a sag","muscles":["extOblique","intOblique","quadLumb"],"holds":true}
+  ],
+  "band-march": [
+    {"joint":"Hip","action":"Bends to lift the knee above hip height","muscles":["psoas","iliacus","rectusFem","sartorius","tfl"],"holds":false,"move":["flexion"]}
+  ],
+  "cross-leg-lift": [
+    {"joint":"Hip","action":"Bends to lift the foot","muscles":["sartorius","psoas","iliacus"],"holds":false,"move":["flexion"]},
+    {"joint":"Hip","action":"Turns the knee out so the ankle clears the other knee","muscles":["sartorius"],"holds":false,"move":["external rotation","abduction"]}
+  ],
+  "tibial-rotation": [
+    {"joint":"Knee","action":"Turns the bent knee's shin and foot inward","muscles":["popliteus","semitend","semimem","gracilis","sartorius"],"holds":false,"move":["internal rotation"]}
+  ],
+  "neck-nod": [
+    {"joint":"Neck","action":"Nods forward gently and holds","muscles":["longusColli","longusCapitis"],"holds":false,"move":["flexion"]}
+  ],
+  "neck-holds": [
+    {"joint":"Neck","action":"Pushes forward into the hand without moving","muscles":["scm","scalenes","longusColli"],"holds":true,"move":["flexion"]},
+    {"joint":"Neck","action":"Pushes back into the hand without moving","muscles":["splenius","semispinalis","trapezius"],"holds":true,"move":["extension"]},
+    {"joint":"Neck","action":"Pushes sideways into the hand without moving","muscles":["scm","scalenes","splenius","levator"],"holds":true,"move":["side bend"]}
+  ],
+  "head-nods-kneeling": [
+    {"joint":"Neck","action":"Tips the head back and lowers it, only at the top of the neck","muscles":["suboccipitals"],"holds":false,"move":["extension"]},
+    {"joint":"Neck","action":"Makes small turns of the head","muscles":["suboccipitals"],"holds":false,"move":["rotation"]},
+    {"joint":"Neck","action":"Lower neck held still","muscles":["semispinalis","splenius"],"holds":true}
+  ],
+  "jaw-opening": [
+    {"joint":"Jaw","action":"Opens a little against the fist","muscles":["hyoid","pterygoids"],"holds":false,"move":["opening"]}
+  ],
+  "face-drill": [
+    {"joint":"Face","action":"Raises the eyebrows","muscles":["frontalis"],"holds":false},
+    {"joint":"Face","action":"Closes the eyes firmly","muscles":["orbOculi"],"holds":false},
+    {"joint":"Face","action":"Draws the mouth into a smile","muscles":["zygomaticus"],"holds":false},
+    {"joint":"Face","action":"Purses the lips","muscles":["orbOris"],"holds":false},
+    {"joint":"Face","action":"Pushes the lower lip up","muscles":["mentalis"],"holds":false},
+    {"joint":"Face","action":"Moves the nose, cheeks and lips","muscles":["facial"],"holds":false}
+  ],
+  "downward-dog": [
+    {"joint":"Ankle","action":"Heel reaches down with the knee straightening, lengthening the calf","muscles":["gastrocnemius","soleus"],"holds":false,"move":["dorsiflexion"]},
+    {"joint":"Hip","action":"Folded with the knee straightening, lengthening the hamstrings","muscles":["bicepsFem","semitend","semimem"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder","action":"Arms overhead, lengthening the side of the back","muscles":["lat"],"holds":false,"move":["flexion"]}
+  ],
+  "couch-stretch": [
+    {"joint":"Knee","action":"Fully bent, lengthening the front of the thigh","muscles":["rectusFem","vastLat","vastMed","vastInt"],"holds":false,"move":["flexion"]},
+    {"joint":"Hip","action":"Straight with the pelvis tucked, lengthening the front of the hip","muscles":["psoas","iliacus","rectusFem","tfl"],"holds":false,"move":["extension"]}
+  ],
+  "cobra": [
+    {"joint":"Spine","action":"Arched gently, lengthening the belly wall","muscles":["rectusAbd","extOblique","intOblique"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straight on the floor, lengthening the front of the hip","muscles":["psoas","iliacus"],"holds":false,"move":["extension"]}
+  ],
+  "ninety-ninety": [
+    {"joint":"Hip","action":"Front hip bent and turned out while you lean over it, lengthening the back of the hip","muscles":["gluteMax","piriformis","gluteMed","deepRotators"],"holds":false,"move":["flexion","external rotation"]}
+  ],
+  "adductor-rock": [
+    {"joint":"Hip","action":"Leg out to the side while the hips rock back, lengthening the inner thigh","muscles":["adductorLongus","adductorBrevis","adductorMagnus","gracilis","pectineus"],"holds":false,"move":["abduction"]}
+  ],
+  "hamstring-stretch": [
+    {"joint":"Hip","action":"Leg lifted, lengthening the back of the thigh","muscles":["bicepsFem","semitend","semimem"],"holds":false,"move":["flexion"]},
+    {"joint":"Knee","action":"Kept nearly straight, lengthening the back of the knee and upper calf","muscles":["bicepsFem","semitend","semimem","gastrocnemius"],"holds":false,"move":["extension"]}
+  ],
+  "calf-stretch": [
+    {"joint":"Ankle","action":"Heel down as you lean in, lengthening the calf","muscles":["gastrocnemius","soleus","tibPost","fhl"],"holds":false,"move":["dorsiflexion"]},
+    {"joint":"Knee","action":"Kept straight, the stretch reaches the upper calf","muscles":["gastrocnemius"],"holds":false},
+    {"joint":"Knee","action":"Bent a little, the stretch moves lower in the calf","muscles":["soleus"],"holds":false}
+  ],
+  "side-bend": [
+    {"joint":"Spine","action":"Bends away from the reaching arm, lengthening that side","muscles":["extOblique","intOblique","quadLumb","intercostals"],"holds":false,"move":["side bend"]},
+    {"joint":"Shoulder","action":"Arm overhead, lengthening the side of the back","muscles":["lat"],"holds":false,"move":["abduction"]}
+  ],
+  "childs-pose-side-reach": [
+    {"joint":"Shoulder","action":"Arms long overhead, lengthening the side of the back","muscles":["lat","teresMajor"],"holds":false,"move":["flexion"]},
+    {"joint":"Spine","action":"Curves away as the hands walk to one side","muscles":["quadLumb","extOblique","intOblique","lat"],"holds":false,"move":["side bend"]}
+  ],
+  "cat-cow": [
+    {"joint":"Spine","action":"Rounds toward the ceiling, lengthening the back muscles","muscles":["erector","multifidus"],"holds":false,"move":["flexion"]},
+    {"joint":"Spine","action":"Dips gently, lengthening the belly","muscles":["rectusAbd"],"holds":false,"move":["extension"]}
+  ],
+  "thread-the-needle": [
+    {"joint":"Shoulder blade","action":"Slides away from the spine as the arm threads under, lengthening the upper back","muscles":["rhomboids","trapezius"],"holds":false,"move":["protraction"]},
+    {"joint":"Shoulder","action":"Arm reaches across under the chest, lengthening the back of the shoulder","muscles":["deltoid","infraspinatus"],"holds":false,"move":["horizontal adduction"]}
+  ],
+  "open-book": [
+    {"joint":"Shoulder","action":"Top arm opens back, lengthening the chest","muscles":["pecMajor"],"holds":false,"move":["horizontal abduction"]},
+    {"joint":"Shoulder blade","action":"Draws back with the arm, lengthening the small chest muscle","muscles":["pecMinor"],"holds":false,"move":["retraction"]},
+    {"joint":"Spine","action":"Ribs turn open while the knees stay, lengthening the waist and ribs","muscles":["extOblique","intOblique","intercostals"],"holds":false,"move":["rotation"]}
+  ],
+  "doorway-stretch": [
+    {"joint":"Shoulder","action":"Arm stays on the frame as you step through, lengthening the front of the shoulder and chest","muscles":["pecMajor","deltoid","biceps"],"holds":false,"move":["horizontal abduction"]},
+    {"joint":"Shoulder blade","action":"Tips back and draws in, lengthening the small chest muscle","muscles":["pecMinor"],"holds":false,"move":["retraction"]}
+  ],
+  "cross-body-stretch": [
+    {"joint":"Shoulder","action":"Arm drawn across the chest, lengthening the back of the shoulder","muscles":["deltoid","infraspinatus","teresMinor"],"holds":false,"move":["horizontal adduction"]},
+    {"joint":"Shoulder blade","action":"Slides away from the spine, lengthening the upper back","muscles":["rhomboids","trapezius"],"holds":false,"move":["protraction"]}
+  ],
+  "wrist-stretches": [
+    {"joint":"Wrist","action":"Fingers drawn back with the palm up, lengthening the palm side of the forearm","muscles":["fcr","fcu","fds","fdp","palmaris"],"holds":false,"move":["extension"]},
+    {"joint":"Wrist","action":"Hand drawn down with the palm down, lengthening the back of the forearm","muscles":["wristExtensors","extDigitorum"],"holds":false,"move":["flexion"]},
+    {"joint":"Elbow","action":"Held straight, which adds length through the forearm","muscles":["brachioradialis"],"holds":false,"move":["extension"]}
+  ],
+  "incline-press": [
+    {"joint":"Elbow","action":"Straightens as you press up","muscles":["triceps"],"holds":false,"move":["extension"]},
+    {"joint":"Shoulder","action":"Lifts the upper arm forward and in toward the middle","muscles":["pecMajor","deltoid"],"holds":false,"move":["flexion","horizontal adduction"]}
+  ],
+  "decline-press": [
+    {"joint":"Elbow","action":"Straightens as you press up","muscles":["triceps"],"holds":false,"move":["extension"]},
+    {"joint":"Shoulder","action":"Brings the upper arm across toward the chest","muscles":["pecMajor","deltoid"],"holds":false,"move":["horizontal adduction"]}
+  ],
+  "floor-press": [
+    {"joint":"Elbow","action":"Straightens as you press up","muscles":["triceps"],"holds":false,"move":["extension"]},
+    {"joint":"Shoulder","action":"Brings the upper arm across toward the chest","muscles":["pecMajor","deltoid"],"holds":false,"move":["horizontal adduction"]}
+  ],
+  "dip": [
+    {"joint":"Elbow","action":"Straightens as you press up","muscles":["triceps"],"holds":false,"move":["extension"]},
+    {"joint":"Shoulder","action":"Brings the upper arm forward again from behind the body","muscles":["pecMajor","deltoid"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder blade","action":"Held down so the shoulders do not ride up to the ears","muscles":["pecMinor","trapezius"],"holds":true}
+  ],
+  "pullover": [
+    {"joint":"Shoulder","action":"Brings the arm from overhead back over the chest","muscles":["pecMajor","lat","teresMajor","triceps"],"holds":false,"move":["extension"]},
+    {"joint":"Shoulder blade","action":"Turns with the arm, kept against the ribs","muscles":["serratus"],"holds":false},
+    {"joint":"Elbow","action":"Held slightly bent","muscles":["triceps"],"holds":true}
+  ],
+  "barbell-row": [
+    {"joint":"Shoulder","action":"Draws the upper arms back","muscles":["lat","teresMajor","deltoid"],"holds":false,"move":["extension"]},
+    {"joint":"Elbow","action":"Bends as you pull","muscles":["biceps","brachialis"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder blade","action":"Draws back toward the spine","muscles":["rhomboids","trapezius"],"holds":false,"move":["retraction"]},
+    {"joint":"Spine","action":"Held long and still in the bent-over position","muscles":["erector"],"holds":true},
+    {"joint":"Fingers","action":"Stay closed to hold the bar","muscles":["fds","fdp"],"holds":true}
+  ],
+  "seated-row": [
+    {"joint":"Shoulder","action":"Draws the upper arms back beside the ribs","muscles":["lat","teresMajor","deltoid"],"holds":false,"move":["extension"]},
+    {"joint":"Elbow","action":"Bends as you pull","muscles":["biceps","brachialis"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder blade","action":"Draws back toward the spine","muscles":["rhomboids","trapezius"],"holds":false,"move":["retraction"]},
+    {"joint":"Spine","action":"Held tall and still","muscles":["erector"],"holds":true}
+  ],
+  "chin-up": [
+    {"joint":"Shoulder","action":"Draws the upper arms down, lifting the body","muscles":["lat","teresMajor","pecMajor"],"holds":false,"move":["extension","adduction"]},
+    {"joint":"Elbow","action":"Bends as you pull up","muscles":["biceps","brachialis","brachioradialis"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder blade","action":"Draws down as you pull","muscles":["trapezius"],"holds":false,"move":["depression"]},
+    {"joint":"Shoulder","action":"Keeps the ball centred in the socket","muscles":["infraspinatus"],"holds":true},
+    {"joint":"Fingers","action":"Stay closed to hang from the bar","muscles":["fds","fdp"],"holds":true}
+  ],
+  "upright-row": [
+    {"joint":"Shoulder","action":"Raises the upper arms out to the side","muscles":["deltoid","supraspinatus"],"holds":false,"move":["abduction"]},
+    {"joint":"Elbow","action":"Bends, leading the lift","muscles":["biceps","brachialis","brachioradialis"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder blade","action":"Lifts and turns upward with the arms","muscles":["trapezius"],"holds":false,"move":["elevation","upward rotation"]},
+    {"joint":"Shoulder blade","action":"Lifts the shoulder blade","muscles":["levator"],"holds":false,"move":["elevation"]}
+  ],
+  "reverse-fly": [
+    {"joint":"Shoulder","action":"Opens the arms out and back","muscles":["deltoid"],"holds":false,"move":["horizontal abduction"]},
+    {"joint":"Shoulder blade","action":"Draws back toward the spine","muscles":["rhomboids","trapezius"],"holds":false,"move":["retraction"]},
+    {"joint":"Shoulder","action":"Keeps the ball centred in the socket","muscles":["infraspinatus","teresMinor"],"holds":true}
+  ],
+  "front-raise": [
+    {"joint":"Shoulder","action":"Raises the arm forward","muscles":["deltoid","pecMajor","coracobrachialis"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder blade","action":"Turns upward with the arm","muscles":["serratus","trapezius"],"holds":false,"move":["upward rotation"]}
+  ],
+  "preacher-curl": [
+    {"joint":"Elbow","action":"Bends to lift the weight, and lowers it under control","muscles":["brachialis","brachioradialis","biceps"],"holds":false,"move":["flexion"]}
+  ],
+  "lying-triceps-extension": [
+    {"joint":"Elbow","action":"Straightens against the load","muscles":["triceps","anconeus"],"holds":false,"move":["extension"]}
+  ],
+  "front-squat": [
+    {"joint":"Knee","action":"Straightens as you stand up, and bends under control on the way down","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens as you drive up","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Spine","action":"Held still and upright against the weight","muscles":["erector"],"holds":true},
+    {"joint":"Ankle","action":"Shin leans forward on the way down, and is drawn upright again as you rise","muscles":["soleus"],"holds":false}
+  ],
+  "leg-press": [
+    {"joint":"Knee","action":"Straightens as you press the plate away","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens as the plate moves away","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Ankle","action":"Bends and straightens a little as you press","muscles":["soleus"],"holds":false}
+  ],
+  "hack-squat": [
+    {"joint":"Knee","action":"Straightens as you push up, and bends under control on the way down","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens as you push up","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Ankle","action":"Bends and straightens a little as you press","muscles":["soleus"],"holds":false}
+  ],
+  "bulgarian-split-squat": [
+    {"joint":"Knee","action":"Straightens the working leg as you come up","muscles":["vastLat","vastMed","vastInt","rectusFem"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens the working hip as you come up","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Holds the pelvis level over the working leg","muscles":["gluteMed"],"holds":true}
+  ],
+  "cossack-squat": [
+    {"joint":"Knee","action":"Straightens the bent leg as you push back","muscles":["vastLat","vastMed","vastInt"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Straightens the bent hip as you push back","muscles":["gluteMax","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Hip","action":"Draws the thigh back toward the middle as you return","muscles":["adductorLongus","adductorMagnus"],"holds":false,"move":["adduction"]},
+    {"joint":"Hip","action":"Holds the pelvis steady over the bent leg","muscles":["gluteMed"],"holds":true}
+  ],
+  "sumo-deadlift": [
+    {"joint":"Hip","action":"Straightens to bring you upright (hip hinge)","muscles":["gluteMax","bicepsFem","semitend","semimem","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Knee","action":"Straightens as the bar leaves the floor","muscles":["vastLat","vastMed","vastInt"],"holds":false,"move":["extension"]},
+    {"joint":"Spine","action":"Held long and still so it does not round","muscles":["erector"],"holds":true},
+    {"joint":"Shoulder blade","action":"Held in place while the weight pulls down","muscles":["trapezius"],"holds":true},
+    {"joint":"Fingers","action":"Stay closed to hold the bar","muscles":["fds","fdp"],"holds":true},
+    {"joint":"Ankle","action":"Steadies the foot and shin","muscles":["tibAnt"],"holds":true}
+  ],
+  "good-morning": [
+    {"joint":"Hip","action":"Straightens to bring the trunk upright (hip hinge)","muscles":["gluteMax","bicepsFem","semitend","semimem","adductorMagnus"],"holds":false,"move":["extension"]},
+    {"joint":"Spine","action":"Held long and still under the bar","muscles":["erector"],"holds":true}
+  ],
+  "nordic-curl": [
+    {"joint":"Knee","action":"Resists straightening as you lower, using the muscles that bend the knee","muscles":["bicepsFem","semitend","semimem","gastrocnemius"],"holds":false,"move":["flexion"]}
+  ],
+  "kettlebell-swing": [
+    {"joint":"Hip","action":"Snaps straight to float the bell forward (hip hinge)","muscles":["gluteMax","bicepsFem","semitend","semimem"],"holds":false,"move":["extension"]},
+    {"joint":"Spine","action":"Held long and still through the swing","muscles":["erector","multifidus","rectusAbd"],"holds":true},
+    {"joint":"Fingers","action":"Stay closed to hold the handle","muscles":["fds","fdp"],"holds":true}
+  ],
+  "crunch": [
+    {"joint":"Spine","action":"Curls the ribs toward the pelvis","muscles":["rectusAbd","extOblique","intOblique"],"holds":false,"move":["flexion"]}
+  ],
+  "sit-up": [
+    {"joint":"Spine","action":"Curls the trunk up from the floor","muscles":["rectusAbd","extOblique","intOblique"],"holds":false,"move":["flexion"]},
+    {"joint":"Hip","action":"Folds to bring the trunk upright","muscles":["psoas","iliacus","rectusFem"],"holds":false,"move":["flexion"]}
+  ],
+  "hanging-leg-raise": [
+    {"joint":"Hip","action":"Bends to raise the legs","muscles":["psoas","iliacus","rectusFem"],"holds":false,"move":["flexion"]},
+    {"joint":"Spine","action":"Curls the pelvis up toward the ribs","muscles":["rectusAbd","extOblique","intOblique"],"holds":false,"move":["flexion"]},
+    {"joint":"Shoulder","action":"Holds the body steady under the bar","muscles":["lat"],"holds":true},
+    {"joint":"Fingers","action":"Stay closed to hang from the bar","muscles":["fds","fdp"],"holds":true}
+  ],
+  "russian-twist": [
+    {"joint":"Spine","action":"Turns the ribs from side to side","muscles":["extOblique","intOblique"],"holds":false,"move":["rotation"]},
+    {"joint":"Spine","action":"Held long in the lean-back position","muscles":["rectusAbd"],"holds":true},
+    {"joint":"Hip","action":"Held bent to hold the trunk up","muscles":["psoas","iliacus"],"holds":true}
+  ]
+}

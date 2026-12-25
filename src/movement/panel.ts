@@ -3,8 +3,9 @@ import aliasData from './aliases.json';
 import { searchMovements, missingMovement, type Aliases, type MatchReason, type SearchHit } from './search';
 import { analyseMovement, CAVEATS, type LineAnalysis, type MovementAnalysis, type Station, type WorkedMuscle } from './analyse';
 import { contacts, type Contact } from './contact';
+import { jointActions, type JointAction } from './actions';
 import { DATA } from '../train/data';
-import { citations, sourceGroups, sourcesOf } from '../train/index-data';
+import { citations, sourceGroups, sourcesOf, studied, STUDIES_NOTE } from '../train/index-data';
 import type { TrainUI } from '../train';
 import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
@@ -17,7 +18,7 @@ export interface MoveUI {
   loaded(): void;            // the model has arrived: the lines can be worked out now
 }
 export const EXAMPLES = ['chest press', 'squat', 'pull up'];
-const SHOWN = 7, PAIRS = 4; // suggestions, and rows of touching muscles before "more"
+const SHOWN = 7, PAIRS = 3, PARTNERS = 3, OFF = 3; // suggestions; rows, partners per row and muscles off the lines before "Show all"
 const ALIASES = aliasData as unknown as Aliases;
 
 type Kid = Node | string | null | undefined | false;
@@ -142,10 +143,35 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
 
   /* ---------------- the result ---------------- */
   const link = (s: Source, label: string) => { const a = h('a', '', label); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
+  const studies = (ids: string[]) => { const ss = sourcesOf(DATA, ids); return h('ul', 'tstud', ...ss.map((s, i) => h('li', '', link(s, citations(ss)[i]), studied(s)))); };
   const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
   const muscle = (key: MuscleKey, cls: string) => { const b = btn(cls, x => train.showMuscle(key, x), api.nameOf(key)); b.dataset.k = key; return b; };
   const muscles = (ws: WorkedMuscle[]) => h('span', 'mvms', ...ws.map(w => muscle(w.key, w.role)));
   const exButtons = (ids: string[]) => h('div', 'tbtns', ...ids.filter(id => byId.has(id)).map(id => btn('', () => choose(byId.get(id)!, query, others), byId.get(id)!.name)));
+
+  let pointed = false; // a click or tap also moves the focus; only the keyboard's focus lights, or a muscle would stay green after "Show all"
+  document.addEventListener('pointerdown', () => { pointed = true; }, true); document.addEventListener('keydown', () => { pointed = false; }, true);
+  /** Hovering or focusing inside el lights muscles on the figure; pick gets the muscle of the button under the pointer. */
+  function lights(el: HTMLElement, pick: (k?: MuscleKey) => MuscleKey[]) {
+    const on = (e: Event) => api.light(pick((e.target as Element).closest<HTMLElement>('button[data-k]')?.dataset.k));
+    el.addEventListener('pointermove', on); el.addEventListener('focus', e => { if (!pointed) on(e); }, true);
+    el.addEventListener('pointerleave', () => api.light(null)); el.addEventListener('blur', () => api.light(null), true);
+    return el;
+  }
+  /** The button that brings out what was folded away. */
+  const showAll = (label: string, hidden: HTMLElement[], gone: HTMLElement[] = []) => hidden.length > 0 && btn('mvall', b => {
+    hidden.forEach(x => x.hidden = false); gone.forEach(x => x.remove()); b.hidden = true;
+    (hidden[0].tagName === 'BUTTON' ? hidden[0] : hidden[0].querySelector('button'))?.focus();
+  }, label);
+
+  function movesSection(ex: Exercise): HTMLElement[] {
+    const rank = (j: JointAction) => j.holds ? 2 : j.muscles.some(k => ex.primary.includes(k)) ? 0 : 1; // what the main muscles move comes first, what is held last
+    const moves = jointActions(ex.id).sort((a, b) => rank(a) - rank(b)); if (!moves.length) return [];
+    const role = (k: MuscleKey) => ex.primary.includes(k) ? 'main' : ex.secondary.includes(k) ? 'assist' : 'passes';
+    return [h('h3', '', 'What moves'), h('ul', 'mvjoints', ...moves.map(j => lights(h('li', j.holds ? 'holds' : '',
+      h('p', '', h('b', '', j.joint), ' ', j.action, j.holds && h('small', '', 'holding')),
+      h('div', 'mvms', ...j.muscles.map(k => muscle(k, role(k))))), k => k ? [k] : j.muscles)))];
+  }
 
   function station(l: LineAnalysis, s: Station, stretch: boolean) {
     const onFigure = new Set(api.parts().map(p => p.k));
@@ -163,10 +189,16 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   function touchSection(ex: Exercise): (HTMLElement | false)[] {
     const keys = [...ex.primary, ...ex.secondary]; if (keys.length < 2) return [];
     const role = (k: MuscleKey) => ex.primary.includes(k) ? 'main' : 'assist', named = (k: MuscleKey, bones: string[]) => { const b = muscle(k, role(k)); if (bones.length) { b.append(h('small', '', bones.length > 3 ? `${bones.slice(0, 2).join(', ')} +${bones.length - 2}` : bones.join(', '))); b.title = `Both are fixed to: ${bones.join(', ')}`; } return b; };
-    const rows = keys.map(a => ({ a, with: touching.filter(c => c.a === a).sort((x, y) => y.share - x.share) })).filter(x => x.with.length)
-      .map(x => h('li', '', muscle(x.a, role(x.a)), h('span', 'w', 'touches'), h('span', 'mvms', ...x.with.map(c => named(c.b, c.bones)))));
-    const list = (some: HTMLElement[]) => h('ul', 'mvtouch', ...some), rest = rows.length - PAIRS > 1 ? rows.splice(PAIRS) : [];
-    return [h('h3', '', 'Muscles that touch'), ...(rows.length ? [list(rows), rest.length > 0 && h('details', 'mvmore', h('summary', '', `${rest.length} more muscles`), list(rest)),
+    const found = keys.map(a => ({ a, with: touching.filter(c => c.a === a).sort((x, y) => y.share - x.share) })).filter(x => x.with.length);
+    const hidden: HTMLElement[] = [], counts: HTMLElement[] = [];
+    const fold = (els: HTMLElement[], max: number) => els.length - max > 1 ? els.slice(max) : []; // one more takes no more room than the button
+    const rows = found.map(x => {
+      const partners = x.with.map(c => named(c.b, c.bones)), cut = fold(partners, PARTNERS), group = h('span', 'mvms', ...partners);
+      if (cut.length) { const n = h('span', 'n', `+${cut.length}`); cut.forEach(b => b.hidden = true); hidden.push(...cut); counts.push(n); group.append(n); }
+      return lights(h('li', '', muscle(x.a, role(x.a)), h('span', 'w', 'touches'), group), k => !k || k === x.a ? [x.a, ...x.with.map(c => c.b)] : [x.a, k]);
+    });
+    const rest = fold(rows, PAIRS); rest.forEach(li => li.hidden = true); hidden.unshift(...rest);
+    return [h('h3', '', 'Muscles that touch'), ...(rows.length ? [h('ul', 'mvtouch', ...rows), showAll(`Show all ${touching.length} touching pairs`, hidden, counts),
       h('p', 'mvnote', 'Thin layers of fascia part muscles that lie against each other. Small print: bones both are fixed to. Measured on this model; it does not show that one pulls on the other.')]
       : [h('p', 'mvnote', 'None of them lie against each other on this model.')])];
   }
@@ -198,14 +230,18 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     out.push(h('div', 'mvwalk', at.go, at.prev, at.next, full, at.at),
       h('p', 'mvkey', h('i', 'main'), r.stretch ? 'stretched' : 'main', h('i', 'assist'), r.stretch ? 'also stretched' : 'assisting', h('i', 'passes'), 'the line only passes through'), chain);
     if (l.offStation.length) out.push(h('p', 'mvoff', 'Also on this line, at none of its stations: ', muscles(l.offStation)));
-    if (r.notOnLines.length) out.push(h('div', 'mvoff', r.lines.length > 1 ? 'On none of these lines:' : 'Not on this line:', h('ul', '', ...r.notOnLines.map(w => h('li', '', muscle(w.key, w.role), w.on.length ? ` lies on the ${w.on.join(' and the ')}` : ' lies on no line of the model')))));
+    if (r.notOnLines.length) {
+      const off = r.notOnLines.map(w => h('li', '', muscle(w.key, w.role), w.on.length ? ` lies on the ${w.on.join(' and the ')}` : ' lies on no line of the model'));
+      const cut = off.length - OFF > 1 ? off.slice(OFF) : []; cut.forEach(li => li.hidden = true);
+      out.push(h('div', 'mvoff', r.lines.length > 1 ? 'On none of these lines:' : 'Not on this line:', h('ul', '', ...off), showAll(`Show all ${off.length}`, cut)));
+    }
     out.push(...caveats);
     if (l.trainingEvidence) out.push(h('details', 'mvmore', h('summary', '', 'What research shows about training this line'), h('p', '', l.trainingEvidence), ...refs(l.sources)));
     return out;
   }
 
   function render() {
-    const ex = current!, r = result; stepper = null;
+    const ex = current!, r = result; stepper = null; api.light(null);
     const title = h('h2', '', ex.name); title.tabIndex = -1;
     const more = others.filter(x => x.id !== ex.id && x.score > others[0].score * 0.7).slice(0, 4).map(x => x.id);
     const stretch = ex.pattern === 'Mobility';
@@ -219,11 +255,12 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
       h('h3', '', stretch ? 'Muscles it stretches' : 'Muscles that work'),
       workedBlock(r?.mainLabel || (stretch ? 'Mainly stretched' : 'Main muscles'), ex.primary, 'main'),
       workedBlock(r?.assistLabel || (stretch ? 'Also stretched' : 'Assisting muscles'), ex.secondary, 'assist'),
+      ...movesSection(ex),
       ...(r ? [...touchSection(ex), ...chainSection(r)] : [h('h3', '', 'How they connect'), h('p', 'mvnote', api.V ? 'This is worked out from the 3D model. It appears once the figure has loaded.' : 'This is worked out from the 3D model, which is not available here.')]),
       h('h3', '', 'How to do it'), h('ol', 'thow', ...ex.how.map(s => h('li', '', s))),
       h('h3', '', stretch ? 'Where to feel the stretch' : 'Where to feel it'), h('p', '', ex.feel),
       h('h3', '', 'Avoid'), h('p', '', ex.avoid),
-      ex.sources?.length ? h('h3', '', 'Studies on the main muscles') : null, ...refs(ex.sources),
+      ...(ex.sources?.length ? [h('h3', '', 'Related studies'), h('p', 'trefs', STUDIES_NOTE), studies(ex.sources)] : []),
       h('div', 'playrow', btn('frame', () => train.open(ex), 'Open in the Train tab')),
     ].filter((k): k is HTMLElement => !!k));
     sync();
@@ -250,7 +287,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   function notFound(q: string) {
     const missing = missingMovement(q, ALIASES);
     if (shownHere()) api.setTrain(null); // the figure must not look like an answer
-    current = result = focus = stepper = null; query = q; others = [];
+    current = result = focus = stepper = null; query = q; others = []; api.light(null);
     const title = h('h2', '', missing ? `“${missing.name}” is not in the atlas` : `Nothing matches “${q}”`); title.tabIndex = -1;
     body.replaceChildren(...[title,
       h('p', 'mvnote', missing ? missing.note : 'Try the name of a movement (row, hinge, plank) or of a muscle (glutes, lats).'),

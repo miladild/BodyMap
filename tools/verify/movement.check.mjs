@@ -1,5 +1,6 @@
 // src/movement: the aliases name real exercises, everyday queries find the right one first, and the analysis of every
-// exercise agrees with exercises.json, content.json, lines3d.json and the station table.
+// exercise agrees with exercises.json, content.json, lines3d.json and the station table. The joint actions cover every
+// exercise with its own muscles only, and joint-action queries find exercises that do that action.
 import { bundle, need, read, report } from './lib.mjs';
 
 export const name = 'movement';
@@ -14,9 +15,45 @@ const FIRST = {
   'incline press': 'incline-press', 'dips': 'dip', 'leg press': 'leg-press', 'nordic curl': 'nordic-curl', 'seated row': 'seated-row', 'skull crusher': 'lying-triceps-extension', 'the goblet squat': 'goblet-squat', 'gobl': 'goblet-squat', "farmer's carry": 'farmers-carry', 'gluteus maximus': 'glute-bridge',
 };
 
+// joint-action query -> the exercise that must come first, and the action ("Joint move") every action hit must have
+const ACTION_FIRST = {
+  'knee extension': ['leg-extension', 'Knee extension'], 'straighten elbow': ['triceps-pushdown', 'Elbow extension'], 'hip hinge': ['romanian-deadlift', 'Hip extension'],
+  'shoulder rotation': ['external-rotation', 'Shoulder (internal |external )?rotation'], 'shoulder external rotation': ['external-rotation', 'Shoulder external rotation'],
+  'bend the knee': ['leg-curl|nordic-curl', 'Knee flexion'], 'elbow flexion': ['biceps-curl', 'Elbow flexion'], 'hip abduction': ['hip-abduction', 'Hip abduction'],
+  'point toes': ['calf-raise', 'Ankle plantarflexion'], 'raise arm to the side': ['lateral-raise', 'Shoulder abduction'], 'trunk flexion': ['crunch|sit-up|hanging-leg-raise|band-chop', 'Spine flexion'],
+  'forearm pronation': ['forearm-turns', 'Forearm pronation'], 'arm curl': ['biceps-curl', 'Elbow flexion'], 'straighten arm': ['triceps-pushdown', 'Elbow extension'], 'back bend': ['back-extension', 'Spine extension'], 'raise arm forward': ['front-raise', 'Shoulder flexion'],
+  'hip extension': ['glute-bridge|hip-thrust|romanian-deadlift', 'Hip extension'], 'squeeze shoulder blades': ['one-arm-row|face-pull', 'Shoulder blade retraction'],
+};
+
+/** Every exercise has joint actions, they name its main and helping muscles and no others, and queries find them. */
+function checkActions(m, exercises, search) {
+  const problems = [], ids = new Set(exercises.map((e) => e.id));
+  for (const id of Object.keys(m.ACTIONS)) if (!ids.has(id)) problems.push(`actions.json: "${id}" is not an exercise`);
+  for (const e of exercises) {
+    const list = m.jointActions(e.id), own = new Set([...e.primary, ...e.secondary]), named = new Set();
+    if (!list.length) problems.push(`actions.json: ${e.id} has no joint actions`);
+    for (const a of list) {
+      if (!a.joint || !a.action || !a.muscles.length || typeof a.holds !== 'boolean') problems.push(`actions.json: ${e.id} has an incomplete entry`);
+      for (const k of a.muscles) { named.add(k); if (!own.has(k)) problems.push(`actions.json: ${e.id} names ${k}, which is not one of its muscles`); }
+    }
+    for (const k of own) if (list.length && !named.has(k)) problems.push(`actions.json: ${e.id} says nothing about ${k}`);
+  }
+  for (const [q, [first, wanted]] of Object.entries(ACTION_FIRST)) {
+    const got = search(q), says = new RegExp(`^${wanted}$`, 'i');
+    if (!first.split('|').includes(got[0]?.id)) problems.push(`search "${q}": first is ${got[0]?.id}, not ${first}`);
+    if (!got.some((h) => h.why.some((w) => w.kind === 'action'))) problems.push(`search "${q}": no exercise found by its joint action`);
+    for (const h of got) for (const w of h.why) {
+      if (w.kind !== 'action') continue;
+      if (!says.test(w.matched) || !(m.ACTIONS[h.id] ?? []).some((a) => (a.move ?? []).some((v) => `${a.joint} ${v}`.toLowerCase() === w.matched))) problems.push(`search "${q}": ${h.id} is said to do "${w.matched}"`);
+    }
+  }
+  return problems;
+}
+
 export async function run() {
   const m = await bundle(`export { searchMovements, missingMovement } from './movement/search';
-    export { analyseMovement, CAVEATS } from './movement/analyse';`);
+    export { analyseMovement, CAVEATS } from './movement/analyse';
+    export { jointActions, ACTIONS } from './movement/actions';`);
   const json = (p) => JSON.parse(read(p));
   const aliases = json('src/movement/aliases.json'), stations = json('src/movement/stations.json'), exercises = json('src/info/exercises.json');
   const content = json('src/content.json'), lines3d = json('src/lines3d.json'), training = json('src/info/lines-training.json'), parts = json('dist/muscles.json').meta;
@@ -40,6 +77,8 @@ export async function run() {
   }
   for (const e of exercises) if (search(e.name)[0]?.id !== e.id) problems.push(`search "${e.name}": first is ${search(e.name)[0]?.id}, not ${e.id}`);
   for (const q of ['', ' ', 'x', 'qzxv', 'burpee', 'snatch']) if (search(q).length) problems.push(`search "${q}": should find nothing, found ${search(q)[0].id}`);
+
+  problems.push(...checkActions(m, exercises, search));
 
   // the station table is content.json's stations, and it only puts on a station what the line already holds
   for (const line of content.LINES) {
@@ -89,5 +128,5 @@ export async function run() {
   if (rdl?.id !== 'SBL' || rdl.stations[3].status !== 'main' || rdl.stations[7].status !== 'assist' || !rdl.connections.some((c) => c.from === 3 && c.to === 7 && c.via.length === 3))
     problems.push('analyse romanian-deadlift: the hamstrings should connect to the erectors on the Superficial Back Line');
   report(problems);
-  return `${Object.keys(aliases.aliases).length} aliases, ${Object.keys(aliases.missing).length} missing movements, ${exercises.length} exercises, ${shown} line views, ${links} connections`;
+  return `${Object.keys(aliases.aliases).length} aliases, ${Object.keys(aliases.missing).length} missing movements, ${exercises.length} exercises, ${shown} line views, ${links} connections, joint actions for all of them`;
 }

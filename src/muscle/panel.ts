@@ -1,4 +1,4 @@
-// The "Layers here" stack and "Connects to" lists of the muscle card. All text goes in as text nodes.
+// The folding sections of the muscle card: "Layers here", "Connects to" and the fascial lines. All text goes in as text nodes.
 import { COVER, type Attachments, type BoneGroup } from './anatomy';
 import type { Layering, Near } from './geometry';
 import type { Part } from '../types';
@@ -32,7 +32,23 @@ function partButton(p: Part, from: Part, hooks: PanelHooks, cls = 'go', label = 
   previews(b, p, hooks);
   return b;
 }
-export const STACK = 5, TOUCHING = 8; // entries shown before "more": the nearest ones
+export const STACK = 3, TOUCHING = 8; // entries shown before "more": the nearest ones
+type Sec = 'layers' | 'connects' | 'lines';
+const STORE = 'bodymap.card';
+let kept: Record<Sec, boolean> | null = null; // which sections are open, also after the next visit
+function opened(): Record<Sec, boolean> {
+  if (kept) return kept;
+  kept = { layers: true, connects: true, lines: false };
+  try { const was = JSON.parse(localStorage.getItem(STORE) || '{}'); for (const k of Object.keys(kept) as Sec[]) if (typeof was?.[k] === 'boolean') kept[k] = was[k]; } catch { /* no storage here */ }
+  return kept;
+}
+/** A part of the card that folds away. note: what is inside, readable while it is closed. */
+function section(key: Sec, title: string, note: string, body: (Node | false)[]) {
+  const d = h('details', 'sec', h('summary', '', h('h4', '', title), note && h('small', '', note)), ...body);
+  d.dataset.sec = key; d.open = opened()[key];
+  d.addEventListener('toggle', () => { if (opened()[key] === d.open) return; opened()[key] = d.open; try { localStorage.setItem(STORE, JSON.stringify(kept)); } catch { /* kept for this visit only */ } });
+  return d;
+}
 /** A list of which only `max` entries show, with a button for the rest. fromEnd: the last entries are the nearest ones. */
 function list(tag: 'ul' | 'ol', cls: string, items: HTMLElement[], max = Infinity, fromEnd = false) {
   const el = h(tag, cls, ...items);
@@ -67,29 +83,30 @@ export function layerStack(d: CardData, hooks: PanelHooks): Node[] {
   const row = (n: Near) => partButton(n.part, part, hooks, 'go', partName(n.part), percent(n.share)), above = list('ul', 'stack', entries(over.map(row)), STACK, true), below = list('ul', 'stack', entries(under.map(row)), STACK);
   above.setAttribute('aria-label', 'Over this muscle, the outermost first'); below.setAttribute('aria-label', 'Under this muscle, the nearest first');
   const stack = h('div', 'layers', above, h('ul', 'stack', here), below);
-  const nodes: (HTMLElement | false)[] = [h('h4', '', 'Layers here'),
+  const nodes: (HTMLElement | false)[] = [
     h('div', 'depth', step(-1, next[0]), step(1, next[1])),
     h('p', 'end', cover ? `The ${cover.toLowerCase()} lies over it` : over.length ? 'Towards the skin' : 'No muscle lies over it'), stack,
     h('p', 'end', floor ? `Then bone: ${floor.n.toLowerCase()}` : under.length ? 'Towards the bone' : 'No muscle lies under it'),
     (over.length + under.length > 0) && h('p', 'end fine', '% = how much of this muscle each one covers or lies under, measured on this model. Organs and vessels are not in it.')];
-  return nodes.filter(x => x !== false);
+  return [section('layers', 'Layers here', `${over.length} over · ${under.length} under`, nodes)];
 }
 
 export function connections(d: CardData, hooks: PanelHooks): Node[] {
-  const { part, attach, near } = d, out: Node[] = [h('h4', '', 'Connects to')];
+  const { part, attach, near } = d, out: Node[] = [];
   if (attach) {
     const one = (words: string, groups: BoneGroup[]) => groups.length && out.push(h('h5', '', words), h('ul', 'chips', ...groups.map(g => h('li', '', g.label ? boneRun(g, part, hooks) : partButton(g.bones[0].part, part, hooks, 'go lit bone')))));
     const bone = part.d === 0 ? 'Bones it starts from (origin)' : 'Fixed to'; one(bone, attach.start); one(part.d === 0 ? 'Bones it ends on (insertion)' : attach.start.length ? 'and to' : 'Fixed to', attach.end);
     if (attach.note) out.push(h('p', 'end', attach.note));
   }
   if (near.length) out.push(h('h5', '', 'Touching muscles, blue on the figure'), list('ul', 'chips', entries(near.map((n, i) => partButton(n.part, part, hooks, i < TOUCHING ? 'go lit' : 'go'))), TOUCHING));
-  return out;
+  const bones = attach ? [...attach.start, ...attach.end].reduce((s, g) => s + g.bones.length, 0) : 0;
+  return out.length ? [section('connects', 'Connects to', [bones && `${bones} bone${bones > 1 ? 's' : ''}`, near.length && `${near.length} muscle${near.length > 1 ? 's' : ''}`].filter(Boolean).join(' · '), out)] : [];
 }
 
 export function lineList(part: Part, rows: LineRow[], hooks: PanelHooks): Node[] {
-  return [h('h5', '', 'Along its fascial lines'), h('ul', 'flines', ...rows.map(r => {
+  return [section('lines', 'Along its fascial lines', rows.map(r => r.id).join(' · '), [h('ul', 'flines', ...rows.map(r => {
     const id = h('button', 'ln', r.id); id.type = 'button'; id.dataset.l = r.id; id.style.color = r.color; id.style.borderColor = r.color + '55'; id.setAttribute('aria-label', `Show the line: ${r.name}`); id.addEventListener('click', r.select);
     const station = (word: string, s?: Station) => s && h('div', 'st', h('span', 'w', word), s.part ? partButton(s.part, part, hooks, 'go', s.name) : h('span', '', s.name));
     return h('li', '', id, h('div', '', h('b', '', r.name), h('span', 't', r.text), station('Previous', r.prev), station('Next', r.next)));
-  }))];
+  }))])];
 }

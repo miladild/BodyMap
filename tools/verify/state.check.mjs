@@ -82,6 +82,12 @@ export async function run() {
     click('#mlist [data-r="psoas-major"] .mname'); click('#card .cl [data-l]'); eq('choosing a line leaves the muscle', [S.mus, shown()], [null, false]);
     click('#t-lines'); type('#find', 'soleus'); need(S.mus?.quiet, 'a search does not light the muscle'); blur(); key('Escape'); eq('Escape ends it', S.mus, null); type('#find', ''); click('#clear'); app.app.setPeel(0); click('#t-mus'); type('#mfind', 'psoas'); await settle();
   });
+  await step('card sections and first visit', () => {
+    click('#t-mus'); type('#mfind', 'psoas'); click('#mlist [data-r="psoas-major"] .mname');
+    const sec = (k) => $(`#card details[data-sec="${k}"]`); eq('open sections', ['layers', 'connects', 'lines'].map((k) => sec(k).open), [true, true, false]);
+    sec('lines').open = true; sec('lines').dispatchEvent(ui.fakeEvent('toggle')); click('#card .x'); click('#mlist [data-r="psoas-major"] .mname'); eq('an opened section is remembered', [sec('lines').open, JSON.parse(localStorage.getItem('bodymap.card')).lines], [true, true]); click('#card .x');
+    eq('the hint goes once the reader has found their way', [$('#welcome').hidden, localStorage.getItem('bodymap.hint')], [true, '1']); app.app.setPeel(0); type('#mfind', 'psoas');
+  });
   await step('Escape order', () => {
     const f = $('#mfind'); f.focus(); S.sel = ['SBL']; S.primary = 'SBL'; app.app.applyAll(); key('Escape'); eq('Escape in a search field only clears it', [f.value, S.sel], ['', ['SBL']]);
     click('#mlist .mname'); click('#layers-btn'); $('#ly-skin').focus(); key('Escape'); eq('the open menu closes before the card', [$('#lpop').classList.contains('on'), $('#card').classList.contains('on'), active().id], [false, true, 'layers-btn']); key('Escape'); app.app.setPeel(0);

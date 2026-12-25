@@ -21,6 +21,7 @@ export interface AppApi {
   setTrain(t: { primary: Set<string>; secondary: Set<string> } | null): void;   // light up muscle keys on the figure, ghost the rest
   showChain(chain: Chain): void;                     // only while an exercise is on the figure; setTrain drops it
   chain(): Chain | null;                             // what is drawn now
+  light(keys: readonly string[] | null): void;       // muscles lit in green while an entry of a list is hovered or focused; null: none
   walkChain(station: number): void;                  // moves to a station of the focus line
   stopPlay(): void;
   announce(text: string): void;                      // screen reader message

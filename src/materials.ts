@@ -92,8 +92,8 @@ float gStri; float gTend; float gRough;`)
     diffuseColor.rgb = mix(m, tendon, gTend);
     gRough = mix(0.50 - 0.16*gStri, 0.30, gTend);
   }
-  // while a muscle is explored, the lit parts take their colour as a whole, not only on the rim
-  if (uFocus > 0.5 && vSt.r > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vTn.rgb * (0.35 + 0.55*gStri), uBone > 0.5 ? 0.45 : 0.85);
+  // while a muscle is explored, the lit parts take their colour as a whole, not only on the rim; so does a hovered entry (r below 1)
+  if (vSt.r > 0.5 && (uFocus > 0.5 || vSt.r < 0.9)) diffuseColor.rgb = mix(diffuseColor.rgb, vTn.rgb * (0.35 + 0.55*gStri), uBone > 0.5 ? 0.45 : 0.85);
   diffuseColor.rgb *= mix(1.0, vAO*vAO, 0.9);
   if (uPass > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3,0.5,0.2)))*1.6, 0.55);
 }`)
@@ -196,7 +196,7 @@ export function lineMaterial(color: THREE.ColorRepresentation, dash: string, pas
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uLen: { value: 1 }, uI: { value: 1 },
-      uDash: { value: new THREE.Vector4(...pat) }, uPulse: { value: -1 }, uFlow: { value: 1 }, uPass: { value: pass },
+      uDash: { value: new THREE.Vector4(...pat) }, uPulse: { value: -1 }, uFlow: { value: 1 }, uPass: { value: pass }, uCover: { value: 0 },
     },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     depthFunc: pass === 1 ? THREE.GreaterDepth : THREE.LessEqualDepth,
@@ -213,7 +213,7 @@ export function lineMaterial(color: THREE.ColorRepresentation, dash: string, pas
         vU = uv.x; vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
         vN = normalize(normalMatrix * objectNormal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uColor; uniform float uTime; uniform float uLen; uniform float uI; uniform vec4 uDash; uniform float uPulse; uniform float uFlow; uniform float uPass;
+      uniform vec3 uColor; uniform float uTime; uniform float uLen; uniform float uI; uniform vec4 uDash; uniform float uPulse; uniform float uFlow; uniform float uPass; uniform float uCover;
       varying float vU; varying vec3 vN; varying vec3 vV;
       void main(){
         float nv = abs(dot(normalize(vN), normalize(vV)));
@@ -229,7 +229,10 @@ export function lineMaterial(color: THREE.ColorRepresentation, dash: string, pas
         col += vec3(1.0) * pow(core, 6.0) * 0.35 * on;
         float k = uPass < 0.5 ? 1.0 : 0.20;
         if (uPass > 1.5) { col = uColor * pow(nv, 2.2) * (0.20 + 0.35*on) + uColor*pulse*pow(nv,2.0)*0.5; k = 1.0; }
-        gl_FragColor = vec4(col * uI * k, 1.0);
+        if (uCover > 0.5) { // blended over the figure instead of added to it: the line keeps its colour on pale muscles
+          float a = uPass < 0.5 ? 0.45 + 0.5 * core : uPass > 1.5 ? 0.3 * pow(nv, 2.2) : 0.3;
+          gl_FragColor = vec4(min(col, uColor * 1.05), a * min(1.0, uI * 1.6));
+        } else gl_FragColor = vec4(col * uI * k, 1.0);
       }`,
   });
   return mat;

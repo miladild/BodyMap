@@ -13,7 +13,7 @@ export async function run() {
   const eq = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${what}: ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
   const step = (what, f) => { try { f(); } catch (e) { bad.push(`${what}: ${e.stack.split('\n').slice(0, 3).join(' ')}`); } };
   // a movement the atlas says it does not have, taken from the data: exercises are added over time
-  const { searchMovements } = await bundle(`export { searchMovements } from './movement/search';`), aliases = JSON.parse(read('src/movement/aliases.json'));
+  const { searchMovements, jointActions } = await bundle(`export { searchMovements } from './movement/search'; export { jointActions } from './movement/actions';`), aliases = JSON.parse(read('src/movement/aliases.json'));
   const absent = Object.keys(aliases.missing).find((x) => !searchMovements(x, exercises, aliases, (k) => k).length); need(absent, 'no missing movement left in aliases.json to try');
   await settle(100);
   const q = () => $('#mv-q'), list = () => $('#mv-list'), options = () => all('.msopt', list()), title = () => $('#mv-body h2').textContent;
@@ -37,6 +37,20 @@ export async function run() {
     eq('touching muscles', all('#mv-body .mvtouch > li').map((x) => all('button', x).map((b) => b.dataset.k)), [['pecMajor', 'deltoid'], ['triceps', 'deltoid']]);
     eq('no button for what is on the figure already', $('#mv-body .play').hidden, true);
     eq('a station for each of the line', all('#mv-body .mvchain > li').length, l.st.length); clean('result', $('#mv-body'));
+  });
+  step('what moves, and lighting what touches', () => {
+    const lit = () => S.hot.size, pointer = (e, t) => e.dispatchEvent(ui.fakeEvent(t));
+    const moves = all('#mv-body .mvjoints > li'); eq('one row per joint action', moves.length, jointActions('bench-press').length);
+    for (const j of jointActions('bench-press')) { const li = moves.find((m) => m.textContent.includes(j.action)); need(li?.textContent.includes(j.joint), `no joint row shows "${j.joint} ${j.action}"`); eq('its muscles', all('button', li).map((b) => b.dataset.k), j.muscles); }
+    need(moves[0].textContent.includes('Shoulder'), 'the bench press does not start with what its main muscle moves');
+    const row = all('#mv-body .mvtouch > li')[0], [a, b] = all('button', row);
+    eq('nothing lit at first', lit(), 0); pointer(b, 'pointermove'); const pair = lit(); need(pair > 0, 'hovering a touching pair lights nothing'); pointer(row, 'pointerleave'); eq('and leaving it', lit(), 0);
+    a.focus(); need(lit() >= pair, 'focusing the muscle of a row does not light it with its partners'); $('#mv-body h2').focus(); eq('and leaving it by keyboard', lit(), 0);
+    pointer(document, 'pointerdown'); a.focus(); eq('focus moved by a click or tap lights nothing', lit(), 0); $('#mv-body h2').focus(); pointer(document, 'keydown');
+  });
+  step('long lists', () => {
+    const all_ = () => $('#mv-body .mvtouch + .mvall'); need(exercises.some((e) => { enter(e.name); return document.querySelector('#mv-body .mvtouch + .mvall'); }), 'no exercise folds its touching muscles'); const rows = () => all('#mv-body .mvtouch > li'), shown = () => rows().filter((r) => !r.hidden).length;
+    const b = all_(); need(rows().length > shown(), 'nothing is folded away'); click(b); eq('Show all', [shown(), b.hidden, all('#mv-body .mvtouch button').filter((x) => x.hidden).length], [rows().length, true, 0]); enter('Bench press');
   });
   step('walking the chain', () => {
     const walk = () => $('.trainbar .walk'), at = () => S.train.chain.step, on = () => all('#mv-body .mvchain > li').findIndex((x) => x.classList.contains('on'));

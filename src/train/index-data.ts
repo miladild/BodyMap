@@ -143,6 +143,10 @@ export function validate(data: TrainData, muscleKeys: Iterable<string>, lineIds:
 export function sourceGroups(list: Source[]): [title: string, items: Source[]][] {
   return ([['Studies and references', list.filter(s => !s.book)], ['Further reading', list.filter(s => s.book)]] as [string, Source[]][]).filter(g => g[1].length);
 }
+/** Shown over the studies of an exercise: they were picked for it, they did not all test it. */
+export const STUDIES_NOTE = 'Chosen from their abstracts. They look at the main muscles or at the movement, sometimes in another form of it or in patients, and not at every step above.';
+/** The rest of a study's line, after its citation: a reader must see what was studied without opening it. */
+export const studied = (s: Source) => ': ' + s.title + (s.tested ? `. Tested: ${s.tested}.` : '');
 // 'Neumann 2017' for a source link; the full reference goes into its tooltip.
 export function citation(s: Source): string {
   const who = /^([\p{L}'’ -]+?) \p{Lu}{1,3}(?=[,.;:]| )/u.exec(s.ref)?.[1], year = /\b(?:19|20)\d\d\b/.exec(s.ref)?.[0];

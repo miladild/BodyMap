@@ -5,7 +5,7 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 import { DATA } from './data';
-import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed } from './index-data';
+import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed, studied, STUDIES_NOTE } from './index-data';
 
 export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; connect(ex: Exercise): void }
 export interface TrainUI {
@@ -62,6 +62,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   const exBtn = (ex: Exercise, from: 'card' | 'line', role?: string) => btn('', () => open(ex, from), ex.name, role && h('small', '', role));
   const muscleBtns = (ks: MuscleKey[], cls: string) => h('div', 'tbtns ' + cls, ...ks.map(k => btn('', b => showMuscle(k, b), api.nameOf(k))));
   const link = (s: Source, text: string) => { const a = h('a', '', text); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
+  const studies = (ids: string[]) => { const ss = sourcesOf(DATA, ids); return h('ul', 'tstud', ...ss.map((s, i) => h('li', '', link(s, citations(ss)[i]), studied(s)))); };
   const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
   const block = (title: string, ...body: (HTMLElement | string | null | undefined | false)[]) => { const kids = body.filter((k): k is HTMLElement => !!k); return kids.length ? [h('h3', '', title), ...kids] : []; };
   const para = (t?: string) => t ? h('p', '', t) : null;
@@ -117,7 +118,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
         ...block('How to do it', h('ol', 'thow', ...ex.how.map(s => h('li', '', s)))), ...block('Where to feel it', para(ex.feel)), ...block('Common mistake', para(ex.avoid)),
         ...block(isStretch(ex) ? 'Stretches' : 'Main muscles', muscleBtns(ex.primary, 'm')), ...block(isStretch(ex) ? 'Also stretches' : 'Assisting muscles', ex.secondary.length ? muscleBtns(ex.secondary, 'a') : null),
         ...block('Runs along these lines', lineBtns.length ? h('div', 'tbtns', ...lineBtns) : null, lineBtns.length ? h('p', 'trefs', 'After the Anatomy Trains model. Each line shows how well it is supported.') : null),
-        ...block('Studies on the main muscles', ...refs(ex.sources))));
+        ...(ex.sources?.length ? block('Related studies', h('p', 'trefs', STUDIES_NOTE), studies(ex.sources)) : [])));
     sync();
   }
 

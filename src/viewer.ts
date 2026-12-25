@@ -142,8 +142,9 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
 
   // ---- camera flights ----
   let flight: { t0: number; ms: number; a: THREE.Vector3; b: THREE.Vector3; pa: THREE.Vector3; pb: THREE.Vector3 } | null = null;
+  V.flights = 0; // counted, because a jump (reduced motion) is over before anybody sees it flying
   V.flyTo = (target, pos, ms = 1100) => {
-    if (reduceMotion) ms = 0;
+    if (reduceMotion) ms = 0; V.flights++;
     flight = { t0: performance.now(), ms, a: controls.target.clone(), b: target.clone(), pa: camera.position.clone().sub(controls.target), pb: pos.clone().sub(target) };
     V.request();
   };

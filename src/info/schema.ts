@@ -35,4 +35,5 @@ export interface LineTraining {
   sources: string[];
 }
 // book: a textbook to read on; the text was not checked against it page by page, so never present it as the source of a claim
-export interface Source { title: string; ref: string; url: string; book?: true }
+/** tested: what was done in the study, for an exercise that cites it although the title does not tell how far it applies. */
+export interface Source { title: string; ref: string; url: string; book?: true; tested?: string }

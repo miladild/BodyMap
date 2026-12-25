@@ -105,7 +105,8 @@
   "kulig2004": {
     "title": "Selective activation of tibialis posterior: evaluation by magnetic resonance imaging",
     "ref": "Kulig K, Burnfield JM, Requejo SM, et al. Med Sci Sports Exerc 2004;36(5):862-867.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/15126722/"
+    "url": "https://pubmed.ncbi.nlm.nih.gov/15126722/",
+    "tested": "inward foot movements and a heel raise, not the outward turn"
   },
   "neumann2010": {
     "title": "Kinesiology of the hip: a focus on muscular actions",
@@ -461,7 +462,8 @@
   "gordon2004": {
     "title": "Electromyographic activity and strength during maximum isometric pronation and supination efforts in healthy adults",
     "ref": "Gordon KD, Pardo RD, Johnson JA, et al. J Orthop Res 2004;22(1):208-213.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/14656682/"
+    "url": "https://pubmed.ncbi.nlm.nih.gov/14656682/",
+    "tested": "maximal holds, not repeated turns"
   },
   "mcconkey2009": {
     "title": "Quantification of pronator quadratus contribution to isometric pronation torque of the forearm",
@@ -556,7 +558,8 @@
   "lovell2012": {
     "title": "EMG of the hip adductor muscles in six clinical examination tests",
     "ref": "Lovell GA, Blanch PD, Barnes CJ. Phys Ther Sport 2012;13(3):134-140.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/22814446/"
+    "url": "https://pubmed.ncbi.nlm.nih.gov/22814446/",
+    "tested": "still holds in clinical tests, in young footballers"
   },
   "collings2026": {
     "title": "Hip adductor muscle forces during strength training and rehabilitation exercises",
@@ -626,7 +629,8 @@
   "graber2021": {
     "title": "Hip and trunk muscle activity and mechanics during walking with and without unilateral weight",
     "ref": "Graber KA, Loverro KL, Baldwin M, Nelson-Wong E, Tanor J, Lewis CL. J Appl Biomech 2021;37(4):351-358.",
-    "url": "https://doi.org/10.1123/jab.2020-0273"
+    "url": "https://doi.org/10.1123/jab.2020-0273",
+    "tested": "walking with a weight in one hand; the clear result was for the muscles at the side of the hip"
   },
   "yoon2015": {
     "title": "Trunk muscle activation during different quadruped stabilization exercises in individuals with chronic low back pain",
@@ -671,7 +675,8 @@
   "mann1977": {
     "title": "The popliteus muscle",
     "ref": "Mann RA, Hagy JL. J Bone Joint Surg Am 1977;59(7):924-927.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/908724/"
+    "url": "https://pubmed.ncbi.nlm.nih.gov/908724/",
+    "tested": "walking and planned exercises, with the activity of the popliteus recorded"
   },
   "akuzawa2017": {
     "title": "The influence of foot position on lower leg muscle activity during a heel raise exercise measured with fine-wire and surface EMG",
@@ -721,7 +726,8 @@
   "conley1995": {
     "title": "Noninvasive analysis of human neck muscle function",
     "ref": "Conley MS, Meyer RA, Bloomberg JJ, Feeback DL, Dudley GA. Spine 1995;20(23):2505-2512.",
-    "url": "https://doi.org/10.1097/00007632-199512000-00009"
+    "url": "https://doi.org/10.1097/00007632-199512000-00009",
+    "tested": "loaded head movements in four directions, not still holds"
   },
   "oh2018": {
     "title": "Effects of resistive jaw-opening exercise with elastic bands on suprahyoid muscle activation in normal subjects",
@@ -731,7 +737,8 @@
   "tada2021": {
     "title": "Electromyographic evaluation of perioral muscle activities during facial expression and button-pull exercise",
     "ref": "Tada M, Ofusa W, Shiratori T, et al. J Oral Rehabil 2021;48(11):1226-1234.",
-    "url": "https://doi.org/10.1111/joor.13241"
+    "url": "https://doi.org/10.1111/joor.13241",
+    "tested": "the muscles around the mouth only"
   },
   "lauver2016": {
     "title": "Influence of bench angle on upper extremity muscular activation during bench press exercise",
@@ -827,5 +834,125 @@
     "title": "Muscle activity and spine load during anterior chain whole body linkage exercises: the body saw, hanging leg raise and walkout from a push-up",
     "ref": "McGill S, Andersen J, Cannon J. J Sports Sci 2015;33(4):419-426.",
     "url": "https://doi.org/10.1080/02640414.2014.946437"
+  },
+  "collins2021": {
+    "title": "Differences in muscle activity and kinetics between the goblet squat and landmine squat in men and women",
+    "ref": "Collins KS, Klawitter LA, Waldera RW, et al. J Strength Cond Res 2021;35(10):2661-2668.",
+    "url": "https://doi.org/10.1519/JSC.0000000000004094"
+  },
+  "mcbride2010": {
+    "title": "Comparison of kinetic variables and muscle activity during a squat vs. a box squat",
+    "ref": "McBride JM, Skinner JW, Schafer PC, et al. J Strength Cond Res 2010;24(12):3195-3199.",
+    "url": "https://doi.org/10.1519/jsc.0b013e3181f6399a"
+  },
+  "andersen2021": {
+    "title": "Comparison of muscle activity in three single-joint, hip extension exercises in resistance-trained women",
+    "ref": "Andersen V, Pedersen H, Fimland MS, et al. J Sports Sci Med 2021;20(2):181-187.",
+    "url": "https://doi.org/10.52082/jssm.2021.181"
+  },
+  "goulette2021": {
+    "title": "Patellofemoral joint loading during the forward and backward lunge",
+    "ref": "Goulette D, Griffith P, Schiller M, et al. Phys Ther Sport 2021;47:178-184.",
+    "url": "https://doi.org/10.1016/j.ptsp.2020.12.001",
+    "tested": "load on the kneecap joint and the pull of the front thigh muscles, worked out with a computer model"
+  },
+  "aygunpolat2025": {
+    "title": "Targeted muscle activation in Bulgarian split squat variations: effects of trunk position and suspension-based execution",
+    "ref": "Aygun-Polat E, Guzel NA, Guruhan S, et al. BMC Sports Sci Med Rehabil 2025;17(1):251.",
+    "url": "https://doi.org/10.1186/s13102-025-01306-z"
+  },
+  "mcallister2014": {
+    "title": "Muscle activation during various hamstring exercises",
+    "ref": "McAllister MJ, Hammond KG, Schilling BK, et al. J Strength Cond Res 2014;28(6):1573-1580.",
+    "url": "https://doi.org/10.1519/JSC.0000000000000302"
+  },
+  "mcallister2013": {
+    "title": "Effect of grip width on electromyographic activity during the upright row",
+    "ref": "McAllister MJ, Schilling BK, Hammond KG, et al. J Strength Cond Res 2013;27(1):181-187.",
+    "url": "https://doi.org/10.1519/JSC.0b013e31824f23ad"
+  },
+  "mcgill2009": {
+    "title": "Comparison of different strongman events: trunk muscle activation and lumbar spine motion, load, and stiffness",
+    "ref": "McGill SM, McDermott A, Fenwick CM. J Strength Cond Res 2009;23(4):1148-1161.",
+    "url": "https://doi.org/10.1519/JSC.0b013e318198f8f7"
+  },
+  "garciajaen2020": {
+    "title": "Influence of abdominal hollowing maneuver on the core musculature activation during the prone plank exercise",
+    "ref": "García-Jaén M, Cortell-Tormo JM, Hernández-Sánchez S, et al. Int J Environ Res Public Health 2020;17(20):7410.",
+    "url": "https://doi.org/10.3390/ijerph17207410"
+  },
+  "ekstrom2007": {
+    "title": "Electromyographic analysis of core trunk, hip, and thigh muscles during 9 rehabilitation exercises",
+    "ref": "Ekstrom RA, Donatelli RA, Carp KC. J Orthop Sports Phys Ther 2007;37(12):754-762.",
+    "url": "https://doi.org/10.2519/jospt.2007.2471"
+  },
+  "kim2016": {
+    "title": "Electromyographic changes in trunk muscles during graded lumbar stabilization exercises",
+    "ref": "Kim CR, Park DK, Lee ST, et al. PM R 2016;8(10):979-989.",
+    "url": "https://doi.org/10.1016/j.pmrj.2016.05.017"
+  },
+  "sapsford2001": {
+    "title": "Co-activation of the abdominal and pelvic floor muscles during voluntary exercises",
+    "ref": "Sapsford RR, Hodges PW, Richardson CA, et al. Neurourol Urodyn 2001;20(1):31-42.",
+    "url": "https://doi.org/10.1002/1520-6777(2001)20:1%3C31::aid-nau5%3E3.0.co;2-p"
+  },
+  "ramsook2016": {
+    "title": "Diaphragm recruitment increases during a bout of targeted inspiratory muscle training",
+    "ref": "Ramsook AH, Koo R, Molgat-Seon Y, et al. Med Sci Sports Exerc 2016;48(6):1179-1186.",
+    "url": "https://doi.org/10.1249/MSS.0000000000000881",
+    "tested": "breathing in against resistance through a device, with and without instructions to use the diaphragm"
+  },
+  "nunes2025": {
+    "title": "The training specificity versus structural adaptation paradox: differential effects of isokinetic concentric and eccentric resistance training on muscle architecture and function in young men",
+    "ref": "Nunes JP, Nosaka K, Blazevich AJ. Scand J Med Sci Sports 2025;35(12):e70166.",
+    "url": "https://doi.org/10.1111/sms.70166",
+    "tested": "six weeks of pulling the foot up on a strength machine, not this exercise"
+  },
+  "hara2023": {
+    "title": "The effects of short foot exercises to treat flat foot deformity: a systematic review",
+    "ref": "Hara S, Kitano M, Kudo S. J Back Musculoskelet Rehabil 2023;36(1):21-33.",
+    "url": "https://doi.org/10.3233/BMR-210374"
+  },
+  "bernard2017": {
+    "title": "Does hip joint positioning affect maximal voluntary contraction in the gluteus maximus, gluteus medius, tensor fasciae latae and sartorius muscles?",
+    "ref": "Bernard J, Beldame J, Van Driessche S, et al. Orthop Traumatol Surg Res 2017;103(7):999-1004.",
+    "url": "https://doi.org/10.1016/j.otsr.2017.07.009",
+    "tested": "maximal holds used to test the muscles; the strongest for the sartorius combined bending, lifting out and turning out the hip"
+  },
+  "medeiros2016": {
+    "title": "Influence of static stretching on hamstring flexibility in healthy young adults: systematic review and meta-analysis",
+    "ref": "Medeiros DM, Cini A, Sbruzzi G, et al. Physiother Theory Pract 2016;32(6):438-445.",
+    "url": "https://doi.org/10.1080/09593985.2016.1204401"
+  },
+  "radford2006": {
+    "title": "Does stretching increase ankle dorsiflexion range of motion? A systematic review",
+    "ref": "Radford JA, Burns J, Buchbinder R, et al. Br J Sports Med 2006;40(10):870-875.",
+    "url": "https://doi.org/10.1136/bjsm.2006.029348"
+  },
+  "medeiros2018": {
+    "title": "Chronic effect of different types of stretching on ankle dorsiflexion range of motion: systematic review and meta-analysis",
+    "ref": "Medeiros DM, Martini TF. Foot (Edinb) 2018;34:28-35.",
+    "url": "https://doi.org/10.1016/j.foot.2017.09.006"
+  },
+  "winters2004": {
+    "title": "Passive versus active stretching of hip flexor muscles in subjects with limited hip extension: a randomized clinical trial",
+    "ref": "Winters MV, Blake CG, Trost JS, et al. Phys Ther 2004;84(9):800-807.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/15330693/",
+    "tested": "six weeks of hip flexor stretches in patients with limited hip extension; the two methods did equally well"
+  },
+  "higuchi2021": {
+    "title": "Acute effects of doorway stretch on the glenohumeral rotational range of motion and scapular position in high-school baseball players",
+    "ref": "Higuchi T, Nakao Y, Tanaka Y, et al. JSES Int 2021;5(6):972-977.",
+    "url": "https://doi.org/10.1016/j.jseint.2021.07.002"
+  },
+  "mcclure2007": {
+    "title": "A randomized controlled comparison of stretching procedures for posterior shoulder tightness",
+    "ref": "McClure P, Balaicuis J, Heiland D, et al. J Orthop Sports Phys Ther 2007;37(3):108-114.",
+    "url": "https://doi.org/10.2519/jospt.2007.2337"
+  },
+  "kretschmer2026": {
+    "title": "Remote changes of mechanical stiffness following local stretching or contraction: a systematic review with meta-analysis",
+    "ref": "Kretschmer L, Wilke J. Sports Med Open 2026;12(1).",
+    "url": "https://doi.org/10.1186/s40798-026-01030-z"
   }
 }
