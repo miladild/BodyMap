@@ -10,3 +10,5 @@ obj/
 .copilot-tracking/
 shots/
 artifacts/
+app/BodyMap.Shared/wwwroot/atlas/
+app/BodyMap.Shared/Generated/

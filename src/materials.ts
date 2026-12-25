@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { SharedUniforms } from './types';
 
 export const GLSL_NOISE = /* glsl */`
 float h13(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -13,7 +14,7 @@ vec3 bumpN(vec3 surf_pos, vec3 surf_norm, float h){
 `;
 
 // Shared uniforms for body materials
-export function makeShared(stateTex, tintTex) {
+export function makeShared(stateTex: THREE.DataTexture, tintTex: THREE.DataTexture): SharedUniforms {
   return {
     uState: { value: stateTex }, uTint: { value: tintTex },
     uTime: { value: 0 }, uGhostA: { value: 1 }, uHL: { value: 1 },
@@ -21,7 +22,7 @@ export function makeShared(stateTex, tintTex) {
 }
 
 /* kind: 'muscle' | 'bone' ; pass: 0 opaque, 1 ghost */
-export function bodyMaterial(kind, pass, shared) {
+export function bodyMaterial(kind: 'muscle' | 'bone', pass: 0 | 1, shared: SharedUniforms) {
   const isBone = kind === 'bone';
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, roughness: isBone ? 0.62 : 0.46, metalness: 0,
@@ -116,7 +117,7 @@ if (uPass > 0.5) {
   return mat;
 }
 
-export function skinMaterial(shared) {
+export function skinMaterial(shared: SharedUniforms) {
   const mat = new THREE.MeshPhysicalMaterial({ color: 0xc9d6e8, roughness: 0.28, metalness: 0, clearcoat: 0.6, transparent: true, depthWrite: false, envMapIntensity: 1.0, side: THREE.FrontSide });
   mat.userData.op = { value: 0.35 };
   mat.onBeforeCompile = (sh) => {
@@ -134,7 +135,7 @@ export function skinMaterial(shared) {
 }
 
 // Picking: encodes aPart+1 in RGB, respects visibility (not ghost distinction)
-export function idMaterial(shared, solidOnly) {
+export function idMaterial(shared: SharedUniforms, solidOnly?: boolean) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared);
@@ -154,7 +155,7 @@ attribute float aPart; uniform sampler2D uState; flat varying float vId;`)
 }
 
 // Depth-only prepass for ghosted parts: shrunk inward so structures just under a ghost surface stay "in front".
-export function ghostDepthMaterial(shared, shrink) {
+export function ghostDepthMaterial(shared: SharedUniforms, shrink: number) {
   const mat = new THREE.MeshBasicMaterial({ colorWrite: false });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared); sh.uniforms.uShrink = { value: shrink };
@@ -172,9 +173,9 @@ attribute float aPart; attribute vec3 aSh; uniform sampler2D uState; uniform flo
 }
 
 // Glowing fascial line tube. pass 0 = visible part, 1 = hidden-behind-body part (dim)
-export function lineMaterial(color, dash, pass) {
+export function lineMaterial(color: THREE.ColorRepresentation, dash: string, pass: number) {
   const d = (dash || '').split(/\s+/).filter(Boolean).map(Number);
-  const pat = [d[0] || 0, d[1] || 0, d[2] || 0, d[3] || 0];
+  const pat: [number, number, number, number] = [d[0] || 0, d[1] || 0, d[2] || 0, d[3] || 0];
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uLen: { value: 1 }, uI: { value: 1 },

@@ -4,12 +4,22 @@
   "private": true,
   "description": "Interactive 3D fascial-chain (Anatomy Trains) anatomy atlas with dissection layers",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --format=iife --target=es2020 --minify --legal-comments=none --outfile=dist/app.js && node -e \"require('fs').copyFileSync('src/index.html','dist/index.html')\"",
-    "watch": "esbuild src/main.js --bundle --format=iife --target=es2020 --sourcemap --outfile=dist/app.js --watch",
+    "build": "node tools/build.mjs",
+    "watch": "node tools/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
     "serve": "npx --yes http-server dist -p 8765 -c-1",
     "dev": "npm run build && npm run serve"
   },
-  "dependencies": { "three": "^0.187.0" },
-  "devDependencies": { "esbuild": "^0.28.2" },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "pixelmatch": "^8.0.0",
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.1.2"
+  },
   "license": "MIT"
 }

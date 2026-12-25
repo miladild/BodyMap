@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { Viewer } from './types';
 
 export const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
-export function createViewer(canvas) {
+export function createViewer(canvas: HTMLCanvasElement): Viewer {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -48,11 +49,11 @@ export function createViewer(canvas) {
   controls.screenSpacePanning = true; controls.autoRotateSpeed = 0.6;
   controls.keys = { LEFT: 'ArrowLeft', UP: 'ArrowUp', RIGHT: 'ArrowRight', BOTTOM: 'ArrowDown' };
 
-  const V = { renderer, scene, camera, controls, rig, floor, frameHooks: [], needs: true, animating: 0, onBefore: null };
+  const V = { renderer, scene, camera, controls, rig, floor, frameHooks: [], needs: true, paused: false, animating: 0, onBefore: null } as unknown as Viewer; // the methods are attached below
   let raf = 0, lastT = performance.now();
-  V.request = () => { V.needs = true; if (!raf) raf = requestAnimationFrame(loop); };
-  function loop(t) {
-    raf = 0; const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  V.request = () => { V.needs = true; if (!raf && !V.paused) raf = requestAnimationFrame(loop); };
+  function loop(t: number) {
+    raf = 0; if (V.paused) return; const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
     let keep = false;
     for (const h of V.frameHooks) if (h(dt, t)) keep = true;
     if (controls.update(dt)) keep = true;
@@ -63,15 +64,16 @@ export function createViewer(canvas) {
       renderer.render(scene, camera); V.needs = false;
       V.onAfter && V.onAfter();
     }
-    if (keep || V.needs) raf = requestAnimationFrame(loop);
+    // a camera change above may already have scheduled the next frame; a second one would never stop and they add up
+    if ((keep || V.needs) && !raf) raf = requestAnimationFrame(loop);
   }
   controls.addEventListener('change', () => V.request());
   V.resize = () => {
-    const r = canvas.parentElement.getBoundingClientRect();
+    const r = canvas.parentElement!.getBoundingClientRect();
     const w = Math.max(1, r.width | 0), h = Math.max(1, r.height | 0);
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); V.request();
   };
-  new ResizeObserver(V.resize).observe(canvas.parentElement);
+  new ResizeObserver(V.resize).observe(canvas.parentElement!);
   V.resize();
 
   // ---- GPU picking (1x1 target) ----
@@ -82,14 +84,14 @@ export function createViewer(canvas) {
     const w = r.width * pr, h = r.height * pr;
     camera.setViewOffset(w, h, (cx - r.left) * pr, (cy - r.top) * pr, 1, 1);
     renderer.setRenderTarget(pickRT); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(pickScene, camera);
-    renderer.readRenderPixels ? null : null;
+    (renderer as unknown as { readRenderPixels?: unknown }).readRenderPixels ? null : null;
     renderer.readRenderTargetPixels(pickRT, 0, 0, 1, 1, pickBuf);
     renderer.setRenderTarget(null); camera.clearViewOffset();
     const id = pickBuf[0] + pickBuf[1] * 256; return id ? id - 1 : -1;
   };
 
   // ---- camera flights ----
-  let flight = null;
+  let flight: { t0: number; ms: number; a: THREE.Vector3; b: THREE.Vector3; pa: THREE.Vector3; pb: THREE.Vector3 } | null = null;
   V.flyTo = (target, pos, ms = 1100) => {
     if (reduceMotion) ms = 0;
     flight = { t0: performance.now(), ms, a: controls.target.clone(), b: target.clone(), pa: camera.position.clone().sub(controls.target), pb: pos.clone().sub(target) };

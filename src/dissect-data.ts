@@ -1,5 +1,5 @@
 // Dissection depth (1 = most superficial ... 4 = deepest) and body region per muscle group key.
-export const DEPTH = {
+export const DEPTH: Record<string, number> = {
   galea: 1, frontalis: 1, occipitalis: 1, temporoparietalis: 1, temporalis: 1, orbOculi: 1, orbOris: 1, zygomaticus: 1, masseter: 1, mentalis: 1, facial: 1,
   scm: 1, trapezius: 1, deltoid: 1, pecMajor: 1, lat: 1, extOblique: 1, lineaAlba: 1, inguinal: 1, teresMajor: 1, tlf: 1,
   gluteMax: 1, sartorius: 1, rectusFem: 1, vastLat: 1, vastMed: 1, gracilis: 1, adductorLongus: 1, tfl: 1, itb: 1, patellarTendon: 1,
@@ -13,10 +13,10 @@ export const DEPTH = {
   psoas: 4, iliacus: 4, quadLumb: 4, multifidus: 4, diaphragm: 4, intercostals: 4, pelvicFloor: 4, longusColli: 4, longusCapitis: 4, interosseous: 4, interosseousArm: 4, longPlantar: 4,
 };
 // name-level overrides (lowercase substring of the part name)
-export const DEPTH_BY_NAME = [['short head of biceps femoris', 2], ['biceps femoris (short head)', 2], ['fibularis brevis', 2], ['fibularis tertius', 2], ['extensor indicis', 3], ['extensor pollicis longus', 3]];
+export const DEPTH_BY_NAME: [name: string, depth: number][] = [['short head of biceps femoris', 2], ['biceps femoris (short head)', 2], ['fibularis brevis', 2], ['fibularis tertius', 2], ['extensor indicis', 3], ['extensor pollicis longus', 3]];
 export const REGIONS = ['Head & neck', 'Shoulder & arm', 'Forearm & hand', 'Chest & abdomen', 'Back', 'Hip & glute', 'Thigh', 'Leg & foot'];
-const R = (r, ks) => ks.split(' ').forEach(k => REGION[k] = r);
-export const REGION = {};
+const R = (r: string, ks: string) => ks.split(' ').forEach(k => REGION[k] = r);
+export const REGION: Record<string, string> = {};
 R('Head & neck', 'galea frontalis occipitalis temporoparietalis temporalis orbOculi orbOris zygomaticus masseter mentalis facial pterygoids scm hyoid longusColli longusCapitis scalenes suboccipitals splenius');
 R('Shoulder & arm', 'deltoid supraspinatus infraspinatus teresMinor teresMajor subscapularis biceps brachialis coracobrachialis triceps anconeus');
 R('Forearm & hand', 'brachioradialis pronatorTeres pronatorQuad fcr fcu palmaris fds fdp fpl wristExtensors extDigitorum thumbExt supinator flexRetinaculum interosseousArm thenar hypothenar handIntrinsic');
