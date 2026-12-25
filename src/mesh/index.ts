@@ -1,5 +1,5 @@
 import workerSource from './mesh.worker.ts?worker';
-import { fetchPack, HttpError } from './decode';
+import { fetchPack, LoadError } from './decode';
 import { boneSamples, centroids, liftDirections } from './lift';
 import { attachViews, mergePack, type MergedPack, type PackData } from './merge';
 import type { FromWorker, ToWorker } from './mesh.worker';
@@ -19,7 +19,7 @@ export async function loadBody(urls: Record<PackName, string>, onProgress: (pack
       const w = new MeshWorker(src); workers.push(w);
       const m = await w.ask({ url, shown: urls[k], idBase: ID_BASE[k], samples: k === 'bones' }, progress);
       if ('pack' in m) { if (k !== 'bones') w.stop(); return { data: m.pack, w }; }
-    } catch (e) { if (e instanceof HttpError) throw e; console.warn('Mesh worker unavailable, using the main thread:', e); }
+    } catch (e) { if (e instanceof LoadError) throw e; console.warn('Mesh worker unavailable, using the main thread:', e); }
     return { data: mergePack(await fetchPack(url, progress, urls[k]), ID_BASE[k]), w: null };
   };
   try {
@@ -31,7 +31,7 @@ export async function loadBody(urls: Record<PackName, string>, onProgress: (pack
   } finally { workers.forEach(w => w.stop()); URL.revokeObjectURL(src); }
 }
 
-// Request/response wrapper. Rejects with HttpError for a failed download, any other error means "do it on the main thread".
+// Request/response wrapper. Rejects with LoadError when the file itself is the problem, any other error means "do it on the main thread".
 class MeshWorker {
   private w: Worker;
   constructor(src: string) { this.w = new Worker(src); }
@@ -39,7 +39,7 @@ class MeshWorker {
     return new Promise((resolve, reject) => {
       this.w.onmessage = ({ data }: MessageEvent<FromWorker>) => {
         if ('progress' in data) onProgress?.(data.progress);
-        else if ('error' in data) reject(data.http ? new HttpError(data.error) : new Error(data.error));
+        else if ('error' in data) reject(data.final ? new LoadError(data.error) : new Error(data.error));
         else resolve(data);
       };
       this.w.onerror = e => { e.preventDefault(); reject(new Error(e.message || 'worker failed to start')); };

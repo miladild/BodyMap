@@ -1,35 +1,46 @@
 import type { PartMeta } from '../types';
+import { MAGIC, unpack } from './unpack';
 
 // Fetch + inflate packed part files. No DOM and no three.js: runs in the worker and, as a fallback, on the main thread.
 export interface RawPack { meta: PartMeta[]; buf: ArrayBuffer; base: number } // base: byte offset of the payload in buf
-export class HttpError extends Error {}
+export class LoadError extends Error {} // the file is missing or unusable: trying again on the main thread cannot help
 
 export async function fetchPack(url: string, onProgress: (f: number) => void, shown = url): Promise<RawPack> {
   const res = await fetch(url);
-  if (!res.ok) throw new HttpError('HTTP ' + res.status + ' for ' + shown);
-  const bytes = await readBody(res, onProgress);
-  return new URL(url, 'http://x/').pathname.endsWith('.bin') ? parseBin(bytes) : parseJson(bytes);
+  if (!res.ok) throw new LoadError('HTTP ' + res.status + ' for ' + shown);
+  const packed = new URL(url, 'http://x/').pathname.endsWith('.bin');
+  const bytes = await readBody(res, onProgress, packed ? shown : null);
+  return packed ? unpack(bytes) : parseJson(bytes);
 }
 
-async function readBody(res: Response, onProgress: (f: number) => void): Promise<Uint8Array<ArrayBuffer>> {
-  const total = +(res.headers.get('content-length') || 0);
-  if (!res.body || !total) { const all = new Uint8Array(await res.arrayBuffer()); onProgress(1); return all; }
-  // content-length is the compressed size when the host compresses in transit, so the buffer may have to grow
-  const reader = res.body.getReader(); let all = new Uint8Array(total), got = 0;
+// packed: name of a binary pack, null for JSON. A binary pack starts with its own length: content-length is the compressed size
+// when the host compresses in transit, and is missing when it does so on the fly.
+async function readBody(res: Response, onProgress: (f: number) => void, packed: string | null): Promise<Uint8Array<ArrayBuffer>> {
+  let total = +(res.headers.get('content-length') || 0), known = packed === null;
+  if (!res.body || (known && !total)) { const all = new Uint8Array(await res.arrayBuffer()); if (packed !== null) packLength(all, packed, true); onProgress(1); return all; }
+  const reader = res.body.getReader(); let all = new Uint8Array(total || 65536), got = 0;
   for (;;) {
     const { done, value } = await reader.read(); if (done) break;
-    if (got + value.length > all.length) { const grown = new Uint8Array(Math.max(all.length * 2, got + value.length)); grown.set(all.subarray(0, got)); all = grown; }
-    all.set(value, got); got += value.length; onProgress(Math.min(1, got / total));
+    if (got + value.length > all.length) all = resize(all, got, Math.max(all.length * 2, got + value.length));
+    all.set(value, got); got += value.length;
+    if (!known && got >= 8) {
+      try { total = packLength(all.subarray(0, got), packed!); } catch (e) { reader.cancel().catch(() => {}); throw e; }
+      known = true; if (all.length !== total) all = resize(all, got, Math.max(total, got));
+    }
+    if (known) onProgress(Math.min(1, got / total));
   }
-  return all.subarray(0, got);
+  all = all.subarray(0, got); if (packed !== null) packLength(all, packed, true);
+  return all;
 }
+function resize(a: Uint8Array<ArrayBuffer>, used: number, size: number) { const b = new Uint8Array(size); b.set(a.subarray(0, used)); return b; }
 
-// 'BMPK', uint32 metaLength, meta JSON padded with spaces, payload
-function parseBin(all: Uint8Array<ArrayBuffer>): RawPack {
-  const view = new DataView(all.buffer, all.byteOffset, all.byteLength);
-  if (all.length < 8 || view.getUint32(0, true) !== 0x4b504d42) throw new Error('Not a BMPK mesh pack.');
-  const base = 8 + view.getUint32(4, true);
-  return { meta: JSON.parse(new TextDecoder().decode(all.subarray(8, base))), buf: all.buffer, base: all.byteOffset + base };
+// Checks the start of a binary pack and returns the length of the whole file
+function packLength(b: Uint8Array<ArrayBuffer>, name: string, whole = false): number {
+  const magic = String.fromCharCode(...b.subarray(0, 4)), total = b.length < 8 ? 0 : new DataView(b.buffer, b.byteOffset).getUint32(4, true);
+  if (/^BMP./.test(magic) && magic !== MAGIC) throw new LoadError(`${name} has mesh format ${magic}, but this version of the app reads ${MAGIC}. Rebuild the mesh packs.`);
+  if (magic !== MAGIC) throw new LoadError(`${name} is not a mesh pack.`);
+  if (whole && b.length !== total) throw new LoadError(`${name} is incomplete (${b.length} of ${total} bytes).`);
+  return total;
 }
 
 // { meta, bytes, gz }: gz is the gzipped payload in base64
