@@ -224,7 +224,7 @@ export function createNav(api: AppApi): Nav {
   const help = document.createElement('div'); help.className = 'nav-help'; help.id = 'nav-help'; help.hidden = true; help.setAttribute('role', 'dialog'); help.setAttribute('aria-labelledby', 'nav-help-h'); help.innerHTML = HELP; view.appendChild(help);
   const btn = (a: string) => el.querySelector<HTMLElement>(`[data-nav="${a}"]`)!;
   function buttons() { btn('back').setAttribute('aria-disabled', String(!hist.canBack)); btn('next').setAttribute('aria-disabled', String(!hist.canForward)); }
-  function openMap(on: boolean) { map.el.hidden = !on; view.classList.toggle('mapped', on); btn('map').setAttribute('aria-expanded', String(on)); if (on) lookedAt(); }
+  function openMap(on: boolean) { if (!on && map.el.contains(document.activeElement)) btn('map').focus({ preventScroll: true }); map.el.hidden = !on; view.classList.toggle('mapped', on); btn('map').setAttribute('aria-expanded', String(on)); if (on) lookedAt(); }
   let covered = false, restore = false; // restore: the map was closed to make room
   function cover(on: boolean) {
     if (on === covered) return; covered = on;

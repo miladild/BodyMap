@@ -31,5 +31,5 @@ export interface AppApi {
   stopPlay(): void;
   keepFigure(): (toured: LineId | null) => void;     // remembers the lines and the view; call the result to bring them back. toured: the line tourStation showed since
   tourStation(line: LineId, station: number): void;  // shows that line alone and goes to one of its stations
-  announce(text: string): void;                      // screen reader message
+  announce(text: string, wait?: number): void;       // screen reader message; wait: ms of quiet before it is read, for what changes with every letter typed
 }

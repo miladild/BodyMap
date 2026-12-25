@@ -60,13 +60,14 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     function suggest() {
       const q = input.value.trim(), found = suggestions(q), note = found.note; options = found.options;
       active = -1; input.removeAttribute('aria-activedescendant');
-      listEl.replaceChildren(...(note ? [h('div', 'msnote', note)] : []), ...options.map((o, i) => {
+      const hint = h('div', 'msnote', note); hint.setAttribute('aria-hidden', 'true'); // not an option, and it is announced
+      listEl.replaceChildren(...(note ? [hint] : []), ...options.map((o, i) => {
         const b = h('div', 'msopt', h('span', '', o.text), h('small', '', o.sub)); b.id = id + i; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', 'false');
         b.addEventListener('click', () => pick(o));
         return b;
       }));
       listEl.hidden = false; input.setAttribute('aria-expanded', 'true');
-      if (q) api.announce(options.length ? `${options.length} suggestion${options.length === 1 ? '' : 's'}${note ? '. ' + note : ''}` : note);
+      if (q) api.announce(options.length ? `${options.length} suggestion${options.length === 1 ? '' : 's'}${note ? '. ' + note : ''}` : note, 600);
     }
     function mark(i: number) {
       active = i;
@@ -190,17 +191,23 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     cmpBar.hidden = !comparing;
     const c = shownHere() ? api.chain() : null, l = line(), on = !!c && !!l && c.focus === l.id, step = on ? c.step : -1, n = l?.stations.length ?? 0;
     barStep.hidden = step < 0; const play = body.querySelector<HTMLElement>('.play'); if (play) play.hidden = shownHere() || comparing; // it is there already
+    keepFocus(cmpBar, barStep, play);
     where.textContent = step < 0 ? '' : `${step + 1} / ${n}`;
     for (const [prev, next] of [[barPrev, barNext], ...(stepper ? [[stepper.prev, stepper.next]] : [])]) { // not `disabled`: that drops the keyboard focus
       prev.setAttribute('aria-disabled', String(step <= 0)); next.setAttribute('aria-disabled', String(step >= n - 1));
     }
     if (!stepper) return;
     stepper.at.textContent = step < 0 ? '' : `Station ${step + 1} of ${n}: ${l!.stations[step].name}`;
-    stepper.prev.hidden = stepper.next.hidden = step < 0;
+    stepper.prev.hidden = stepper.next.hidden = step < 0; keepFocus(stepper.prev, stepper.next);
     stepper.go.textContent = step < 0 ? 'Walk the chain' : 'Start again';
     body.querySelectorAll<HTMLElement>('.mvchain > li').forEach((li, i) => { li.classList.toggle('on', i === step); const b = li.querySelector('button')!; if (i === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   }
   let stepper: { go: HTMLElement; prev: HTMLElement; next: HTMLElement; at: HTMLElement } | null = null; // in the result
+  /** A button that just went away must not take the keyboard focus with it. */
+  function keepFocus(...gone: (HTMLElement | null)[]) {
+    const at = document.activeElement, el = gone.find(e => e?.hidden && e.contains(at)); if (!el) return;
+    (body.contains(el) ? body.querySelector<HTMLElement>('h2')! : api.canvas).focus({ preventScroll: true });
+  }
 
   /* ---------------- the result ---------------- */
   const link = (s: Source, label: string) => { const a = h('a', '', label); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
@@ -464,9 +471,10 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     open: ex => choose(ex, '', []),
     sync,
     loaded() {
-      if (other) return renderCompare();
-      if (!current || result) return;
-      result = analyse(current); focus = defaultLine(result); draw(); render();
+      if (!current || result && !other) return;
+      const had = body.contains(document.activeElement); // searched before the model was there: the result is drawn again
+      if (other) renderCompare(); else { result = analyse(current); focus = defaultLine(result); draw(); render(); }
+      if (had && !body.contains(document.activeElement)) body.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
     },
   };
 }

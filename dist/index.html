@@ -16,6 +16,7 @@
   --bone:#efe6d6;
   --muted:#939cab;
   --rule:rgba(239,230,214,.14);
+  --edge:rgba(239,230,214,.42); /* border of form fields: 3:1 (WCAG 1.4.11) */
   --gold:#d6b88a;
   --display:'Cormorant Garamond','Iowan Old Style','Palatino Linotype',Georgia,serif;
   --body:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif;
@@ -48,7 +49,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16p
 .viewport{position:absolute;inset:0}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
 #gl.dragging{cursor:grabbing}
-#gl:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+#gl:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+input::placeholder{color:var(--muted);opacity:1}
 .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
 .lb{touch-action:none;position:absolute;left:0;top:0;transform:translate(-50%,-50%);will-change:transform;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;
   font-family:var(--mono);font-size:11px;color:#f6efe2;white-space:nowrap;transition:opacity .25s}
@@ -72,9 +74,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16p
 .lpop{position:absolute;top:100%;margin-top:6px;right:0;width:250px;background:rgba(12,17,27,.96);border:1px solid var(--rule);border-radius:4px;padding:10px 12px;display:none;box-shadow:0 18px 40px rgba(0,0,0,.5);z-index:8}
 .lpop.on{display:block}
 .lpop .row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
-.lpop .row label{font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.lpop .row label{font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;flex:1;min-height:32px}
 .lpop input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
-.lpop input[type=range]{width:100%;accent-color:var(--gold)}
+.lpop input[type=range]{width:100%;min-height:24px;accent-color:var(--gold)}
 .lpop .sub{font-size:11.5px;color:var(--muted);margin:2px 0 6px}
 .ctl.rel{position:relative}
 .camrow{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -208,7 +210,7 @@ aside.panel{min-width:0;height:calc(100vh - 128px);min-height:640px;overflow:aut
 .kv p{margin:0;font-size:13.5px;color:#d8d0c1}
 .multi{font-size:12.5px;color:var(--muted);margin-top:10px}
 .search label{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-.search input{width:100%;margin-top:6px;min-height:40px;border:1px solid var(--rule);background:#0a0e16;border-radius:2px;padding:0 12px}
+.search input{width:100%;margin-top:6px;min-height:40px;border:1px solid var(--edge);background:#0a0e16;border-radius:2px;padding:0 12px}
 .results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .results button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:32px;padding:0 9px;font-size:12.5px;cursor:pointer}
 .results .none{font-size:12.5px;color:var(--muted)}
@@ -222,7 +224,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .tabs [role=tab]{border:0;background:transparent;cursor:pointer;font-family:var(--display);font-size:19px;font-weight:600;color:var(--muted);padding:6px 10px 8px;border-bottom:2px solid transparent;min-height:40px}
 .tabs [role=tab][aria-selected=true]{color:var(--bone);border-bottom-color:var(--gold)}
 .solochip{margin-left:auto;border:1px solid var(--gold);background:rgba(214,184,138,.12);color:var(--bone);border-radius:2px;font-size:11.5px;min-height:30px;padding:0 8px;cursor:pointer}
-.msec input{width:100%;min-height:40px;border:1px solid var(--rule);background:#0a0e16;border-radius:2px;padding:0 12px;margin:2px 0 6px}
+.msec input{width:100%;min-height:40px;border:1px solid var(--edge);background:#0a0e16;border-radius:2px;padding:0 12px;margin:2px 0 6px}
 .mkey{font-size:11.5px;color:var(--muted);margin:0 0 6px}
 .mreg{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:14px 0 4px;display:flex;justify-content:space-between}
 .mreg span{color:var(--muted)}
@@ -240,7 +242,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .mi{border:1px solid transparent;background:transparent;border-radius:2px;min-height:32px;min-width:32px;display:grid;place-items:center;cursor:pointer;color:var(--muted);padding:0}
 .mi svg{width:15px;height:15px}
 .mi:hover{border-color:var(--rule);color:var(--bone)}
-.mi.eye[aria-pressed=false]{color:#f08a7a;opacity:.8}
+.mi.eye[aria-pressed=false]{color:#f08a7a}
 .mi.solo[aria-pressed=true]{color:var(--ink);background:var(--gold)}
 .mnote{font-size:12.5px;color:var(--muted);margin:6px 0}
 .card .acts{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
@@ -317,7 +319,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .tabs [role=tab]{padding:6px 8px 8px}
 .mini button:disabled{opacity:.4;cursor:default;border-color:var(--rule)}
 .tfil{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
-.tfil select{min-width:0;min-height:40px;border:1px solid var(--rule);background:#0a0e16;color:var(--bone);font:inherit;font-size:13px;border-radius:2px;padding:0 8px;cursor:pointer}
+.tfil select{min-width:0;min-height:40px;border:1px solid var(--edge);background:#0a0e16;color:var(--bone);font:inherit;font-size:13px;border-radius:2px;padding:0 8px;cursor:pointer}
 .tlist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .trow{display:grid;gap:1px;width:100%;min-height:44px;text-align:left;border:0;background:transparent;border-radius:2px;padding:6px 8px;cursor:pointer}
 .trow:hover{background:rgba(239,230,214,.05)}
@@ -421,7 +423,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 
 /* movement search */
 .msearch{position:relative;flex:1 1 260px;max-width:520px;min-width:0}
-.msfield{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 10px;border:1px solid rgba(214,184,138,.45);border-radius:3px;background:#0e1420}
+.msfield{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 10px;border:1px solid rgba(214,184,138,.62);border-radius:3px;background:#0e1420}
 .msfield:focus-within{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .msfield svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--gold);stroke-width:1.5;stroke-linecap:round}
 .msfield input{flex:1;min-width:0;min-height:40px;border:0;background:transparent;outline:none;font-size:15px}
@@ -437,7 +439,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .msopt:hover{background:rgba(239,230,214,.06)}
 .msopt.on{background:rgba(214,184,138,.18);box-shadow:inset 2px 0 0 var(--gold)}
 .mv h2{font-size:28px;line-height:1.05}
-.mv h2:focus{outline:none}
+.mv h2:focus:not(:focus-visible){outline:none}
 .mv h3{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:16px 0 6px}
 .mv p{margin:4px 0;font-size:13.5px;color:#d8d0c1}
 .mv .tm{font-size:12px;color:var(--muted)}
@@ -589,7 +591,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 #learn-body .lcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 #learn-body .lcol button{display:flex;align-items:baseline}
 #learn-body .lcol small{margin-left:auto;padding-left:8px;flex:none}
-#learn-body h2:focus{outline:none}
+#learn-body h2:focus:not(:focus-visible){outline:none}
 #learn-body .trefs{font-size:12px;color:var(--muted);margin:8px 0 0}
 .lchoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px}
 .lchoices button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:44px;padding:4px 8px;font-size:13.5px;line-height:1.25;cursor:pointer;overflow-wrap:anywhere}
@@ -604,6 +606,53 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   body:has(#tab-learn:not([hidden]) .lq-live) .stage{height:52vh;min-height:300px}
   body:has(#tab-learn:not([hidden]) .lq-live) .stage :is(.controls,.bottombar,.nav,.caption){display:none}
 }
+
+/* not by colour alone: an unticked box is empty, a hidden muscle has a struck-through eye, assisting is dashed */
+.lrow .add[aria-pressed="false"] .bx{color:transparent}
+.mi.eye[aria-pressed=false]{position:relative}
+.mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:2px solid;transform:rotate(-45deg)}
+.tbtns.a button,.mvms button.assist,.mvtouch button.assist,.mvoff button.assist{border-left-style:dashed}
+.mvkey i{width:0;height:13px;border-radius:0;border-left:3px solid #ff6a55;background:none}
+.mvkey i.assist{background:none;border-left:3px dashed #f0dfc0}
+.mvkey i.passes{width:10px;height:10px;border-radius:50%}
+.mvchain li.assist .dot{outline:2px dashed #f0dfc0;outline-offset:1px}
+/* a focus ring inside a row that scrolls sideways is not cut off */
+.peelrow :focus-visible,.camrow :focus-visible{outline-offset:-2px}
+
+/* small print: nothing under 10.5 px */
+.ctl-label,.lv,.ev,.vw,.peel kbd,.mside.na,.tbtns small,.lchoices small,.mvst small,.mvjoints p small{font-size:10.5px}
+.ev,.vw{letter-spacing:.05em}
+@media (max-width:900px),(pointer:coarse){
+  .ctl-label,.lv,.ev,.vw,.tbtns small,.lchoices small,.mvst small,.mvjoints p small{font-size:11px}
+  /* 16 px: phones do not zoom into the field */
+  .search input,.msec input,.tfil select,.mvpick input{font-size:16px}
+}
+
+/* more contrast when the system asks for it */
+@media (prefers-contrast: more){
+  :root{--muted:#c5ccd8;--rule:rgba(239,230,214,.45);--edge:rgba(239,230,214,.7)}
+  .lb.back{opacity:.7}
+  .lb.dim:not(.hide){opacity:.85}
+  .card .fine{opacity:1}
+  .lb .t,.ml,.caption,.welcome{background:var(--ink)}
+}
+
+/* forced colours (Windows contrast themes): states drawn with fills and shadows need another sign */
+@media (forced-colors: active){
+  .seg button[aria-pressed=true],.layers-btn[aria-expanded=true],.mi.solo[aria-pressed=true],.card .acts button[aria-pressed=true],
+  .lrow .add[aria-pressed=true] .bx{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .lrow .add[aria-pressed=false] .bx{forced-color-adjust:none;color:transparent;border-color:CanvasText} /* else its tick shows */
+  .tabs [role=tab][aria-selected=true]{border-bottom-color:Highlight}
+  .msopt.on,.trow[aria-pressed=true],.mvlines button[aria-pressed=true],.mvchain li.on>.mvst,.steps li.on button,.lrow.sel .pick,
+  .card ul.stack li.here,.nav-r[aria-current]{outline:2px solid Highlight;outline-offset:-2px}
+  .nav-r{fill:Canvas;stroke:CanvasText}
+  .nav-r[aria-current]{fill:Highlight}
+  .nav-r:focus-visible{fill:CanvasText;stroke:Highlight}
+  .msfield:focus-within{outline:2px solid Highlight}
+  .bar i{background:Highlight}
+  .tk i,.lv,.ev{border:1px solid CanvasText}
+  .lb .k{border-color:CanvasText}
+}
 </style>
 </head>
 <body>
@@ -616,8 +665,8 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
     <label class="sr" for="mv-q">Search a training movement or muscle</label>
     <div class="msfield">
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6L14 14"/></svg>
-      <input id="mv-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mv-list" placeholder="Search a movement, e.g. chest press" autocomplete="off" spellcheck="false">
-      <kbd title="Press / to search">/</kbd>
+      <input id="mv-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mv-list" placeholder="Search a movement, e.g. chest press" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+      <kbd title="Press / to search" aria-hidden="true">/</kbd>
     </div>
     <div class="mschips"><span>Try</span><button type="button" data-q="chest press">chest press</button><button type="button" data-q="squat">squat</button><button type="button" data-q="pull up">pull up</button></div>
     <div class="mslist" id="mv-list" role="listbox" aria-label="Suggestions" hidden></div>
@@ -644,7 +693,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
       </div>
       <div class="ctl rel">
         <span class="ctl-label" id="lab-lay">Layers</span>
-        <div class="seg"><button type="button" class="layers-btn" id="layers-btn" aria-expanded="false" aria-controls="lpop">Layers ▾</button></div>
+        <div class="seg"><button type="button" class="layers-btn" id="layers-btn" aria-label="Layers" aria-expanded="false" aria-controls="lpop">Layers ▾</button></div>
         <div class="lpop" id="lpop" role="group" aria-label="Layers">
           <div class="row"><label><input type="checkbox" id="ly-skin" checked> Skin (x-ray)</label></div>
           <input type="range" id="ly-skinop" min="0" max="100" value="35" aria-label="Skin opacity">
@@ -679,11 +728,11 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
       <div class="peelrow">
         <div class="seg">
           <button type="button" id="peel-prev" aria-label="Restore one layer">‹</button>
-          <button type="button" data-peel="0" aria-pressed="true" title="All muscles">All</button>
-          <button type="button" data-peel="1" aria-pressed="false" title="Remove layer 1">−L1</button>
-          <button type="button" data-peel="2" aria-pressed="false" title="Remove layers 1–2">−L2</button>
-          <button type="button" data-peel="3" aria-pressed="false" title="Remove layers 1–3">−L3</button>
-          <button type="button" data-peel="4" aria-pressed="false" title="Bones only">Bones</button>
+          <button type="button" data-peel="0" aria-pressed="true" title="All muscles" aria-label="All muscles">All</button>
+          <button type="button" data-peel="1" aria-pressed="false" title="Remove layer 1" aria-label="−L1: remove layer 1">−L1</button>
+          <button type="button" data-peel="2" aria-pressed="false" title="Remove layers 1–2" aria-label="−L2: remove layers 1–2">−L2</button>
+          <button type="button" data-peel="3" aria-pressed="false" title="Remove layers 1–3" aria-label="−L3: remove layers 1–3">−L3</button>
+          <button type="button" data-peel="4" aria-pressed="false" title="Bones only" aria-label="Bones only">Bones</button>
           <button type="button" id="peel-next" aria-label="Remove one more layer">›</button>
         </div>
         <div class="seg">
@@ -698,7 +747,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
         <button type="button" data-cam="back" aria-pressed="false">Back</button>
         <button type="button" data-cam="left" aria-pressed="false">Left</button>
         <button type="button" data-cam="right" aria-pressed="false">Right</button>
-        <button type="button" data-cam="q" aria-pressed="true">¾</button>
+        <button type="button" data-cam="q" aria-pressed="true" aria-label="Three-quarter view" title="Three-quarter view">¾</button>
       </div>
       <div class="seg"><button type="button" id="smooth" aria-pressed="true" title="Glide to the parts you open. Off: the view jumps there at once">Smooth motion</button><button type="button" id="spin" aria-pressed="false" title="Gentle auto-rotate">Auto-rotate</button></div>
     </div>
@@ -783,7 +832,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
     <p>The model data shipped with this page (skin.json, muscles.json, bones.json) is derived from BodyParts3D (decimated, smoothed, reshaped for the female form, with added plantar fascia, thoracolumbar fascia, sacrotuberous and patellar ligament sheets) and is shared under the same CC BY-SA 2.1 JP licence. Rendering: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT).</p>
   </div>
 </footer>
-<div class="tip" id="tip" role="tooltip"></div>
+<div class="tip" id="tip" aria-hidden="true"></div>
 <div class="sr" aria-live="polite" id="live"></div>
 <script src="app.js"></script>
 </body>

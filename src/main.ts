@@ -70,10 +70,10 @@ window.__S = S;
 let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null, learnUI: LearnUI | null = null;
 const chainOn = () => !S.mus && S.train?.chain || null; // the lines of a movement, unless a muscle card is in front
 const live = $('#live');
-let toSay: string[] = [], sayTimer = 0;
+let toSay: string[] = [], sayTimer = 0, typing = false;
 function announce(t: string, wait = 30) { // messages of one action are read together; a newer one within `wait` ms while typing replaces them
-  if (wait > 30) toSay = []; toSay.push(t); live.textContent = ''; clearTimeout(sayTimer);
-  sayTimer = setTimeout(() => { live.textContent = [...new Set(toSay)].join('. ').replace(/([.…!])\. /g, '$1 '); toSay = []; }, wait);
+  if (wait > 30 || typing) toSay = []; typing = wait > 30; toSay.push(t); live.textContent = ''; clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => { live.textContent = [...new Set(toSay)].join('. ').replace(/([.…!])\. /g, '$1 '); toSay = []; typing = false; }, wait);
 }
 const focusIn = (e: Element) => e.contains(document.activeElement);
 const toFigure = () => canvas.focus({ preventScroll: true });
@@ -466,7 +466,7 @@ function setMorph(m: number) {
   V.request();
 }
 function morphTo(b: number) {
-  if (reduceMotion) { setMorph(b); queueMuscleLabels(); return; }
+  if (reduceMotion) { morph = null; setMorph(b); queueMuscleLabels(); return; }
   morph = { a: S.m, b, t0: performance.now(), ms: 700 }; V.request();
 }
 
@@ -541,12 +541,13 @@ function toggleLine(id: LineId) {
   else { S.sel.push(id); S.primary = id; autoDepth(LBY[id]); announce(`${LBY[id].name} added. ${S.sel.length} lines shown.`); }
   S.step = -1; afterSel();
 }
+let cardPicks = 0; // lines shown from a muscle's card: the reader's own choice, also when a tour shows that line already
 /** Remembers the lines and the view. What it returns brings them back: the lines while `toured` is still the one shown, the view unless something else was put in front. */
 function keepFigure() {
-  const sel = [...S.sel], primary = S.primary, target = V?.controls.target.clone(), pos = V?.camera.position.clone();
+  const sel = [...S.sel], primary = S.primary, target = V?.controls.target.clone(), pos = V?.camera.position.clone(), picked = cardPicks;
   return (toured: LineId | null) => {
     if (toured) {
-      if (S.sel.length !== 1 || S.primary !== toured) return; // another line was chosen since
+      if (S.sel.length !== 1 || S.primary !== toured || picked !== cardPicks) return; // another line was chosen since, or this one from a card
       stopPlay(); S.sel = [...sel]; S.primary = primary; S.step = -1; capEl.classList.remove('on');
       if (!S.train) autoDepth(LBY[primary!]); else if (S.train.back.auto && !DEEP_LINES[primary!]) S.train.back = { peel: 0, auto: false }; // an exercise chose its own level
       afterSel();
@@ -653,6 +654,8 @@ $('#ly-skinop').addEventListener('input', e => { S.skinOp = +(e.target as HTMLIn
 /* ---------------- sex ---------------- */
 document.querySelectorAll<HTMLElement>('[data-sex]').forEach(b => b.addEventListener('click', () => {
   const s = b.dataset.sex as Sex; if (s === S.sex) return; S.sex = s;
+  const x = S.mus; // src/nav moves the camera with the shorter or taller figure: what closing the card compares with and returns to moves alike
+  if (x && V) for (const p of [x.view, V.flying() ? null : x.dest]) if (p) { const y = p.target.y * ((1 - 0.045 * (s === 'f' ? 1 : 0)) / (1 - 0.045 * S.m) - 1); p.target.y += y; p.pos.y += y; }
   document.querySelectorAll<HTMLElement>('[data-sex]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.sex === s)));
   V && morphTo(s === 'f' ? 1 : 0); announce((s === 'f' ? 'Female figure' : 'Male figure') + '. The myofascial lines are the same in both sexes.');
 }));
@@ -665,6 +668,7 @@ function showMotion() { smoothB.setAttribute('aria-pressed', String(!reduceMotio
 showMotion();
 smoothB.addEventListener('click', () => {
   setSmoothMotion(reduceMotion); showMotion(); V.controls.enableDamping = !reduceMotion; if (reduceMotion && S.spin) { S.spin = V.controls.autoRotate = false; spinB.setAttribute('aria-pressed', 'false'); }
+  MUSP.forEach(p => { AN.lift[p.gid] = reduceMotion ? 0 : AN.tl[p.gid]; AN.fade[p.gid] = AN.tf[p.gid]; }); animating.clear(); applyAll(); // peeled layers float aside only with motion
   lastInteract = performance.now(); V.request(); announce(reduceMotion ? 'Smooth motion off: the view jumps to where you go' : 'Smooth motion on');
 });
 spinB.addEventListener('click', () => { S.spin = !S.spin; V.controls.autoRotate = S.spin; spinB.setAttribute('aria-pressed', String(S.spin)); V.request(); });
@@ -789,7 +793,7 @@ function openCard(p: Part, from?: HTMLElement | null, o: CardOptions = {}) {
 function lineRow(l: Line, p: Part): LineRow {
   const st = stationFor(l, p), o = lineObjs[l.id];
   const station = (i: number): Station | undefined => { const n = o.nodes[i], ref = n?.ref; return l.st[i] && ref ? { name: shortName(l.st[i][0]), part: ref[0] ? PACKS()[ref[0]][ref[1]] : null } : undefined; };
-  return { id: l.id, name: l.name, color: l.color, text: st == null ? 'Part of this chain.' : `Station ${st + 1} of ${l.st.length}: ${shortName(l.st[st][0])}.`, prev: st == null ? undefined : station(st - 1), next: st == null ? undefined : station(st + 1), select: () => selectOnly(l.id) };
+  return { id: l.id, name: l.name, color: l.color, text: st == null ? 'Part of this chain.' : `Station ${st + 1} of ${l.st.length}: ${shortName(l.st[st][0])}.`, prev: st == null ? undefined : station(st - 1), next: st == null ? undefined : station(st + 1), select: () => { cardPicks++; selectOnly(l.id); } };
 }
 let stepping = false; // the card gives the focus back after a step: no preview for that
 const panelHooks: PanelHooks = {
@@ -828,7 +832,8 @@ function setFade(on: boolean) { if (S.mus && S.mus.fade !== on) { S.mus.fade = o
 /** Back to what was there before; the camera too, unless it has been moved by hand since. */
 function exitExplore(restore: boolean) {
   const x = S.mus; if (!x) return false; S.mus = null;
-  const d = x.dest, untouched = d && (V.flying() || (V.camera.position.distanceTo(d.pos) < 0.02 && V.controls.target.distanceTo(d.target) < 0.02));
+  // by eye and direction: the pivot may have moved along the line of sight (src/nav does that after the form changed)
+  const d = x.dest, untouched = d && (V.flying() || (V.camera.position.distanceTo(d.pos) < 0.02 && V.controls.target.clone().sub(V.camera.position).angleTo(d.target.clone().sub(d.pos)) < 0.01));
   applyAll(); renderMuscleListState();
   if (restore && untouched) V.flyTo(x.view.target, x.view.pos, 900);
   return true;
@@ -858,8 +863,9 @@ findEl.addEventListener('input', () => {
     leaveCard(); explore(hits.flatMap(r => r.parts), rowParts(hits[0], sideOf(leftPart(hits[0].parts))), true); frame(S.mus!.main, S.mus!.sel);
   } else if (S.mus?.quiet) exitExplore(true);
   applyAll();
-  announce(hits.length ? (fuzzy ? 'No exact match. Closest: ' + hits.slice(0, 3).map(r => r.name).join(', ') : `${hits.length} matching muscles highlighted`) : 'No match', 600);
+  sayHits(hits, fuzzy, 'highlighted');
 });
+function sayHits(hits: Row[], fuzzy: boolean, what: string) { announce(!hits.length ? 'No match' : fuzzy ? 'No exact match. Closest: ' + hits.slice(0, 3).map(r => r.name).join(', ') : `${hits.length} matching muscle${hits.length === 1 ? '' : 's'} ${what}`, 600); }
 findEl.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = resEl.querySelector<HTMLElement>('[data-r]'); if (b) b.click(); } });
 window.__fly = (x, y, z, cx, cy, cz) => { const t = new THREE.Vector3(x, y, z); V.flyTo(t, t.clone().add(new THREE.Vector3(cx, cy, cz)), 10); };
 window.__app = { S, applyAll: () => applyAll(), camPreset, setDepth, setMorph, V, setPeel: (n, o) => setPeel(n, o), rows: () => ROWS, isolateRow: (id, side) => isolateRow(ROWS.get(id)!, side || 'B'), findRows: q => findRows(q).hits.map(r => r.name), state: sd };
@@ -994,8 +1000,8 @@ function renderMuscleList() {
     html += `<h3 class="mreg">${reg}<span>${rs.length}</span></h3><ul class="mrows">` + rs.map(r => {
       const hasSides = r.parts.some(p => p.s !== 'C');
       return `<li class="mrow" data-r="${r.id}"><button type="button" class="mname" title="Open ${r.name}">${r.name}</button><span class="lv l${r.depth}" title="Dissection layer ${r.depth} of 4">L${r.depth}</span>` +
-        (hasSides ? `<button type="button" class="mside" aria-label="Side for ${r.name}: both sides">L+R</button>` : '<span class="mside na" aria-hidden="true">mid</span>') +
-        `<button type="button" class="mi eye" aria-pressed="true" aria-label="Show or hide ${r.name}">${ICON.eye}</button><button type="button" class="mi solo" aria-pressed="false" aria-label="Isolate ${r.name}">${ICON.solo}</button><button type="button" class="mi foc" aria-label="Focus camera on ${r.name}">${ICON.focus}</button></li>`;
+        (hasSides ? `<button type="button" class="mside" aria-label="L+R: ${r.name}, both sides">L+R</button>` : '<span class="mside na" aria-hidden="true">mid</span>') +
+        `<button type="button" class="mi eye" aria-pressed="true" aria-label="Show ${r.name}">${ICON.eye}</button><button type="button" class="mi solo" aria-pressed="false" aria-label="Isolate ${r.name}">${ICON.solo}</button><button type="button" class="mi foc" aria-label="Focus camera on ${r.name}">${ICON.focus}</button></li>`;
     }).join('') + '</ul>';
   });
   if (!hits.length) html += '<p class="mnote">No muscle matches. Try another name.</p>';
@@ -1017,13 +1023,13 @@ function renderMuscleListState() {
   if (musTab.hidden) return;
   mlist.querySelectorAll<HTMLElement>('.mrow').forEach(li => {
     const r = ROWS.get(li.dataset.r!)!; const ps = rowParts(r, r.side);
-    const sb = li.querySelector<HTMLElement>('button.mside'); if (sb) { sb.textContent = r.side === 'B' ? 'L+R' : r.side; sb.setAttribute('aria-label', `Side for ${r.name}: ${sideTxt(r.side)}`); }
+    const sb = li.querySelector<HTMLElement>('button.mside'); if (sb) { sb.textContent = r.side === 'B' ? 'L+R' : r.side; sb.setAttribute('aria-label', `${sb.textContent}: ${r.name}, ${sideTxt(r.side)}`); }
     li.querySelector<HTMLElement>('.eye')!.setAttribute('aria-pressed', String(!ps.every(p => S.hidden.has(p.gid))));
     li.querySelector<HTMLElement>('.solo')!.setAttribute('aria-pressed', String(ps.length && ps.every(p => S.solo.has(p.gid))));
     li.classList.toggle('peeled', r.depth <= S.peel);
   });
 }
-mfind.addEventListener('input', () => renderMuscleList());
+mfind.addEventListener('input', () => { renderMuscleList(); if (!ROWS.size) return; const { hits, fuzzy } = findRows(mfind.value); if (mfind.value.trim()) sayHits(hits, fuzzy, 'listed'); else announce('All muscles listed', 600); });
 $('#m-all').addEventListener('click', () => { endTrain(); S.hidden.clear(); S.solo.clear(); applyAll(); renderMuscleListState(); announce('All muscles shown'); });
 $('#m-reset').addEventListener('click', () => { leaveMuscle(); endTrain(); S.hidden.clear(); S.solo.clear(); S.autoPeeled = false; mfind.value = ''; renderMuscleList(); setPeel(0, { silent: true }); applyAll(); if (V) camPreset('q'); announce('Dissection reset: all muscles, no isolation'); });
 $('#solo-chip').addEventListener('click', () => { S.solo.clear(); applyAll(); renderMuscleListState(); announce('Isolation cleared'); });
@@ -1033,10 +1039,15 @@ function selectTab(id: string) {
   const panel = $('aside.panel'), was = document.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.dataset.tab ?? id, top = panel.scrollTop;
   document.querySelectorAll<HTMLElement>('[role=tab]').forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
   document.querySelectorAll<HTMLElement>('[role=tabpanel]').forEach(p => p.hidden = p.id !== 'tab-' + id);
+  if (id !== 'move') light(null); // lit from a list of the movement result, which a key can put away under a resting pointer
   if (id === 'mus') { if (listDue) renderMuscleList(); else renderMuscleListState(); }
   if (id !== was) { tabTop[was] = top; panel.scrollTop = tabTop[id] ?? 0; if (id === 'learn' || was === 'learn') learnUI?.tab(id === 'learn'); }
 }
-$('.tablist').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const ts = [...document.querySelectorAll<HTMLElement>('[role=tab]:not([hidden])')]; const i = ts.findIndex(t => t.getAttribute('aria-selected') === 'true'); const n = ts[(i + (e.key === 'ArrowRight' ? 1 : ts.length - 1)) % ts.length]; selectTab(n.dataset.tab!); n.focus(); } });
+$('.tablist').addEventListener('keydown', e => {
+  const ts = [...document.querySelectorAll<HTMLElement>('[role=tab]:not([hidden])')], i = ts.findIndex(t => t.getAttribute('aria-selected') === 'true');
+  const n = { ArrowRight: ts[(i + 1) % ts.length], ArrowLeft: ts[(i + ts.length - 1) % ts.length], Home: ts[0], End: ts[ts.length - 1] }[e.key]; if (!n) return;
+  e.preventDefault(); selectTab(n.dataset.tab!); n.focus(); // Home and End would scroll the page
+});
 
 /* ---- card actions ---- */
 function renderCardActs(p: Part) {
