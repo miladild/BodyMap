@@ -5,9 +5,20 @@ import { drawsPart, frustumPlanes, outside, partBoxes, RangeList, type Pass, typ
 // buffers; each has its own geometry object because the draw range lives there. The first range is drawn by three itself, the
 // others right after it with the same GL state, so the order is that of the index buffer.
 const PAD = 0.045;                     // metres a vertex shader may move a vertex out of its part's box: lift 0.018 + shrink 0.024
-const vp = new THREE.Matrix4(), planes = new Float32Array(24);
+const vp = new THREE.Matrix4(), planes = new Float32Array(24), eye = new THREE.Vector3();
+/** Distance from the eye to the box of part i, 0 inside it. */
+function gap(b: Float32Array, i: number, e: THREE.Vector3) {
+  const o = i * 6, x = Math.max(b[o] - e.x, 0, e.x - b[o + 3]), y = Math.max(b[o + 1] - e.y, 0, e.y - b[o + 4]), z = Math.max(b[o + 2] - e.z, 0, e.z - b[o + 5]); return Math.sqrt(x * x + y * y + z * z);
+}
 
-export interface PartRef extends PartBox { gid: number; io: number; nf: number }
+// Every part has a coarse and a fine list of triangles over the same vertices. The coarse one is enough while its edges are shorter than
+// this many pixels: the whole figure costs no more than without the fine one, and close up most parts are outside the view.
+const FINE_PX = 7;
+let lens = 1; // pixels per unit of size / distance
+/** Tell the size of the picture in real pixels: `height` for a camera with this vertical angle. */
+export function setLens(height: number, fov: number) { lens = height / 2 / Math.tan(fov * Math.PI / 360); }
+
+export interface PartRef extends PartBox { gid: number; io: number; nf: number; fineIo: number; fineNf: number; edge: number } // edge: length of the coarse edges in metres
 export interface PartPack { geometry: THREE.BufferGeometry; parts: readonly PartRef[]; boxes: Float32Array; state: Uint8Array; width: number }
 /** `state`: the bytes of the state texture, `width` texels wide. */
 export const partPack = (geometry: THREE.BufferGeometry, parts: readonly PartRef[], state: Uint8Array, width: number): PartPack => ({ geometry, parts, boxes: partBoxes(parts), state, width });
@@ -25,10 +36,11 @@ export class PartMesh<M extends THREE.Material = THREE.Material> extends THREE.M
     this.onAfterRender = r => this.drawRest(r as THREE.WebGLRenderer);
   }
   /** Rebuild the ranges from the part states. Returns the number of triangles. */
-  update(view: Float32Array, pad: number): number {
+  update(view: Float32Array, pad: number, eye: THREE.Vector3): number {
     const { parts, boxes, state, width } = this.pack, r = this.ranges; r.clear();
     for (let i = 0; i < parts.length; i++) {
-      const p = parts[i]; if (drawsPart(state, width, p.gid, this.pass) && !outside(view, boxes, i, pad)) r.add(p.io, p.nf * 3);
+      const p = parts[i]; if (!drawsPart(state, width, p.gid, this.pass) || outside(view, boxes, i, pad)) continue;
+      if (p.fineNf && p.edge * lens > FINE_PX * gap(boxes, i, eye)) r.add(p.fineIo, p.fineNf * 3); else r.add(p.io, p.nf * 3);
     }
     this.visible = r.n > 0; this.geometry.setDrawRange(r.starts[0], r.n ? r.counts[0] : 0);
     return r.total / 3;
@@ -47,7 +59,8 @@ export class PartMesh<M extends THREE.Material = THREE.Material> extends THREE.M
 /** Refresh every PartMesh directly in `scene` for this camera (its matrices must be current). Returns the number of triangles. */
 export function updateParts(scene: THREE.Scene, camera: THREE.Camera, pad = PAD): number {
   frustumPlanes(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, planes);
-  let tris = 0; for (const o of scene.children) if (o instanceof PartMesh) tris += o.update(planes, pad);
+  eye.setFromMatrixPosition(camera.matrixWorld);
+  let tris = 0; for (const o of scene.children) if (o instanceof PartMesh) tris += o.update(planes, pad, eye);
   return tris;
 }
 /** Keep the parts of `scene` up to date: three calls this at the start of each render, after updating the camera. */

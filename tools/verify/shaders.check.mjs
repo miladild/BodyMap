@@ -46,7 +46,7 @@ async function collect() {
   const js = await Promise.all(walk('src', (f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).map(async (f) => ({ f, js: (await transform(read(f), { loader: 'ts' })).code })));
   const own = js.filter((x) => makesShaders(x.js)).map((x) => x.f);
   for (const f of own) need(f !== 'src/main.ts', 'src/main.ts builds a shader itself; move it to src/materials.ts so that this check can compile it');
-  const app = await bundle(`export * as THREE from 'three'; export { createViewer } from './viewer'; export { bodyGeometry } from './body'; export { mergePack } from './mesh/merge'; export { makeShared } from './materials';
+  const app = await bundle(`export * as THREE from 'three'; export { createViewer } from './viewer'; export { bodyGeometry } from './body'; export { mergePack } from './mesh/merge'; export { makeDrawn } from './mesh/detail'; export { makeShared } from './materials';
     ${own.map((f, i) => `import * as own${i} from ${JSON.stringify(f.replace('src/', './').replace(/\.ts$/, ''))};`).join('\n')} export const own = { ${own.map((f, i) => `${JSON.stringify(f)}: own${i}`).join(', ')} };`);
   const { THREE } = app;
   gl.label = 'environment map'; const V = app.createViewer(page.canvas); V.prepare();
@@ -54,7 +54,7 @@ async function collect() {
 
   // one triangle through the app's own mesh code, so that the attributes are the real ones
   const buf = new ArrayBuffer(52); new Uint16Array(buf, 0, 18).set([0, 0, 0, 65535, 0, 0, 0, 65535, 0, 0, 0, 0, 65535, 0, 0, 0, 65535, 0]); new Uint16Array(buf, 44, 3).set([0, 1, 2]);
-  const b = [-0.1, 0.9, -0.1, 0.1, 1.1, 0.1], body = app.bodyGeometry(app.mergePack({ meta: [{ n: 'x', k: 'x', s: 'C', l: 'sup', d: 0, nv: 3, nf: 1, i32: false, b, bf: b, ax: [0, 1, 0] }], buf, base: 0 }, 0));
+  const b = [-0.1, 0.9, -0.1, 0.1, 1.1, 0.1], body = app.bodyGeometry(app.makeDrawn('bones', app.mergePack({ meta: [{ n: 'x', k: 'x', s: 'C', l: 'sup', d: 0, nv: 3, nf: 1, i32: false, b, bf: b, ax: [0, 1, 0] }], buf, base: 0 }, 0)));
   const tube = new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0)), 4, 0.01, 8, false);
   tube.morphAttributes.position = [tube.attributes.position]; tube.morphAttributes.normal = [tube.attributes.normal];
   const ball = new THREE.SphereGeometry(0.01, 6, 4), tex = () => new THREE.DataTexture(new Uint8Array(1024 * 2 * 4), 1024, 2);

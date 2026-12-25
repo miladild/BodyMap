@@ -1,34 +1,59 @@
 import workerSource from './mesh.worker.ts?worker';
 import { fetchPack, LoadError } from './decode';
+import { boneCloud, makeDrawn, shared, type BoneCloud, type Drawn, type PackKind } from './detail';
 import { boneSamples, centroids, liftDirections } from './lift';
 import { attachViews, mergePack, type MergedPack, type PackData } from './merge';
 import type { FromWorker, ToWorker } from './mesh.worker';
 
 export type { DecodedPart, MergedPack } from './merge';
-export type PackName = 'skin' | 'muscles' | 'bones';
-export type Body = Record<PackName, MergedPack> & { lift: Float32Array }; // lift: 3 per muscle part, unit vector
+export type { Drawn, DrawnPart } from './detail';
+export type PackName = PackKind;
+// lift: 3 per muscle part, unit vector. drawn: what the GPU gets, the muscles in several pieces
+export type Body = Record<PackName, MergedPack> & { lift: Float32Array; drawn: Record<PackName, Drawn[]> };
 const ID_BASE: Record<PackName, number> = { muscles: 0, bones: 512, skin: 1000 };
 
-// Fetch, decode and merge the three packs off the main thread, one worker each; falls back to the main thread per pack.
-export async function loadBody(urls: Record<PackName, string>, onProgress: (pack: PackName, fraction: number) => void): Promise<Body> {
+// Fetch, decode and merge the three packs off the main thread, one worker each, and make the geometry to draw from them with a few more; falls
+// back to the main thread per step. fine: with extra vertices for round outlines close up.
+export async function loadBody(urls: Record<PackName, string>, onProgress: (pack: PackName, fraction: number) => void, fine = true): Promise<Body> {
   const src = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })); const workers: MeshWorker[] = [];
-  const load = async (k: PackName): Promise<{ data: PackData; w: MeshWorker | null }> => {
+  const start = () => { try { const w = new MeshWorker(src); workers.push(w); return w; } catch (e) { console.warn('Mesh worker unavailable, using the main thread:', e); return null; } };
+  const load = async (k: PackName): Promise<{ data: PackData; cloud?: BoneCloud; w: MeshWorker | null }> => {
     let last = -1; const progress = (f: number) => { if (f > last) onProgress(k, last = f); }; // never backwards, also when falling back
-    const url = new URL(urls[k], document.baseURI).href; // a Blob worker has no usable base URL
+    const url = new URL(urls[k], document.baseURI).href, w = start(); // a Blob worker has no usable base URL
     try {
-      const w = new MeshWorker(src); workers.push(w);
-      const m = await w.ask({ url, shown: urls[k], idBase: ID_BASE[k], samples: k === 'bones' }, progress);
-      if ('pack' in m) { if (k !== 'bones') w.stop(); return { data: m.pack, w }; }
+      const m = await w?.ask({ url, shown: urls[k], kind: k, idBase: ID_BASE[k] }, progress);
+      if (m && 'pack' in m && m.pack) return { data: m.pack, cloud: m.cloud, w };
     } catch (e) { if (e instanceof LoadError) throw e; console.warn('Mesh worker unavailable, using the main thread:', e); }
     return { data: mergePack(await fetchPack(url, progress, urls[k]), ID_BASE[k]), w: null };
   };
+  const failed = (e: unknown) => console.warn('Mesh worker failed, using the main thread:', e);
+  const draw = async (k: 'skin' | 'bones', { data, w }: { data: PackData; w: MeshWorker | null }): Promise<Drawn> => {
+    try { const m = await w?.ask({ draw: k, fine }); if (m && 'drawn' in m) return m.drawn; } catch (e) { failed(e); }
+    return makeDrawn(k, data, { fine });
+  };
   try {
-    const [skin, muscles, bones] = await Promise.all([load('skin'), load('muscles'), load('bones')]);
-    const c = centroids(muscles.data); let lift: Float32Array | undefined;
-    try { const m = await bones.w?.ask({ centroids: c }); if (m && 'lift' in m) lift = m.lift; } catch { /* computed below */ }
-    lift ??= liftDirections(c, boneSamples(bones.data));
-    return { skin: attachViews(skin.data), muscles: attachViews(muscles.data), bones: attachViews(bones.data), lift };
+    const spare = Array.from({ length: Math.max(0, Math.min(5, (navigator.hardwareConcurrency || 4) - 4)) }, start); // started now, so that they are ready when the packs are
+    const loading = { skin: load('skin'), muscles: load('muscles'), bones: load('bones') };
+    const skinDrawn = loading.skin.then(x => draw('skin', x)); skinDrawn.catch(() => {}); // reported by loading.skin below
+    const [skin, muscles, bones] = await Promise.all([loading.skin, loading.muscles, loading.bones]);
+    const c = centroids(muscles.data), cloud = bones.cloud ?? boneCloud(bones.data), helpers = [muscles.w, ...spare].filter(w => w !== null);
+    const getLift = async () => { try { const m = await bones.w?.ask({ centroids: c }); if (m && 'lift' in m) return m.lift; } catch { /* computed here */ } return liftDirections(c, boneSamples(bones.data)); };
+    const lift = await getLift(), bonesDrawn = draw('bones', bones), given = shared(muscles.data); // lift takes a millisecond; a worker answers one question at a time
+    const n = Math.max(1, helpers.length), ranges = shares(muscles.data, Math.max(6, n)); // at least six pieces, so that no buffer is too large to send to the GPU in one go
+    const pieces = await Promise.all(Array.from({ length: n }, async (_, i) => {
+      const mine = ranges.filter((_r, j) => Math.floor(j * n / ranges.length) === i);
+      try { const m = await helpers[i]?.ask({ share: given, bones: cloud, ranges: mine, fine }); if (m && 'pieces' in m) return m.pieces; } catch (e) { failed(e); }
+      return mine.map(([from, to]) => makeDrawn('muscles', given, { bones: cloud, from, to, fine }));
+    }));
+    return { skin: attachViews(skin.data), muscles: attachViews(muscles.data), bones: attachViews(bones.data), lift, drawn: { skin: [await skinDrawn], muscles: pieces.flat(), bones: [await bonesDrawn] } };
   } finally { workers.forEach(w => w.stop()); URL.revokeObjectURL(src); }
+}
+
+// Neighbouring parts, about the same number of vertices in each share
+function shares({ parts }: PackData, n: number): [from: number, to: number][] {
+  const total = parts.reduce((s, p) => s + p.nv, 0), out: [number, number][] = []; let from = 0, sum = 0;
+  parts.forEach((p, i) => { sum += p.nv; if (sum >= total * (out.length + 1) / n || i === parts.length - 1) { out.push([from, i + 1]); from = i + 1; } });
+  return out;
 }
 
 // Request/response wrapper. Rejects with LoadError when the file itself is the problem, any other error means "do it on the main thread".

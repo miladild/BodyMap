@@ -14,6 +14,8 @@ export const DEPTH: Record<string, number> = {
 };
 // name-level overrides (lowercase substring of the part name)
 export const DEPTH_BY_NAME: [name: string, depth: number][] = [['short head of biceps femoris', 2], ['biceps femoris (short head)', 2], ['fibularis brevis', 2], ['fibularis tertius', 2], ['extensor indicis', 3], ['extensor pollicis longus', 3], ['adductor pollicis', 3], ['opponens pollicis', 2], ['flexor pollicis brevis', 2], ['opponens digiti minimi of hand', 2]];
+/** Layer a muscle belongs to, 1 to 4. */
+export function depthOf(p: { n: string; k: string }) { const n = p.n.toLowerCase(); for (const [k, d] of DEPTH_BY_NAME) if (n.includes(k)) return d; return DEPTH[p.k] || 2; }
 /** Name shown for a part: without its head or side in brackets, and with a misspelling of the source data corrected. */
 export const rowName = (n: string) => n.replace(/\s*\(.*?\)\s*/g, '').trim().replace('intertransversariuss', 'intertransversarii');
 export const REGIONS = ['Head & neck', 'Shoulder & arm', 'Forearm & hand', 'Chest & abdomen', 'Back', 'Hip & glute', 'Thigh', 'Leg & foot'];

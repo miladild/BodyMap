@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { loadBody, type Body, type PackName } from './mesh';
 import { bodyGeometry } from './body';
 import { createViewer, reduceMotion, setSmoothMotion } from './viewer';
-import { bodyMaterial, skinMaterial, makeShared, idMaterial, ghostDepthMaterial, lineMaterial } from './materials';
+import { bodyMaterial, skinDepthMaterial, skinMaterial, makeShared, idMaterial, ghostDepthMaterial, lineMaterial } from './materials';
 import { createHover } from './render/hover';
 import { moreOf, type Keep } from './render/pacing';
 import { PartMesh, partPack, trackParts, type PartPack } from './render/part-mesh';
 import { PASS, type Pass } from './render/ranges';
 import CONTENT from './content.json';
 import L3D from './lines3d.json';
-import { DEPTH, DEPTH_BY_NAME, REGION, rowName } from './dissect-data';
+import { depthOf, REGION, rowName } from './dissect-data';
 import { slug } from './dom';
 import { createPartState } from './render/part-state';
 import { createMuscleLabels } from './render/muscle-labels';
@@ -101,7 +101,7 @@ const STW = 1024; const sd = new Uint8Array(STW * 2 * 4), td = new Uint8Array(ST
 const stateTex = new THREE.DataTexture(sd, STW, 2); const tintTex = new THREE.DataTexture(td, STW, 2);
 const shared = makeShared(stateTex, tintTex);
 const labelScene = new THREE.Scene(); trackParts(labelScene);
-let MUSP: Part[] = [], BONEP: Part[] = [], SKINP: Part[] = [], meshes: THREE.Mesh[] = [], skinMesh = null as unknown as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>; const ALLP: Part[] = [];
+let MUSP: Part[] = [], BONEP: Part[] = [], SKINP: Part[] = [], meshes: THREE.Mesh[] = [], skinMesh = null as unknown as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>, skinDepth = null as unknown as THREE.Mesh; const ALLP: Part[] = [];
 const lineObjs = {} as Record<LineId, LineObj>;   // id -> {tubes:[{mesh,dim,len}], nodes:[...], bbox}
 const labelsEl = $('#labels');
 labelsEl.addEventListener('wheel', e => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
@@ -116,12 +116,14 @@ function setProg(stage?: string) {
   $('#ld-bar').style.width = (tot * 90).toFixed(1) + '%'; $('#ld-p').setAttribute('aria-valuenow', String(Math.round(tot * 90)));
   $('#ld-s').textContent = (stage || 'Loading anatomical meshes') + ' · ' + Math.round(tot * 90) + '%';
 }
+/** Extra vertices for round outlines close up: not on phones and small computers, where memory is short. */
+const fineMesh = () => !matchMedia('(pointer: coarse)').matches && (navigator.hardwareConcurrency || 8) > 3;
 const pause = (ms = 0) => new Promise(r => setTimeout(r, ms));
 async function boot() {
   const t0 = performance.now();
   try {
     const url = (k: PackName) => $('#stage').dataset[k] ?? k + '.json';
-    const loading = loadBody({ skin: url('skin'), muscles: url('muscles'), bones: url('bones') }, (k, f) => { prog[k] = f; if (!window.FAIL) setProg(); });
+    const loading = loadBody({ skin: url('skin'), muscles: url('muscles'), bones: url('bones') }, (k, f) => { prog[k] = f; if (!window.FAIL) setProg(); }, fineMesh());
     loading.catch(() => {}); // reported below
     await pause(); V.prepare(); // holds up the page, so the downloads start first
     const body = await loading;
@@ -150,25 +152,29 @@ async function compileShaders() {
 async function build(body: Body) { // ALLP is filled at the end: until then the rest of the app takes the model as not loaded
   let since = performance.now(); const breathe = async () => { if (performance.now() - since > 12) { await pause(); since = performance.now(); } };
   MUSP = body.muscles.parts as Part[]; BONEP = body.bones.parts as Part[]; SKINP = body.skin.parts as Part[];
-  const gm = bodyGeometry(body.muscles), gb = bodyGeometry(body.bones), gs = bodyGeometry(body.skin);
+  const gs = bodyGeometry(body.drawn.skin[0]);
   MUSP.forEach(p => { p.grp = 'm'; partByGid.set(p.gid, p); });
   BONEP.forEach(p => { p.grp = 'b'; partByGid.set(p.gid, p); });
   // static per-part tint alpha = kind (tendon/fascia)
   const all = [...MUSP, ...BONEP]; all.forEach(p => { td[p.gid * 4 + 3] = p.d === 1 ? 128 : 0; });
-  const packs = [partPack(gm, MUSP, sd, STW), partPack(gb, BONEP, sd, STW)];
-  const mk = (scene: THREE.Scene, pass: Pass, order: number, mat: (kind: 'muscle' | 'bone') => THREE.Material, ps: PartPack[] = packs) => ps.forEach(pk => { const m = new PartMesh(pk, mat(pk === packs[0] ? 'muscle' : 'bone'), pass); m.renderOrder = order; scene.add(m); });
+  const muscles = body.drawn.muscles.map(d => partPack(bodyGeometry(d), d.parts, sd, STW)), packs = [...muscles, ...body.drawn.bones.map(d => partPack(bodyGeometry(d), d.parts, sd, STW))];
+  const mk = (scene: THREE.Scene, pass: Pass, order: number, mat: (kind: 'muscle' | 'bone') => THREE.Material, ps: PartPack[] = packs) => ps.forEach(pk => { const m = new PartMesh(pk, mat(muscles.includes(pk) ? 'muscle' : 'bone'), pass); m.renderOrder = order; scene.add(m); });
   mk(V.scene, PASS.solid, 0, k => bodyMaterial(k, 0, shared));
   mk(V.scene, PASS.ghostDepth, 1, k => ghostDepthMaterial(shared, k === 'muscle' ? 1.0 : 0.5)); mk(V.scene, PASS.ghost, 3, k => bodyMaterial(k, 1, shared));
-  skinMesh = new THREE.Mesh(gs, skinMaterial(shared)); skinMesh.renderOrder = 9; skinMesh.frustumCulled = false; V.scene.add(skinMesh); skinMesh.material.userData.op.value = S.skinOp;
+  const sk = body.drawn.skin[0].parts[0]; gs.setDrawRange(sk.fineNf ? sk.fineIo : sk.io, (sk.fineNf || sk.nf) * 3);
+  skinMesh = new THREE.Mesh(gs, skinMaterial(shared)); skinMesh.frustumCulled = false; V.scene.add(skinMesh);
+  skinDepth = new THREE.Mesh(gs, skinDepthMaterial(shared)); skinDepth.frustumCulled = false; V.scene.add(skinDepth);
+  skinDepth.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
+  skinMesh.material.userData.op.value = S.skinOp;
   const idm = idMaterial(shared), ids = idMaterial(shared, true);
-  mk(V.pickScene, PASS.pick, 0, () => idm); mk(labelScene, PASS.label, 0, () => ids, [packs[0]]);
+  mk(V.pickScene, PASS.pick, 0, () => idm); mk(labelScene, PASS.label, 0, () => ids, muscles);
   initDissect(body.lift);
   for (const line of LINES) { await breathe(); buildLine(line); }
   await breathe(); ALLP.push(...all);
   V.frameHooks.push(tick);
   V.onAfter = updLabels; watchCovers();
   // stats
-  let tris = 0; [gm, gb, gs].forEach(g => tris += g.index!.count / 3);
+  let tris = 0; [MUSP, BONEP, SKINP].forEach(ps => ps.forEach(p => tris += p.nf));
   window.__stats = { tris, parts: ALLP.length + 1 };
   applyAll(true);
   camPreset('q', true);
@@ -257,8 +263,9 @@ const partState = createPartState({
 const HL = partState.colors; // highlighted parts and their colours
 const pulseParts = partState.pulse;
 function applySkin() {
-  skinMesh.visible = !S.mus && S.layers.skin && S.skinOp > 0.001;
-  skinMesh.material.userData.op.value = S.skinOp * (S.sel.length || S.train || S.peel || S.solo.size ? 0.7 : 1);
+  skinMesh.visible = skinDepth.visible = !S.mus && S.layers.skin && S.skinOp > 0.001;
+  const op = skinMesh.material.userData.op.value = S.skinOp * (S.sel.length || S.train || S.peel || S.solo.size ? 0.7 : 1);
+  skinMesh.renderOrder = op > 0.42 ? 4.5 : 9; skinDepth.renderOrder = skinMesh.renderOrder - 0.2; // skin that closes lies under the lines, a veil over them
 }
 function applyAll(instant?: boolean) {
   if (!ALLP.length) return; // build() calls it when the model is there
@@ -820,7 +827,6 @@ window.__fly = (x, y, z, cx, cy, cz) => { const t = new THREE.Vector3(x, y, z); 
 window.__app = { S, applyAll: () => applyAll(), camPreset, setDepth, setMorph, V, setPeel: (n, o) => setPeel(n, o), rows: () => ROWS, isolateRow: (id, side) => isolateRow(ROWS.get(id)!, side || 'B'), findRows: q => findRows(q).hits.map(r => r.name), state: sd };
 /* ---------------- dissection ---------------- */
 const ROWS = new Map<string, Row>();
-function depthOf(p: Part) { const n = p.n.toLowerCase(); for (const [k, d] of DEPTH_BY_NAME) if (n.includes(k)) return d; return DEPTH[p.k] || 2; }
 function initDissect(lift: Float32Array) {
   // per-part metadata + rows (left/right merged)
   MUSP.forEach((p, i) => {

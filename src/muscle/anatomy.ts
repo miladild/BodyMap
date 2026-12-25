@@ -36,6 +36,8 @@ export function bonesOf(row: string): [bone: string, label: string][] {
   const [start = '', end = ''] = (TABLE as unknown as Record<string, [string, string, string?]>)[row] ?? [];
   return boneNames(`${start} ${end}`).map(b => [b.name, (b.group || b.name).toLowerCase()]);
 }
+/** The bone codes of both ends, [start, end]. null: not in the table. */
+export const attachmentCodes = (row: string): [string, string] | null => (TABLE as unknown as Record<string, [string, string]>)[row] ?? null;
 /** Where a muscle starts and ends. null: not in the table. */
 export function attachments(part: Part, bones: Part[]): Attachments | null {
   const row = (TABLE as unknown as Record<string, [string, string, string?]>)[part.row]; if (!row) return null;

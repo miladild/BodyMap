@@ -10,4 +10,4 @@ The mesh data, and anything derived from it (`dist/muscles.json`, `dist/bones.js
 - Source: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
 - STL mirror used: https://github.com/Kevin-Mattheus-Moerman/BodyParts3D
 
-Changes made: parts were selected, decimated, smoothed, quantized and reshaped for the female form, and some fascia sheets were added. Derived mesh files are shared under the same licence, and this attribution must be kept.
+Changes made: parts were selected, decimated, smoothed, quantized and reshaped for the female form, some fascia sheets were added, and the skin was closed and laid over the muscles. Derived mesh files are shared under the same licence, and this attribution must be kept.

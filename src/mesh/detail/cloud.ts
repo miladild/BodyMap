@@ -1,0 +1,32 @@
+import type { Vec3 } from '../../types';
+
+/** Points in a grid of cubes, for "how far is the nearest one of these parts". */
+export class Cloud {
+  who = -1;                                // the part that owned the nearest point of the last `near`
+  private start: Int32Array; private pos: Float32Array; private own: Uint16Array; private lo: Vec3; private n: Vec3;
+  constructor(p: Float32Array, of: Uint16Array, private cell = 0.012) {
+    const lo: Vec3 = [Infinity, Infinity, Infinity], hi: Vec3 = [-Infinity, -Infinity, -Infinity], m = of.length;
+    for (let i = 0; i < m * 3; i++) { const k = i % 3; if (p[i] < lo[k]) lo[k] = p[i]; if (p[i] > hi[k]) hi[k] = p[i]; }
+    if (!m) { lo.fill(0); hi.fill(0); }
+    const n = lo.map((v, k) => Math.floor((hi[k] - v) / cell) + 1) as Vec3, at = new Int32Array(m), start = new Int32Array(n[0] * n[1] * n[2] + 1);
+    for (let i = 0; i < m; i++) { at[i] = (Math.floor((p[i * 3 + 1] - lo[1]) / cell) * n[2] + Math.floor((p[i * 3 + 2] - lo[2]) / cell)) * n[0] + Math.floor((p[i * 3] - lo[0]) / cell); start[at[i] + 1]++; }
+    for (let c = 1; c < start.length; c++) start[c] += start[c - 1];
+    const w = start.slice(), pos = new Float32Array(m * 3), own = new Uint16Array(m);
+    for (let i = 0; i < m; i++) { const t = w[at[i]]++; own[t] = of[i]; pos[t * 3] = p[i * 3]; pos[t * 3 + 1] = p[i * 3 + 1]; pos[t * 3 + 2] = p[i * 3 + 2]; }
+    this.start = start; this.pos = pos; this.own = own; this.lo = lo; this.n = n;
+  }
+  /** Distance from x, y, z to the nearest point of a part that `wanted` marks; r when there is none within r. */
+  near(x: number, y: number, z: number, r: number, wanted: Uint8Array): number {
+    const { start, pos, own, lo, n, cell } = this, c = (v: number, k: number) => Math.max(0, Math.min(n[k] - 1, Math.floor((v - lo[k]) / cell)));
+    const x0 = c(x - r, 0), x1 = c(x + r, 0), y1 = c(y + r, 1), z0 = c(z - r, 2), z1 = c(z + r, 2); let best = r * r; this.who = -1;
+    for (let j = c(y - r, 1); j <= y1; j++) for (let k = z0; k <= z1; k++) {
+      const row = (j * n[2] + k) * n[0];
+      for (let i = start[row + x0], e = start[row + x1 + 1]; i < e; i++) {
+        if (!wanted[own[i]]) continue;
+        const dx = pos[i * 3] - x, dy = pos[i * 3 + 1] - y, dz = pos[i * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+        if (d < best) { best = d; this.who = own[i]; }
+      }
+    }
+    return Math.sqrt(best);
+  }
+}

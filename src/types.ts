@@ -1,4 +1,4 @@
-import type { DataTexture, Group, IUniform, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
+import type { Data3DTexture, DataTexture, Group, IUniform, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Keep } from './render/pacing';
 
@@ -71,4 +71,5 @@ export interface SharedUniforms {
   uTime: IUniform<number>; uGhostA: IUniform<number>; uHL: IUniform<number>;
   uFocus: IUniform<number>; // 1 while a muscle is explored: highlighted parts are coloured as a whole
   uMorph: IUniform<number>; // 0 male .. 1 female
+  uTissue: IUniform<Data3DTexture>; // cords and cells, see render/tissue-texture.ts
 }

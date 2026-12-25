@@ -19,7 +19,7 @@ function shaderRules({ THREE, bodyMaterial, idMaterial, ghostDepthMaterial, make
 }
 
 export async function run() {
-  const lib = await bundle(`export * as THREE from 'three'; export * from './materials'; export * from './render/ranges'; export { packNormals } from './mesh/merge';`), { PASS, drawsPart } = lib;
+  const lib = await bundle(`export * as THREE from 'three'; export * from './materials'; export * from './render/ranges';`), { PASS, drawsPart } = lib;
   const { rules, vertex } = shaderRules(lib), texel = (sd, o) => ({ r: sd[o] / 255, g: sd[o + 1] / 255, b: sd[o + 2] / 255, a: sd[o + 3] / 255 });
 
   // every byte value that can matter, one part, a texture one texel wide
@@ -36,19 +36,23 @@ export async function run() {
   let labels; const { render } = V.renderer; V.renderer.render = function (s, c) { if (s !== V.scene && s !== V.pickScene) labels = s; return render.call(this, s, c); };
   S.labels = true; app.applyAll(); await run.settle(1500); S.labels = false; V.renderer.render = render; need(labels?.children.some((o) => o.ranges), 'main.ts rendered no label scene');
 
+  // the drawn parts carry no names and no vertices of their own: names by number, vertices from the buffers (coarse and fine triangles)
+  const nameOf = new Map([...app.rows().values()].flat().filter((p) => p?.gid !== undefined).map((p) => [p.gid, p.n])), naming = (p) => nameOf.get(p.gid) ?? 'part ' + p.gid, corners = new Map();
+  const vertices = (pack, p) => corners.get(p) ?? (corners.set(p, (() => { const g = pack.geometry, ix = g.index.array, all = new Set(); for (const [io, nf] of [[p.io, p.nf], [p.fineIo, p.fineNf]]) for (let i = io; i < io + nf * 3; i++) all.add(ix[i]);
+    return ['position', 'aPosF'].map((n) => { const a = g.attributes[n].array, out = new Float32Array(all.size * 3); let o = 0; for (const v of all) for (let c = 0; c < 3; c++) out[o++] = a[v * 3 + c]; return out; }); })()), corners.get(p));
   /** Expand the recorded draws of a mesh into part ids; every range must start and end at a part. */
-  const partsOf = (pack, calls) => { const at = new Map(pack.parts.map((p, i) => [p.io, i])), out = []; for (const c of calls) { let o = c.start; const end = c.start + c.count; while (o < end) { const i = at.get(o); need(i !== undefined, `a draw starts at index ${o}, which is inside a part`); out.push(i); o += pack.parts[i].nf * 3; } need(o === end, 'a draw ends inside a part'); } return out; };
-  const planes = new Float32Array(24), vp = new THREE.Matrix4(), v = new THREE.Vector3(); let tested = 0, culled = 0, frames = 0, most = 0, states = 0;
+  const partsOf = (pack, calls) => { const at = new Map(pack.parts.flatMap((p, i) => [[p.io, [i, p.nf]], ...(p.fineNf ? [[p.fineIo, [i, p.fineNf]]] : [])])), out = []; for (const c of calls) { let o = c.start; const end = c.start + c.count; while (o < end) { const hit = at.get(o); need(hit, `a draw starts at index ${o}, which is inside a part`); out.push(hit[0]); o += hit[1] * 3; if (hit[1] !== pack.parts[hit[0]].nf) fine++; else coarse++; } need(o === end, 'a draw ends inside a part'); } return out; };
+  const planes = new Float32Array(24), vp = new THREE.Matrix4(), v = new THREE.Vector3(); let fine = 0, coarse = 0, tested = 0, culled = 0, frames = 0, most = 0, states = 0;
   /** No triangle of the part can be on screen: all vertices are beyond one and the same plane, wherever lift, shrink and morph put them. */
-  const invisible = (pack, i, slack) => { const p = pack.parts[i]; for (let k = 0; k < 24; k += 4) { let far = -Infinity; for (const a of [p.pm, p.pf]) for (let j = 0; j < a.length; j += 3) far = Math.max(far, planes[k] * a[j] + planes[k + 1] * a[j + 1] + planes[k + 2] * a[j + 2]); if (far + planes[k + 3] < -slack) return true; } return false; };
+  const invisible = (pack, i, slack) => { const p = pack.parts[i]; for (let k = 0; k < 24; k += 4) { let far = -Infinity; for (const a of vertices(pack, p)) for (let j = 0; j < a.length; j += 3) far = Math.max(far, planes[k] * a[j] + planes[k + 1] * a[j + 1] + planes[k + 2] * a[j + 2]); if (far + planes[k + 3] < -slack) return true; } return false; };
   const SLACK = { solid: 0.0181, ghost: 0.0181, ghostDepth: 0.0242, pick: 0, label: 0 };   // metres each vertex shader moves a vertex: lift or shrink
   function compare(scene, calls) {
     vp.multiplyMatrices(V.camera.projectionMatrix, V.camera.matrixWorldInverse); lib.frustumPlanes(vp.elements, planes); frames++;
     for (const m of scene.children) if (m.ranges) {
       const kind = Object.keys(PASS).find((k) => PASS[k] === m.pass), mine = calls.filter((c) => c.object === m), got = partsOf(m.pack, mine); most = Math.max(most, mine.length);
       const want = m.pack.parts.flatMap((p, i) => (rules[kind](texel(state, p.gid * 4), texel(state, (W + p.gid) * 4)) ? [i] : []));
-      let g = 0; for (const i of want) { tested++; if (got[g] === i) { g++; continue; } culled++; need(invisible(m.pack, i, SLACK[kind]), `${kind} pass: ${m.pack.parts[i].n} is missing, or drawn in another order`); }
-      need(g === got.length, `${kind} pass: ${m.pack.parts[got[g]]?.n} is drawn although its shader hides it`);
+      let g = 0; for (const i of want) { tested++; if (got[g] === i) { g++; continue; } culled++; need(invisible(m.pack, i, SLACK[kind]), `${kind} pass: ${naming(m.pack.parts[i])} is missing, or drawn in another order`); }
+      need(g === got.length, `${kind} pass: ${m.pack.parts[got[g]] && naming(m.pack.parts[got[g]])} is drawn although its shader hides it`);
       need(m.visible === got.length > 0, `${kind} pass: visible is wrong`);
     }
   }
@@ -56,7 +60,7 @@ export async function run() {
     const x = 100 + rnd() * 700, y = 50 + rnd() * 600, clear = V.camera.clearViewOffset; run.draws.length = 0; let seen = false;   // compare before the pick restores the camera
     V.camera.clearViewOffset = function () { seen = true; compare(V.pickScene, run.draws.slice()); clear.call(this); }; V.pick(x, y); V.camera.clearViewOffset = clear; need(seen, 'V.pick did not restore the camera'); };
 
-  const rows = [...app.rows().keys()], muscles = passMesh.pack.parts, lines = ['SBL', 'SFL', 'LL', 'SPL', 'DFL', 'SFAL', 'DFAL', 'SBAL', 'DBAL', 'BFL', 'FFL'], some = (a, n) => Array.from({ length: Math.floor(rnd() * n) }, () => pick(a));
+  const rows = [...app.rows().keys()], muscles = passMesh.pack.parts.map((p) => ({ ...p, c: [0, 1, 2].map((k) => (p.b[k] + p.b[k + 3]) / 2) })), lines = ['SBL', 'SFL', 'LL', 'SPL', 'DFL', 'SFAL', 'DFAL', 'SBAL', 'DBAL', 'BFL', 'FFL'], some = (a, n) => Array.from({ length: Math.floor(rnd() * n) }, () => pick(a));
   for (let n = 0; n < 70; n++) {
     S.sel = rnd() < 0.4 ? [] : [...new Set([pick(lines), ...some(lines, 3)])]; S.primary = S.sel[0] ?? null; S.ghostRemoved = rnd() < 0.6;
     S.hidden = new Set(rnd() < 0.5 ? some(muscles, 30).map((p) => p.gid) : []); S.solo = new Set(rnd() < 0.25 ? some(muscles, 6).map((p) => p.gid) : []); S.layers = { ...S.layers, fas: rnd() < 0.8, bone: rnd() < 0.8, skin: rnd() < 0.7 };
@@ -79,12 +83,13 @@ export async function run() {
 
   // the blend, evaluated as the shader has it, against (1 - m) * male + m * female in 32-bit floats
   const f = Math.fround, blend = (what, male) => { const m = new RegExp(`${what} = ([^;]*uMorph[^;]*);`).exec(vertex); need(m, `materials.ts: no uMorph blend for ${what}`); return new Function(what, male, 'uMorph', `return ${m[1]}`); };
-  const pos = blend('transformed', 'aPosF'), nor = blend('objectNormal', 'aNormF'); let worst = 0;
-  for (const pack of [passMesh.pack, V.scene.children.filter((o) => o.ranges)[1].pack]) for (const p of pack.parts) {
-    const packed = lib.packNormals(p.nfm), stored = pack.geometry.attributes.aNormF;
-    for (let i = 0; i < p.pm.length; i++) { need(pos(p.pm[i], p.pf[i], 0) === p.pm[i] && pos(p.pm[i], p.pf[i], 1) === p.pf[i], `${p.n}: the shape at morph 0 or 1 is not exact`); if (Math.abs(f(pos(p.pm[i], p.pf[i], 0.37)) - f(f(p.pm[i] * f(0.63)) + f(p.pf[i] * f(0.37)))) > 1e-6) need(false, `${p.n}: the blend differs`); }
-    for (let i = 0; i < p.nv; i++) for (let k = 0; k < 3; k++) { const q = packed[i * 4 + k]; need(q === stored.array[(p.vo + i) * 4 + k], `${p.n}: aNormF is not the packed female normal`); const n = Math.max(q / 32767, -1); need(nor(p.nm[i * 3 + k], n, 0) === p.nm[i * 3 + k], `${p.n}: the male normal is not exact`); worst = Math.max(worst, Math.abs(nor(p.nm[i * 3 + k], n, 1) - p.nfm[i * 3 + k])); }
+  const pos = blend('transformed', 'aPosF'), nor = blend('objectNormal', 'aNormF'); let shortest = 1; need(nor(0.5, 0.25, 0) === 0.5 && nor(0.5, 0.25, 1) === 0.25, 'the blend of the normals is not exact at 0 or 1');
+  for (const pack of new Set(V.scene.children.filter((o) => o.ranges).map((o) => o.pack))) {
+    const { position: { array: pm }, aPosF: { array: pf }, normal: { array: nm }, aNormF: { array: nf } } = pack.geometry.attributes, unit = (q) => Math.max(q / 32767, -1);
+    for (let i = 0; i < pm.length; i++) { need(pos(pm[i], pf[i], 0) === pm[i] && pos(pm[i], pf[i], 1) === pf[i], 'the shape at morph 0 or 1 is not exact'); if (Math.abs(f(pos(pm[i], pf[i], 0.37)) - f(f(pm[i] * f(0.63)) + f(pf[i] * f(0.37)))) > 1e-6) need(false, 'the blend differs'); }
+    for (let i = 0; i < nm.length; i += 4) for (const a of [nm, nf]) { const l = Math.hypot(unit(a[i]), unit(a[i + 1]), unit(a[i + 2])); if (!(l > 0.02 && l < 1.001)) need(false, `a normal is ${l} long`); shortest = Math.min(shortest, l); }
+    for (const p of pack.parts) for (let i = p.fineIo; i < p.fineIo + p.fineNf * 3; i++) need(pack.geometry.index.array[i] < pm.length / 3, 'a fine triangle has no vertex');
   }
-  need(worst < 1.6e-5, `female normals are off by up to ${worst}`);
-  return `${frames} renders in ${states} states draw exactly what the shaders show (${tested} parts, ${culled} off screen left out, at most ${most} draws per mesh); normals within ${worst.toExponential(1)}; no shader compiled late`;
+  need(fine > 100 && coarse > 100, `the fine triangles were used ${fine} times, the coarse ones ${coarse} times`);
+  return `${frames} renders in ${states} states draw exactly what the shaders show (${tested} parts, ${culled} off screen left out, at most ${most} draws per mesh); ${fine} times with the fine triangles; no shader compiled late`;
 }

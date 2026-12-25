@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createPacer, moreOf, type Keep } from './render/pacing';
 import { createQuality, restRatio } from './render/quality';
-import { trackParts, updateParts } from './render/part-mesh';
+import { disposeStudio, studio } from './render/studio';
+import { setLens, trackParts, updateParts } from './render/part-mesh';
 import type { Viewer } from './types';
 
 // The "Smooth motion" button wins over the setting of the system. Windows also reports `reduce` when its animation effects are off, which many people do for speed.
@@ -20,17 +20,17 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   function makeEnvironment() { // drawn on the GPU, so it is lost with the context
-    const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
-    scene.environment = pmrem.fromScene(room, 0.04).texture; pmrem.dispose(); room.dispose();
+    const pmrem = new THREE.PMREMGenerator(renderer), room = studio();
+    scene.environment = pmrem.fromScene(room, 0.02).texture; pmrem.dispose(); disposeStudio(room);
   }
-  scene.environmentIntensity = 0.42;
+  scene.environmentIntensity = 0.55;
   const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 40);
   // light rig
-  const key = new THREE.DirectionalLight(0xffe6cf, 2.2); key.position.set(-2.2, 3.4, 3.2);
-  const fill = new THREE.DirectionalLight(0x9db6ff, 0.55); fill.position.set(3.2, 1.2, 2.0);
-  const rim = new THREE.DirectionalLight(0xbcd2ff, 2.6); rim.position.set(1.6, 2.6, -4.0);
-  const rim2 = new THREE.DirectionalLight(0xffc9a8, 1.4); rim2.position.set(-3.0, 1.6, -2.5);
-  const hemi = new THREE.HemisphereLight(0x8aa0c8, 0x1a1410, 0.35);
+  const key = new THREE.DirectionalLight(0xfff0e0, 2.5); key.position.set(-2.2, 3.4, 3.2);
+  const fill = new THREE.DirectionalLight(0xc9d8ff, 0.45); fill.position.set(3.2, 1.2, 2.0);
+  const rim = new THREE.DirectionalLight(0xd6e4ff, 2.2); rim.position.set(1.6, 2.6, -4.0);
+  const rim2 = new THREE.DirectionalLight(0xffdcc4, 1.3); rim2.position.set(-3.0, 1.6, -2.5);
+  const hemi = new THREE.HemisphereLight(0x9aa8c4, 0x2a1c14, 0.25);
   // lights follow camera azimuth so the figure is always well lit
   const rig = new THREE.Group(); rig.add(key, fill, rim, rim2, key.target, fill.target, rim.target, rim2.target); scene.add(rig, hemi);
   [key, fill, rim, rim2].forEach(l => l.target.position.set(0, 0.95, 0));
@@ -77,6 +77,7 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
     if (V.needs || keep || r !== ratio) {
       if (resized || r !== ratio) applySize(r);
       rig.quaternion.copy(camera.quaternion); rig.rotation.set(0, Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z), 0);
+      scene.environmentRotation.y = rig.rotation.y;
       V.onBefore && V.onBefore();
       renderer.render(scene, camera); V.needs = false;
       V.onAfter && V.onAfter();
@@ -88,7 +89,7 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
   if ('IntersectionObserver' in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; wake(); }).observe(canvas);
   controls.addEventListener('change', () => V.request());
   // The canvas is cleared when its size is set, so that waits for the next frame; until then CSS stretches the old picture.
-  function applySize(r: number) { renderer.setDrawingBufferSize(width, height, ratio = r); resized = false; }
+  function applySize(r: number) { renderer.setDrawingBufferSize(width, height, ratio = r); setLens(height * r, camera.fov); resized = false; }
   V.resize = () => {
     const r = canvas.parentElement!.getBoundingClientRect();
     const w = Math.max(1, r.width | 0), h = Math.max(1, r.height | 0), full = restRatio(window.devicePixelRatio, touch, w, h);
@@ -125,18 +126,19 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
     renderer.setRenderTarget(pickRT); try { for (const s of [pickScene, ...idScenes]) jobs.push(renderer.compileAsync(s, camera)); } finally { renderer.setRenderTarget(null); }
     return Promise.all(jobs);
   };
-  // three uploads a buffer when it is first drawn, which would put 35 MB into the first frame. This draws no triangles into the pick target, one buffer at a time.
+  // three uploads a buffer when it is first drawn, which would put 85 MB into the first frame. This draws no triangles into the pick target, a few buffers at a time.
   V.upload = async () => {
     const big = new Map<THREE.BufferAttribute, boolean>(), add = (a: unknown, index: boolean) => { if (a instanceof THREE.BufferAttribute && a.array.byteLength > 1 << 18) big.set(a, index); }; // true: index buffer
     scene.traverse(o => { if (o instanceof THREE.Mesh) { const g = o.geometry as THREE.BufferGeometry; Object.values(g.attributes).forEach(a => add(a, false)); add(g.index, true); } });
     const like = pickScene.children[0] as THREE.Mesh | undefined; if (!like) return;
     const g = new THREE.BufferGeometry(), none = new THREE.BufferAttribute(new Float32Array(3), 3), m = new THREE.Mesh(g, like.material), s = new THREE.Scene(); // never dispose g: that would delete the uploaded buffers
     g.boundingSphere = new THREE.Sphere(); g.setDrawRange(0, 0); m.frustumCulled = false; s.add(m);
+    let since = performance.now(), sent = 0;
     for (const [a, index] of big) {
-      if (V.lost) return;
+      if (sent && (sent + a.array.byteLength > 6e6 || performance.now() - since > 12)) { await new Promise(r => setTimeout(r)); since = performance.now(); sent = 0; } // a pause after every buffer would add up
+      sent += a.array.byteLength; if (V.lost) return;
       g.setAttribute('position', index ? none : a); g.setIndex(index ? a : null);
       renderer.setRenderTarget(pickRT); try { renderer.render(s, camera); } finally { renderer.setRenderTarget(null); }
-      await new Promise(r => setTimeout(r));
     }
   };
 

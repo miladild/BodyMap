@@ -72,9 +72,10 @@ src/                 the app (TypeScript, edit here)
   main.ts            app: scene, lines, picking, UI, peel layers, muscle browser
   dom.ts             small element and text helpers shared by the panels
   viewer.ts          renderer, camera, on-demand frame loop
-  materials.ts       shaders: muscle fibres, skin fresnel, ghost, glowing line tubes
+  materials.ts       shaders: muscle, tendon, bone and skin, soft light on tissue, ghost, glowing line tubes
   mesh/              loads and decodes the mesh packs in Web Workers
-  render/            frame pacing, what each pass draws, resolution on slow GPUs, hover, part states, muscle names
+  mesh/detail/       makes what is drawn from them: fibre course, tendons, soft shadows, rounder outlines
+  render/            studio light, tissue pattern, frame pacing, what each pass draws, resolution on slow GPUs, hover, part states, muscle names
   nav/               camera movement, body map, view history, keys
   train/             Train tab, muscle guide, highlight on the figure
   muscle/            muscle card: layers over and under, attachments, neighbours, best view, list of the Muscles tab
@@ -96,23 +97,36 @@ pipeline/            Python asset pipeline that produced dist/*.json and src/lin
 legacy-2d/           the first, 2D SVG version (single file)
 ```
 
+## How the figure is drawn
+
+The shapes of the muscles and bones are those of BodyParts3D. What makes them look like tissue is computed, not scanned or photographed:
+
+- **Fibre course** (`src/mesh/detail/fibres.ts`): estimated per muscle from its shape and from the bones it is attached to. The trunk wall, the scalp muscles and the ring muscles follow fixed directions instead. It gives the general direction, not pennation or single fascicles; the strands themselves are a pattern.
+- **Tendons**: a muscle turns pale where it narrows to a cord, near its attachments, and where it runs into a tendon or sheet of the model. The place where the colour changes is an estimate.
+- **Colours, wetness, pores and the redder places of the skin** are painted by the shaders.
+- **Soft shadows**: every vertex stores which directions around it are open, so no shadow map is drawn. A deep muscle is shaded as it looks once the layers over it are peeled off.
+- **Rounder outlines**: extra triangles on curved edges, used only for parts that are close to the camera. Phones and small computers leave them out.
+- **Skin**: the scanned skin had several hundred gaps and lay inside the muscles in many places. `pipeline/skinclose.py` makes one closed surface from it, which is mostly a smooth cover over the muscles and bones. Eyes, ears, lips, nails and hair are not in the model and are not made up: the face stays plain.
+
+The packs, and everything measured on them (lines, layers, attachments), do not change: `mesh/detail` only makes a copy to draw.
+
 ## Performance
 
 | | First version | Now |
 |---|---|---|
 | Frames started per display refresh while the camera moves | doubled every refresh | at most 1 |
 | Frame rate | uncapped | about 60 while moving, 30 for the flowing lines, 0 at rest |
-| Triangles per frame, opening view with a line | 2.44M | 1.58M |
-| Triangles per frame, zoomed to the knee with a line | 2.43M | 0.51M |
+| Triangles per frame, opening view with a line | 2.44M | 1.77M |
+| Triangles per frame, zoomed to the knee with a line | 2.43M | 0.90M |
 | Triangles per hover check, average | 749k | 16k |
 | Main thread blocked while decoding the model (Node) | about 530 ms | 1–3 ms |
 | Mesh download, web app with brotli | 7.7 MB as first converted | 4.0 MB |
 
-These numbers come from running the code in Node. On a laptop with an RTX 4090 (1486 × 914 window at 125 %), turning the figure ran at a steady 60 frames a second, with the GPU at 18 to 26 W and at most 40 % busy at a low clock speed.
+These numbers come from running the code in Node. On a laptop with an RTX 4090 (1486 × 914 window at 125 %), turning the figure ran at a steady 60 frames a second, with the GPU at 16 to 31 W and at most 41 % busy at a low clock speed, and 0 % at rest. The page was ready after about 1.6 s, 0.6 s of it for the drawn geometry.
 
 ## Mesh data format
 
-`dist/{muscles,bones,skin}.json` are gzip-compressed, base64-wrapped packs of quantized geometry: positions uint16 quantized to each part's bounding box, uint16/uint32 indices, and per-part metadata (name, side, group, layer, kind, principal axis). About 833k triangles in total.
+`dist/{muscles,bones,skin}.json` are gzip-compressed, base64-wrapped packs of quantized geometry: positions uint16 quantized to each part's bounding box, uint16/uint32 indices, and per-part metadata (name, side, group, layer, kind, principal axis). About 849k triangles in total.
 
 The .NET apps serve the same data as `.bin` packs, written by `tools/pack-bin.mjs` during the build. They store each vertex as a small difference from its neighbours and order the triangles for the GPU's vertex cache. `src/mesh/unpack.ts` describes the format.
 
@@ -124,7 +138,7 @@ You don't need this to work on the app. To change decimation, the female warp, s
 2. Clone the STL mirror into `pipeline/raw/bp3d/`:
    `git clone --depth 1 https://github.com/Kevin-Mattheus-Moerman/BodyParts3D pipeline/raw/bp3d/BodyParts3D`
    and put the FMA id → name list at `pipeline/raw/stl_names.txt` (a copy is in `pipeline/` if present).
-3. From `pipeline/`, the rough order was: `classify.py` (pick parts) → `step_a.py` (load, weld, decimate, cache) → `step_b.py` → `build.py` (axes, groups) → `build2.py` (procedural fascia sheets, female warp) → `skinclean.py` / `snap.py` (skin repair) → `out.py` (line routes → `src/lines3d.json`) → `pack.py` (writes `dist/*.json`).
+3. From `pipeline/`, the rough order was: `classify.py` (pick parts) → `step_a.py` (load, weld, decimate, cache) → `step_b.py` → `build.py` (axes, groups) → `build2.py` (procedural fascia sheets, female warp) → `skinclean.py` / `snap.py` (skin repair) → `out.py` (line routes → `src/lines3d.json`) → `pack.py` (writes `dist/*.json`) → `skinclose.py` (closes the skin, from the finished packs; start from the `skin.json` of `pack.py`, not from its own result).
 4. Run `node src/nav/make-regions.mjs` to redraw the body map outlines.
 
 These scripts were written during an iterative build, not as a polished tool: expect to read them before re-running them. `shots.py` and `inter.py` are Playwright screenshot/interaction checks against the local server.
@@ -134,7 +148,7 @@ These scripts were written during an iterative build, not as a polished tool: ex
 - Tried on screen only on one Windows 11 PC, with a mouse, in Edge and in the desktop app. Trackpad, touch, screen readers, other browsers and slower graphics cards have not been tried.
 - The female form is the male dataset smoothly reshaped plus a skin-only bust, not separate female anatomy.
 - Line routes are approximate surface paths over the muscles, not dissection-exact.
-- Platysma is not in the model.
+- Platysma is not in the model, nor are eyes, ears, lips, nails or hair. The toes of the closed skin are partly joined.
 - .NET MAUI has no Linux desktop version; use the web app there.
 
 ## Content and evidence
