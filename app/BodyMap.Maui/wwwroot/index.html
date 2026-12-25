@@ -12,6 +12,21 @@ html,body{margin:0;background:#0a0e16;color:#efe6d6}
 .boot{display:grid;place-items:center;min-height:100vh;margin:0;color:#939cab;font:14px/1.5 'Segoe UI',system-ui,sans-serif}
 #blazor-error-ui{display:none;position:fixed;left:0;right:0;bottom:0;z-index:100;padding:10px 20px;background:#0f1520;border-top:1px solid rgba(239,230,214,.14);font-size:13.5px}
 </style>
+<script>
+/* The page's side of Platforms/Windows/MainPage.cs. */
+(() => {
+  const report = e => window.chrome?.webview?.postMessage('bodymap-error:' + (e?.stack || e?.message || e));
+  addEventListener('error', e => report(e.error || e.message));
+  addEventListener('unhandledrejection', e => report(e.reason));
+  // The app stops drawing while document.hidden is true. The web view cannot see that other windows cover it, so the host says so.
+  let hidden = false;
+  for (const [name, off] of [['hidden', true], ['visibilityState', 'hidden']]) {
+    const real = Object.getOwnPropertyDescriptor(Document.prototype, name).get;
+    Object.defineProperty(document, name, { configurable: true, get: () => hidden ? off : real.call(document) });
+  }
+  window.setWindowHidden = on => { if (on !== hidden) { hidden = on; document.dispatchEvent(new Event('visibilitychange')); } };
+})();
+</script>
 <link rel="stylesheet" href="_content/BodyMap.Shared/atlas/fonts.css">
 <link rel="stylesheet" href="_content/BodyMap.Shared/atlas/app.css">
 </head>

@@ -33,4 +33,17 @@ internal static class SecurityHeaders
             return next(context);
         });
     }
+
+    /// <summary>Lets browsers keep pages only if they ask for a new one each time: the HTML names the current asset files.</summary>
+    public static IApplicationBuilder UseHtmlRevalidation(this IApplicationBuilder app) => app.Use((context, next) =>
+    {
+        context.Response.OnStarting(() =>
+        {
+            var headers = context.Response.Headers;
+            if (headers.CacheControl.Count == 0 && headers.ContentType.ToString().StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
+                headers.CacheControl = "no-cache";
+            return Task.CompletedTask;
+        });
+        return next(context);
+    });
 }

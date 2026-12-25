@@ -7,3 +7,10 @@
   </div>
 </header>
 <footer class="foot"><p>The server hit an error while preparing this page. <a href="/">Try again</a></p></footer>
+
+@code {
+    [CascadingParameter] private HttpContext? Context { get; set; }
+
+    // Already set when the page stands in for another address; this is for a visit to the page itself.
+    protected override void OnInitialized() => Context?.Response.StatusCode = StatusCodes.Status500InternalServerError;
+}

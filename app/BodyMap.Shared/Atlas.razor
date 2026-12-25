@@ -5,6 +5,9 @@
 @markup
 
 @code {
+    /// <summary>Called when the script has run (null) or could not run (the error). Without it, an error goes to Blazor.</summary>
+    [Parameter] public Action<Exception?>? Started { get; set; }
+
     private readonly CancellationTokenSource disposed = new();
     private MarkupString markup;
 
@@ -21,10 +24,15 @@
         {
             // "./" makes Blazor resolve the URL against the page's base address. The script starts itself and exports nothing to keep.
             await JS.InvokeVoidAsync("import", disposed.Token, "./" + Assets[AtlasAssets.Script]);
+            Started?.Invoke(null);
         }
         catch (Exception e) when (e is JSDisconnectedException || disposed.IsCancellationRequested)
         {
             // The page went away while the script was loading.
+        }
+        catch (JSException e) when (Started is not null)
+        {
+            Started(e);
         }
     }
 

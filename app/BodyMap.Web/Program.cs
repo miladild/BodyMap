@@ -12,7 +12,17 @@ builder.Services.AddRazorComponents();
 // user input, so compressing it over HTTPS does not expose anything (BREACH).
 builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 
+builder.Services.AddHealthChecks();
+
+var behindProxy = builder.AddForwardedHeaders();
+
 var app = builder.Build();
+
+// First, so that everything after it sees the visitor's own address and scheme.
+if (behindProxy) app.UseForwardedHeaders();
+
+// Before the redirect to HTTPS: a load balancer asks over plain HTTP and expects 200.
+app.UseHealthChecks("/health");
 
 if (!app.Environment.IsDevelopment())
 {
@@ -22,6 +32,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseSecurityHeaders();
+app.UseHtmlRevalidation();
 app.UseResponseCompression();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 

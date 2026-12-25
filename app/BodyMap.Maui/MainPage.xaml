@@ -2,16 +2,26 @@
 <!-- #0A0E16 is the page's ink colour in src/index.html. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:shared="clr-namespace:BodyMap.Shared;assembly=BodyMap.Shared"
              x:Class="BodyMap.Maui.MainPage"
              BackgroundColor="#0A0E16">
 
-    <BlazorWebView x:Name="blazorWebView"
-                   HostPage="wwwroot/index.html"
-                   BackgroundColor="#0A0E16">
-        <BlazorWebView.RootComponents>
-            <RootComponent Selector="#app" ComponentType="{x:Type shared:Atlas}" />
-        </BlazorWebView.RootComponents>
-    </BlazorWebView>
+    <Grid>
+        <Label Text="Opening the atlas…" TextColor="#939CAB" FontSize="14" HorizontalOptions="Center" VerticalOptions="Center" />
+
+        <ContentView x:Name="stage" />
+
+        <Grid x:Name="panel" IsVisible="False" BackgroundColor="#0A0E16" Padding="40">
+            <VerticalStackLayout MaximumWidthRequest="640" VerticalOptions="Center" Spacing="18">
+                <Label x:Name="panelTitle" TextColor="#EFE6D6" FontSize="26" SemanticProperties.HeadingLevel="Level1" />
+                <Label x:Name="panelText" TextColor="#C3C9D2" FontSize="15" LineHeight="1.3" />
+                <HorizontalStackLayout Spacing="12">
+                    <Button x:Name="linkButton" Clicked="OnLink" />
+                    <Button x:Name="retryButton" Text="Try again" Clicked="OnRetry" />
+                    <Button x:Name="continueButton" Text="Continue" Clicked="OnContinue" />
+                    <Button x:Name="logButton" Text="Show the log file" Clicked="OnShowLog" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
 
 </ContentPage>

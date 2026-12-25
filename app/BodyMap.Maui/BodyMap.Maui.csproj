@@ -10,6 +10,8 @@
     <EnableDefaultCssItems>false</EnableDefaultCssItems>
     <!-- The app is English only: no translated framework messages. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- The web view reads the files from disk, so .br and .gz copies would never be used. -->
+    <CompressionEnabled>false</CompressionEnabled>
 
     <ApplicationTitle>Fascia body map</ApplicationTitle>
     <ApplicationId>io.github.miladild.bodymap</ApplicationId>
@@ -28,6 +30,8 @@
     <PublishSelfContained>true</PublishSelfContained>
     <!-- Blazor finds components by reflection, so nothing is trimmed. -->
     <PublishTrimmed>false</PublishTrimmed>
+    <!-- Main is in Platforms/Windows/Program.cs. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' and '$(Configuration)' == 'Release'">
@@ -37,6 +41,27 @@
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
     <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
   </PropertyGroup>
+
+  <!-- The Windows API projection: precompiling all of it doubles its size (+27 MB) for the few methods that are called. -->
+  <ItemGroup>
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
+  </ItemGroup>
+
+  <!--
+    Leaves out parts of the Windows App SDK that the app never uses: AI, machine learning (ONNX, DirectML), widgets, and WinUI's own
+    messages in other languages than English (Windows falls back to en-us). The exe's manifest still registers their classes,
+    which only matters to code that asks for one.
+  -->
+  <Target Name="DropUnusedWindowsAppSdkParts" AfterTargets="ExtractMicrosoftWindowsAppSDKMsixFiles">
+    <PropertyGroup>
+      <_Sdk>$(MicrosoftWindowsAppSDKMsixContent)</_Sdk>
+    </PropertyGroup>
+    <ItemGroup>
+      <MicrosoftWindowsAppSDKFilesExcluded Include="$(_Sdk)\onnxruntime*.dll;$(_Sdk)\DirectML.dll;$(_Sdk)\Microsoft.Windows.AI.*.dll;$(_Sdk)\NpuDetect\**" />
+      <MicrosoftWindowsAppSDKFilesExcluded Include="$(_Sdk)\Microsoft.Windows.Workloads*.dll;$(_Sdk)\workloads*.json;$(_Sdk)\Microsoft.Windows.Widgets.dll" />
+      <MicrosoftWindowsAppSDKFilesExcluded Include="$(_Sdk)\**\*.mui" Exclude="$(_Sdk)\en-us\*.mui" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0E1522" />

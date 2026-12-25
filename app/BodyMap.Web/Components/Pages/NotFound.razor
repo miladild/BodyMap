@@ -7,3 +7,10 @@
   </div>
 </header>
 <footer class="foot"><p>The atlas is a single page. <a href="/">Open the body map</a></p></footer>
+
+@code {
+    [CascadingParameter] private HttpContext? Context { get; set; }
+
+    // Already set when the page stands in for another address; this is for a visit to the page itself.
+    protected override void OnInitialized() => Context?.Response.StatusCode = StatusCodes.Status404NotFound;
+}

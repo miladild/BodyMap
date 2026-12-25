@@ -66,7 +66,7 @@ function tryViewer() { try { return createViewer(canvas); } catch (e) { console.
 const V = tryViewer() as Viewer; // null without WebGL: code that can run then checks `V` first, or ready()
 if (!V) {
   const d = document.createElement('div'); d.className = 'nogl';
-  d.innerHTML = '<div><h2 style="font-size:28px">3D view unavailable</h2><p>This atlas needs WebGL 2, which this browser or device does not provide (or it is switched off). Please open the page in a current version of Chrome, Edge, Firefox or Safari with hardware acceleration enabled. The line descriptions in the panel still work.</p></div>';
+  d.innerHTML = '<div><h2 style="font-size:28px">3D view unavailable</h2><p>This atlas needs WebGL 2, which this browser or device does not provide (or it is switched off). Please open the page in a current version of Chrome, Edge, Firefox or Safari with hardware acceleration enabled; in the desktop app, update the graphics driver. The line descriptions in the panel still work.</p></div>';
   $('#stage').appendChild(d); $('#loading').classList.add('done');
 }
 

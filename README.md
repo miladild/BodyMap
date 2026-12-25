@@ -45,14 +45,17 @@ dotnet publish app/BodyMap.Web -c Release -o out/web
 dotnet publish app/BodyMap.Maui -c Release -f net10.0-windows10.0.19041.0 -r win-x64 -o out/desktop
 ```
 
-The desktop folder needs no .NET installation on the target PC, but it does need the WebView2 Runtime, which is part of Windows 11. It works offline. Behind a proxy that ends HTTPS, configure forwarded headers in the web app.
+The desktop folder needs no .NET installation on the target PC, but it does need the WebView2 Runtime, which is part of Windows 11. It works offline. The folder is about 210 MB; keep it together, the `.exe` does not run alone.
+
+- **Desktop app:** one window per user; starting it again brings the open window to the front. It remembers its size and position, and stops drawing while it is minimised or covered. If something fails, it says so in the window and in a log that stays on the PC: `%LocalAppData%\BodyMap\bodymap.log`.
+- **Web app:** `/health` answers a load balancer. Behind a proxy that ends HTTPS, switch on `ForwardedHeaders` in `appsettings.json`.
 
 | Script | What it does |
 |---|---|
 | `npm run build` | Type-checks, then writes `dist/` and the assets of the .NET apps |
 | `npm run watch` | Rebuilds on every save, unminified, with source maps |
 | `npm run typecheck` | Type check only |
-| `npm run verify` | Checks data, shaders, drawing and navigation in Node, without a browser or a GPU |
+| `npm run verify` | Checks data, shaders, drawing, navigation and app state in Node, without a browser or a GPU |
 | `npm run serve` | Serves `dist/` on port 8765, no caching |
 
 ## Layout
