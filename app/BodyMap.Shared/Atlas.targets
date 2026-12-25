@@ -1,0 +1,79 @@
+<Project>
+
+  <!--
+    Builds the three.js app with Node (tools/build.mjs, shared-only) into wwwroot/atlas and Generated/, then adds the result to the build.
+    The files are added inside a target, not by a wildcard at evaluation time, so that the very first build already sees them.
+  -->
+
+  <PropertyGroup>
+    <AtlasRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</AtlasRepoRoot>
+    <AtlasAssetDir>$(MSBuildThisFileDirectory)wwwroot\atlas\</AtlasAssetDir>
+    <!-- One stamp for all configurations, because they share the generated files. Its content is a hash of the input list
+         (so added and deleted inputs count) and its time is the moment that build started. -->
+    <AtlasStamp>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)atlas.stamp</AtlasStamp>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Remove="wwwroot\atlas\**" />
+    <None Remove="wwwroot\atlas\**;Generated\**" />
+
+    <AtlasInput Include="$(AtlasRepoRoot)src\**;$(AtlasRepoRoot)tools\*.mjs;$(AtlasRepoRoot)dist\*.json;$(AtlasRepoRoot)assets\fonts\**" />
+    <AtlasInput Include="$(AtlasRepoRoot)package-lock.json;$(AtlasRepoRoot)tsconfig.json" />
+    <AtlasInput Include="$(MSBuildThisFileDirectory)generate-assets.mjs" />
+    <UpToDateCheckInput Include="@(AtlasInput)" />
+
+    <AtlasOutput Include="$(AtlasAssetDir)app.js;$(AtlasAssetDir)app.css;$(AtlasAssetDir)fonts.css" />
+    <AtlasOutput Include="$(AtlasAssetDir)skin.bin;$(AtlasAssetDir)muscles.bin;$(AtlasAssetDir)bones.bin" />
+    <AtlasOutput Include="$(MSBuildThisFileDirectory)Generated\atlas.html" />
+  </ItemGroup>
+
+  <Target Name="CheckAtlas" Condition="'$(NoBuild)' != 'true' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <AtlasInput Remove="@(AtlasInput)" Condition="!Exists('%(FullPath)')" />
+      <_AtlasMissing Include="@(AtlasOutput)" Condition="!Exists('%(FullPath)')" />
+      <!-- `npm run watch` leaves an unminified bundle with a source map: fine while developing, not in a Release build. -->
+      <_AtlasMissing Include="minified app.js" Condition="'$(Configuration)' == 'Release' And Exists('$(AtlasAssetDir)app.js.map')" />
+    </ItemGroup>
+    <Hash ItemsToHash="@(AtlasInput)">
+      <Output TaskParameter="HashResult" PropertyName="_AtlasInputHash" />
+    </Hash>
+    <PropertyGroup>
+      <_AtlasStampHash Condition="Exists('$(AtlasStamp)')">$([System.IO.File]::ReadAllText('$(AtlasStamp)').Trim())</_AtlasStampHash>
+      <!-- A path that never exists makes MSBuild run GenerateAtlas when timestamps alone would not. -->
+      <_AtlasUpToDateFile>$(AtlasStamp)</_AtlasUpToDateFile>
+      <_AtlasUpToDateFile Condition="'$(_AtlasStampHash)' != '$(_AtlasInputHash)' Or '@(_AtlasMissing)' != ''">$(AtlasStamp).outdated</_AtlasUpToDateFile>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="GenerateAtlas" DependsOnTargets="CheckAtlas" Inputs="@(AtlasInput)" Outputs="$(_AtlasUpToDateFile)"
+          Condition="'$(NoBuild)' != 'true' And '$(DesignTimeBuild)' != 'true'">
+    <Exec Command="node --version" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_AtlasNodeExitCode" />
+    </Exec>
+    <Error Code="ATLAS001" Condition="'$(_AtlasNodeExitCode)' != '0'"
+           Text="Node.js was not found on the PATH. BodyMap.Shared needs it to bundle the three.js app: install Node.js 22 or later, then run 'npm install' in $(AtlasRepoRoot)" />
+    <Error Code="ATLAS002" Condition="!Exists('$(AtlasRepoRoot)node_modules\esbuild\package.json')"
+           Text="The npm packages are not installed. Run 'npm install' in $(AtlasRepoRoot) and build again." />
+    <PropertyGroup>
+      <_AtlasInputs>@(AtlasInput->'%(FullPath)', '|')</_AtlasInputs>
+      <_AtlasOutputs>@(AtlasOutput->'%(FullPath)', '|')</_AtlasOutputs>
+    </PropertyGroup>
+    <Message Importance="high" Text="Bundling the three.js atlas for BodyMap.Shared" />
+    <!-- The script takes a lock, so builds that run at the same time (other configurations, another terminal) wait and then reuse the result. -->
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)generate-assets.mjs&quot;" WorkingDirectory="$(AtlasRepoRoot)"
+          StdOutEncoding="utf-8" StdErrEncoding="utf-8" StandardOutputImportance="normal"
+          EnvironmentVariables="ATLAS_STAMP=$(AtlasStamp);ATLAS_HASH=$(_AtlasInputHash);ATLAS_INPUTS=$(_AtlasInputs);ATLAS_OUTPUTS=$(_AtlasOutputs)" />
+  </Target>
+
+  <Target Name="IncludeAtlas" DependsOnTargets="GenerateAtlas" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths"
+          Condition="'$(NoBuild)' != 'true'">
+    <ItemGroup>
+      <Content Include="wwwroot\atlas\**" ExcludeFromSingleFile="true" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CleanAtlasStamp" AfterTargets="CoreClean">
+    <Delete Files="$(AtlasStamp)" />
+  </Target>
+
+</Project>

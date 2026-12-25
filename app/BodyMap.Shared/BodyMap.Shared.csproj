@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+  </ItemGroup>
+
+  <!-- wwwroot/atlas and Generated are written during the build by Atlas.targets. The page markup is embedded under a fixed name. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Generated\atlas.html" LogicalName="BodyMap.Shared.atlas.html" WithCulture="false" />
+  </ItemGroup>
+
+  <Import Project="Atlas.targets" />
+
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Static rendering only: keep blazor.web.js and blazor.server.js out of the output. -->
+    <RequiresAspNetWebAssets>false</RequiresAspNetWebAssets>
+    <!-- The mesh packs are raw typed arrays. The SDK does not list .bin as compressible, so without this they would travel uncompressed. -->
+    <CompressionIncludePatterns>**/*.bin</CompressionIncludePatterns>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BodyMap.Shared\BodyMap.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

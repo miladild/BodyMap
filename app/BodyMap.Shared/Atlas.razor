@@ -1,0 +1,36 @@
+@* The whole atlas page. The three.js app owns this DOM once it has started, so Blazor renders it a single time and never again. *@
+@implements IDisposable
+@inject IJSRuntime JS
+
+@markup
+
+@code {
+    private readonly CancellationTokenSource disposed = new();
+    private MarkupString markup;
+
+    // Assets gives the fingerprinted URL in a Blazor Web App and the path itself where there is no asset map (BlazorWebView).
+    protected override void OnInitialized() => markup = new(AtlasMarkup.Render(path => Assets[path]));
+
+    protected override bool ShouldRender() => false;
+
+    // Runs only in an interactive host (MAUI). A statically rendered page loads the script with a normal script tag.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            // "./" makes Blazor resolve the URL against the page's base address. The script starts itself and exports nothing to keep.
+            await JS.InvokeVoidAsync("import", disposed.Token, "./" + Assets[AtlasAssets.Script]);
+        }
+        catch (Exception e) when (e is JSDisconnectedException || disposed.IsCancellationRequested)
+        {
+            // The page went away while the script was loading.
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed.Cancel();
+        disposed.Dispose();
+    }
+}

@@ -1,0 +1,18 @@
+@* The document. The three.js app owns the page once it has loaded, so there is no blazor.web.js here. *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="@Assets[AtlasAssets.Fonts]">
+<link rel="stylesheet" href="@Assets[AtlasAssets.Styles]">
+<HeadOutlet />
+</head>
+<body>
+<Router AppAssembly="typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="route"><RouteView RouteData="route" /></Found>
+</Router>
+</body>
+</html>

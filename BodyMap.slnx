@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/app/">
+    <Project Path="app/BodyMap.Maui/BodyMap.Maui.csproj">
+      <Deploy />
+    </Project>
+    <Project Path="app/BodyMap.Shared/BodyMap.Shared.csproj" />
+    <Project Path="app/BodyMap.Web/BodyMap.Web.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="global.json" />
+  </Folder>
+</Solution>

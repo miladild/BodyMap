@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fascia body map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<link rel="icon" href="data:,">
+<style>
+/* First paint, before app.css has loaded. Colours from src/index.html. */
+html,body{margin:0;background:#0a0e16;color:#efe6d6}
+.boot{display:grid;place-items:center;min-height:100vh;margin:0;color:#939cab;font:14px/1.5 'Segoe UI',system-ui,sans-serif}
+#blazor-error-ui{display:none;position:fixed;left:0;right:0;bottom:0;z-index:100;padding:10px 20px;background:#0f1520;border-top:1px solid rgba(239,230,214,.14);font-size:13.5px}
+</style>
+<link rel="stylesheet" href="_content/BodyMap.Shared/atlas/fonts.css">
+<link rel="stylesheet" href="_content/BodyMap.Shared/atlas/app.css">
+</head>
+<body>
+<div id="app"><p class="boot">Opening the atlas…</p></div>
+<div id="blazor-error-ui" role="alert">The atlas stopped because of an error. <a href="." class="reload">Reload</a></div>
+<script src="_framework/blazor.webview.js" autostart="false"></script>
+</body>
+</html>
