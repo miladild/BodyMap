@@ -1,0 +1,79 @@
+{
+  "SBL": {
+    "idea": "The back of the body works as a brake and a spring: calves, hamstrings and spinal muscles slow you down as you fold or land, then help you straighten and push off. Hinges and calf raises load it in that order.",
+    "load": ["romanian-deadlift", "single-leg-deadlift", "back-extension", "calf-raise", "bird-dog"],
+    "lengthen": ["downward-dog", "hamstring-stretch", "calf-stretch", "cat-cow"],
+    "evidence": "The best studied line. A 2016 review of dissection studies confirmed all three links it tested, from 14 studies, and a second review found moderate evidence that tension can pass across them. In living people, moving the ankle shifted a relaxed hamstring by a few millimetres. Stretching or rolling one part of the chain gives a moderate, short-term gain in flexibility elsewhere, but the latest review found only three longer studies, with mixed results. Part of that gain may come from the nervous system rather than from tissue pulling on tissue: similar gains appear in joints outside the stretched area in general. Five minutes of still calf stretching lowered stiffness in both the muscle and its fascia straight afterwards, and weeks of heavy loading make the Achilles tendon stiffer. Neither shows that an exercise can train fascia separately from muscle.",
+    "sources": ["wilke2016", "krause2016", "wilke2020", "mohr2023", "gabriel2026", "behm2021", "warneke2024", "bohm2015"]
+  },
+  "SFL": {
+    "idea": "The front of the body lifts the foot, straightens the knee, flexes the hip and holds the ribs over the pelvis. In training these parts share a task, such as holding a plank, rather than pulling on each other as one strip.",
+    "load": ["split-squat", "leg-extension", "plank", "dead-bug", "tibialis-raise"],
+    "lengthen": ["couch-stretch", "cobra"],
+    "evidence": "The weakest case among the lines tested. The 2016 dissection review looked at seven studies and could not confirm a single link, so treat this line as a way to group exercises, not as one continuous tissue. In a small imaging study of 12 people, changing the hip position altered tension in the rectus femoris but not in the neighbouring vastus muscles during a passive stretch. What is well supported is local: weeks of heavy leg training make the patellar tendon stiffer. No source here shows that loading the shin or thigh changes the belly or neck through this line.",
+    "sources": ["wilke2016", "freitas2019", "bohm2015", "lazarczuk2022"]
+  },
+  "LL": {
+    "idea": "The side of the body stops you tipping over. When you stand on one leg, the outer hip and the waist hold the pelvis and ribs level while the outer ankle makes small corrections.",
+    "load": ["side-plank", "suitcase-carry", "hip-abduction", "step-up", "band-foot-turns"],
+    "lengthen": ["side-bend", "childs-pose-side-reach"],
+    "evidence": "Partly supported. The 2016 review confirmed two of five links, from ten studies. A separate dissection of 14 legs found the iliotibial tract firmly joined to the fascia of the lower leg, which in turn could hardly be separated from the covering of the fibularis longus. Pulling on the tract moved that tissue locally, but the force was not measured. The links higher up, through the ribs to the neck, were not confirmed. We found no trial that tested training along the whole line, so choose these exercises for hip and trunk strength, which is reason enough.",
+    "sources": ["wilke2016", "wilke2016itb"]
+  },
+  "SPL": {
+    "idea": "The spiral line describes turning and resisting a turn: shoulder blade to ribs, ribs to the opposite hip, then down to the arch of the foot. Chops, presses against a sideways pull and reaching work all use that diagonal.",
+    "load": ["band-chop", "pallof-press", "push-up-plus", "band-foot-turns"],
+    "lengthen": ["open-book", "thread-the-needle"],
+    "evidence": "Moderately supported as anatomy. The 2016 review confirmed five of nine links, from 21 studies, so close to half of the spiral still lacks dissection evidence. The later review of force transfer did not cover this line, and we found no study that measured tension travelling round the full spiral in a living person. These exercises do train the obliques and the serratus anterior; that they also tune the arch or the knee through this line is an idea, not a finding.",
+    "sources": ["wilke2016", "krause2016"]
+  },
+  "DFL": {
+    "idea": "This line groups the deep muscles that hold you up from inside: arch, inner thigh, hip flexors, diaphragm, pelvic floor and front of the neck. Most are trained with slow, controlled work and calm breathing; the adductors and hip flexors can also take heavier load.",
+    "load": ["short-foot", "ball-squeeze", "band-march", "copenhagen-plank", "diaphragm-breathing", "neck-nod"],
+    "lengthen": ["couch-stretch", "adductor-rock"],
+    "evidence": "Not rated. The 2016 review examined six lines and this was not one of them, so there is no comparable dissection verdict. Single neighbours are known to touch, such as the psoas and the diaphragm, but that does not prove a chain from foot to jaw. In one small trial with 40 healthy adults, treating the neck muscles was followed by more hip movement straight away. It measured range of motion only, not force, so it cannot show how the change came about. The exercises here are well-known ways to train each muscle; the link between them is a model.",
+    "sources": ["wilke2016", "kazakos2020"]
+  },
+  "SFAL": {
+    "idea": "The large chest and back muscles move the arm while the forearm flexors keep hold. Pull-ups, pulldowns and carries ask for both at once, and grip is often what gives out first.",
+    "load": ["pull-up", "lat-pulldown", "push-up", "wrist-curl", "farmers-carry"],
+    "lengthen": ["doorway-stretch", "wrist-stretches"],
+    "evidence": "Not part of the 2016 review of six lines. A 2019 review of arm dissections did find a chain down the front of the arm: pectoralis major, the fascia of the upper arm with the biceps, then forearm muscles such as the flexor carpi ulnaris, based on five studies. That overlaps with this line but is not the same route, and it stops at the forearm. The authors state that its mechanical importance is still to be shown. Pulling exercises strengthen back and grip together because the task needs both, not because fascia has been shown to link their training.",
+    "sources": ["wilke2019arm"]
+  },
+  "DFAL": {
+    "idea": "From the small chest muscle under the pectoralis major, through the biceps, to the thumb: this line stands for steadying the front of the shoulder while the hand does precise work, such as pinching and holding.",
+    "load": ["support-shrug", "low-to-high-fly", "biceps-curl", "pinch-hold"],
+    "lengthen": ["doorway-stretch"],
+    "evidence": "Not part of the 2016 review. The 2019 review of arm dissections found a front chain that includes the biceps, but it starts at the pectoralis major. A route from the pectoralis minor to the thumb was not among the three chains it identified. Force transfer along this line has not been measured in any source we found. Curls and pinch grips train the muscles named here directly; a link between them is a useful picture, not a tested effect.",
+    "sources": ["wilke2019arm"]
+  },
+  "SBAL": {
+    "idea": "The trapezius sets the shoulder, the deltoid lifts the arm and the forearm extensors hold the wrist steady. Raising, carrying and reaching use all three.",
+    "load": ["lateral-raise", "face-pull", "shrug", "reverse-wrist-curl", "farmers-carry"],
+    "lengthen": ["cross-body-stretch", "wrist-stretches"],
+    "evidence": "Not part of the 2016 review, but the best match among the arm lines in the 2019 one: four dissection studies support a chain along the outside of the arm, from trapezius to deltoid, the wall of fascia beside the brachialis and on to the brachioradialis. The continuation to the back of the hand was not part of that chain. The review describes structure only. How much force passes along it, and whether training one end changes the other, is not known.",
+    "sources": ["wilke2019arm"]
+  },
+  "DBAL": {
+    "idea": "When you push or lean on your hands, the shoulder blade muscles and rotator cuff steady the joint while the triceps keeps the elbow straight. This line groups that support work.",
+    "load": ["push-up", "overhead-press", "external-rotation", "face-pull", "triceps-pushdown"],
+    "lengthen": ["thread-the-needle", "cross-body-stretch"],
+    "evidence": "Not part of the 2016 review. The 2019 review found a chain along the back of the arm in six dissection studies: latissimus dorsi, teres minor and infraspinatus to triceps, anconeus and extensor carpi ulnaris. The middle part fits this line. The start at the rhomboids and the end at the little finger do not appear in it. Its mechanical importance has not been established, so train the cuff and triceps for shoulder and elbow strength, not for an effect along the line.",
+    "sources": ["wilke2019arm"]
+  },
+  "BFL": {
+    "idea": "One latissimus and the opposite gluteus maximus both pull on the broad fascia of the lower back. Walking, throwing and rowing use this diagonal, with one arm and the opposite leg working together.",
+    "load": ["bird-dog", "single-leg-deadlift", "one-arm-row", "straight-arm-pulldown", "hip-thrust"],
+    "lengthen": ["childs-pose-side-reach", "ninety-ninety"],
+    "evidence": "Among the best supported lines. The 2016 review confirmed all three links from eight studies. In ten donated bodies, pulling on the latissimus or gluteus maximus moved the fascia of the lower back, and low down the tension crossed to the other side. In 37 living people, tensing the latissimus slightly changed the resting position and stiffness of the opposite hip. The review of force transfer still rates only one of the two links it examined as moderately supported. No source here shows that diagonal exercises build this connection better than ordinary rows and hip work, or that they improve performance because of it.",
+    "sources": ["wilke2016", "krause2016", "vleeming1995", "carvalhais2013"]
+  },
+  "FFL": {
+    "idea": "The chest on one side and the inner thigh on the other meet through the front of the belly. Kicking, throwing and chopping bring them towards each other; the wind-up stretches them apart.",
+    "load": ["band-chop", "dead-bug", "copenhagen-plank", "ball-squeeze"],
+    "lengthen": ["open-book", "adductor-rock", "cobra"],
+    "evidence": "Well supported as anatomy, much less so as a cable for force. The 2016 review confirmed both links from six studies. When the adductor longus was loaded in seven donated bodies, the strain that reached the opposite rectus sheath was very small on average and differed widely between bodies. The review of force transfer found one study at one link, with a slight effect that was not significant. The adductor longus and the lower abdominals are both busy in kicking and turning, and training both is sensible for that reason, whether or not much force passes between them.",
+    "sources": ["wilke2016", "krause2016", "nortonold2013"]
+  }
+}

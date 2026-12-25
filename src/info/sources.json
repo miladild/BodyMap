@@ -1,0 +1,386 @@
+{
+  "gray2020": {
+    "book": true,
+    "title": "Gray's Anatomy: The Anatomical Basis of Clinical Practice",
+    "ref": "Standring S, editor. 42nd ed. Elsevier; 2020.",
+    "url": "https://shop.elsevier.com/books/grays-anatomy/standring/978-0-7020-7705-0"
+  },
+  "moore2018": {
+    "book": true,
+    "title": "Clinically Oriented Anatomy",
+    "ref": "Moore KL, Dalley AF, Agur AMR. 8th ed. Wolters Kluwer; 2018.",
+    "url": "https://search.worldcat.org/oclc/978362025"
+  },
+  "neumann2017": {
+    "book": true,
+    "title": "Kinesiology of the Musculoskeletal System: Foundations for Rehabilitation",
+    "ref": "Neumann DA. 3rd ed. Elsevier; 2017.",
+    "url": "https://shop.elsevier.com/books/kinesiology-of-the-musculoskeletal-system/neumann/978-0-323-28753-1"
+  },
+  "wilke2016": {
+    "title": "What is evidence-based about myofascial chains: a systematic review",
+    "ref": "Wilke J, Krause F, Vogt L, Banzer W. Arch Phys Med Rehabil 2016;97(3):454-461.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/26281953/"
+  },
+  "maeo2021": {
+    "title": "Greater hamstrings muscle hypertrophy but similar damage protection after training at long versus short muscle lengths",
+    "ref": "Maeo S, Huang M, Wu Y, et al. Med Sci Sports Exerc 2021;53(4):825-837.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33009197/"
+  },
+  "bourne2017": {
+    "title": "Impact of the Nordic hamstring and hip extension exercises on hamstring architecture and morphology: implications for injury prevention",
+    "ref": "Bourne MN, Duhig SJ, Timmins RG, et al. Br J Sports Med 2017;51(5):469-477.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/27660368/"
+  },
+  "serner2014": {
+    "title": "EMG evaluation of hip adduction exercises for soccer players: implications for exercise selection in prevention and treatment of groin injuries",
+    "ref": "Serner A, Jakobsen MD, Andersen LL, et al. Br J Sports Med 2014;48(14):1108-1114.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/23511698/"
+  },
+  "kubo2019": {
+    "title": "Effects of squat training with different depths on lower limb muscle volumes",
+    "ref": "Kubo K, Ikebukuro T, Yata H. Eur J Appl Physiol 2019;119(9):1933-1942.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/31230110/"
+  },
+  "takizawa2014": {
+    "title": "Why adductor magnus muscle is large: the function based on muscle morphology in cadavers",
+    "ref": "Takizawa M, Suzuki D, Ito H, et al. Scand J Med Sci Sports 2014;24(1):197-203.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/22537037/"
+  },
+  "larsen2025": {
+    "title": "The effects of hip flexion angle on quadriceps femoris muscle hypertrophy in the leg extension exercise",
+    "ref": "Larsen S, Sandvik Kristiansen B, Swinton PA, et al. J Sports Sci 2025;43(2):210-221.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/39699974/"
+  },
+  "smith2009": {
+    "title": "Can vastus medialis oblique be preferentially activated? A systematic review of electromyographic studies",
+    "ref": "Smith TO, Bowyer D, Dixon J, et al. Physiother Theory Pract 2009;25(2):69-98.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/19212898/"
+  },
+  "fairclough2006": {
+    "title": "The functional anatomy of the iliotibial band during flexion and extension of the knee: implications for understanding iliotibial band syndrome",
+    "ref": "Fairclough J, Hayashi K, Toumi H, et al. J Anat 2006;208(3):309-316.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/16533314/"
+  },
+  "bohm2015": {
+    "title": "Human tendon adaptation in response to mechanical loading: a systematic review and meta-analysis of exercise intervention studies on healthy adults",
+    "ref": "Bohm S, Mersmann F, Arampatzis A. Sports Med Open 2015;1(1):7.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/27747846/"
+  },
+  "kinoshita2023": {
+    "title": "Triceps surae muscle hypertrophy is greater after standing versus seated calf-raise training",
+    "ref": "Kinoshita M, Maeo S, Kobayashi Y, et al. Front Physiol 2023;14:1272106.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/38156065/"
+  },
+  "kassiano2023": {
+    "title": "Greater gastrocnemius muscle hypertrophy after partial range of motion training performed at long muscle lengths",
+    "ref": "Kassiano W, Costa B, Kunevaliki G, et al. J Strength Cond Res 2023;37(9):1746-1753.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/37015016/"
+  },
+  "spina2007": {
+    "title": "The plantaris muscle: anatomy, injury, imaging, and treatment",
+    "ref": "Spina AA. J Can Chiropr Assoc 2007;51(3):158-165.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/17885678/"
+  },
+  "jadhav2014": {
+    "title": "Comprehensive review of the anatomy, function, and imaging of the popliteus and associated pathologic conditions",
+    "ref": "Jadhav SP, More SR, Riascos RF, et al. Radiographics 2014;34(2):496-513.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/24617694/"
+  },
+  "stecco2013": {
+    "title": "Plantar fascia anatomy and its relationship with Achilles tendon and paratenon",
+    "ref": "Stecco C, Corradin M, Macchi V, et al. J Anat 2013;223(6):665-676.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/24028383/"
+  },
+  "kelly2014": {
+    "title": "Intrinsic foot muscles have the capacity to control deformation of the longitudinal arch",
+    "ref": "Kelly LA, Cresswell AG, Racinais S, et al. J R Soc Interface 2014;11(93):20131188.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/24478287/"
+  },
+  "mckeon2015": {
+    "title": "The foot core system: a new paradigm for understanding intrinsic foot muscle function",
+    "ref": "McKeon PO, Hertel J, Bramble D, Davis I. Br J Sports Med 2015;49(5):290.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/24659509/"
+  },
+  "kulig2004": {
+    "title": "Selective activation of tibialis posterior: evaluation by magnetic resonance imaging",
+    "ref": "Kulig K, Burnfield JM, Requejo SM, et al. Med Sci Sports Exerc 2004;36(5):862-867.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/15126722/"
+  },
+  "neumann2010": {
+    "title": "Kinesiology of the hip: a focus on muscular actions",
+    "ref": "Neumann DA. J Orthop Sports Phys Ther 2010;40(2):82-94.",
+    "url": "https://doi.org/10.2519/jospt.2010.3025"
+  },
+  "willard2012": {
+    "title": "The thoracolumbar fascia: anatomy, function and clinical considerations",
+    "ref": "Willard FH, Vleeming A, Schuenke MD, Danneels L, Schleip R. J Anat 2012;221(6):507-36.",
+    "url": "https://doi.org/10.1111/j.1469-7580.2012.01511.x"
+  },
+  "vleeming1995": {
+    "title": "The posterior layer of the thoracolumbar fascia. Its function in load transfer from spine to legs",
+    "ref": "Vleeming A, Pool-Goudzwaard AL, Stoeckart R, van Wingerden JP, Snijders CJ. Spine 1995;20(7):753-8.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/7701385/"
+  },
+  "bogduk1992": {
+    "title": "A universal model of the lumbar back muscles in the upright position",
+    "ref": "Bogduk N, Macintosh JE, Pearcy MJ. Spine 1992;17(8):897-913.",
+    "url": "https://doi.org/10.1097/00007632-199208000-00007"
+  },
+  "bogduk1992psoas": {
+    "title": "Anatomy and biomechanics of psoas major",
+    "ref": "Bogduk N, Pearcy M, Hadfield G. Clin Biomech 1992;7(2):109-19.",
+    "url": "https://doi.org/10.1016/0268-0033(92)90024-X"
+  },
+  "macintosh1986": {
+    "title": "The morphology of the human lumbar multifidus",
+    "ref": "Macintosh JE, Valencia F, Bogduk N, Munro RR. Clin Biomech 1986;1(4):196-204.",
+    "url": "https://doi.org/10.1016/0268-0033(86)90146-4"
+  },
+  "phillips2008": {
+    "title": "Anatomy and biomechanics of quadratus lumborum",
+    "ref": "Phillips S, Mercer S, Bogduk N. Proc Inst Mech Eng H 2008;222(2):151-9.",
+    "url": "https://doi.org/10.1243/09544119JEIM266"
+  },
+  "ekstrom2003": {
+    "title": "Surface electromyographic analysis of exercises for the trapezius and serratus anterior muscles",
+    "ref": "Ekstrom RA, Donatelli RA, Soderberg GL. J Orthop Sports Phys Ther 2003;33(5):247-58.",
+    "url": "https://doi.org/10.2519/jospt.2003.33.5.247"
+  },
+  "distefano2009": {
+    "title": "Gluteal muscle activation during common therapeutic exercises",
+    "ref": "Distefano LJ, Blackburn JT, Marshall SW, Padua DA. J Orthop Sports Phys Ther 2009;39(7):532-40.",
+    "url": "https://doi.org/10.2519/jospt.2009.2796"
+  },
+  "plotkin2023": {
+    "title": "Hip thrust and back squat training elicit similar gluteus muscle hypertrophy and transfer similarly to the deadlift",
+    "ref": "Plotkin DL, Rodas MA, Vigotsky AD, et al. Front Physiol 2023;14:1279170.",
+    "url": "https://doi.org/10.3389/fphys.2023.1279170"
+  },
+  "delp1999": {
+    "title": "Variation of rotation moment arms with hip flexion",
+    "ref": "Delp SL, Hess WE, Hungerford DS, Jones LC. J Biomech 1999;32(5):493-501.",
+    "url": "https://doi.org/10.1016/s0021-9290(99)00032-9"
+  },
+  "vaarbakken2014": {
+    "title": "Lengths of the external hip rotators in mobilized cadavers indicate the quadriceps coxa as a primary abductor and extensor of the flexed hip",
+    "ref": "Vaarbakken K, Steen H, Samuelsen G, et al. Clin Biomech 2014;29(7):794-802.",
+    "url": "https://doi.org/10.1016/j.clinbiomech.2014.05.011"
+  },
+  "besomi2020": {
+    "title": "Tensor fascia latae muscle structure and activation in individuals with lower limb musculoskeletal conditions: a systematic review and meta-analysis",
+    "ref": "Besomi M, Maclachlan L, Mellor R, Vicenzino B, Hodges PW. Sports Med 2020;50(5):965-985.",
+    "url": "https://doi.org/10.1007/s40279-019-01251-1"
+  },
+  "detroyer2005": {
+    "title": "Respiratory action of the intercostal muscles",
+    "ref": "De Troyer A, Kirkwood PA, Wilson TA. Physiol Rev 2005;85(2):717-56.",
+    "url": "https://doi.org/10.1152/physrev.00007.2004"
+  },
+  "vilensky2001": {
+    "title": "Serratus posterior muscles: anatomy, clinical relevance, and function",
+    "ref": "Vilensky JA, Baltes M, Weikel L, Fortin JD, Fourie LJ. Clin Anat 2001;14(4):237-41.",
+    "url": "https://doi.org/10.1002/ca.1039"
+  },
+  "loukas2008": {
+    "title": "An anatomic investigation of the serratus posterior superior and serratus posterior inferior muscles",
+    "ref": "Loukas M, Louis RG, Wartmann CT, et al. Surg Radiol Anat 2008;30(2):119-23.",
+    "url": "https://doi.org/10.1007/s00276-008-0305-x"
+  },
+  "das2017": {
+    "title": "Biometrics of pyramidalis muscle and its clinical importance",
+    "ref": "Das SS, Saluja S, Vasudeva N. J Clin Diagn Res 2017;11(2):AC05-AC07.",
+    "url": "https://doi.org/10.7860/JCDR/2017/24179.9276"
+  },
+  "kipkorir2021": {
+    "title": "Prevalence and pubo-umbilical index of pyramidalis muscle in a select Kenyan population",
+    "ref": "Kipkorir V, Olabu B, Ongeti K, et al. Surg Radiol Anat 2021;43(9):1461-1466.",
+    "url": "https://doi.org/10.1007/s00276-021-02733-6"
+  },
+  "andersen2014": {
+    "title": "Effects of grip width on muscle strength and activation in the lat pull-down",
+    "ref": "Andersen V, Fimland MS, Wiik E, Skoglund A, Saeterbakken AH. J Strength Cond Res 2014;28(4):1135-42.",
+    "url": "https://doi.org/10.1097/JSC.0000000000000232"
+  },
+  "rodriguezridao2020": {
+    "title": "Effect of five bench inclinations on the electromyographic activity of the pectoralis major, anterior deltoid, and triceps brachii during the bench press exercise",
+    "ref": "Rodríguez-Ridao D, Antequera-Vique JA, Martín-Fuentes I, Muyor JM. Int J Environ Res Public Health 2020;17(19):7339.",
+    "url": "https://doi.org/10.3390/ijerph17197339"
+  },
+  "myers2020": {
+    "book": true,
+    "title": "Anatomy Trains: Myofascial Meridians for Manual Therapists and Movement Professionals",
+    "ref": "Myers TW. 4th ed. Elsevier; 2020.",
+    "url": "https://www.anatomytrains.com/"
+  },
+  "maeo2023": {
+    "title": "Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position",
+    "ref": "Maeo S, Wu Y, Huang M, et al. Eur J Sport Sci 2023;23(7):1240-1250.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/35819335/"
+  },
+  "reinold2004": {
+    "title": "Electromyographic analysis of the rotator cuff and deltoid musculature during common shoulder external rotation exercises",
+    "ref": "Reinold MM, Wilk KE, Fleisig GS, et al. J Orthop Sports Phys Ther 2004;34(7):385-394.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/15296366/"
+  },
+  "reinold2007": {
+    "title": "Electromyographic analysis of the supraspinatus and deltoid muscles during 3 common rehabilitation exercises",
+    "ref": "Reinold MM, Macrina LC, Wilk KE, et al. J Athl Train 2007;42(4):464-469.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/18174934/"
+  },
+  "decker2003": {
+    "title": "Subscapularis muscle activity during selected rehabilitation exercises",
+    "ref": "Decker MJ, Tokish JM, Ellis HB, et al. Am J Sports Med 2003;31(1):126-134.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/12531769/"
+  },
+  "campos2020": {
+    "title": "Different shoulder exercises affect the activation of deltoid portions in resistance-trained individuals",
+    "ref": "Campos YAC, Vianna JM, Guimarães MP, et al. J Hum Kinet 2020;75:5-14.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33312291/"
+  },
+  "pedrosa2023": {
+    "title": "Training in the initial range of motion promotes greater muscle adaptations than at final in the arm curl",
+    "ref": "Pedrosa GF, Simões MG, Figueiredo MOC, et al. Sports (Basel) 2023;11(2):39.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/36828324/"
+  },
+  "szewczyk2023": {
+    "title": "Anatomical variations of the biceps brachii insertion: a proposal for a new classification",
+    "ref": "Szewczyk B, Paulsen F, LaPrade RF, et al. Folia Morphol (Warsz) 2023;82(2):359-367.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/35239179/"
+  },
+  "caufriez2018": {
+    "title": "The role of the muscle brachioradialis in elbow flexion: an electromyographic study",
+    "ref": "Caufriez B, Dugailly PM, Brassinne E, Schuind F. J Hand Surg Asian Pac Vol 2018;23(1):102-110.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/29409427/"
+  },
+  "pekala2017": {
+    "title": "Congenital absence of the palmaris longus muscle: a meta-analysis comparing cadaveric and functional studies",
+    "ref": "Pękala PA, Henry BM, Pękala JR, et al. J Plast Reconstr Aesthet Surg 2017;70(12):1715-1724.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/28917934/"
+  },
+  "odriscoll1992": {
+    "title": "The relationship between wrist position, grasp size, and grip strength",
+    "ref": "O'Driscoll SW, Horii E, Ness R, et al. J Hand Surg Am 1992;17(1):169-177.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/1538102/"
+  },
+  "caetano2017": {
+    "title": "Flexor pollicis brevis muscle. Anatomical study and clinical implications",
+    "ref": "Caetano EB, Nakamichi YC, Alves de Andrade R, et al. Open Orthop J 2017;11:1321-1329.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/29290870/"
+  },
+  "soubeyrand2007": {
+    "title": "Traumatic pathology of antibrachial interosseous membrane of forearm (article in French)",
+    "ref": "Soubeyrand M, Lafont C, De Georges R, Dumontier C. Chir Main 2007;26(6):255-277.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/18023237/"
+  },
+  "stecco2008": {
+    "title": "The expansions of the pectoral girdle muscles onto the brachial fascia: morphological aspects and spatial disposition",
+    "ref": "Stecco C, Porzionato A, Macchi V, et al. Cells Tissues Organs 2008;188(3):320-329.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/18349526/"
+  },
+  "stecco2009": {
+    "title": "Anatomical study of myofascial continuity in the anterior region of the upper limb",
+    "ref": "Stecco A, Macchi V, Stecco C, et al. J Bodyw Mov Ther 2009;13(1):53-62.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/19118793/"
+  },
+  "stecco2010": {
+    "title": "Comparison of transverse carpal ligament and flexor retinaculum terminology for the wrist",
+    "ref": "Stecco C, Macchi V, Lancerotto L, et al. J Hand Surg Am 2010;35(5):746-753.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/20346594/"
+  },
+  "kirolles1992": {
+    "title": "Fascial layers of the scalp. A study of 48 cadaveric dissections",
+    "ref": "Kirolles S, Haikal FA, Saadeh FA, et al. Surg Radiol Anat 1992;14(4):331-333.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/1290148/"
+  },
+  "conley1997": {
+    "title": "Specificity of resistance training responses in neck muscle size and strength",
+    "ref": "Conley MS, Stone MH, Nimmons M, Dudley GA. Eur J Appl Physiol Occup Physiol 1997;75(5):443-448.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/9189733/"
+  },
+  "cagnie2010": {
+    "title": "A magnetic resonance imaging investigation into the function of the deep cervical flexors during the performance of craniocervical flexion",
+    "ref": "Cagnie B, D'Hooge R, Achten E, et al. J Manipulative Physiol Ther 2010;33(4):286-291.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/20534315/"
+  },
+  "kahkeshani2012": {
+    "title": "Connection between the spinal dura mater and suboccipital musculature: evidence for the myodural bridge and a route for its dissection: a review",
+    "ref": "Kahkeshani K, Ward PJ. Clin Anat 2012;25(4):415-422.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/22488993/"
+  },
+  "detroyer1984": {
+    "title": "Coordination between rib cage muscles and diaphragm during quiet breathing in humans",
+    "ref": "De Troyer A, Estenne M. J Appl Physiol 1984;57(3):899-906.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/6238017/"
+  },
+  "krause2016": {
+    "title": "Intermuscular force transmission along myofascial chains: a systematic review",
+    "ref": "Krause F, Wilke J, Vogt L, Banzer W. J Anat 2016;228(6):910-918. doi:10.1111/joa.12464",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/27001027/"
+  },
+  "wilke2016itb": {
+    "title": "Anatomical study of the morphological continuity between iliotibial tract and the fibularis longus fascia",
+    "ref": "Wilke J, Engeroff T, Nürnberger F, Vogt L, Banzer W. Surg Radiol Anat 2016;38(3):349-352. doi:10.1007/s00276-015-1585-6",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/26522465/"
+  },
+  "wilke2019arm": {
+    "title": "Myofascial chains of the upper limb: a systematic review of anatomical studies",
+    "ref": "Wilke J, Krause F. Clin Anat 2019;32(7):934-940. doi:10.1002/ca.23424",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/31226229/"
+  },
+  "wilke2020": {
+    "title": "Ankle motion is associated with soft tissue displacement in the dorsal thigh: an in vivo investigation suggesting myofascial force transmission across the knee joint",
+    "ref": "Wilke J, Debelle H, Tenberg S, et al. Front Physiol 2020;11:180. doi:10.3389/fphys.2020.00180",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32210836/"
+  },
+  "mohr2023": {
+    "title": "Myofascial force transmission between the calf and the dorsal thigh is dependent on knee angle: an ultrasound study",
+    "ref": "Mohr L, Vogt L, Thiel C, et al. Sci Rep 2023;13(1):3738. doi:10.1038/s41598-023-30407-3",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/36878944/"
+  },
+  "gabriel2026": {
+    "title": "Acute and chronic remote flexibility effects following stretching, foam rolling and manual techniques on the posterior myofascial chain: a systematic review with meta-analysis",
+    "ref": "Gabriel A, Badura A, Fuhrmann A, et al. Front Physiol 2026;17:1981478. doi:10.3389/fphys.2026.1981478",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/43105410/"
+  },
+  "behm2021": {
+    "title": "Non-local acute passive stretching effects on range of motion in healthy adults: a systematic review with meta-analysis",
+    "ref": "Behm DG, Alizadeh S, Anvar SH, et al. Sports Med 2021;51(5):945-959. doi:10.1007/s40279-020-01422-5",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33459990/"
+  },
+  "warneke2024": {
+    "title": "The effects of static and dynamic stretching on deep fascia stiffness: a randomized, controlled cross-over study",
+    "ref": "Warneke K, Rabitsch T, Dobert P, Wilke J. Eur J Appl Physiol 2024;124(9):2809-2818. doi:10.1007/s00421-024-05495-2",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/38689040/"
+  },
+  "lazarczuk2022": {
+    "title": "Mechanical, material and morphological adaptations of healthy lower limb tendons to mechanical loading: a systematic review and meta-analysis",
+    "ref": "Lazarczuk SL, Maniar N, Opar DA, et al. Sports Med 2022;52(10):2405-2429. doi:10.1007/s40279-022-01695-y",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/35657492/"
+  },
+  "freitas2019": {
+    "title": "Does epimuscular myofascial force transmission occur between the human quadriceps muscles in vivo during passive stretching?",
+    "ref": "Freitas SR, Antunes A, Salmon P, et al. J Biomech 2019;83:91-96. doi:10.1016/j.jbiomech.2018.11.026",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/30477875/"
+  },
+  "kazakos2020": {
+    "title": "Treatment of scalene muscles with the Ergon technique can lead to greater improvement in hip abduction range of motion than local hip adductor treatment: a study on deep front line connectivity",
+    "ref": "Kazakos D, Liapis A, Mylonas K, et al. J Phys Ther Sci 2020;32(11):706-709. doi:10.1589/jpts.32.706",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33281284/"
+  },
+  "carvalhais2013": {
+    "title": "Myofascial force transmission between the latissimus dorsi and gluteus maximus muscles: an in vivo experiment",
+    "ref": "Carvalhais VO, Ocarino JM, Araújo VL, et al. J Biomech 2013;46(5):1003-1007. doi:10.1016/j.jbiomech.2012.11.044",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/23394717/"
+  },
+  "nortonold2013": {
+    "title": "Anatomical and mechanical relationship between the proximal attachment of adductor longus and the distal rectus sheath",
+    "ref": "Norton-Old KJ, Schache AG, Barker PJ, et al. Clin Anat 2013;26(4):522-530. doi:10.1002/ca.22116",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/23553712/"
+  },
+  "stecco2013glute": {
+    "title": "The anatomical and functional relation between gluteus maximus and fascia lata",
+    "ref": "Stecco A, Gilliar W, Hill R, Fullerton B, Stecco C. J Bodyw Mov Ther 2013;17(4):512-517.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/24139012/"
+  }
+}

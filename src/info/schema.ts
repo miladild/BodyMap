@@ -33,4 +33,5 @@ export interface LineTraining {
   evidence: string;        // honest statement of what research does and does not show
   sources: string[];
 }
-export interface Source { title: string; ref: string; url: string }
+// book: a textbook to read on; the text was not checked against it page by page, so never present it as the source of a claim
+export interface Source { title: string; ref: string; url: string; book?: true }
