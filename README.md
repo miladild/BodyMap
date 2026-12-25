@@ -132,7 +132,7 @@ The myofascial lines follow the Anatomy Trains model. This is a model, not settl
 - Anatomy Trains: https://www.anatomytrains.com/
 - Wilke J, Krause F, Vogt L, Banzer W. What is evidence-based about myofascial chains: a systematic review. *Arch Phys Med Rehabil* 2016;97(3):454–461. https://pubmed.ncbi.nlm.nih.gov/26281953/
 
-The muscle and training texts cite 92 studies and reviews and 24 StatPearls chapters, listed in `src/info/sources.json` and in the Train tab. Attachments and nerves of over 80 of the 118 muscles were compared with StatPearls; the rest follow general anatomy knowledge. The muscles listed for about 40 of the 72 strength exercises were compared with abstracts of published studies; the others follow general training knowledge. The four textbooks were not consulted, so they appear as further reading, not as sources.
+The muscle and training texts cite 98 studies and reviews and 24 StatPearls chapters, listed in `src/info/sources.json` and in the Train tab. Attachments and nerves of over 80 of the 118 muscles were compared with StatPearls; the rest follow general anatomy knowledge. The muscles listed for about 40 of the 72 strength exercises were compared with abstracts of published studies; the others follow general training knowledge. The four textbooks were not consulted, so they appear as further reading, not as sources.
 
 ## Licences
 

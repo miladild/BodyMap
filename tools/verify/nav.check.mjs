@@ -227,6 +227,18 @@ async function rough(bad, parts) {
   // the button that shows the other side goes around the outside of the arm
   await go([0.26, 0.74, 0.12], 0.3); let inner = 9; T.turn(); for (let i = 0; i < 70; i++) { await page.frame(); inner = Math.min(inner, pose()[0][0]); } await rest('turning around'); if (dirOf()[2] < 0.9) bad.push('the turn button does not show the other side'); if (inner < 0.2) bad.push(`the turn button takes the camera through the trunk (x = ${inner.toFixed(2)})`);
 
+  // moving sideways close up: over to a part that sticks out towards the camera, and back again
+  const solids = parts.filter((p) => p._st === undefined || p._st === 'solid'), nearest = (e) => { let best = 1; for (const p of solids) { let q = 0; for (let k = 0; k < 3; k++) q += Math.max(p.b[k] - e[k], e[k] - p.b[k + 3], 0) ** 2; if (q > best) continue; for (let i = 0; i < p.pm.length; i += 3) best = Math.min(best, (p.pm[i] - e[0]) ** 2 + (p.pm[i + 1] - e[1]) ** 2 + (p.pm[i + 2] - e[2]) ** 2); } return Math.sqrt(best); };
+  let slid = 1, unslid = 1, slowest = 0; const right = { button: 2, buttons: 2 };
+  for (const [name, t, dir, dx, dy] of [['belly to forearm', [0.23, 0.8, 0.12], [-0.70710678, 0, 0.70710678], 2100, 0], ['back to elbow', [-0.22, 0.97, 0.06], [0.70710678, 0, -0.70710678], 2100, 0], ['knee to thigh', [-0.11, 0.43, 0.04], [-0.70710678, 0, 0.70710678], 0, 2100], ['jaw to shoulder', [0.03, 1.52, 0.03], [1, 0, 0], 0, -2100]]) {
+    V.flyTo(new P(...t), new P(...t.map((v, k) => v + dir[k] * 0.2)), 400); await rest(name); const d0 = nearest(pose()[0]), eye0 = pose()[0]; let least = 9, plain = 9, last = dist(), jump = 0;
+    T.on('pointerdown', { clientX: 450, clientY: 350, pageX: 450, pageY: 350, ...right }); const held = dist();
+    for (let i = 1; i <= 90; i++) { const k = (i <= 45 ? i : 90 - i) / 45; if (i <= 90) { const e = { clientX: 450 + dx * k, clientY: 350 + dy * k, pageX: 450 + dx * k, pageY: 350 + dy * k, ...right }; T.on('pointermove', e); } const t0 = hrtime.bigint(); await page.frame(); slowest = Math.max(slowest, Number(hrtime.bigint() - t0) / 1e6);
+      const [e, o] = pose(), u = dirOf(); if (i % 3 === 0) { least = Math.min(least, nearest(e)); plain = Math.min(plain, nearest(o.map((v, q) => v + (Math.abs(e[q] - v) > 0 ? (e[q] - v) / dist() * held : 0)))); } if (i > 1) jump = Math.max(jump, Math.abs(Math.log(dist() / last))); last = dist(); }
+    T.on('pointerup', { clientX: 450, clientY: 350, pageX: 450, pageY: 350, buttons: 0, ...right }); await rest(name); const off = len(sub(pose()[0], eye0));
+    slid = Math.min(slid, least); unslid = Math.min(unslid, plain);
+    if (least < Math.min(0.05, d0 * 0.8)) bad.push(`${name}: moving sideways brings the camera within ${(least * 1000).toFixed(0)} mm of the body`); if (jump > 0.12) bad.push(`${name}: the distance jumps by ${(jump * 100).toFixed(0)}% in a frame`); if (Math.abs(dist() / held - 1) > 0.01 || off > 0.15) bad.push(`${name}: moving there and back ends ${dist().toFixed(2)} m away instead of ${held.toFixed(2)}, ${off.toFixed(2)} m from where it began`); // it drifts a little: a pixel is worth more while the camera is out
+  }
   // a long flight close up rises on the way
   await go([0.15, 1.33, 0.06], 0.5); fly([0.1, 0.04, 0.12], 0.5); let high = 0, blur = 0, b = pose()[1]; for (let i = 0; i < 90; i++) { await page.frame(); high = Math.max(high, dist()); const c = pose()[1]; blur = Math.max(blur, len(sub(b, c)) * 60 / (0.4987 * dist())); b = c; } await rest('a long flight'); if (high < 1.2) bad.push(`from the shoulder to the foot the camera stays ${high.toFixed(2)} m close`); if (blur > 4) bad.push(`from the shoulder to the foot ${blur.toFixed(1)} picture heights a second go by`); if (Math.abs(dist() - 0.5) > 0.01) bad.push('a long flight ends at the wrong distance');
 
@@ -262,7 +274,7 @@ async function rough(bad, parts) {
     const S = await stage(bad, parts, size), what = `${size.width}x${size.height}`, x = size.width / 2, y = size.height / 2; S.V.resize(); await S.rest(what); for (const k of ['0', '+', '+', 'ArrowUp', '2']) { S.key(k); await S.run(0.3); }
     S.on('wheel', { clientX: x, clientY: y, deltaY: -240 }); await S.run(0.2); await S.drag(60, 60, { button: 2, buttons: 2 }); await S.drag(60, 60); const p = parts[40]; for (let i = 0; i < 2; i++) S.nav.tap(p, { clientX: x, clientY: y, pointerType: 'mouse' }, () => {}); await S.rest(what); finite(what, S);
   }
-  return `shoulder to foot at most ${blur.toFixed(1)} picture heights a second, ${(cost / frames).toFixed(2)} ms a frame while turning`;
+  return `shoulder to foot at most ${blur.toFixed(1)} picture heights a second, ${(cost / frames).toFixed(2)} ms a frame while turning; moving sideways keeps ${(slid * 1000).toFixed(0)} mm clear (${(unslid * 1000).toFixed(0)} without), at most ${slowest.toFixed(1)} ms a frame`;
 }
 
 export async function run() {

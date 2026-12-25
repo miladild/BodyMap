@@ -602,5 +602,35 @@
     "title": "Experimental evidence supporting isometric functioning of the extrinsic toe flexors during gait",
     "ref": "Hofmann CL, Okita N, Sharkey NA. Clin Biomech (Bristol) 2013;28(6):686-691.",
     "url": "https://pubmed.ncbi.nlm.nih.gov/23735778/"
+  },
+  "fenwick2009": {
+    "title": "Comparison of different rowing exercises: trunk muscle activation and lumbar spine motion, load, and stiffness",
+    "ref": "Fenwick CMJ, Brown SHM, McGill SM. J Strength Cond Res 2009;23(2):350-8.",
+    "url": "https://doi.org/10.1519/JSC.0b013e3181942019"
+  },
+  "neto2020": {
+    "title": "Gluteus maximus activation during common strength and hypertrophy exercises: a systematic review",
+    "ref": "Neto WK, Soares EG, Vieira TL, et al. J Sports Sci Med 2020;19(1):195-203.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32132843/"
+  },
+  "martinfuentes2020": {
+    "title": "Electromyographic activity in deadlift exercise and its variants. A systematic review",
+    "ref": "Martín-Fuentes I, Oliva-Lozano JM, Muyor JM. PLoS One 2020;15(2):e0229507.",
+    "url": "https://doi.org/10.1371/journal.pone.0229507"
+  },
+  "coratella2020": {
+    "title": "An electromyographic analysis of lateral raise variations and frontal raise in competitive bodybuilders",
+    "ref": "Coratella G, Tornatore G, Longo S, Esposito F, Cè E. Int J Environ Res Public Health 2020;17(17):6015.",
+    "url": "https://doi.org/10.3390/ijerph17176015"
+  },
+  "graber2021": {
+    "title": "Hip and trunk muscle activity and mechanics during walking with and without unilateral weight",
+    "ref": "Graber KA, Loverro KL, Baldwin M, Nelson-Wong E, Tanor J, Lewis CL. J Appl Biomech 2021;37(4):351-358.",
+    "url": "https://doi.org/10.1123/jab.2020-0273"
+  },
+  "yoon2015": {
+    "title": "Trunk muscle activation during different quadruped stabilization exercises in individuals with chronic low back pain",
+    "ref": "Yoon TL, Cynn HS, Choi SA, et al. Physiother Res Int 2015;20(2):126-32.",
+    "url": "https://doi.org/10.1002/pri.1611"
   }
 }

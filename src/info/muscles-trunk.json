@@ -162,10 +162,10 @@
     "actions": ["Pulls the arm down and back", "Draws the arm to the body", "Turns the arm inwards", "Lifts the trunk towards fixed arms"],
     "daily": "Climbing, swimming, rowing, pulling a door open and pushing up from a chair with your arms.",
     "feel": "Hold the back fold of your armpit with the other hand and press your elbow down against a table: the fold hardens.",
-    "train": "Pull-ups, pull-downs and rows, starting each rep from a full reach. In one EMG study grips from 1 to 2 shoulder widths gave broadly similar activity, so pick one that lets you move fully.",
+    "train": "Pull-ups, pull-downs and rows, starting each rep from a full reach. In one EMG study grips from 1 to 2 shoulder widths gave similar activity, so pick one that lets you move fully. Of three rows in a small study, the inverted row worked it most and loaded the lower back least.",
     "stretch": "Kneel with your hands on a bench, sit the hips back and reach long through the armpits with thumbs up. Keep the ribs down so the low back does not arch.",
     "fascia": "Its lower tendon forms much of the outer layer of the thoracolumbar fascia, where it meets the pull of the opposite gluteus maximus. This is the Back Functional Line in this model.",
-    "sources": ["gray2020", "andersen2014", "vleeming1995"]
+    "sources": ["gray2020", "andersen2014", "vleeming1995", "fenwick2009"]
   },
   "rhomboids": {
     "origin": "Minor: ligamentum nuchae (neck ligament) and spinous processes of C7–T1. Major: spinous processes of T2–T5.",
@@ -210,10 +210,10 @@
     "actions": ["Extends the spine", "Slows the trunk as you bend forwards", "Side-bends the spine when one side works", "Longissimus capitis extends the head and turns it to the same side"],
     "daily": "Standing, lifting, and slowing the trunk as you bend to tie a shoe. In one model, long fibres from the thoracic part gave about half the extending effort at L4–L5.",
     "feel": "Thumbs either side of the low spine, lean forwards slightly from the hips: two thick columns harden, then soften as you stand tall again.",
-    "train": "Deadlifts and good mornings load it as a brace with the spine still; back extensions that curl and uncurl work it through range. Start light and add load slowly.",
+    "train": "Deadlifts and good mornings load it as a brace with the spine still; back extensions that curl and uncurl work it through range. A review of EMG studies found them busier than the glutes in the deadlift, less so in the Romanian version. Start light and add load slowly.",
     "stretch": "Child's pose, or sit and roll the spine forwards slowly with a heavy head. Stay in an easy range and do not bounce.",
     "fascia": "The deep layer of the thoracolumbar fascia wraps it like a sleeve. In this model it carries the Superficial Back Line from the sacrotuberous ligament to the skull, and closes the Spiral Line.",
-    "sources": ["gray2020", "bogduk1992", "willard2012"]
+    "sources": ["gray2020", "bogduk1992", "willard2012", "martinfuentes2020"]
   },
   "semispinalis": {
     "origin": "Transverse processes of the thoracic vertebrae. Capitis also starts on C7 and the joint processes of C4–C6.",
@@ -234,10 +234,10 @@
     "actions": ["Extends the spine", "Steadies one vertebra on the next", "Controls bending forwards", "Helps a little to turn the spine to the opposite side"],
     "daily": "Small corrections of the spine as you walk, carry something or reach out with one arm.",
     "feel": "Lie on your front with fingers close beside the lowest spine bumps. Lift the opposite arm a little off the floor: the muscle swells under your fingers.",
-    "train": "Bird dogs, deadlifts with a still spine, and back extensions. It works together with the erector spinae, so there is no need to try to switch it on alone.",
+    "train": "Bird dogs, deadlifts with a still spine, and back extensions. In ten people with back pain, lifting arm and leg together worked it more than either alone. It works together with the erector spinae, so there is no need to try to switch it on alone.",
     "stretch": "Slow cat–cow, or a small seated roll-down one segment at a time, in a comfortable range.",
     "fascia": "Fills the groove beside the spine inside the muscle sleeve of the thoracolumbar fascia. Its lowest fibres attach to the ligaments at the back of the sacroiliac joint.",
-    "sources": ["gray2020", "macintosh1986", "willard2012"]
+    "sources": ["gray2020", "macintosh1986", "willard2012", "yoon2015"]
   },
   "levator": {
     "origin": "Transverse processes of C1–C4, at the side of the upper neck.",
@@ -318,10 +318,10 @@
     "actions": ["Extends the hip", "Turns the thigh outwards", "Tilts the pelvis backwards", "Upper fibres move the thigh out, lower fibres draw it in"],
     "daily": "Standing up from a chair, climbing stairs, sprinting and jumping. It does little in relaxed standing.",
     "feel": "Hand on the buttock, stand up slowly from a low chair and finish with the hips fully straight: feel it harden on the way up.",
-    "train": "Use deep squats, split squats and step-ups to load it when long, hip thrusts to load it when short. In a 9-week trial with beginners, squats and hip thrusts grew it about equally.",
+    "train": "Use deep squats, split squats and step-ups to load it when long, hip thrusts to load it when short. In a 9-week trial with beginners, squats and hip thrusts grew it about equally. A review of EMG studies found the highest activity in step-ups.",
     "stretch": "Lie on your back and draw one knee towards the opposite shoulder, or sit with one ankle on the other knee and tip forwards with a long spine.",
     "fascia": "So much of it runs into the iliotibial tract that one dissection study likened the tract to its tendon. It also pulls on the thoracolumbar fascia. Lateral and Back Functional Lines in this model.",
-    "sources": ["gray2020", "plotkin2023", "stecco2013glute"]
+    "sources": ["gray2020", "plotkin2023", "stecco2013glute", "neto2020"]
   },
   "gluteMed": {
     "origin": "Outer surface of the hip bone between the anterior and posterior gluteal lines, and the strong fascia covering it.",
@@ -330,10 +330,10 @@
     "actions": ["Moves the thigh out to the side", "Keeps the pelvis level on one leg", "Front fibres turn the thigh in, back fibres turn it out"],
     "daily": "Every step: as one foot leaves the ground, the muscle on the standing side stops the pelvis dropping.",
     "feel": "Fingers between the rim of the hip bone and the bony point at the side of the hip. Shift onto that leg and lift the other foot: it hardens.",
-    "train": "Side-lying leg raises came out top in one EMG comparison, well ahead of clams. Move on to single-leg squats and single-leg deadlifts, keeping the pelvis level and the knee over the foot.",
+    "train": "Side-lying leg raises came out top in one EMG comparison, well ahead of clams. Move on to single-leg squats and single-leg deadlifts, keeping the pelvis level and the knee over the foot. Walking with a weight in one hand trains the hip on the other side.",
     "stretch": "Stand and cross one leg behind the other, let the hip of the back leg slide out to that side and reach the same arm overhead. Hold a wall for balance.",
     "fascia": "Its strong covering fascia runs down into the fascia lata of the thigh, between tensor fasciae latae in front and gluteus maximus behind. Part of the Lateral Line in this model.",
-    "sources": ["gray2020", "distefano2009", "neumann2010"]
+    "sources": ["gray2020", "distefano2009", "neumann2010", "graber2021"]
   },
   "gluteMin": {
     "origin": "Outer surface of the hip bone between the anterior and inferior gluteal lines, under gluteus medius.",

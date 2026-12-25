@@ -93,8 +93,19 @@ export function createNav(api: AppApi): Nav {
   function look() { const p = pose(), f = forward(p); return { target: p.target, dir: [-f[0], -f[1], -f[2]] as Vec3, d: distance(p) }; }
   function reach(v: { target: Vec3; dir: Vec3; d: number }, d: number) { v.d = d; camera.position.set(v.target[0] + v.dir[0] * d, v.target[1] + v.dir[1] * d, v.target[2] + v.dir[2] * d); }
   function makeSwing(v: typeof was, d = v.d, start = v.dir) { states = stateOf(); return new Swing(api.parts(), api.morph(), v.target, d, start); }
+  // Moving sideways close up: the camera backs off before a part that comes nearer than the one it left, and returns to the user's distance after it
+  let slide: { d: number; from: Vec3; slack: number } | null = null, easing = false; // d: the distance the user chose, slack: what was already too near where the move began
+  const roomAt = (target: Vec3, dir: Vec3, d: number) => clearDistance(api.parts(), api.morph(), target, dir, d) - d;
+  function sidestep(v: typeof was, old: typeof was, still: boolean, dt: number): boolean {
+    if (zoomLeft || !near(v.dir, old.dir, 1e-5) || Math.abs(v.d / old.d - 1) > 1e-3) { slide = null; return false; } // turned, zoomed or given a new pivot
+    if (!slide && !still && old.d < NEAR_ORBIT) slide = { d: old.d, from: old.target, slack: roomAt(old.target, old.dir, old.d) };
+    if (!slide) return false; const s = slide, step = v.target.map((c, i) => c - old.target[i]) as Vec3, ahead = Math.min(10, 0.12 / (Math.hypot(...step) || 1));
+    let room = 0; for (const k of still ? [0] : [0, ahead / 2, ahead]) room = Math.max(room, roomAt(v.target.map((c, i) => c + step[i] * k) as Vec3, v.dir, s.d));
+    const gone = Math.hypot(...v.target.map((c, i) => c - s.from[i])), want = s.d + Math.max(0, room - s.slack * Math.exp(-((gone / 0.06) ** 2))); if (Math.abs(want / v.d - 1) < 5e-4) return false;
+    reach(v, v.d + (want - v.d) * (1 - Math.exp(-dt * (want > v.d ? 14 : 5)))); return true; // out quickly, back in gently
+  }
   function clear(dt: number): boolean {
-    const v = look(), old = was, still = near(v.target, old.target, 1e-6), turned = still && !near(v.dir, old.dir, 1e-5); was = v;
+    const v = look(), old = was, still = near(v.target, old.target, 1e-6), turned = still && !near(v.dir, old.dir, 1e-5); was = v; easing = sidestep(v, old, still, dt); if (easing) { swing = null; return true; }
     if (turning) turning = false; else if (swing && !(still && Math.abs(v.d / old.d - 1) < 1e-3)) swing = null; // zoomed, moved or flown: the distance is the user's choice again
     if (turned && v.d < NEAR_ORBIT && !swing) swing = makeSwing(old); else if (turned && swing && states !== stateOf()) swing = makeSwing(v, swing.d, swing.start);
     if (!swing) return false; const want = swing.at(v.dir); if (Math.abs(want / v.d - 1) < 5e-4) return false;
@@ -109,7 +120,7 @@ export function createNav(api: AppApi): Nav {
     follow(api.morph()); if (female !== api.morph() > 0.5) lookedAt();
     if (free && !held && performance.now() - loosed > 3000) free = false; // whatever happens, the picture comes to rest
     if (V.flying()) { due = true; onTheWay(); return false; }
-    if (due && ready() && !held && !zoomLeft) { due = false; rest(); }
+    if (due && ready() && !held && !zoomLeft && !easing) { due = false; rest(); }
     dt = Math.min(dt, 1 / 30); let keep = ready() && clear(dt); if (!(zoomLeft || free)) return keep; let p = pose();
     if (zoomLeft) {
       const by = Math.abs(zoomLeft) < 0.004 ? zoomLeft : zoomLeft * (1 - Math.exp(-dt * (reduceMotion ? 24 : 14))), d = distance(p); // always glides, for a tenth of a second at least: jumps of a fifth lose the eye
@@ -125,7 +136,7 @@ export function createNav(api: AppApi): Nav {
   /* ---- coming to rest: new pivot, history, map ---- */
   function rest() { clearTimeout(timer); timer = window.setTimeout(settle, 180); }
   function settle() {
-    if (!ready() || V.flying() || held || zoomLeft) { due = true; return; } // the frame that ends it asks again: no timer runs while nothing is drawn
+    if (!ready() || V.flying() || held || zoomLeft || easing) { due = true; return; } // the frame that ends it asks again: no timer runs while nothing is drawn
     if (free) { if (Math.hypot(...strayed(pose(), api.parts(), api.morph(), lens())) > 1e-3) { due = true; V.request(); return; } free = false; }
     if (dirty) repivot();
     hist.note(pose(), own); own = true; lookedAt(); buttons();
@@ -139,7 +150,7 @@ export function createNav(api: AppApi): Nav {
     // a long way close to the skin is a blur: rise on the way, until much of it is in the picture
     const far = controls.target.distanceTo(target), by = Math.min(1.3 * far, wholeBody(lens(), api.morph()).d) - (camera.position.distanceTo(controls.target) + pos.distanceTo(target)) / 2;
     rise = { t0: performance.now(), ms: 0, by: Math.max(0, by) }; if (by > 0.1 && ms > 100 && !reduceMotion) rise.ms = ms *= 1 + 0.35 * Math.min(1, by);
-    zoomLeft = 0; dirty = free = turning = stepping = false; swing = null; flightAt = rise.t0; fly(target, pos, ms); rest();
+    zoomLeft = 0; dirty = free = turning = stepping = false; easing = false; swing = null; flightAt = rise.t0; fly(target, pos, ms); rest();
   }
   function onTheWay() { // the flight has just placed the camera for this frame
     const k = rise.ms ? (performance.now() - rise.t0) / rise.ms : 1, v = look();

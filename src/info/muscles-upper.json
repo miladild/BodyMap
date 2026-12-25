@@ -294,10 +294,10 @@
     "actions": ["Front: lifts the arm forward and turns it in", "Middle: lifts the arm to the side", "Back: draws the arm back and turns it out"],
     "daily": "Lifting something onto a shelf, holding an umbrella and swinging the arms when you run.",
     "feel": "Cup your hand over the shoulder and lift the arm forward, to the side, then back: three different parts firm up in turn.",
-    "train": "Use three angles: presses for the front, lateral raises for the middle, reverse flyes or wide-elbow rows for the back. In one EMG study the bench press hardly worked the middle and back parts.",
+    "train": "Use three angles: presses for the front, lateral raises for the middle, reverse flyes or wide-elbow rows for the back. In one EMG study the bench press hardly worked the middle and back parts. In another, bending the elbows in lateral raises took work off the middle part.",
     "stretch": "Back part: draw the arm across the chest. Front part: clasp your hands behind you and lift the chest.",
     "fascia": "In dissections its middle and back fibres also attach to the fascia of the upper arm. In this model it is part of the Superficial Back Arm Line, between trapezius and forearm.",
-    "sources": ["gray2020", "campos2020", "stecco2008"]
+    "sources": ["gray2020", "campos2020", "stecco2008", "coratella2020"]
   },
   "coracobrachialis": {
     "origin": "The hook of bone at the front of the shoulder blade (coracoid process), shared with the short head of biceps.",
