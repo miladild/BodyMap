@@ -13,11 +13,12 @@ import type { Line, LineId } from '../types';
 import { asExercise, cleanIds, coverage, linkHash, readLink, SESSION_ID, stationMarks, type Coverage, type CoverageData, type LineCover, type MuscleStatus, type Suggestion } from './coverage';
 import { h, type Kid } from '../dom';
 
-export interface SessionHooks { lines: readonly Line[]; train: TrainUI; selectTab(id: string): void }
+export interface SessionHooks { lines: readonly Line[]; train: TrainUI; selectTab(id: string): void; nerves?(ex: Exercise, before: () => void): HTMLElement[] }
 export interface SessionUI {
   button(ex: Exercise): HTMLButtonElement; // adds or removes one exercise, for a movement result
   open(shared?: string): void;             // shared: the list of a session link
   tab(): void;                             // its tab is in front now
+  loaded(): void;                          // the model has arrived
 }
 const KEY = 'bodymap.session', FOUND = 6;
 const ALIASES = aliasData as unknown as Aliases;
@@ -179,7 +180,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
     open.textContent = ids.length ? `My session (${ids.length})` : 'My session';
     document.querySelectorAll<HTMLElement>('button[data-ses]').forEach(label);
     if (sheet.hidden) { due = said || ' '; return; } // drawn when it is opened
-    due = ''; const c = coverage(ids, data);
+    due = ''; const c = coverage(ids, data), ex = asExercise(c);
     msg.replaceChildren(...(said.trim() ? [h('span', '', said)] : []), ...(before ? [keyed(btn('mvall', () => change(before!, 'Restored.', false), 'Undo'), 'undo')] : []));
     if (!ids.length) { body.replaceChildren(...[offerBox(), h('p', 'mvnote', 'Nothing added yet. Search above, or use “+ My session” in a movement result.')].filter((k): k is NonNullable<typeof k> => !!k)); return; }
     const of = (s: MuscleStatus) => [...c.muscles.values()].filter(x => x === s).length;
@@ -197,6 +198,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
       h('p', '', `${of('main')} main, ${of('assist')} assisting, ${of('stretch')} stretched only, ${of('none')} not listed, of the ${c.muscles.size} muscles that the atlas’s exercises name. A muscle that helps a little may be missing from an exercise’s list.`),
       c.parts.length > 0 && h('p', 'mvnote', PARTS_NOTE),
       ...areas(c),
+      ...(ex && hooks.nerves?.(ex, show) || []),
       h('h3', '', 'Fascial lines'), h('p', 'mvnote', 'Tap a line to draw it over your session on the figure.'), lineList(c), h('p', 'mvnote', 'The badge is the evidence for the line itself. The lines are the Anatomy Trains model, not settled anatomy, and which exercise is listed for which line is this atlas’s own judgement.'),
       h('h3', '', 'Movement patterns not in the set'),
       h('p', 'mvnote', 'Each exercise counts under one pattern. Suggestions go by the muscles that an exercise would add, not counting the head and neck.'),
@@ -218,6 +220,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
       const b = btn('sesadd', () => toggle(ex)); b.dataset.ses = ex.id; label(b); return b;
     },
     open(shared) { openPanel(); if (shared) take(shared); },
+    loaded() { if (ids.length) keepFocus(() => render()); },
     tab() { if (due) { render(due); results(); } api.views?.seen({ kind: 'session', id: '' }); },
   };
 }

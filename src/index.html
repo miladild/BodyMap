@@ -37,7 +37,15 @@ header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:1
 header.top h1{font-size:clamp(28px,3.4vw,42px);line-height:1}
 header.top h1 em{font-style:italic;color:var(--gold);font-weight:500}
 .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.plate-no{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--muted);text-align:right;white-space:nowrap}
+.aboutbtn{flex:none;min-height:40px;padding:0 12px;border:1px solid var(--rule);border-radius:var(--r);background:transparent;color:var(--muted);font-size:12.5px;white-space:nowrap;cursor:pointer}
+.aboutbtn:hover{color:var(--bone);border-color:var(--gold)}
+dialog.about{width:min(720px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:0;border:1px solid var(--rule);border-radius:var(--r-lg);background:#0f1520;color:var(--bone);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+dialog.about::backdrop{background:rgba(4,7,12,.72)}
+.about-body{position:relative;padding:16px 20px 14px;color:var(--muted);font-size:13px;line-height:1.55}
+.about h2{color:var(--bone);font-size:26px;line-height:1.1;margin:0 44px 8px 0}
+.about h3{font-family:var(--body);font-size:13px;color:var(--gold);margin:14px 0 6px}
+.about p{margin:0 0 8px}
+.about-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:transparent;cursor:pointer;font-size:22px;color:var(--muted)}
 
 main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16px 16px 8px}
 .stage{position:relative;min-width:0;height:calc(100vh - 128px);min-height:640px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;
@@ -287,11 +295,13 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
   .stage{height:78vh;min-height:520px}
   aside.panel{height:auto;min-height:0;overflow:visible}
   footer.foot{grid-template-columns:1fr}
-  .plate-no{display:none}
+  .msearch{order:1}
   .hintbar{display:none}
 }
 @media (max-width:560px){
-  header.top{padding:14px 16px 8px}
+  header.top{padding:14px 16px 8px;column-gap:8px}
+  .aboutbtn{padding:0 8px}
+  .aboutbtn span{display:none}
   main{padding:10px 10px 8px}
   .stage{height:88vh;min-height:560px}
   .stage .controls{padding:6px 8px 6px;gap:4px 8px}
@@ -686,7 +696,6 @@ button{transition:background-color .15s,border-color .15s,color .15s}
 /* header and toolbar */
 header.top h1{font-size:clamp(26px,2.6vw,34px)}
 .kicker{font-family:var(--body);font-size:12px;letter-spacing:.02em;text-transform:none;margin-bottom:2px}
-.plate-no{font-family:var(--body);font-size:12px;letter-spacing:.01em;line-height:1.6}
 .mschips button{border-color:transparent;background:var(--fill)}
 .stage .hintbar{max-width:330px}
 footer.foot{font-size:12px}
@@ -751,6 +760,49 @@ button.fav[hidden]{display:none}
 @media (min-width:561px){ .hist{align-self:flex-start} }
 @media (max-width:900px){ .hist+.msearch{margin-right:0} }
 @media (pointer:coarse){ .seslist button,.sesgap button,.mschips .sesopen,.sesadd,.playrow .fav,.seslines .sesline,.sesoffer .frame,.sescopy{min-height:44px} .seslist .ses-rm{min-width:44px} .hist button{width:44px;height:44px} }
+
+/* nerves (src/nerve): yellow for a nerve, violet for the muscles it supplies, as on the figure (main.ts NERVE_MUSCLE) */
+:root{--nerve:#ffe08a;--nmus:#b9a0ff}
+.nv .playrow .play{--lc:var(--nerve)}
+.nv .play[aria-pressed=true]{background:color-mix(in srgb,var(--nerve) 30%,transparent)}
+.nv .nvschem{border-left:3px dashed var(--nerve);padding-left:9px;margin:10px 0 0;font-size:12.5px;line-height:1.45;color:#cfc8ba}
+.nvrows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.nvrows>li{display:grid;gap:5px;justify-items:start}
+.nvrows>li>.mvms{margin-left:14px;padding-left:10px;border-left:1px solid color-mix(in srgb,var(--nerve) 45%,transparent)}
+.nvn{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:0 7px;min-height:32px;padding:5px 11px;border:1px solid color-mix(in srgb,var(--nerve) 45%,transparent);border-radius:16px;background:var(--fill);font-size:13px;font-weight:600;line-height:1.3;text-align:left}
+button.nvn{cursor:pointer}
+button.nvn:hover{background:var(--hover);border-color:var(--nerve)}
+.nvn small,.mvms button.nvm small{margin:0;font-size:11px;font-weight:400;color:var(--muted)}
+.mvms button.nvm{border-left-color:var(--nmus)}
+.mvms button.nvm small{margin-left:7px}
+.nvchain{list-style:none;margin:0;padding:0}
+.nvchain>li+li::before{content:"";display:block;width:0;height:12px;margin-left:18px;border-left:2px solid var(--nerve)}
+.nvchain .here .nvn{background:color-mix(in srgb,var(--nerve) 18%,transparent);border-color:var(--nerve)}
+.nvchain .cord .nvn{border-width:2px;border-radius:var(--r)}
+.nvbranches,.nvlevels{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.nvlevels{font-size:13px}
+.nvl{min-width:40px;min-height:32px;padding:0 6px;border:1px solid var(--rule);border-radius:var(--r);background:var(--fill);font-family:var(--mono);font-size:12px;cursor:pointer}
+.nvl:hover{background:var(--hover);border-color:var(--nerve)}
+.nvdraw{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:9px 0 4px}
+.nvdraw button{min-height:34px;padding:0 11px;border:1px solid var(--rule);border-radius:var(--r);background:var(--fill);font-size:12.5px;cursor:pointer}
+.nvdraw button:hover{background:var(--hover);border-color:var(--nerve)}
+.nvdraw small{font-size:11.5px;color:var(--muted)}
+.nvdraw button[aria-pressed=true],.mini button[data-nv][aria-pressed=true]{background:var(--nerve);border-color:var(--nerve);color:var(--ink)}
+.nvn:active:not(span),.nvl:active,.nvdraw button:active{transform:translateY(1px)}
+.card li button.go.lit.nerve{border-left-color:var(--nerve)}
+.nvbar{border-color:color-mix(in srgb,var(--nerve) 45%,transparent)}
+.nvs{flex:none;font-size:12px;color:var(--nerve);white-space:nowrap}
+/* the bar says that the courses are schematic, so it stays: under the bar of an exercise, and beside or over an open card */
+.viewport:has(.trainbar:not(.nvbar):not([hidden])) .nvbar{top:60px}
+@media (max-width:900px),(pointer:coarse){ .viewport:has(.trainbar:not(.nvbar):not([hidden])) .nvbar{top:108px} }
+@media (min-width:561px) and (max-width:1200px){
+  .viewport:has(.card.on) .nvbar:not([hidden]){display:flex;left:12px;top:10px;transform:none;max-width:min(362px,calc(100% - 60px))}
+  .viewport:has(.card.on):has(.nvbar:not([hidden])) .card{max-height:calc(100% - 76px)}
+}
+@media (min-width:561px) and (max-width:900px){ .viewport:has(.card.on) .nvbar:not([hidden]){max-width:min(362px,calc(100% - 290px))} } /* the navigation buttons are in a row there */
+@media (min-width:901px){ .tablist{gap:1px} .tabs .tablist button{font-size:15.5px;padding-left:4px;padding-right:4px} } /* seven tabs on one row of the 410 px panel */
+@media (pointer:coarse){ .nvn,.nvl,.nvdraw button{min-height:44px} .nvl{min-width:44px} .nvn{align-items:center;border-radius:22px} }
+@media (forced-colors:active){ .nvdraw button[aria-pressed=true],.mini button[data-nv][aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText} .nvchain .here .nvn{outline:2px solid Highlight} }
 
 /* not by colour alone: an unticked box is empty, a hidden muscle has a struck-through eye, assisting is dashed */
 .lrow .add[aria-pressed="false"] .bx{color:transparent}
@@ -821,7 +873,7 @@ button.fav[hidden]{display:none}
     <div class="mschips"><span>Try</span><button type="button" data-q="chest press">chest press</button><button type="button" data-q="squat">squat</button><button type="button" data-q="pull up">pull up</button><button type="button" id="ses-open" class="sesopen">My session</button></div>
     <div class="mslist" id="mv-list" role="listbox" aria-label="Suggestions" hidden></div>
   </div>
-  <div class="plate-no">After the Anatomy Trains model<br>11 meridians · 2 forms · drag to rotate</div>
+  <button type="button" class="aboutbtn" id="about-open" aria-haspopup="dialog" aria-controls="about">About<span> &amp; credits</span></button>
 </header>
 <main>
   <div class="stage" id="stage">
@@ -847,6 +899,7 @@ button.fav[hidden]{display:none}
         <div class="lpop" id="lpop" role="group" aria-label="Layers">
           <div class="row"><label><input type="checkbox" id="ly-fas" checked> Fascia, tendons &amp; ligaments</label></div>
           <div class="row"><label><input type="checkbox" id="ly-bone" checked> Skeleton</label></div>
+          <div class="row"><label><input type="checkbox" id="ly-nerve"> Nerves (schematic courses)</label></div>
           <p class="sub">Use “Peel” below the figure to remove muscle layers one at a time.</p>
         </div>
       </div>
@@ -913,6 +966,7 @@ button.fav[hidden]{display:none}
     <div class="tabs"><div class="tablist" role="tablist" aria-label="Panel">
       <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Lines</button>
       <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
+      <button type="button" role="tab" id="t-nerves" data-tab="nerves" aria-selected="false" aria-controls="tab-nerves" tabindex="-1">Nerves</button>
       <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Train</button>
       <button type="button" role="tab" id="t-move" data-tab="move" aria-selected="false" aria-controls="tab-move" tabindex="-1" hidden>Movement</button>
       <button type="button" role="tab" id="t-learn" data-tab="learn" aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button><button type="button" role="tab" id="t-session" data-tab="session" aria-selected="false" aria-controls="tab-session" tabindex="-1" hidden>Session</button></div>
@@ -940,6 +994,10 @@ button.fav[hidden]{display:none}
         <p class="mkey"><span class="lv l1">L1</span> superficial … <span class="lv l4">L4</span> deepest · eye: show/hide · isolate · focus · L+R switches side</p>
         <div id="mlist" class="mlist"></div>
       </section>
+    </div>
+    <div role="tabpanel" id="tab-nerves" aria-labelledby="t-nerves" hidden>
+      <section class="msec mv nv" id="nv-body"></section>
+      <section class="tfoot"><p>Reference information for learning: not a diagnosis and not medical advice. Nerve courses are schematic, and supply can vary from person to person.</p></section>
     </div>
     <div role="tabpanel" id="tab-train" aria-labelledby="t-train" hidden>
       <section class="msec" id="tr-browse">
@@ -979,18 +1037,24 @@ button.fav[hidden]{display:none}
     </div>
   </aside>
 </main>
-<footer class="foot">
+<dialog class="about" id="about" aria-labelledby="about-h">
+<div class="about-body">
+  <button type="button" class="about-x" id="about-close" aria-label="Close">×</button>
+  <h2 id="about-h">About this atlas</h2>
+  <p>Muscles, fascia and nerves of the body, how they connect, and what trains them. The 11 fascial lines follow the Anatomy Trains model.</p>
   <div>
-    <h4>Read with care</h4>
+    <h3>Read with care</h3>
     <p>This plate draws the <a href="https://www.anatomytrains.com/" target="_blank" rel="noopener">Anatomy Trains</a> model of myofascial meridians (T. Myers). It is a model, not settled anatomy: some links are well supported by dissection studies and others are not. Evidence badges follow Wilke J, Krause F, Vogt L, Banzer W. <em>What is evidence-based about myofascial chains: a systematic review.</em> Arch Phys Med Rehabil 2016;97(3):454–461 (<a href="https://pubmed.ncbi.nlm.nih.gov/26281953/" target="_blank" rel="noopener">PubMed</a>, <a href="https://doi.org/10.1016/j.apmr.2015.07.023" target="_blank" rel="noopener">doi:10.1016/j.apmr.2015.07.023</a>). The review assessed six lines; the arm lines and the Deep Front Line were not assessed.</p>
+    <p>The model has no nerves. The nerves shown are <b>schematic</b>: their courses are placed by landmarks on its bones and muscles and drawn thicker than real ones. Which nerve supplies which muscle follows anatomy sources, listed with each nerve; root levels vary between people and between books.</p>
     <p>Educational illustration only, not medical advice. Line paths are drawn over the muscle surfaces and are simplified; fibre direction, tendon ends and tissue colours are estimated by the program, not scanned; the female figure is an anatomically motivated reshaping of the same male dataset, not a separate scan.</p>
   </div>
   <div>
-    <h4>Credits &amp; licences</h4>
+    <h3>Credits &amp; licences</h3>
     <p>Muscle and bone meshes: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener">CC Attribution-Share Alike 2.1 Japan</a>; obtained via the STL mirror at <a href="https://github.com/Kevin-Mattheus-Moerman/BodyParts3D" target="_blank" rel="noopener">github.com/Kevin-Mattheus-Moerman/BodyParts3D</a>.</p>
-    <p>The model data shipped with this page (muscles.json, bones.json) is derived from BodyParts3D (decimated, smoothed, reshaped for the female form, with added plantar fascia, thoracolumbar fascia, sacrotuberous and patellar ligament sheets) and is shared under the same CC BY-SA 2.1 JP licence. Rendering: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT).</p>
+    <p>The model data shipped with this page (muscles.json, bones.json) is derived from BodyParts3D (decimated, smoothed, reshaped for the female form, with added plantar fascia, thoracolumbar fascia, sacrotuberous and patellar ligament sheets, and with nerve courses computed from it) and is shared under the same CC BY-SA 2.1 JP licence. Rendering: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT).</p>
   </div>
-</footer>
+</div>
+</dialog>
 <div class="tip" id="tip" aria-hidden="true"></div>
 <div class="sr" aria-live="polite" id="live"></div>
 <script src="app.js"></script>

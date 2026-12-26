@@ -1,0 +1,1210 @@
+{
+  "nerves": {
+    "spinal-cord-thoracolumbar": {
+      "name": "Spinal cord (chest and lower part)",
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "L1", "L2", "L3", "L4", "L5", "S1", "S2", "S3", "S4", "S5"],
+      "from": "",
+      "summary": "The part of the spinal cord inside the chest and upper low back. In adults it ends at about the first or second lumbar vertebra. The lower nerve roots run on down the canal as a bundle, the cauda equina, before they leave the spine.",
+      "feels": "",
+      "sources": ["nerve-spinal-cord-lower", "nerve-lumbar-spinal-nerves", "nerve-lumbar-spine"]
+    },
+    "intercostal": {
+      "name": "Intercostal nerves",
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"],
+      "from": "spinal-cord-thoracolumbar",
+      "summary": "The front branches of the spinal nerves T1 to T11. Each runs in the groove under its rib, between the two inner layers of muscle. T7 to T11 go on into the wall of the abdomen, between its two deepest flat muscles.",
+      "feels": "Skin around the chest and the front of the abdomen in bands: T10 is at the level of the navel. Also the lining of the chest wall.",
+      "sources": ["nerve-intercostal", "nerve-thorax-muscles", "nerve-abdominal-wall-nerves"]
+    },
+    "subcostal": {
+      "name": "Subcostal nerve",
+      "roots": ["T12"],
+      "from": "spinal-cord-thoracolumbar",
+      "summary": "The front branch of T12. It runs along the lower edge of the twelfth rib, then forward between the deep flat muscles of the abdomen.",
+      "feels": "A band of skin low on the abdomen, above the pubic bone.",
+      "sources": ["nerve-abdominal-wall-nerves", "nerve-intercostal"]
+    },
+    "thoracolumbar-dorsal-rami": {
+      "name": "Back branches of the thoracic and lumbar nerves (dorsal rami)",
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "L1", "L2", "L3", "L4", "L5"],
+      "from": "spinal-cord-thoracolumbar",
+      "summary": "Short branches that turn backwards from each spinal nerve as it leaves the spine. In the low back most split in three: an inner one to multifidus, a middle one to longissimus and an outer one to iliocostalis.",
+      "feels": "Skin along the back, and the small joints between the vertebrae.",
+      "sources": ["nerve-lumbar-dorsal-rami", "nerve-lumbar-innervation", "nerve-thoracic-medial-branches", "nerve-thoracic-spine"]
+    },
+    "lumbar-plexus": {
+      "name": "Lumbar plexus",
+      "roots": ["T12", "L1", "L2", "L3", "L4"],
+      "from": "spinal-cord-thoracolumbar",
+      "summary": "A network inside the psoas major muscle, made by the front branches of L1 to L4, often with a branch of T12. The femoral and obturator nerves come from it, and so do direct branches to psoas major and quadratus lumborum.",
+      "feels": "Through a branch of its own (lateral femoral cutaneous nerve, L2 and L3): the skin on the outer side of the thigh.",
+      "sources": ["nerve-lumbar-plexus", "nerve-posterior-abdominal-wall", "nerve-lumbar-spine"]
+    },
+    "iliohypogastric": {
+      "name": "Iliohypogastric nerve",
+      "roots": ["T12", "L1"],
+      "from": "lumbar-plexus",
+      "summary": "Comes out at the outer edge of psoas major, crosses quadratus lumborum to the crest of the pelvis, pierces the deepest flat muscle of the abdomen and runs forward above the groin.",
+      "feels": "Skin over the outer buttock and just above the pubic bone.",
+      "sources": ["nerve-posterior-abdominal-wall", "nerve-abdominal-wall-nerves", "nerve-lumbar-plexus"]
+    },
+    "ilioinguinal": {
+      "name": "Ilioinguinal nerve",
+      "roots": ["L1"],
+      "from": "lumbar-plexus",
+      "summary": "Runs just below the iliohypogastric nerve, around the inside of the pelvis crest, then through the groin canal.",
+      "feels": "Skin at the top of the inner thigh and the front part of the external genitals.",
+      "sources": ["nerve-posterior-abdominal-wall", "nerve-abdominal-wall-nerves", "nerve-lumbar-plexus"]
+    },
+    "genitofemoral": {
+      "name": "Genitofemoral nerve",
+      "roots": ["L1", "L2"],
+      "from": "lumbar-plexus",
+      "summary": "Passes through psoas major and runs down its front surface. One branch goes through the groin canal, the other under the inguinal ligament to the thigh. In men it also moves the cremaster muscle, which this model does not have.",
+      "feels": "A patch of skin at the top of the front of the thigh, and part of the external genitals.",
+      "sources": ["nerve-genitofemoral", "nerve-posterior-abdominal-wall"]
+    },
+    "femoral": {
+      "name": "Femoral nerve",
+      "roots": ["L2", "L3", "L4"],
+      "from": "lumbar-plexus",
+      "summary": "The largest nerve at the front of the thigh. It runs in the groove between psoas major and iliacus, passes under the inguinal ligament on the outer side of the femoral artery, and splits into many branches just below the groin.",
+      "feels": "Skin on the front and inner thigh, and the hip and knee joints. Below the knee it goes on as the saphenous nerve.",
+      "sources": ["nerve-femoral", "nerve-posterior-abdominal-wall", "nerve-thigh"]
+    },
+    "saphenous": {
+      "name": "Saphenous nerve",
+      "roots": ["L3", "L4"],
+      "from": "femoral",
+      "summary": "The longest branch of the femoral nerve. It runs down the inner thigh under sartorius, comes to the surface at the inner knee and follows the great saphenous vein to the ankle. It carries feeling only.",
+      "feels": "Skin on the inner side of the knee, lower leg and ankle, down to the inner edge of the foot.",
+      "sources": ["nerve-saphenous", "nerve-femoral"]
+    },
+    "obturator": {
+      "name": "Obturator nerve",
+      "roots": ["L2", "L3", "L4"],
+      "from": "lumbar-plexus",
+      "summary": "Comes out on the inner side of psoas major, follows the wall of the pelvis and leaves through a small canal at the top of the obturator opening. A front and a back branch then run between the inner thigh muscles.",
+      "feels": "A patch of skin on the inner thigh, which differs a lot between people and is often missing. Also branches to the hip and knee joints.",
+      "sources": ["nerve-obturator", "nerve-obturator-muscles", "nerve-posterior-abdominal-wall"]
+    },
+    "sacral-plexus": {
+      "name": "Sacral plexus",
+      "roots": ["L4", "L5", "S1", "S2", "S3", "S4"],
+      "from": "spinal-cord-thoracolumbar",
+      "summary": "A network on the back wall of the pelvis, in front of the piriformis muscle. It is made by the front branches of S1 to S4, joined by a trunk from L4 and L5. Most nerves of the buttock, back of the thigh, lower leg and foot come from it.",
+      "feels": "Through a branch of its own (posterior femoral cutaneous nerve, S1 to S3): the skin on the back of the thigh.",
+      "sources": ["nerve-lumbosacral-trunk", "nerve-thigh", "nerve-posterior-thigh", "nerve-lumbar-spine"]
+    },
+    "superior-gluteal": {
+      "name": "Superior gluteal nerve",
+      "roots": ["L4", "L5", "S1"],
+      "from": "sacral-plexus",
+      "summary": "Leaves the pelvis above the piriformis muscle and runs forward between gluteus medius and gluteus minimus. It ends in tensor fasciae latae.",
+      "feels": "",
+      "sources": ["nerve-superior-gluteal", "nerve-lumbosacral-trunk"]
+    },
+    "inferior-gluteal": {
+      "name": "Inferior gluteal nerve",
+      "roots": ["L5", "S1", "S2"],
+      "from": "sacral-plexus",
+      "summary": "Leaves the pelvis below the piriformis muscle and soon enters the deep side of gluteus maximus.",
+      "feels": "",
+      "sources": ["nerve-inferior-gluteal", "nerve-lumbosacral-trunk"]
+    },
+    "nerve-to-piriformis": {
+      "name": "Nerve to piriformis",
+      "roots": ["S1", "S2"],
+      "from": "sacral-plexus",
+      "summary": "Short branches from S1 and S2 that enter the front of piriformis inside the pelvis. In a study of 20 sides most muscles had two or three nerves, often with one from the superior gluteal nerve, so this is seldom a single nerve.",
+      "feels": "",
+      "sources": ["nerve-piriformis-branches", "nerve-piriformis"]
+    },
+    "nerve-to-obturator-internus": {
+      "name": "Nerve to obturator internus",
+      "roots": ["L5", "S1", "S2"],
+      "from": "sacral-plexus",
+      "summary": "Leaves the pelvis below piriformis, gives a branch to gemellus superior and turns back in through the lesser sciatic opening to reach obturator internus.",
+      "feels": "",
+      "sources": ["nerve-gemelli", "nerve-obturator-muscles", "nerve-lumbosacral-trunk"]
+    },
+    "nerve-to-quadratus-femoris": {
+      "name": "Nerve to quadratus femoris",
+      "roots": ["L4", "L5", "S1"],
+      "from": "sacral-plexus",
+      "summary": "Leaves the pelvis below piriformis and runs down close to the bone behind the hip joint, under the small rotator muscles. It supplies gemellus inferior on the way and ends in quadratus femoris.",
+      "feels": "Part of the back of the hip joint.",
+      "sources": ["nerve-gemelli", "nerve-lumbosacral-trunk", "nerve-hip-joint-branches"]
+    },
+    "pudendal": {
+      "name": "Pudendal nerve",
+      "roots": ["S2", "S3", "S4"],
+      "from": "sacral-plexus",
+      "summary": "Leaves the pelvis below piriformis, bends around the sacrospinous ligament and comes back in through the lesser sciatic opening. It then runs forward in a sleeve of fascia on the inner side of obturator internus.",
+      "feels": "Skin around the anus, the area in front of it and most of the external genitals.",
+      "sources": ["nerve-pudendal", "nerve-levator-ani"]
+    },
+    "sciatic": {
+      "name": "Sciatic nerve",
+      "roots": ["L4", "L5", "S1", "S2", "S3"],
+      "from": "sacral-plexus",
+      "summary": "The largest nerve of the body. It usually leaves the pelvis below piriformis, passes between the sit bone and the hip and runs down under the hamstrings. Its two parts, tibial and common fibular, lie side by side and separate, usually just above the knee.",
+      "feels": "Through its branches: most of the lower leg and foot, except the inner side.",
+      "sources": ["nerve-sciatic", "nerve-tibial", "nerve-posterior-thigh"]
+    },
+    "tibial": {
+      "name": "Tibial nerve",
+      "roots": ["L4", "L5", "S1", "S2", "S3"],
+      "from": "sciatic",
+      "summary": "The larger part of the sciatic nerve. It runs straight down behind the knee, under the arch of soleus and through the deep calf, then behind the inner ankle bone, where it splits into the two plantar nerves.",
+      "feels": "Skin of the inner heel and, through its branches, the sole. Also the back of the knee joint.",
+      "sources": ["nerve-tibial", "nerve-leg-posterior", "nerve-knee-capsule"]
+    },
+    "common-fibular": {
+      "name": "Common fibular (peroneal) nerve",
+      "roots": ["L4", "L5", "S1", "S2"],
+      "from": "sciatic",
+      "summary": "The smaller part of the sciatic nerve. It follows the edge of biceps femoris to the outer knee and winds around the neck of the fibula, just under the skin. There it splits into a deep and a superficial branch.",
+      "feels": "The outer lower part of the knee joint. Its branches feel the outer lower leg and the top of the foot.",
+      "sources": ["nerve-common-fibular", "nerve-knee-capsule", "nerve-sciatic"]
+    },
+    "deep-fibular": {
+      "name": "Deep fibular (peroneal) nerve",
+      "roots": ["L4", "L5", "S1"],
+      "from": "common-fibular",
+      "summary": "Runs down the front of the lower leg next to the anterior tibial artery, first beside extensor digitorum longus, then beside extensor hallucis longus. It crosses the front of the ankle and ends on the top of the foot.",
+      "feels": "Skin between the big toe and the second toe, and joints on the top of the midfoot.",
+      "sources": ["nerve-deep-fibular", "nerve-common-fibular", "nerve-extensor-hallucis-longus", "nerve-midfoot-joints"]
+    },
+    "superficial-fibular": {
+      "name": "Superficial fibular (peroneal) nerve",
+      "roots": ["L5", "S1", "S2"],
+      "from": "common-fibular",
+      "summary": "Runs down the outer side of the lower leg between the fibularis muscles. In the lower third it comes through the fascia and spreads over the top of the foot.",
+      "feels": "Skin on the outer lower part of the leg and most of the top of the foot, but not the space beside the big toe.",
+      "sources": ["nerve-superficial-fibular", "nerve-fibularis-longus", "nerve-foot"]
+    },
+    "medial-plantar": {
+      "name": "Medial plantar nerve",
+      "roots": ["S1", "S2", "S3"],
+      "from": "tibial",
+      "summary": "The inner of the two end branches of the tibial nerve. It runs forward under abductor hallucis and along the inner side of the sole to the toes.",
+      "feels": "Skin of the inner sole, the first three toes and the inner half of the fourth.",
+      "sources": ["nerve-foot", "nerve-tibial", "nerve-foot-muscles"]
+    },
+    "lateral-plantar": {
+      "name": "Lateral plantar nerve",
+      "roots": ["S1", "S2", "S3"],
+      "from": "tibial",
+      "summary": "The outer of the two end branches of the tibial nerve. It crosses the sole towards the outer edge. A deep branch then curves back inwards under the long toe tendons to the small deep muscles.",
+      "feels": "Skin of the outer sole, the little toe and the outer half of the fourth.",
+      "sources": ["nerve-foot", "nerve-tibial", "nerve-adductor-hallucis"]
+    },
+    "sural": {
+      "name": "Sural nerve",
+      "roots": ["S1", "S2"],
+      "from": "tibial",
+      "summary": "Runs down the back of the calf next to the small saphenous vein and passes behind the outer ankle bone. It is most often formed by a branch of the tibial nerve and one from the common fibular nerve. It carries feeling only.",
+      "feels": "Skin on the outer back part of the lower leg, the outer heel and the outer edge of the foot. Also part of the Achilles tendon.",
+      "sources": ["nerve-sural", "nerve-sural-formation", "nerve-tibial", "nerve-achilles"]
+    }
+  },
+  "supply": {
+    "External intercostal": {
+      "nerves": ["intercostal"],
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"],
+      "note": "Each space has the nerve of its own level.",
+      "sources": ["nerve-intercostal", "nerve-thorax-muscles"]
+    },
+    "Internal intercostal": {
+      "nerves": ["intercostal"],
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"],
+      "note": "Each space has the nerve of its own level.",
+      "sources": ["nerve-intercostal", "nerve-thorax-muscles"]
+    },
+    "Innermost intercostal": {
+      "nerves": ["intercostal"],
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"],
+      "note": "Each space has the nerve of its own level.",
+      "sources": ["nerve-intercostal", "nerve-thorax-muscles"]
+    },
+    "Transversus thoracis": {
+      "nerves": ["intercostal"],
+      "roots": ["T2", "T3", "T4", "T5", "T6"],
+      "note": "The nerves of the ribs it reaches. The range is approximate.",
+      "sources": ["nerve-intercostal"]
+    },
+    "Levatores costarum breves": {
+      "nerves": ["thoracolumbar-dorsal-rami", "intercostal"],
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"],
+      "note": "Sources disagree on whether the back branches, the intercostal nerves or both supply it. The slip to the first rib also has C8.",
+      "sources": ["nerve-levatores-costarum", "nerve-intercostal"]
+    },
+    "Levatores costarum longi": {
+      "nerves": ["thoracolumbar-dorsal-rami", "intercostal"],
+      "roots": ["T8", "T9", "T10", "T11"],
+      "note": "Sources disagree on whether the back branches, the intercostal nerves or both supply it. The levels are approximate.",
+      "sources": ["nerve-levatores-costarum", "nerve-intercostal"]
+    },
+    "Serratus posterior superior": {
+      "nerves": ["intercostal"],
+      "roots": ["T2", "T3", "T4", "T5"],
+      "sources": ["nerve-extrinsic-back", "nerve-intercostal"]
+    },
+    "Serratus posterior inferior": {
+      "nerves": ["intercostal", "subcostal"],
+      "roots": ["T9", "T10", "T11", "T12"],
+      "sources": ["nerve-extrinsic-back"]
+    },
+    "Iliocostalis lumborum": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["T6", "T7", "T8", "T9", "T10", "T11", "T12", "L1", "L2", "L3", "L4"],
+      "note": "In the low back by the outer branches of L1 to L4. Its upper slips have the thoracic nerves at their own level, so the range is approximate.",
+      "sources": ["nerve-lumbar-dorsal-rami", "nerve-lumbar-innervation", "nerve-back-muscles"]
+    },
+    "Iliocostalis thoracis": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"],
+      "note": "Each part has the nerve of its own level. The range follows its attachments and is approximate.",
+      "sources": ["nerve-back-muscles", "nerve-thoracic-spine"]
+    },
+    "Longissimus thoracis": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "L1", "L2", "L3", "L4", "L5"],
+      "note": "In the low back by the middle branches of L1 to L5. Above that by the thoracic nerves at each level.",
+      "sources": ["nerve-lumbar-dorsal-rami", "nerve-lumbar-innervation", "nerve-back-muscles"]
+    },
+    "Spinalis thoracis": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "L1", "L2"],
+      "note": "Each part has the nerve of its own level. The range follows its attachments and is approximate.",
+      "sources": ["nerve-back-muscles", "nerve-thoracic-spine"]
+    },
+    "Semispinalis thoracis": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10"],
+      "note": "Each part has the nerve of its own level. The range follows its attachments and is approximate.",
+      "sources": ["nerve-back-muscles", "nerve-thoracic-spine"]
+    },
+    "Multifidus": {
+      "nerves": ["thoracolumbar-dorsal-rami", "cervical-dorsal-rami"],
+      "roots": ["C3", "C4", "C5", "C6", "C7", "C8", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "L1", "L2", "L3", "L4", "L5"],
+      "note": "In the low back each nerve supplies only the bands that start from the spine of the vertebra with the same number.",
+      "sources": ["nerve-lumbar-dorsal-rami", "nerve-lumbar-innervation", "nerve-thoracic-medial-branches", "nerve-back-muscles"]
+    },
+    "Thoracic rotator": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"],
+      "note": "Each slip has the nerve of its own level.",
+      "sources": ["nerve-back-muscles", "nerve-thoracic-spine"]
+    },
+    "Lumbar rotator": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["L1", "L2", "L3", "L4", "L5"],
+      "note": "Each slip has the nerve of its own level.",
+      "sources": ["nerve-back-muscles", "nerve-lumbar-spine"]
+    },
+    "Interspinales thoracis": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["T1", "T2", "T3"],
+      "note": "Each slip has the nerve of its own level.",
+      "sources": ["nerve-thoracic-spine", "nerve-back-muscles"]
+    },
+    "Interspinales lumborum": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["L1", "L2", "L3", "L4", "L5"],
+      "note": "By the inner branches, each slip at its own level.",
+      "sources": ["nerve-lumbar-innervation"]
+    },
+    "Medial lumbar intertransversarii": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["L1", "L2", "L3", "L4", "L5"],
+      "note": "A small twig near the start of the inner branch at each level.",
+      "sources": ["nerve-lumbar-dorsal-rami", "nerve-lumbar-innervation"]
+    },
+    "Lateral lumbar intertransversarii": {
+      "nerves": ["lumbar-plexus"],
+      "roots": ["L1", "L2", "L3", "L4"],
+      "note": "Unlike the inner slips they have the front branches of the lumbar nerves. The levels are approximate.",
+      "sources": ["nerve-lumbar-plexus"]
+    },
+    "External oblique": {
+      "nerves": ["intercostal", "subcostal"],
+      "roots": ["T7", "T8", "T9", "T10", "T11", "T12"],
+      "note": "Its lowest part may also have a branch of the ilioinguinal nerve (L1).",
+      "sources": ["nerve-abdominal-wall-nerves", "nerve-abdominal-wall", "nerve-abdominal-wall-course"]
+    },
+    "Internal oblique": {
+      "nerves": ["intercostal", "subcostal", "iliohypogastric", "ilioinguinal"],
+      "roots": ["T7", "T8", "T9", "T10", "T11", "T12", "L1"],
+      "note": "The two L1 nerves supply the lowest part.",
+      "sources": ["nerve-abdominal-wall-nerves", "nerve-abdominal-wall", "nerve-posterior-abdominal-wall"]
+    },
+    "Transversus abdominis": {
+      "nerves": ["intercostal", "subcostal", "iliohypogastric", "ilioinguinal"],
+      "roots": ["T7", "T8", "T9", "T10", "T11", "T12", "L1"],
+      "note": "The two L1 nerves supply the lowest part.",
+      "sources": ["nerve-abdominal-wall-nerves", "nerve-abdominal-wall", "nerve-posterior-abdominal-wall"]
+    },
+    "Rectus abdominis": {
+      "nerves": ["intercostal", "subcostal"],
+      "roots": ["T7", "T8", "T9", "T10", "T11", "T12"],
+      "note": "Each part has the nerve of its own level. A dissection study also found branches of T6 and, on every side, of L1.",
+      "sources": ["nerve-rectus-sheath", "nerve-abdominal-wall-nerves", "nerve-abdominal-wall-course"]
+    },
+    "Pyramidalis": {
+      "nerves": ["subcostal"],
+      "roots": ["T12"],
+      "note": "About one person in six lacks this muscle on one or both sides.",
+      "sources": ["nerve-rectus-sheath", "nerve-abdominal-wall-nerves", "nerve-pyramidalis"]
+    },
+    "Quadratus lumborum": {
+      "nerves": ["subcostal", "lumbar-plexus"],
+      "roots": ["T12", "L1", "L2", "L3", "L4"],
+      "note": "Short direct branches. One text names the iliohypogastric and ilioinguinal nerves instead of the lower levels.",
+      "sources": ["nerve-posterior-abdominal-wall", "nerve-lumbar-plexus", "nerve-quadratus-lumborum"]
+    },
+    "Psoas major": {
+      "nerves": ["lumbar-plexus"],
+      "roots": ["L1", "L2", "L3"],
+      "note": "Short direct branches. In a study of unborn babies some also came from L4 and from the femoral nerve.",
+      "sources": ["nerve-iliopsoas", "nerve-posterior-abdominal-wall", "nerve-psoas-iliacus"]
+    },
+    "Iliacus": {
+      "nerves": ["femoral"],
+      "roots": ["L2", "L3"],
+      "note": "Some texts give L2 to L4.",
+      "sources": ["nerve-psoas-iliacus", "nerve-femoral", "nerve-iliopsoas"]
+    },
+    "Pubococcygeus": {
+      "nerves": ["pudendal", "sacral-plexus"],
+      "roots": ["S2", "S3", "S4"],
+      "note": "Mostly branches of the pudendal nerve in one study of women. Another stresses direct branches of S3 to S5.",
+      "sources": ["nerve-levator-ani-branches", "nerve-levator-ani", "nerve-levator-ani-roots"]
+    },
+    "Puborectalis": {
+      "nerves": ["pudendal", "sacral-plexus"],
+      "roots": ["S2", "S3", "S4"],
+      "note": "Mostly branches of the pudendal nerve in one study of women. Another stresses direct branches of S3 to S5.",
+      "sources": ["nerve-levator-ani-branches", "nerve-levator-ani", "nerve-levator-ani-roots"]
+    },
+    "Iliococcygeus": {
+      "nerves": ["sacral-plexus", "pudendal"],
+      "roots": ["S3", "S4"],
+      "note": "Mostly direct branches of S3 and S4 in one study of women. In another S5 often took part.",
+      "sources": ["nerve-levator-ani-branches", "nerve-levator-ani", "nerve-levator-ani-roots"]
+    },
+    "Coccygeus": {
+      "nerves": ["sacral-plexus"],
+      "roots": ["S4", "S5"],
+      "note": "Direct branches of S4 and S5. S5 is not part of the sacral plexus itself but lies just below it.",
+      "sources": ["nerve-pelvis-bones", "nerve-levator-ani-roots"]
+    },
+    "Gluteus maximus": {
+      "nerves": ["inferior-gluteal"],
+      "roots": ["L5", "S1", "S2"],
+      "note": "Mainly L5 and S1 in studies that stimulated the roots.",
+      "sources": ["nerve-inferior-gluteal", "nerve-root-stimulation", "nerve-root-mapping"]
+    },
+    "Gluteus medius": {
+      "nerves": ["superior-gluteal"],
+      "roots": ["L4", "L5", "S1"],
+      "sources": ["nerve-superior-gluteal", "nerve-root-stimulation"]
+    },
+    "Gluteus minimus": {
+      "nerves": ["superior-gluteal"],
+      "roots": ["L4", "L5", "S1"],
+      "sources": ["nerve-superior-gluteal"]
+    },
+    "Tensor fasciae latae": {
+      "nerves": ["superior-gluteal"],
+      "roots": ["L4", "L5", "S1"],
+      "note": "The end of the nerve enters its deep side.",
+      "sources": ["nerve-superior-gluteal", "nerve-tensor-fasciae-latae"]
+    },
+    "Piriformis": {
+      "nerves": ["nerve-to-piriformis", "superior-gluteal"],
+      "roots": ["S1", "S2"],
+      "note": "Of 20 sides studied, 17 had a branch from S1, 14 one from S2 and 14 one from the superior gluteal nerve.",
+      "sources": ["nerve-piriformis-branches", "nerve-piriformis"]
+    },
+    "Obturator internus": {
+      "nerves": ["nerve-to-obturator-internus"],
+      "roots": ["L5", "S1", "S2"],
+      "note": "Often given as L5 and S1.",
+      "sources": ["nerve-obturator-muscles", "nerve-lumbosacral-trunk"]
+    },
+    "Gemellus superior": {
+      "nerves": ["nerve-to-obturator-internus"],
+      "roots": ["L5", "S1", "S2"],
+      "note": "In a study of 101 sides, 60% also had a branch from the nerve to quadratus femoris.",
+      "sources": ["nerve-short-rotators", "nerve-obturator-muscles", "nerve-gemelli"]
+    },
+    "Gemellus inferior": {
+      "nerves": ["nerve-to-quadratus-femoris"],
+      "roots": ["L4", "L5", "S1"],
+      "note": "Often given as L5 and S1. In a few people it has the nerve to obturator internus.",
+      "sources": ["nerve-short-rotators", "nerve-gemelli", "nerve-lumbosacral-trunk"]
+    },
+    "Quadratus femoris": {
+      "nerves": ["nerve-to-quadratus-femoris"],
+      "roots": ["L4", "L5", "S1"],
+      "note": "Often given as L5 and S1.",
+      "sources": ["nerve-lumbosacral-trunk", "nerve-gemelli"]
+    },
+    "Obturator externus": {
+      "nerves": ["obturator"],
+      "roots": ["L2", "L3", "L4"],
+      "note": "By the back branch. Many texts give mainly L3 and L4.",
+      "sources": ["nerve-obturator-muscles", "nerve-posterior-abdominal-wall"]
+    },
+    "Sartorius": {
+      "nerves": ["femoral"],
+      "roots": ["L2", "L3"],
+      "note": "Some texts add L4.",
+      "sources": ["nerve-sartorius", "nerve-femoral"]
+    },
+    "Rectus femoris": {
+      "nerves": ["femoral"],
+      "roots": ["L2", "L3", "L4"],
+      "sources": ["nerve-femoral", "nerve-thigh", "nerve-femoral-muscles"]
+    },
+    "Vastus medialis": {
+      "nerves": ["femoral"],
+      "roots": ["L2", "L3", "L4"],
+      "sources": ["nerve-femoral", "nerve-thigh", "nerve-femoral-muscles"]
+    },
+    "Vastus intermedius": {
+      "nerves": ["femoral"],
+      "roots": ["L2", "L3", "L4"],
+      "sources": ["nerve-femoral", "nerve-thigh", "nerve-femoral-muscles"]
+    },
+    "Vastus lateralis": {
+      "nerves": ["femoral"],
+      "roots": ["L2", "L3", "L4"],
+      "note": "Mainly L3.",
+      "sources": ["nerve-vastus-lateralis", "nerve-femoral", "nerve-root-mapping"]
+    },
+    "Pectineus": {
+      "nerves": ["femoral"],
+      "roots": ["L2", "L3"],
+      "note": "In a study of 100 thighs, 10 also had a branch of the obturator nerve and 2 one of an accessory obturator nerve.",
+      "sources": ["nerve-pectineus", "nerve-femoral-muscles"]
+    },
+    "Adductor longus": {
+      "nerves": ["obturator"],
+      "roots": ["L2", "L3", "L4"],
+      "note": "By the front branch, mainly L3.",
+      "sources": ["nerve-obturator", "nerve-femoral-muscles", "nerve-root-mapping"]
+    },
+    "Adductor brevis": {
+      "nerves": ["obturator"],
+      "roots": ["L2", "L3", "L4"],
+      "note": "By the front branch, the back branch or both.",
+      "sources": ["nerve-obturator", "nerve-femoral-muscles"]
+    },
+    "Gracilis": {
+      "nerves": ["obturator"],
+      "roots": ["L2", "L3"],
+      "note": "By the front branch. Some texts add L4.",
+      "sources": ["nerve-obturator", "nerve-knee", "nerve-femoral-muscles"]
+    },
+    "Adductor magnus": {
+      "nerves": ["obturator", "sciatic"],
+      "roots": ["L2", "L3", "L4"],
+      "note": "The hamstring part has the tibial part of the sciatic nerve (L4). In a dissection study the lower adductor part had both nerves in 20 of 21 thighs.",
+      "sources": ["nerve-adductor-magnus-dual", "nerve-adductor-magnus", "nerve-femoral-muscles"]
+    },
+    "Adductor minimus": {
+      "nerves": ["obturator"],
+      "roots": ["L2", "L3", "L4"],
+      "note": "Often counted as the upper part of adductor magnus, which had only this nerve in a dissection study.",
+      "sources": ["nerve-adductor-magnus-dual", "nerve-adductor-minimus", "nerve-femoral-muscles"]
+    },
+    "Semitendinosus": {
+      "nerves": ["sciatic"],
+      "roots": ["L5", "S1", "S2"],
+      "note": "By its tibial part, high in the thigh, before the nerve divides.",
+      "sources": ["nerve-hamstring-branches", "nerve-hamstrings", "nerve-femoral-muscles"]
+    },
+    "Semimembranosus": {
+      "nerves": ["sciatic"],
+      "roots": ["L5", "S1", "S2"],
+      "note": "By its tibial part, high in the thigh, before the nerve divides.",
+      "sources": ["nerve-hamstring-branches", "nerve-hamstrings", "nerve-femoral-muscles"]
+    },
+    "Biceps femoris": {
+      "nerves": ["sciatic"],
+      "roots": ["L5", "S1", "S2"],
+      "note": "The long head has the tibial part of the nerve, the short head the common fibular part.",
+      "sources": ["nerve-hamstring-branches", "nerve-sciatic-branches", "nerve-femoral-muscles"]
+    },
+    "Tibialis anterior": {
+      "nerves": ["deep-fibular"],
+      "roots": ["L4", "L5"],
+      "note": "Mainly L4 when the roots were stimulated in children during surgery.",
+      "sources": ["nerve-leg-anterior", "nerve-root-mapping", "nerve-lumbar-spine"]
+    },
+    "Extensor hallucis longus": {
+      "nerves": ["deep-fibular"],
+      "roots": ["L5", "S1"],
+      "sources": ["nerve-extensor-hallucis-longus", "nerve-leg-anterior", "nerve-lumbar-spine"]
+    },
+    "Extensor digitorum longus": {
+      "nerves": ["deep-fibular"],
+      "roots": ["L5", "S1"],
+      "sources": ["nerve-leg-anterior", "nerve-deep-fibular", "nerve-lumbar-spine"]
+    },
+    "Fibularis tertius": {
+      "nerves": ["deep-fibular"],
+      "roots": ["L5", "S1"],
+      "note": "Not everyone has this muscle.",
+      "sources": ["nerve-fibularis-tertius", "nerve-leg-anterior", "nerve-deep-fibular"]
+    },
+    "Extensor digitorum brevis": {
+      "nerves": ["deep-fibular"],
+      "roots": ["L5", "S1"],
+      "note": "Some people also have a branch from the superficial fibular nerve. One study that stimulated the roots found mainly S2 and S3.",
+      "sources": ["nerve-deep-fibular", "nerve-foot-muscles", "nerve-root-stimulation"]
+    },
+    "Extensor hallucis brevis": {
+      "nerves": ["deep-fibular"],
+      "roots": ["L5", "S1"],
+      "sources": ["nerve-deep-fibular", "nerve-foot-muscles"]
+    },
+    "Fibularis longus": {
+      "nerves": ["superficial-fibular"],
+      "roots": ["L5", "S1", "S2"],
+      "note": "Mainly L5 when the roots were stimulated in children during surgery.",
+      "sources": ["nerve-fibularis-longus", "nerve-root-mapping"]
+    },
+    "Fibularis brevis": {
+      "nerves": ["superficial-fibular"],
+      "roots": ["L5", "S1", "S2"],
+      "sources": ["nerve-fibularis-brevis", "nerve-fibularis-longus"]
+    },
+    "Gastrocnemius": {
+      "nerves": ["tibial"],
+      "roots": ["S1", "S2"],
+      "note": "Mainly S1.",
+      "sources": ["nerve-achilles", "nerve-tibial-branches", "nerve-root-mapping"]
+    },
+    "Soleus": {
+      "nerves": ["tibial"],
+      "roots": ["S1", "S2"],
+      "note": "One text adds L4 and L5. The muscle has an upper and a lower branch.",
+      "sources": ["nerve-achilles", "nerve-tibial-branches"]
+    },
+    "Plantaris": {
+      "nerves": ["tibial"],
+      "roots": ["S1", "S2"],
+      "sources": ["nerve-sciatic", "nerve-leg-posterior"]
+    },
+    "Popliteus": {
+      "nerves": ["tibial"],
+      "roots": ["L4", "L5", "S1"],
+      "note": "Some texts give L5 and S1 only.",
+      "sources": ["nerve-popliteus", "nerve-leg-posterior"]
+    },
+    "Tibialis posterior": {
+      "nerves": ["tibial"],
+      "roots": ["L4", "L5"],
+      "sources": ["nerve-popliteus", "nerve-deep-calf-branches", "nerve-tibial-branches"]
+    },
+    "Flexor digitorum longus": {
+      "nerves": ["tibial"],
+      "roots": ["S1", "S2"],
+      "note": "Texts differ: some give S2 and S3, and L5 is also named.",
+      "sources": ["nerve-popliteus", "nerve-deep-calf-branches", "nerve-lumbar-spine"]
+    },
+    "Flexor hallucis longus": {
+      "nerves": ["tibial"],
+      "roots": ["S1", "S2"],
+      "note": "Texts differ: L5 or S3 is sometimes added.",
+      "sources": ["nerve-flexor-hallucis-longus", "nerve-deep-calf-branches"]
+    },
+    "Abductor hallucis": {
+      "nerves": ["medial-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots. A study that stimulated them found mainly S2 and S3.",
+      "sources": ["nerve-foot-muscles", "nerve-foot", "nerve-root-stimulation"]
+    },
+    "Flexor digitorum brevis": {
+      "nerves": ["medial-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots. A study that stimulated them found mainly S2 and S3.",
+      "sources": ["nerve-foot-muscles", "nerve-foot", "nerve-root-stimulation"]
+    },
+    "Flexor hallucis brevis": {
+      "nerves": ["medial-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots. In a few feet the outer head also has a twig of the deep fibular nerve.",
+      "sources": ["nerve-foot-muscles", "nerve-foot", "nerve-foot-intrinsic-borders"]
+    },
+    "First lumbrical of foot": {
+      "nerves": ["medial-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots.",
+      "sources": ["nerve-foot-lumbricals", "nerve-foot-muscles"]
+    },
+    "Second lumbrical of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots. In a study of 60 feet, 55 had the usual pattern of the lumbricals.",
+      "sources": ["nerve-foot-lumbricals", "nerve-foot-muscles"]
+    },
+    "Third lumbrical of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots. In a study of 60 feet, 55 had the usual pattern of the lumbricals.",
+      "sources": ["nerve-foot-lumbricals", "nerve-foot-muscles"]
+    },
+    "Fourth lumbrical of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots. In a study of 60 feet, 55 had the usual pattern of the lumbricals.",
+      "sources": ["nerve-foot-lumbricals", "nerve-foot-muscles"]
+    },
+    "Abductor digiti minimi of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "By the first branch of the nerve, which crosses under the heel. Texts differ on the roots.",
+      "sources": ["nerve-abductor-digiti-minimi-foot", "nerve-foot", "nerve-foot-muscles"]
+    },
+    "Flexor digiti minimi brevis of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots.",
+      "sources": ["nerve-foot-muscles", "nerve-sciatic"]
+    },
+    "Opponens digiti minimi of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Often counted as a part of flexor digiti minimi brevis. Texts differ on the roots.",
+      "sources": ["nerve-foot-muscles", "nerve-foot"]
+    },
+    "Flexor accessorius": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots.",
+      "sources": ["nerve-foot-muscles", "nerve-lateral-plantar-first-branch"]
+    },
+    "Adductor hallucis": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "By the deep branch. Texts differ on the roots.",
+      "sources": ["nerve-adductor-hallucis", "nerve-foot-muscles"]
+    },
+    "First plantar interosseous of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots.",
+      "sources": ["nerve-foot-muscles", "nerve-sciatic"]
+    },
+    "Second plantar interosseous of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots.",
+      "sources": ["nerve-foot-muscles", "nerve-sciatic"]
+    },
+    "Third plantar interosseous of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Texts differ on the roots.",
+      "sources": ["nerve-foot-muscles", "nerve-sciatic"]
+    },
+    "Dorsal interossei of foot": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "In most feet the first one also has a twig of the deep fibular nerve. Texts differ on the roots.",
+      "sources": ["nerve-foot-intrinsic-borders", "nerve-first-dorsal-interosseous", "nerve-foot-muscles"]
+    },
+    "Thoracolumbar fascia": {
+      "nerves": ["thoracolumbar-dorsal-rami"],
+      "roots": ["T6", "T7", "T8", "T9", "T10", "T11", "T12", "L1", "L2", "L3", "L4", "L5"],
+      "note": "Feeling only: nerve endings were found in it under the microscope. The levels are approximate.",
+      "sources": ["nerve-thoracolumbar-fascia-human", "nerve-thoracolumbar-fascia", "nerve-pelvic-fascia"]
+    },
+    "Plantar fascia": {
+      "nerves": ["medial-plantar", "lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Feeling only: nerve endings were found in it under the microscope.",
+      "sources": ["nerve-plantar-fascia", "nerve-foot-fascia"]
+    },
+    "Long plantar ligament": {
+      "nerves": ["lateral-plantar"],
+      "roots": ["S1", "S2", "S3"],
+      "note": "Feeling only: fibres of the first branch of the nerve were traced to it by dissection.",
+      "sources": ["nerve-lateral-plantar-first-branch"]
+    },
+    "Calcaneal tendon": {
+      "nerves": ["sural", "tibial"],
+      "roots": ["S1", "S2"],
+      "note": "Feeling only.",
+      "sources": ["nerve-achilles-anatomy", "nerve-achilles"]
+    },
+    "Interosseous membrane of leg": {
+      "nerves": ["tibial"],
+      "roots": ["L4", "L5", "S1"],
+      "note": "Feeling only: a thin twig of the branch to popliteus, found in 14 of 26 legs, ended here in about half of them. The roots are those of popliteus.",
+      "sources": ["nerve-interosseous-crural"]
+    }
+  },
+  "sources": {
+    "nerve-spinal-cord-lower": {
+      "title": "Neuroanatomy, Spinal Cord",
+      "ref": "Khan YS, Lui F. In: StatPearls. StatPearls Publishing; 2023. NBK559056.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32644482/"
+    },
+    "nerve-thoracic-spine": {
+      "title": "Anatomy, Back, Thoracic Vertebrae",
+      "ref": "Waxenbaum JA, Reddy V, Margetis K. In: StatPearls. StatPearls Publishing; 2026. NBK459153.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29083651/"
+    },
+    "nerve-lumbar-spine": {
+      "title": "Anatomy, Back, Lumbar Spine",
+      "ref": "Sassack B, Carrier JD. In: StatPearls. StatPearls Publishing; 2023. NBK557616.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32491548/"
+    },
+    "nerve-lumbar-spinal-nerves": {
+      "title": "Anatomy, Back: Lumbar Spinal Nerves (Archived)",
+      "ref": "Basit H, Reddy V, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK538322.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30855906/"
+    },
+    "nerve-back-muscles": {
+      "title": "Anatomy, Back, Muscles",
+      "ref": "Henson B, Kadiyala B, Edens MA. In: StatPearls. StatPearls Publishing; 2023. NBK537074.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30725759/"
+    },
+    "nerve-extrinsic-back": {
+      "title": "Anatomy, Back, Extrinsic Muscles",
+      "ref": "Mitchell B, Imonugo O, Tripp JE. In: StatPearls. StatPearls Publishing; 2024. NBK537216.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30725901/"
+    },
+    "nerve-intercostal": {
+      "title": "Anatomy, Thorax, Intercostal Nerves",
+      "ref": "Glenesk NL, Rahman S, Lopez PP. In: StatPearls. StatPearls Publishing; 2023. NBK538238.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30855826/"
+    },
+    "nerve-thorax-muscles": {
+      "title": "Anatomy, Thorax, Muscles",
+      "ref": "Tang A, Bordoni B. In: StatPearls. StatPearls Publishing; 2023. NBK538321.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30855905/"
+    },
+    "nerve-abdominal-wall-nerves": {
+      "title": "Anatomy, Anterolateral Abdominal Wall Nerves",
+      "ref": "Kudzinskas A, Cunha B. In: StatPearls. StatPearls Publishing; 2023. NBK556034.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32310494/"
+    },
+    "nerve-abdominal-wall": {
+      "title": "Anatomy, Abdomen and Pelvis: Abdominal Wall",
+      "ref": "Flynn W, Vickerton P. In: StatPearls. StatPearls Publishing; 2023. NBK551649.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31869113/"
+    },
+    "nerve-rectus-sheath": {
+      "title": "Anatomy, Abdomen and Pelvis, Rectus Sheath",
+      "ref": "Sevensma KE, Leavitt L, Pihl KD. In: StatPearls. StatPearls Publishing; 2023. NBK537153.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30725838/"
+    },
+    "nerve-abdominal-wall-course": {
+      "title": "Refining the course of the thoracolumbar nerves: a new understanding of the innervation of the anterior abdominal wall",
+      "ref": "Rozen WM, Tran TM, Ashton MW, et al. Clin Anat 2008;21(4):325-33. doi:10.1002/ca.20621",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/18428988/"
+    },
+    "nerve-posterior-abdominal-wall": {
+      "title": "Anatomy, Abdomen and Pelvis, Posterior Abdominal Wall Nerves",
+      "ref": "Nunn JF, Khan YS. In: StatPearls. StatPearls Publishing; 2022. NBK557605.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32491537/"
+    },
+    "nerve-lumbar-plexus": {
+      "title": "Anatomy, Back, Lumbar Plexus",
+      "ref": "Singh O, Al Khalili Y. In: StatPearls. StatPearls Publishing; 2023. NBK545137.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31424721/"
+    },
+    "nerve-lumbosacral-trunk": {
+      "title": "Anatomy, Back, Lumbosacral Trunk",
+      "ref": "Miniato MA, Black AC, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK539878.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30969700/"
+    },
+    "nerve-genitofemoral": {
+      "title": "Anatomy, Abdomen and Pelvis: Genitofemoral Nerve",
+      "ref": "Gupton M, Varacallo MA. In: StatPearls. StatPearls Publishing; 2022. NBK430733.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/28613484/"
+    },
+    "nerve-femoral": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Thigh Femoral Nerve",
+      "ref": "Refai NA, Black AC, Tadi P. In: StatPearls. StatPearls Publishing; 2023. NBK556065.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32310525/"
+    },
+    "nerve-femoral-muscles": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Femoral Muscles",
+      "ref": "Launico MV, Sinkler MA, Nallamothu SV. In: StatPearls. StatPearls Publishing; 2023. NBK500008.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29763184/"
+    },
+    "nerve-saphenous": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Saphenous Nerve, Artery, and Vein",
+      "ref": "Mathew K, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK541045.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31082089/"
+    },
+    "nerve-obturator": {
+      "title": "Anatomy, Abdomen and Pelvis, Obturator Nerve",
+      "ref": "Koh M, Markovich B. In: StatPearls. StatPearls Publishing; 2023. NBK551640.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31869104/"
+    },
+    "nerve-obturator-muscles": {
+      "title": "Anatomy, Abdomen and Pelvis, Obturator Muscles",
+      "ref": "Larson MR, Ryan W. In: StatPearls. StatPearls Publishing; 2023. NBK589636.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36943954/"
+    },
+    "nerve-gemelli": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb, Gemelli Muscles",
+      "ref": "Lezak B, Massel DH. In: StatPearls. StatPearls Publishing; 2026. NBK557420.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32491352/"
+    },
+    "nerve-short-rotators": {
+      "title": "Anatomical study of the obturator internus, gemelli and quadratus femoris muscles with special reference to their innervation",
+      "ref": "Aung HH, Sakamoto H, Akita K, Sato T. Anat Rec 2001;263(1):41-52. doi:10.1002/ar.1075",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11331970/"
+    },
+    "nerve-hip-joint-branches": {
+      "title": "Hip chronic pain: ultrasound guided ablation of anterior articular branches plus posterior neurolysis of the nerve to the quadratus femoris versus the alone anterior approach-a retrospective observational study",
+      "ref": "Petroni GM, Cofini V, Necozione S, et al. J Ultrasound 2024;27(3):545-550. doi:10.1007/s40477-024-00871-2",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38512631/"
+    },
+    "nerve-superior-gluteal": {
+      "title": "Anatomy, Abdomen and Pelvis: Superior Gluteal Nerve",
+      "ref": "Lung K, Lui F. In: StatPearls. StatPearls Publishing; 2023. NBK535408.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30571029/"
+    },
+    "nerve-inferior-gluteal": {
+      "title": "Anatomy, Abdomen and Pelvis: Inferior Gluteal Nerve",
+      "ref": "Merryman J, Asuka E, Black AC, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK532884.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30422479/"
+    },
+    "nerve-tensor-fasciae-latae": {
+      "title": "Intramuscular innervation of the tensor fasciae latae: Application to total hip arthroplasty",
+      "ref": "Choi S, Yang HM, Cho TH, et al. Clin Anat 2023;36(8):1089-1094. doi:10.1002/ca.24034",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36864670/"
+    },
+    "nerve-piriformis": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Piriformis Muscle",
+      "ref": "Jeno SH, Varacallo MA. In: StatPearls. StatPearls Publishing; 2026. NBK519497.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30137781/"
+    },
+    "nerve-piriformis-branches": {
+      "title": "The majority of piriformis muscles are innervated by the superior gluteal nerve",
+      "ref": "Iwanaga J, Eid S, Simonds E, et al. Clin Anat 2019;32(2):282-286. doi:10.1002/ca.23311",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30408241/"
+    },
+    "nerve-pudendal": {
+      "title": "Anatomy, Abdomen and Pelvis, Pudendal Nerve",
+      "ref": "Kinter KJ, Newton BW. In: StatPearls. StatPearls Publishing; 2023. NBK554736.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32134612/"
+    },
+    "nerve-levator-ani": {
+      "title": "Anatomy, Abdomen and Pelvis: Levator Ani Muscle",
+      "ref": "Gowda SN, Omole AE, Bordoni B. In: StatPearls. StatPearls Publishing; 2026. NBK556078.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32310538/"
+    },
+    "nerve-levator-ani-branches": {
+      "title": "Innervation of the levator ani muscles: description of the nerve branches to the pubococcygeus, iliococcygeus, and puborectalis muscles",
+      "ref": "Grigorescu BA, Lazarou G, Olson TR, et al. Int Urogynecol J Pelvic Floor Dysfunct 2008;19(1):107-16. doi:10.1007/s00192-007-0395-8",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17565421/"
+    },
+    "nerve-levator-ani-roots": {
+      "title": "Topography and landmarks for the nerve supply to the levator ani and its relevance to pelvic floor pathologies",
+      "ref": "Loukas M, Joseph S, Etienne D, et al. Clin Anat 2016;29(4):516-23. doi:10.1002/ca.22668",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26579995/"
+    },
+    "nerve-pelvis-bones": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Pelvis Bones",
+      "ref": "Figueroa C, Jozsa F, Le PH. In: StatPearls. StatPearls Publishing; 2023. NBK545204.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31424788/"
+    },
+    "nerve-sciatic": {
+      "title": "Anatomy, Sciatic Nerve",
+      "ref": "Giuffre BA, Black AC, Jeanmonod R. In: StatPearls. StatPearls Publishing; 2023. NBK482431.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29494038/"
+    },
+    "nerve-thigh": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Thigh Nerves",
+      "ref": "Glenesk NL, Lopez PP. In: StatPearls. StatPearls Publishing; 2023. NBK482225.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29489256/"
+    },
+    "nerve-posterior-thigh": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Posterior Thigh",
+      "ref": "Anderson TB, Vilella RC. In: StatPearls. StatPearls Publishing; 2023. NBK554598.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32119485/"
+    },
+    "nerve-hamstrings": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb, Hamstring Muscle",
+      "ref": "Hu Y, Raja A. In: StatPearls. StatPearls Publishing; 2026. NBK546688.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31536294/"
+    },
+    "nerve-hamstring-branches": {
+      "title": "Innervation patterns of hamstring muscles, including morphological descriptions and clinical implication",
+      "ref": "Farfán E, Rojas S, Olivé-Vilás R, Rodríguez-Baeza A. Surg Radiol Anat 2024;46(6):749-760. doi:10.1007/s00276-024-03371-4",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38652253/"
+    },
+    "nerve-sciatic-branches": {
+      "title": "The anatomy of the motor branches of the sciatic nerve: an anatomical study with clinical implications",
+      "ref": "Kozioł T, Plutecki D, Janda P, et al. Folia Morphol (Warsz) 2024;83(4):823-829. doi:10.5603/fm.99935",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38757498/"
+    },
+    "nerve-adductor-magnus": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Thigh Adductor Magnus Muscle",
+      "ref": "Jeno SH, Launico MV. In: StatPearls. StatPearls Publishing; 2026. NBK534842.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30521263/"
+    },
+    "nerve-adductor-magnus-dual": {
+      "title": "The adductor part of the adductor magnus is innervated by both obturator and sciatic nerves",
+      "ref": "Takizawa M, Suzuki D, Ito H, et al. Clin Anat 2014;27(5):778-82. doi:10.1002/ca.22274",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/23813615/"
+    },
+    "nerve-adductor-minimus": {
+      "title": "Morphologic and morphometric characteristics of the adductor minimus in Korean: its topographic relationship with respect to neighbouring anatomical structure and clinical significance",
+      "ref": "Kwak SC, Won HS, Kim YD, et al. Folia Morphol (Warsz) 2021;80(4):963-971. doi:10.5603/FM.a2020.0111",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32896868/"
+    },
+    "nerve-pectineus": {
+      "title": "Morphologic classification and innervation patterns of the pectineus muscle",
+      "ref": "Kim H, Kim WK, Kim YS, Nam YS. Anat Sci Int 2021;96(4):524-530. doi:10.1007/s12565-021-00619-6",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/34156649/"
+    },
+    "nerve-knee": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb, Knee",
+      "ref": "Gupton M, Imonugo O, Black AC, et al. In: StatPearls. StatPearls Publishing; 2023. NBK500017.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29763193/"
+    },
+    "nerve-knee-capsule": {
+      "title": "Distribution of sensory nerves supplying the knee joint capsule and implications for genicular blockade and radiofrequency ablation: an anatomical study",
+      "ref": "Fonkoué L, Behets C, Kouassi JK, et al. Surg Radiol Anat 2019;41(12):1461-1471. doi:10.1007/s00276-019-02291-y",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31338537/"
+    },
+    "nerve-iliopsoas": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Iliopsoas Muscle",
+      "ref": "Bordoni B, Varacallo MA. In: StatPearls. StatPearls Publishing; 2026. NBK531508.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30285403/"
+    },
+    "nerve-psoas-iliacus": {
+      "title": "Innervation Patterns of the Psoas Major and Iliacus Muscles in Fetal Cadavers",
+      "ref": "Ozturk K, Dursun A, Kastamoni Y, Albay S. Turk Neurosurg 2022;32(6):1032-1037. doi:10.5137/1019-5149.JTN.38397-22.3",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36128918/"
+    },
+    "nerve-quadratus-lumborum": {
+      "title": "Anatomy, Abdomen and Pelvis, Quadratus Lumborum",
+      "ref": "Bordoni B, Sina RE, Varacallo MA. In: StatPearls. StatPearls Publishing; 2024. NBK535407.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30571028/"
+    },
+    "nerve-pyramidalis": {
+      "title": "Anatomical variations of the pyramidalis muscle: a systematic review and meta-analysis",
+      "ref": "Cirocchi R, Cheruiyot I, Henry BM, et al. Surg Radiol Anat 2021;43(4):595-605. doi:10.1007/s00276-020-02622-4",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33236206/"
+    },
+    "nerve-sartorius": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Thigh Sartorius Muscle",
+      "ref": "Walters BB, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK532889.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30422484/"
+    },
+    "nerve-vastus-lateralis": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Vastus Lateralis Muscle",
+      "ref": "Biondi NL, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK532309.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30335342/"
+    },
+    "nerve-tibial": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Tibial Nerve",
+      "ref": "Desai SS, La Rose J. In: StatPearls. StatPearls Publishing; 2026. NBK537028.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30725713/"
+    },
+    "nerve-tibial-branches": {
+      "title": "Anatomical study of the motor branches of the tibial nerve and incision design for hyperselective neurectomy",
+      "ref": "Huang K, Ye X, Zhu S, et al. Surg Radiol Anat 2024;46(7):1121-1129. doi:10.1007/s00276-024-03383-0",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38743143/"
+    },
+    "nerve-deep-calf-branches": {
+      "title": "The precise localization of distal motor branches of the tibial nerve in the deep posterior compartment of the leg",
+      "ref": "Apaydin N, Loukas M, Kendir S, et al. Surg Radiol Anat 2008;30(4):291-5. doi:10.1007/s00276-008-0321-x",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/18283390/"
+    },
+    "nerve-leg-posterior": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Leg Posterior Compartment",
+      "ref": "Abuqubo R, Graefe SB, La Rose J. In: StatPearls. StatPearls Publishing; 2026. NBK537340.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30726025/"
+    },
+    "nerve-popliteus": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Popliteus Muscle",
+      "ref": "Hyland S, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK526084.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30252340/"
+    },
+    "nerve-achilles": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Achilles Tendon",
+      "ref": "Wong M, Jardaly AH, Kiel J. In: StatPearls. StatPearls Publishing; 2023. NBK499917.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29763092/"
+    },
+    "nerve-achilles-anatomy": {
+      "title": "Anatomy of the Achilles tendon-A pictorial review",
+      "ref": "Naňka O, Sedmera D, Rammelt S, Bartoníček J. Orthopadie (Heidelb) 2024;53(10):721-730. doi:10.1007/s00132-024-04555-x",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39212710/"
+    },
+    "nerve-flexor-hallucis-longus": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Calf Flexor Hallucis Longus Muscle",
+      "ref": "Murdock CJ, Munjal A, Agyeman K. In: StatPearls. StatPearls Publishing; 2023. NBK539776.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30969598/"
+    },
+    "nerve-interosseous-crural": {
+      "title": "The interosseus crural nerve: An anatomical study of a rarely described structure",
+      "ref": "Iwanaga J, Gerard N, Ishak B, et al. Clin Anat 2022;35(7):927-933. doi:10.1002/ca.23897",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35462436/"
+    },
+    "nerve-common-fibular": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Calf Common Peroneal Nerve (Common Fibular Nerve)",
+      "ref": "Hardin JM, Devendra S. In: StatPearls. StatPearls Publishing; 2022. NBK532968.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30422563/"
+    },
+    "nerve-deep-fibular": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Calf Deep Peroneal Nerve (Deep Fibular Nerve)",
+      "ref": "Palmisano LL, Launico MV. In: StatPearls. StatPearls Publishing; 2025. NBK526033.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30252289/"
+    },
+    "nerve-superficial-fibular": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Superficial Peroneal Nerve (Superficial Fibular Nerve)",
+      "ref": "Garrett A, Black AC, Launico MV, Geiger Z. In: StatPearls. StatPearls Publishing; 2023. NBK534793.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30521214/"
+    },
+    "nerve-leg-anterior": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Leg Anterior Compartment",
+      "ref": "Lezak B, Launico MV. In: StatPearls. StatPearls Publishing; 2026. NBK539725.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30969547/"
+    },
+    "nerve-extensor-hallucis-longus": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Extensor Hallucis Longus Muscle",
+      "ref": "Lezak B, Launico MV. In: StatPearls. StatPearls Publishing; 2026. NBK539875.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30969697/"
+    },
+    "nerve-fibularis-tertius": {
+      "title": "Fibularis tertius: revisiting the anatomy",
+      "ref": "Rourke K, Dafydd H, Parkin IG. Clin Anat 2007;20(8):946-9. doi:10.1002/ca.20500",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17584875/"
+    },
+    "nerve-fibularis-longus": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Calf Peroneus Longus Muscle",
+      "ref": "Lezak B, Varacallo MA. In: StatPearls. StatPearls Publishing; 2026. NBK546650.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31536256/"
+    },
+    "nerve-fibularis-brevis": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb, Foot Peroneus Brevis Muscle",
+      "ref": "Basit H, Shah J, Siccardi MA. In: StatPearls. StatPearls Publishing; 2023. NBK535427.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30571048/"
+    },
+    "nerve-sural": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Sural Nerve",
+      "ref": "Miniato MA, Nedeff N. In: StatPearls. StatPearls Publishing; 2023. NBK546638.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31536245/"
+    },
+    "nerve-sural-formation": {
+      "title": "Anatomical variations of the formation and course of the sural nerve: A systematic review and meta-analysis",
+      "ref": "Ramakrishnan PK, Henry BM, Vikse J, et al. Ann Anat 2015;202:36-44. doi:10.1016/j.aanat.2015.08.002",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26342158/"
+    },
+    "nerve-foot": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb, Foot Nerves",
+      "ref": "Tang A, Bordoni B. In: StatPearls. StatPearls Publishing; 2023. NBK537292.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30725977/"
+    },
+    "nerve-foot-muscles": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb, Foot Muscles",
+      "ref": "Card RK, Bordoni B. In: StatPearls. StatPearls Publishing; 2025. NBK539705.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30969527/"
+    },
+    "nerve-foot-fascia": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb, Foot Fascia",
+      "ref": "Bourne M, Talkad A, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK526043.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30252299/"
+    },
+    "nerve-foot-intrinsic-borders": {
+      "title": "Lateromedial and dorsoplantar borders among supplying areas of the nerves innervating the intrinsic muscles of the foot",
+      "ref": "Akita K, Sakamoto H, Sato T. Anat Rec 1999;255(4):465-70. doi:10.1002/(SICI)1097-0185(19990801)255:4<465::AID-AR12>3.0.CO;2-Z",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/10409819/"
+    },
+    "nerve-foot-lumbricals": {
+      "title": "Innervation Patterns of the Lumbrical Muscles of the Foot in Human Fetuses",
+      "ref": "Kara BA, Uzmansel D, Beger O. J Am Podiatr Med Assoc 2020;110(3). doi:10.7547/17-132",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30649909/"
+    },
+    "nerve-first-dorsal-interosseous": {
+      "title": "First dorsal interosseous muscle of the foot and its innervation",
+      "ref": "Akita K, Niiro N, Murakami G, Sato T. Clin Anat 1999;12(1):12-5. doi:10.1002/(SICI)1098-2353(1999)12:1<12::AID-CA2>3.0.CO;2-K",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/9890724/"
+    },
+    "nerve-adductor-hallucis": {
+      "title": "Ramification pattern of the deep branch of the lateral plantar nerve in the human foot",
+      "ref": "Arakawa T, Sekiya S, Kumaki K, Terashima T. Ann Anat 2005;187(3):287-96. doi:10.1016/j.aanat.2005.02.009",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16130829/"
+    },
+    "nerve-lateral-plantar-first-branch": {
+      "title": "The first branch of the lateral plantar nerve and heel pain",
+      "ref": "Rondhuis JJ, Huson A. Acta Morphol Neerl Scand 1986;24(4):269-79.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/3425404/"
+    },
+    "nerve-abductor-digiti-minimi-foot": {
+      "title": "Innervation of the abductor digiti minimi muscle of the human foot: anatomical basis of the entrapment of the abductor digiti minimi nerve",
+      "ref": "del Sol M, Olave E, Gabrielli C, et al. Surg Radiol Anat 2002;24(1):18-22. doi:10.1007/s00276-002-0001-1",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12197005/"
+    },
+    "nerve-plantar-fascia": {
+      "title": "Plantar fascia anatomy and its relationship with Achilles tendon and paratenon",
+      "ref": "Stecco C, Corradin M, Macchi V, et al. J Anat 2013;223(6):665-76. doi:10.1111/joa.12111",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/24028383/"
+    },
+    "nerve-root-stimulation": {
+      "title": "Accurate segmental motor innervation of human lower-extremity skeletal muscles",
+      "ref": "Zhu L, Lin HD, Chen AM. Acta Neurochir (Wien) 2015;157(1):123-8. doi:10.1007/s00701-014-2258-7",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25377383/"
+    },
+    "nerve-root-mapping": {
+      "title": "Electrophysiologic mapping of the segmental anatomy of the muscles of the lower extremity",
+      "ref": "Phillips LH, Park TS. Muscle Nerve 1991;14(12):1213-8. doi:10.1002/mus.880141213",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/1766452/"
+    },
+    "nerve-lumbar-dorsal-rami": {
+      "title": "The human lumbar dorsal rami",
+      "ref": "Bogduk N, Wilson AS, Tynan W. J Anat 1982;134(Pt 2):383-97.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/7076562/"
+    },
+    "nerve-lumbar-innervation": {
+      "title": "The innervation of the lumbar spine",
+      "ref": "Bogduk N. Spine (Phila Pa 1976) 1983;8(3):286-93. doi:10.1097/00007632-198304000-00009",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/6226119/"
+    },
+    "nerve-thoracic-medial-branches": {
+      "title": "The surgical anatomy of thoracic facet denervation",
+      "ref": "Chua WH, Bogduk N. Acta Neurochir (Wien) 1995;136(3-4):140-4. doi:10.1007/BF01410616",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8748844/"
+    },
+    "nerve-levatores-costarum": {
+      "title": "The morphology and innervation of the levator muscles of the ribs in the dog, cat, horse, and pig",
+      "ref": "Frewein J, Buff E. Acta Anat (Basel) 1987;129(2):131-5.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/3630603/"
+    },
+    "nerve-thoracolumbar-fascia": {
+      "title": "Innervation of the thoracolumbar fascia",
+      "ref": "Mense S. Eur J Transl Myol 2019;29(3):8297. doi:10.4081/ejtm.2019.8297",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31579474/"
+    },
+    "nerve-thoracolumbar-fascia-human": {
+      "title": "Sensory innervation of human thoracolumbar fascia. An immunohistochemical study",
+      "ref": "Yahia L, Rhalmi S, Newman N, Isler M. Acta Orthop Scand 1992;63(2):195-7. doi:10.3109/17453679209154822",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/1590057/"
+    },
+    "nerve-pelvic-fascia": {
+      "title": "Anatomy, Bony Pelvis and Lower Limb: Pelvic Fascia",
+      "ref": "Chauhan PR, Launico MV. In: StatPearls. StatPearls Publishing; 2026. NBK518984.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30085526/"
+    },
+    "nerve-midfoot-joints": {
+      "title": "An Anatomic and Clinical Study of the Innervation of the Dorsal Midfoot Capsule",
+      "ref": "Shi GG, Williams MA, Whalen JL, et al. Foot Ankle Int 2019;40(10):1209-1213. doi:10.1177/1071100719858143",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31331190/"
+    }
+  }
+}

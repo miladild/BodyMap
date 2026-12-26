@@ -9,6 +9,7 @@ export interface ShownState {
   sel: LineId[]; hidden: Set<number>; solo: Set<number>; hover: number; found: Set<number>; hot: Set<number>;
   peel: number; ghostRemoved: boolean; layers: { bone: boolean; fas: boolean };
   train: { peel: number; both?: unknown } | null;
+  nerve: { over: boolean; peel: number; ids: readonly string[] | null } | null; // over: drawn over the rest, which stays as it is; ids null: the whole map
   mus: { sel: Set<number>; solid: Set<number>; preview: Set<number>; fade: boolean } | null;
 }
 export interface PartStateHooks {
@@ -32,9 +33,11 @@ export function createPartState(hooks: PartStateHooks) {
   /** Muscles over the ones lit from a list (S.hot): faded while they are, so that a deep one can be seen. */
   const VEIL = new Set<number>();
   const veiled = (p: Part) => S.hot.size > 0 && VEIL.has(p.gid) && !S.hot.has(p.gid);
-  function base(p: Part): PartState { const st = plain(p); return st === 'solid' && veiled(p) ? 'ghost' : st; }
+  /** The map of all nerves: the muscles turn see-through, as most nerves run between and under them. With a line, an exercise or a card shown, its muscles stay. */
+  const bared = (p: Part) => !!S.nerve && !S.nerve.ids && p.grp === 'm' && !S.mus && !S.train && !S.sel.length && !S.solo.size;
+  function base(p: Part): PartState { const st = plain(p); return st === 'solid' && (veiled(p) || bared(p)) ? 'ghost' : st; }
   function plain(p: Part): PartState {
-    const x = S.mus, anySel = !x && S.sel.length > 0, isHl = colors.has(p.gid);
+    const x = S.mus, anySel = !x && S.sel.length > 0, isHl = colors.has(p.gid), nerve = !x && S.nerve && !S.nerve.over ? S.nerve : null;
     if (S.hot.has(p.gid)) return 'solid';
     if (x) {
       const shown = x.preview.has(p.gid);
@@ -45,12 +48,13 @@ export function createPartState(hooks: PartStateHooks) {
       if (p.depth <= S.peel) return isHl ? 'ghost' : S.ghostRemoved ? 'rghost' : 'rhidden';
       return x.fade ? 'ghost' : 'solid';
     }
-    if (p.grp === 'b') return !S.layers.bone ? 'hidden' : (anySel || S.solo.size || S.train) ? 'ghost' : 'solid';
+    if (p.grp === 'b') return !S.layers.bone ? 'hidden' : (anySel || S.solo.size || S.train || nerve) ? 'ghost' : 'solid';
     if (S.hidden.has(p.gid) || (p.d === 1 && !S.layers.fas)) return 'hidden';
     if (S.solo.size) return S.solo.has(p.gid) ? 'solid' : 'ghost';
     if (S.train && isHl && !resting(p) && S.peel <= S.train.peel) return 'solid'; // worked muscles stay until more is peeled by hand
+    if (nerve && isHl && S.peel <= nerve.peel) return 'solid';
     if (p.depth <= S.peel) return isHl ? 'ghost' : S.ghostRemoved ? 'rghost' : 'rhidden';
-    if ((anySel || S.train) && (!isHl || resting(p))) return 'ghost';
+    if ((anySel || S.train || nerve) && (!isHl || resting(p))) return 'ghost';
     return 'solid';
   }
   /** The hover and search glow alone. */

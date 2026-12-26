@@ -22,6 +22,13 @@ import { initTrain, type TrainUI } from './train';
 import { initMovement, type MoveUI } from './movement/panel';
 import { initSession, type SessionUI } from './session/panel';
 import { initLearn, type LearnUI } from './learn';
+import NERVES_UPPER from './nerve/nerves-upper.json';
+import NERVES_LOWER from './nerve/nerves-lower.json';
+import COURSES_UPPER from './nerve/courses-upper.json';
+import COURSES_LOWER from './nerve/courses-lower.json';
+import { isCord, nerveOf, pathToCord, useNerves, type NerveFile } from './nerve/model';
+import { createNerveLayer, type CourseFile, type NerveLayer } from './nerve/render';
+import { ALL_NERVES, initNerves, type NerveUI, type NerveView } from './nerve/panel';
 import { labelParts, labelVertex, peelFor, viewFor } from './train/view';
 import { partOf, rests, withParts } from './info/parts';
 import { attachments } from './muscle/anatomy';
@@ -38,6 +45,7 @@ interface AppState {
   hover: number; found: Set<number>; hot: Set<number>; // hot: muscles lit while an entry of a list is hovered or focused
   spin: boolean;
   train: TrainState | null; // exercise shown on the figure; it goes before the selected lines, which come back when it ends
+  nerve: (NerveView & { peel: number }) | null; // nerves drawn, with the peel level then; on their own they go before the lines
   mus: Explore | null;      // muscle (or bone) being explored; it goes before the exercise and the lines
 }
 interface Pose { target: THREE.Vector3; pos: THREE.Vector3 }
@@ -70,12 +78,20 @@ declare global {
 
 const MUS = (CONTENT as unknown as Content).MUS, LINES = (CONTENT as unknown as Content).LINES; const LBY = {} as Record<LineId, Line>; LINES.forEach(l => LBY[l.id] = l);
 const $ = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E;
+// About dialog (disclaimer and credits). While it is open it keeps the keys: no shortcut may act on the page behind it.
+// Registered first, at the window in the capture phase. Escape and Tab are the browser's own.
+const about = $<HTMLDialogElement>('#about');
+window.addEventListener('keydown', e => { if (about.open) e.stopImmediatePropagation(); }, true);
+$('#about-open').addEventListener('click', () => about.showModal?.());
+$('#about-close').addEventListener('click', () => about.close?.());
+about.addEventListener('click', e => { if (e.target === about) about.close(); }); // beside the text
 const EVC: Record<Evidence, string> = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' };
 const EVL: Record<Evidence, string> = { strong: 'Strong', partial: 'Partial', moderate: 'Moderate', none: 'Not supported', na: 'Not assessed' };
 const DEEP_LINES: Partial<Record<LineId, number>> = { DFL: 1 };
-const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: [], primary: null, step: -1, playing: false, layers: { sup: true, deep: true, fas: true, bone: true }, hover: -1, found: new Set(), hot: new Set(), spin: false, train: null, mus: null };
+const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: [], primary: null, step: -1, playing: false, layers: { sup: true, deep: true, fas: true, bone: true }, hover: -1, found: new Set(), hot: new Set(), spin: false, train: null, nerve: null, mus: null };
+useNerves(NERVES_UPPER as unknown as NerveFile, NERVES_LOWER as unknown as NerveFile);
 window.__S = S;
-let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null, learnUI: LearnUI | null = null, sessionUI: SessionUI | null = null;
+let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null, learnUI: LearnUI | null = null, sessionUI: SessionUI | null = null, nerveUI: NerveUI | null = null;
 let views: Views | null = null; // Back and Forward, favourites, the URL (src/history)
 const chainOn = () => !S.mus && S.train?.chain || null; // the lines of a movement, unless a muscle card is in front
 const live = $('#live');
@@ -167,7 +183,10 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   if (contact) { const face = facingMaterial(shared); mk(contact.parts, PASS.solid, 0, () => face); }
   initDissect(body.lift);
   for (const line of LINES) { await breathe(); buildLine(line); }
-  await breathe(); ALLP.push(...all);
+  await breathe();
+  nerveLayer = createNerveLayer({ courses: [COURSES_UPPER, COURSES_LOWER] as unknown as CourseFile[], parentOf: id => nerveOf(id)?.from, shared, state: sd, tint: td, width: STW, shape: all, touch: matchMedia('(pointer: coarse)').matches, request: () => V.request() });
+  V.scene.add(nerveLayer.object); V.pickScene.add(nerveLayer.pickObject); contact?.parts.add(nerveLayer.contactObject); drawNerves();
+  ALLP.push(...all);
   V.frameHooks.push(tick);
   V.onAfter = updLabels; watchCovers();
   // stats
@@ -176,9 +195,10 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   applyAll(true);
   camPreset('q', true);
   renderList(); renderDetail();
-  if (S.train) setTrain(S.train); // picked while the model was loading
+  if (S.train) { const n = S.nerve; setTrain(S.train); if (n?.over) showNerves(n); } // picked while the model was loading; nerves drawn over it stay
+  else if (S.nerve) showNerves(S.nerve);
   else if (findEl.value) findEl.dispatchEvent(new Event('input'));
-  moveUI?.loaded();
+  moveUI?.loaded(); nerveUI?.loaded(); sessionUI?.loaded();
   views?.loaded();
   if (!S.train && !card.classList.contains('on')) showHint();
 }
@@ -265,12 +285,14 @@ function applyAll(instant?: boolean) {
   const x = S.mus; shared.uFocus.value = x ? 1 : 0; shared.uGhostA.value = x?.fade ? 0.3 : 1;
   if (x) { x.lit.forEach(g => HL.set(g, MUS_LIT)); x.sel.forEach(g => HL.set(g, MUS_SEL)); x.preview.forEach(g => HL.set(g, MUS_PREVIEW)); }
   else if (S.train) MUSP.forEach(p => { const role = trainRole(p.k); if (role) HL.set(p.gid, S.train!.both ? CMP_COLORS[partSide(p) - 1] : role === 1 ? TRAIN_MAIN : TRAIN_ASSIST); });
+  else if (nerveAlone()) MUSP.forEach(p => { if (S.nerve!.muscles.includes(p.row)) HL.set(p.gid, NERVE_MUSCLE); });
   else [S.primary, ...S.sel.filter(x => x !== S.primary)].forEach(id => { if (!id) return; const c = new THREE.Color(LBY[id].color); L3D[id].hl.forEach(pi => { if (!HL.has(pi)) HL.set(pi, c); }); });
+  if (S.nerve && !S.nerve.ids && !x && !S.train && !S.sel.length && !S.solo.size) { shared.uFocus.value = 1; MUSP.forEach(p => { if (p.d !== 1 && p.depth > S.peel) HL.set(p.gid, FLESH); }); } // the whole map: muscles as a red veil, fascia pearl, bones solid
   S.hot.forEach(g => HL.set(g, MUS_PREVIEW));
   partState.apply(ALLP, instant);
   const chain = chainOn();
   LINES.forEach(l => {
-    const o = lineObjs[l.id]; const on = chain ? chain.draw.includes(l.id) : !S.mus && !S.train && S.sel.includes(l.id); o.group.visible = on;
+    const o = lineObjs[l.id]; const on = chain ? chain.draw.includes(l.id) : !S.mus && !S.train && !nerveAlone() && S.sel.includes(l.id); o.group.visible = on;
     const pri = l.id === (chain ? chain.focus : S.primary);
     // over an exercise a line covers what is under it: added light turns white on the pale assisting muscles
     o.tubes.forEach(t => t.mats.forEach(m => { m.uniforms.uI.value = chain ? (pri ? 0.6 : 0.3) : pri ? 1.25 : 0.85; m.uniforms.uCover.value = chain ? 1 : 0; m.blending = chain ? THREE.NormalBlending : THREE.AdditiveBlending; }));
@@ -290,7 +312,7 @@ const OFFSTAGE = 'translate(-999px,0)'; // until the first updLabels()
 function shortName(n: string) { const s = n.replace(/ \(.*?\)/, ''); return s.startsWith('Wrist & ') ? s : s.split(/ & | \/ |, /)[0]; } // "Wrist" alone would name the joint
 function buildLabels() {
   const chain = chainOn(), train = !S.mus && !!S.train && !chain, id = chain ? chain.focus : S.primary, worked = train ? labelParts(MUSP.filter(p => trainRole(p.k) && !resting(p) && p._st !== 'hidden')) : []; lblDirty = true;
-  const key = S.mus ? '' : chain ? 'chain ' + chain.focus + chain.marks.join() : train ? 'train ' + worked.map(p => p.gid + roleWord(p.k)).join() : id && S.sel.includes(id) ? id : ''; if (key === lblKey) return; lblKey = key;
+  const key = S.mus || nerveAlone() ? '' : chain ? 'chain ' + chain.focus + chain.marks.join() : train ? 'train ' + worked.map(p => p.gid + roleWord(p.k)).join() : id && S.sel.includes(id) ? id : ''; if (key === lblKey) return; lblKey = key;
   labelsEl.innerHTML = ''; LBL = []; leadSvg.innerHTML = ''; labelsEl.appendChild(leadSvg);
   if (train) { trainLabels(worked); return; }
   if (!key || !id) return;
@@ -379,7 +401,7 @@ let morph: { a: number; b: number; t0: number; ms: number } | null = null, lastI
 const FLOW_MS = 20000; // the dashes flow this long after the last camera move, press or change; hovering does not count
 function tick(dt: number, t: number) {
   let keep: Keep = false;
-  const chain = chainOn(), flowOn = !window.__still && !reduceMotion && (chain || S.sel.length && !S.train && !S.mus) && (performance.now() - lastInteract < FLOW_MS) && !document.hidden;
+  const chain = chainOn(), flowOn = !window.__still && !reduceMotion && (chain || S.sel.length && !S.train && !S.mus && !nerveAlone()) && (performance.now() - lastInteract < FLOW_MS) && !document.hidden;
   if (flowOn) { flowT += dt; keep = 'ambient'; } // own clock: a single redraw while it rests must not make the dashes jump
   LINES.forEach(l => { if (!S.sel.includes(l.id) && !chain?.draw.includes(l.id)) return; lineObjs[l.id].tubes.forEach(tb => tb.mats.forEach(m => { m.uniforms.uTime.value = flowT; m.uniforms.uFlow.value = reduceMotion ? 0 : 1; })); });
   if (morph) {
@@ -532,6 +554,7 @@ function drawDetail() {
   detail.querySelector<HTMLElement>('#frameln')!.addEventListener('click', () => { if (!ready()) return; leaveMuscle(); endTrain(); frameLine(line.id); });
   detail.querySelectorAll<HTMLElement>('[data-st]').forEach(b => b.addEventListener('click', () => focusStation(+b.dataset.st!)));
   const tr = trainUI?.lineSection(line.id); if (tr) detail.appendChild(tr);
+  if (ROWS.size) detail.append(...(nerveUI?.lineSection(line) ?? []));
 }
 function markStep() { detail.querySelectorAll<HTMLElement>('.steps li').forEach((li, i) => { const on = i === S.step, b = li.querySelector('button')!; li.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); lblDirty = true; updLabels(); }
 
@@ -592,6 +615,7 @@ document.addEventListener('click', e => { if (!lpop.contains(e.target as Node) &
   S.layers[k] = (e.target as HTMLInputElement).checked;
   V && ALLP.length && applyAll();
 }));
+$('#ly-nerve').addEventListener('change', e => showNerves((e.target as HTMLInputElement).checked ? ALL_NERVES : null));
 
 /* ---------------- sex ---------------- */
 document.querySelectorAll<HTMLElement>('[data-sex]').forEach(b => b.addEventListener('click', () => {
@@ -623,6 +647,7 @@ document.addEventListener('keydown', e => {
   if (lpop.classList.contains('on')) { if (focusIn(lpop)) lbtn.focus(); lpop.classList.remove('on'); lbtn.setAttribute('aria-expanded', 'false'); return; }
   if (card.classList.contains('on')) { closeCard(); views?.closed(); return; }
   if (exitExplore(true)) { announce('Muscle highlight cleared'); return; }
+  if (S.nerve) { showNerves(null); announce('Nerves taken off the figure'); return; }
   if (S.playing) { stopPlay(); return; }
   if (endTrain()) { announce('Exercise highlight cleared'); return; }
   if (S.sel.length) { clearLines(); announce('Selection cleared'); }
@@ -639,8 +664,9 @@ function doPick(e: PointerEvent) {
   const id = V.pick(e.clientX, e.clientY); return id;
 }
 const hover = createHover<PointerEvent>({ busy: () => V.flying(), pick: e => {
-  const id = doPick(e), p = partByGid.get(id);
-  setHover(p ? id : -1);
+  const id = doPick(e), p = partByGid.get(id), n = nerveLayer?.nerveAt(id);
+  setHover(p ? id : -1); nerveLayer?.hover(id);
+  if (n && !quizzing()) { tip.innerHTML = `${nerveOf(n.id)?.name ?? n.id}<small>${n.side === 'R' ? 'right · ' : n.side === 'L' ? 'left · ' : ''}nerve · schematic course</small>`; moveTip(e); tip.classList.add('on'); return; }
   if (p && !quizzing()) { tip.innerHTML = `${p.grp === 'b' ? p.n : nameOf(p.k)}<small>${[sideWord(p), p.grp === 'm' && roleWord(p.k)].filter(Boolean).join(' · ')}</small>`; moveTip(e); tip.classList.add('on'); }
   else tip.classList.remove('on');
 } });
@@ -669,13 +695,14 @@ if (V) {
     if (moved || e.button !== 0) return;
     if (quizzing()) { announce('Answer the question first: names on the figure are hidden until then.'); return; }
     if (chip) { if (chip.part) openCard(chip.part); else if (chainOn()) walkChain(chip.si); else focusStation(chip.si); return; }
-    nav!.tap(partByGid.get(doPick(e)), e, openCard); // a second tap at the same place flies there
+    const gid = doPick(e), n = nerveLayer?.nerveAt(gid); if (n) { nerveUI?.open(n.id); return; }
+    nav!.tap(partByGid.get(gid), e, openCard); // a second tap at the same place flies there
   });
 }
 let flightsSeen = 0;
 /** The quiz asks for a muscle on the figure: neither its name nor its card may show before the answer. */
 function quizzing() { return !!document.querySelector('#tab-learn:not([hidden]) .lq-hide'); }
-function unhover() { hover.stop(); setHover(-1); tip.classList.remove('on'); }
+function unhover() { hover.stop(); setHover(-1); nerveLayer?.hover(-1); tip.classList.remove('on'); }
 function setHover(gid: number) {
   if (gid === S.hover) return;
   const old = partByGid.get(S.hover); S.hover = gid;
@@ -723,7 +750,7 @@ function openCard(p: Part, from?: HTMLElement | null, o: CardOptions = {}) {
     views.seen(view);
   }
   const near = card.querySelector<HTMLElement>('.near')!, cl = card.querySelector<HTMLElement>('.cl')!;
-  near.replaceChildren(...(data ? [...layerStack(data, panelHooks), ...connections(data, panelHooks)] : []));
+  near.replaceChildren(...(data ? [...layerStack(data, panelHooks), ...connections(data, panelHooks), ...(!isBone && nerveUI?.cardSection(p.row) || [])] : []));
   const lines = isBone ? [] : linesThrough(k);
   if (lines.length) cl.replaceChildren(...lineList(p, lines.map(l => lineRow(l, p)), panelHooks));
   else { const none = document.createElement('p'); none.className = 'none'; none.textContent = isBone ? 'Bones are the anchor points the lines attach to.' : 'No Anatomy Trains line is drawn through this structure here.'; cl.replaceChildren(none); }
@@ -760,6 +787,7 @@ function partName(p: Part) { return p.grp === 'b' ? p.n : p.row; }
 function sideOf(p: Part): SideChoice { return p.s === 'C' ? 'B' : p.s; }
 function explore(sel: Part[], main: Part[], quiet = false) {
   stopPlay(); S.hot.clear();
+  if (S.mus && nerveCard === S.mus) endNerves();
   const old = S.mus, view = old?.view ?? { target: V.controls.target.clone(), pos: V.camera.position.clone() };
   sel.forEach(p => S.hidden.delete(p.gid));
   const x: Explore = { sel: new Set(sel.map(p => p.gid)), lit: new Set(), solid: new Set(), preview: new Set(), data: null, main, fade: true, quiet, view, dest: old?.dest ?? null };
@@ -778,7 +806,7 @@ function oneEach(xs: Near[]): Near[] {
 function setFade(on: boolean) { if (S.mus && S.mus.fade !== on) { S.mus.fade = on; applyAll(); cardState(); } }
 /** Back to what was there before; the camera too, unless it has been moved by hand since. */
 function exitExplore(restore: boolean) {
-  const x = S.mus; if (!x) return false; S.mus = null;
+  const x = S.mus; if (!x) return false; S.mus = null; if (nerveCard === x) endNerves();
   // by eye and direction: the pivot may have moved along the line of sight (src/nav does that after the form changed)
   const d = x.dest, untouched = d && (V.flying() || (V.camera.position.distanceTo(d.pos) < 0.02 && V.controls.target.clone().sub(V.camera.position).angleTo(d.target.clone().sub(d.pos)) < 0.01));
   applyAll(); renderMuscleListState();
@@ -934,7 +962,7 @@ function selectTab(id: string) {
   document.querySelectorAll<HTMLElement>('[role=tabpanel]').forEach(p => p.hidden = p.id !== 'tab-' + id);
   if (id !== 'move') light(null); // lit from a list of the movement result, which a key can put away under a resting pointer
   if (id === 'mus') muscleList.show();
-  if (id === 'session') sessionUI?.tab(); else if (id === 'move') moveUI?.tab();
+  if (id === 'session') sessionUI?.tab(); else if (id === 'move') moveUI?.tab(); else if (id === 'nerves') nerveUI?.tab();
   if (id !== was) { tabTop[was] = top; panel.scrollTop = tabTop[id] ?? 0; if (id === 'learn' || was === 'learn') learnUI?.tab(id === 'learn'); }
 }
 $('.tablist').addEventListener('keydown', e => {
@@ -989,7 +1017,7 @@ function resting(p: Part) { return !S.mus && !!S.train && trainRole(p.k) > 0 && 
 function roleWord(k: string) { const r = trainRole(k); return r ? (S.train!.both ? CMP_WORDS : trainUI?.roles())?.[r - 1] || '' : ''; }
 function setTrain(t: { primary: Set<string>; secondary: Set<string>; parts?: ReadonlySet<string>; both?: Set<string>; partsOf?: { a: readonly string[]; b: readonly string[] }; note?: (p: Part) => string } | null) {
   if (!t) { endTrain(); return; }
-  stopPlay(); leaveMuscle(); dismissHint(); S.hot.clear(); const old = S.train;
+  stopPlay(); leaveMuscle(); endNerves(); dismissHint(); S.hot.clear(); const old = S.train;
   // the level to return to: the one before the first exercise, unless it was changed by hand since
   const back = old && old.peel === S.peel ? old.back : { peel: S.peel, auto: S.autoPeeled };
   const parts = t.parts ?? new Set<string>(); S.train = { primary: t.primary, secondary: t.secondary, parts, both: t.both, partsOf: t.partsOf, note: t.note, peel: S.peel, back };
@@ -1001,7 +1029,7 @@ function setTrain(t: { primary: Set<string>; secondary: Set<string>; parts?: Rea
   moveUI?.sync();
 }
 function endTrain() {
-  const t = S.train; if (!t) return false; S.train = null; S.hot.clear(); trainUI?.ended(); showRole('');
+  endNerves(); const t = S.train; if (!t) return false; S.train = null; S.hot.clear(); trainUI?.ended(); showRole('');
   const same = S.peel === t.peel; if (same) S.autoPeeled = t.back.auto;
   if (V && ALLP.length) { if (same) setPeel(t.back.peel, { silent: true }); else applyAll(); }
   capEl.classList.remove('on'); moveUI?.sync();
@@ -1009,14 +1037,41 @@ function endTrain() {
 }
 
 /* ---- muscles lit while an entry of a list is hovered or focused ---- */
-function light(keys: readonly string[] | null, parts?: ReadonlySet<string>) {
-  const lit = keys ? MUSP.filter(p => keys.includes(p.k) && !(parts && rests(parts, p)) && !S.hidden.has(p.gid) && (p.d !== 1 || S.layers.fas)) : [];
+function light(keys: readonly string[] | null, parts?: ReadonlySet<string>) { lightParts(keys ? MUSP.filter(p => keys.includes(p.k) && !(parts && rests(parts, p))) : []); }
+function lightParts(ps: Part[]) {
+  const lit = ps.filter(p => !S.hidden.has(p.gid) && (p.d !== 1 || S.layers.fas));
   const next = new Set(lit.map(p => p.gid));
   if (next.size === S.hot.size && [...next].every(g => S.hot.has(g))) return;
   S.hot = next; partState.unveil(lit, MUSP, BONEP, S.m); applyAll();
 }
+/* ---- nerves (src/nerve): over what is shown, or on their own with the muscles they supply ---- */
+const NERVE_MUSCLE = new THREE.Color('#a98bff'), FLESH = new THREE.Color('#a8362e');
+let nerveLayer: NerveLayer | null = null; // made in build()
+let nerveCard: Explore | null = null; // the muscle card they were drawn from
+function nerveAlone() { return !S.mus && !!S.nerve && !S.nerve.over; }
+function drawNerves() {
+  $<HTMLInputElement>('#ly-nerve').checked = !!S.nerve;
+  nerveLayer?.setVisible(!!S.nerve); nerveLayer?.highlight(S.nerve?.ids ?? null);
+}
+function showNerves(v: NerveView | null) {
+  if (v && !v.over) { stopPlay(); leaveMuscle(); endTrain(); dismissHint(); S.solo.clear(); capEl.classList.remove('on'); }
+  S.nerve = v && { ...v, peel: S.peel }; nerveCard = v?.over && v.ids ? S.mus : null; drawNerves();
+  if (V && ALLP.length) {
+    const ps = v && !v.over ? v.muscles.flatMap(m => MUSP.filter(p => p.row === m)) : []; ps.forEach(p => S.hidden.delete(p.gid));
+    applyAll(); renderMuscleListState();
+    // the muscles, and with them the nerve and its way up to the spinal cord; a nerve without a muscle in the model (saphenous, vagus) by its own course
+    const at = viewFor(ps, S.m), own = v?.ids && !v.over ? nerveLayer?.box([...v.ids, ...pathToCord(v.ids[0]).filter(id => !isCord(id))], S.m, at && at.min[0] > 0.05 ? 'L' : null) : null;
+    if (at) own?.union(new THREE.Box3(new THREE.Vector3(...at.min), new THREE.Vector3(...at.max))); if (own && !own.isEmpty()) frameBox(own, at ? at.az : null);
+  }
+  nerveUI?.sync();
+}
+/** Something else is shown: the nerves of what was there go. The whole layer stays until it is switched off. */
+function endNerves() {
+  const v = S.nerve; if (!v?.ids) return;
+  S.nerve = nerveCard = null; drawNerves(); if (!v.over) applyAll(); nerveUI?.sync();
+}
 /** On a narrow page the open body map covers the figure: it makes room while a card or an exercise is shown. */
-function fitMap() { nav?.cover(card.classList.contains('on') || !!S.train); }
+function fitMap() { nav?.cover(card.classList.contains('on') || !!S.train || nerveAlone()); }
 /** What the muscle has to do with what is on the figure; on a phone the figure shows only letters, so this is where the name meets them. */
 function roleNote(p: Part) {
   const t = S.train; if (!t || p.grp !== 'm') return '';
@@ -1070,14 +1125,21 @@ const api: AppApi = {
 const nav = V ? createNav(api) : null;
 views = api.views = createViews({
   api, lines: LINES, closeCard, selectTab, openCard: (p, side) => openCard(p, null, { side, back: true }),
-  session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i),
+  session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i), nerve: id => nerveUI?.open(id),
 });
 renderList(); renderDetail();
 if (V) boot(); // first, so that the downloads run during what follows
 setTimeout(() => {
   trainUI = initTrain(api, { lines: LBY, selectTab, closeCard, connect: ex => moveUI?.open(ex) });
-  sessionUI = initSession(api, { lines: LINES, train: trainUI, selectTab });
-  moveUI = initMovement(api, { lines: LINES, lines3d: L3D as unknown as Record<string, Line3D>, train: trainUI, selectTab, sessionButton: sessionUI.button });
+  nerveUI = initNerves(api, {
+    body: $('#nv-body'), selectTab, showStage: trainUI.showStage, openMovement: ex => moveUI?.open(ex),
+    figure: { show: showNerves, shown: () => S.nerve, preview: ms => lightParts(ms ? MUSP.filter(p => ms.includes(p.row)) : []) },
+    linesOf: m => LINES.filter(l => L3D[l.id].hl.some(i => MUSP[i]?.row === m)), musclesOn: l => [...new Set(L3D[l.id].hl.map(i => MUSP[i]?.row).filter(Boolean))],
+    seen: id => views?.seen({ kind: 'nerve', id }), star: id => views!.star({ kind: 'nerve', id }),
+  });
+  const nerves = nerveUI.atWork;
+  sessionUI = initSession(api, { lines: LINES, train: trainUI, selectTab, nerves });
+  moveUI = initMovement(api, { lines: LINES, lines3d: L3D as unknown as Record<string, Line3D>, train: trainUI, selectTab, sessionButton: sessionUI.button, nerves });
   learnUI = initLearn(api, { lines: LINES, train: trainUI, muscleText: k => (MUS[k] || ['', ''])[1] });
   renderDetail();
   views?.start();

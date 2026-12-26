@@ -1,6 +1,7 @@
 // Getting back: Back and Forward over what was looked at, favourites and recent views for the search box, and the URL hash.
 import { badHash, fromHash, isFav, readKept, starrable, toggleFav, toHash, Trail, visit, HOME, type View } from './model';
 import { DATA } from '../train/data';
+import { nerveOf } from '../nerve/model';
 import type { AppApi } from '../app-api';
 import type { Exercise } from '../info/schema';
 import type { Line, LineId, Part, Row } from '../types';
@@ -10,7 +11,7 @@ export interface ViewHooks {
   api: AppApi; lines: readonly Line[];
   openCard(part: Part, side: 'L' | 'R' | 'B'): void; // without adding to the card's own back list
   closeCard(): void; selectTab(id: string): void;
-  session(shared?: string): void; movement(ex: Exercise): void; compare(a: Exercise, b: Exercise): void; exercise(ex: Exercise): void; learn(line: LineId, step: number): void;
+  session(shared?: string): void; movement(ex: Exercise): void; compare(a: Exercise, b: Exercise): void; exercise(ex: Exercise): void; learn(line: LineId, step: number): void; nerve(id: string): void;
 }
 export interface Mine { view: View; text: string; sub: string; run(): void }
 export interface Views {
@@ -47,6 +48,7 @@ export function createViews(hooks: ViewHooks): Views {
     if (v.kind === 'session') return 'My session';
     if (v.kind === 'muscle') return row(v.id)?.name;
     if (v.kind === 'bone') return bone(v.id)?.n;
+    if (v.kind === 'nerve') return nerveOf(v.id)?.name;
     if (v.kind === 'line' || v.kind === 'learn') return line(v.id)?.name;
     if (v.kind === 'compare') { const a = byId.get(v.id), b = byId.get(v.b!); return a && b && `${a.name} vs ${b.name}`; }
     return byId.get(v.id)?.name;
@@ -65,6 +67,7 @@ export function createViews(hooks: ViewHooks): Views {
         else if (v.kind === 'movement') hooks.movement(byId.get(v.id)!);
         else if (v.kind === 'compare') hooks.compare(byId.get(v.id)!, byId.get(v.b!)!);
         else if (v.kind === 'exercise') hooks.exercise(byId.get(v.id)!);
+        else if (v.kind === 'nerve') hooks.nerve(v.id);
         else if (v.kind === 'learn') { hooks.selectTab('learn'); hooks.learn(v.id as LineId, v.step ?? 0); }
         else { if (v.kind === 'line') api.selectLine(v.id as LineId); else api.showFigure(); hooks.selectTab('lines'); }
       }

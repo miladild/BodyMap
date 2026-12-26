@@ -1,9 +1,9 @@
 // What the reader looked at: the views, their URL hash, the Back/Forward list and the kept favourites. Pure, no DOM.
-export type Kind = 'home' | 'muscle' | 'bone' | 'movement' | 'compare' | 'line' | 'exercise' | 'learn' | 'session';
+export type Kind = 'home' | 'muscle' | 'bone' | 'movement' | 'compare' | 'line' | 'exercise' | 'learn' | 'session' | 'nerve';
 export interface View { kind: Kind; id: string; b?: string; side?: 'L' | 'R' | 'B'; step?: number } // b: second movement of a comparison, or the list a session link carries; step: station of a tour, from 0
 
 export const HOME: View = { kind: 'home', id: '' };
-const KINDS: Kind[] = ['muscle', 'bone', 'movement', 'compare', 'line', 'exercise', 'learn', 'session'];
+const KINDS: Kind[] = ['muscle', 'bone', 'movement', 'compare', 'line', 'exercise', 'learn', 'session', 'nerve'];
 const ID = /^[\w.-]{1,80}$/;
 
 export const same = (a: View, b: View) => a.kind === b.kind && a.id === b.id && a.b === b.b && a.step === b.step; // another side of a muscle is the same view
@@ -51,7 +51,7 @@ export class Trail {
 
 export interface Kept { recent: View[]; favs: View[] }
 export const RECENT = 12, FAVS = 30;
-export const starrable = (v: View) => v.kind === 'muscle' || v.kind === 'movement';
+export const starrable = (v: View) => v.kind === 'muscle' || v.kind === 'movement' || v.kind === 'nerve';
 const listed = (v: View) => v.kind !== 'home' && v.kind !== 'learn' && v.kind !== 'session';
 
 /** What storage held; anything that is not a view is dropped. */

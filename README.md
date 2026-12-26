@@ -4,6 +4,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 
 - **Fascial lines:** select any of 11 myofascial lines and watch it glow through its muscles, with stations, evidence badges and a play-through.
 - **Muscles:** browse, isolate or focus any of 207 muscles. Each card has a guide with attachments, nerve, actions, training, stretching and fascial neighbours.
+- **Nerves:** 54 nerves, plexuses and parts of the cord, drawn through the muscles and fascia they belong to. From a nerve you see its muscles, its way to the spinal cord and the fascial lines of those muscles; from a muscle, a line or a movement you see its nerves, lit together on the figure. The courses are schematic: the model has no nerves.
 - **Training:** 113 exercises and stretches. Opening one lights up the muscles it targets; every line lists what loads it, what lengthens it and what research shows.
 - **Movement search:** type a movement such as “chest press”, or a joint action such as “straighten arm”, and see which muscles work, which of them touch and share a bone, and where they sit on a fascial line. Step along the line on the figure, or open any muscle to see the layers around it.
 - **My session:** put movements together and see which muscles and lines the atlas lists for them, which movement patterns are missing and what would add the most. It counts lists; it does not measure volume or effort. Tap a line to draw it over the set on the figure. The set stays in the browser, unless you share it with **Copy link**.
@@ -30,7 +31,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 
 The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app. **Smooth motion** below the figure decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
 
-**Back and Forward** go through the muscles, movements, lines, tour stations and the session you opened. **☆ Favourite** on a muscle or movement keeps it in the browser; an empty search box lists favourites and recent views. **Links:** the address names what is shown, for example `#muscle=soleus&side=L`, `#movement=bench-press`, `#line=SBL` or `#session`, so a bookmark or a reload opens it again. `#session` alone opens the reader’s own set; **Copy link** in My session makes a link that carries your movements (`#session=back-squat,deadlift`). Opening one never overwrites a saved set: the reader chooses to add, replace or ignore.
+**Back and Forward** go through the muscles, movements, lines, tour stations and the session you opened. **☆ Favourite** on a muscle or movement keeps it in the browser; an empty search box lists favourites and recent views. **Links:** the address names what is shown, for example `#muscle=soleus&side=L`, `#movement=bench-press`, `#line=SBL`, `#nerve=radial` or `#session`, so a bookmark or a reload opens it again. `#session` alone opens the reader’s own set; **Copy link** in My session makes a link that carries your movements (`#session=back-squat,deadlift`). Opening one never overwrites a saved set: the reader chooses to add, replace or ignore.
 
 ## Quick start
 
@@ -79,6 +80,7 @@ src/                 the app (TypeScript, edit here)
   nav/               camera movement, body map, view history, keys
   train/             Train tab, muscle guide, highlight on the figure
   muscle/            muscle card: layers over and under, attachments, neighbours, best view, list of the Muscles tab
+  nerve/             Nerves tab, which nerve supplies which muscle with sources, and the drawn courses (`courses-*.json`, generated)
   movement/          movement search: which muscles work, which of them touch, and what they do along the lines
   session/           My session: what a set of movements covers
   history/           Back and Forward, favourites, recent views, links
@@ -93,7 +95,7 @@ app/
 assets/fonts/        fonts for the .NET apps, with their licences
 tools/               build, mesh packing, checks
 dist/                built static site (index.html, app.js, muscles/bones.json)
-pipeline/            Python asset pipeline that produced dist/*.json and src/lines3d.json
+pipeline/            Python asset pipeline that produced dist/*.json and src/lines3d.json; Node scripts for the nerve courses
 legacy-2d/           the first, 2D SVG version (single file)
 ```
 
@@ -106,6 +108,7 @@ The shapes of the muscles and bones are those of BodyParts3D, apart from four si
 - **Fascia** has its own look: pearly white, cooler than bone and tendon. The lower-back fascia shows two layers of fibres that cross, with the muscle faintly visible through it. The pattern is made up; that the layers cross is general anatomy knowledge.
 - **Edges of three sheets** (`src/mesh/detail/drape.ts`): the lower-back fascia is a made-up sheet that hung up to 2 cm above the muscles at its edge, and in places the pelvis came through it. The scalp sheet of the scan is torn along the forehead, the sides and the back of the head and split in the middle. The plantar fascia was a flat strip wider than the foot. They are drawn laid onto the muscles next to them, closed in the middle, and fitted between the heel and the ball of the foot.
 - **Edges of flat muscles** (`src/mesh/detail/rims.ts`): the thinned-out triangles leave them jagged, so they are evened out along themselves, by at most 5 mm. The thin tendons of the hand and foot, torn and kinked for the same reason, are smoothed by at most 0.9 mm (`THIN` in `src/mesh/detail/index.ts`). Everything else keeps the shape of the model.
+- **Nerves** (`src/nerve/`) are the one structure the model lacks and the atlas adds. Their courses are **schematic**: the scripts in `pipeline/` place them by landmarks on the bones and muscles, such as the groove behind the inner elbow or the notch of the shoulder blade, and keep them out of the bones. They are drawn much thicker than real nerves and in a stronger yellow, are the same on both sides, and leave out variants and most small branches. Where a bone or a solid muscle covers a nerve, a faint trace shows through. To keep nerves inside the body, the scripts measure against a cover laid over the muscles and bones (`pipeline/nerve-cover.mjs`); it is only a yardstick and is neither stored nor drawn.
 - **Bones**: the fine grain, the small openings and the darker tone in hollows are a pattern, not the surface of the scanned bone.
 - **Colours and wetness** are painted by the shaders.
 - **Soft shadows**: every vertex stores which directions around it are open, so no shadow map is drawn. A deep muscle is shaded as it looks once the layers over it are peeled off. The scalp is lit as fully open, so that tears left in its sheets do not look like black holes.
@@ -144,6 +147,7 @@ You don't need this to work on the app. To change decimation, the female warp or
    and put the FMA id → name list at `pipeline/raw/stl_names.txt` (a copy is in `pipeline/` if present).
 3. From `pipeline/`, the rough order was: `classify.py` (pick parts) → `step_a.py` (load, weld, decimate, cache) → `step_b.py` → `build.py` (axes, groups) → `build2.py` (procedural fascia sheets, female warp; it reads the scanned skin, cleaned by `skinvis.py` and `skinclean.py`, to shape the female form, but no skin is written) → `out.py` (line routes → `src/lines3d.json`, and `dist/*.json` through `pack.py`).
 4. Run `node src/nav/make-regions.mjs` to redraw the body map outlines.
+5. Run `node pipeline/nerves_upper.mjs` and `node pipeline/nerves_lower.mjs` to place the nerves on the new shapes, then `npm run verify`.
 
 These scripts were written during an iterative build, not as a polished tool: expect to read them before re-running them. `shots.py` and `inter.py` are Playwright screenshot/interaction checks against the local server.
 
@@ -152,6 +156,7 @@ These scripts were written during an iterative build, not as a polished tool: ex
 - Tried on screen only on one Windows 11 PC, with a mouse, in Edge and in the desktop app. Trackpad, touch, screen readers, other browsers and slower graphics cards have not been tried.
 - The female form is the male dataset smoothly reshaped, not separate female anatomy.
 - Line routes are approximate surface paths over the muscles, not dissection-exact.
+- Nerve courses are schematic, not traced from a body. Three muscles have a nerve in the lists but no branch drawn to them: geniohyoid, thyrohyoid and extensor carpi radialis brevis.
 - The figure has no skin, eyes, ears or lips, so the eye sockets are empty. Platysma is not in the model either.
 - .NET MAUI has no Linux desktop version; use the web app there.
 
@@ -164,10 +169,12 @@ The myofascial lines follow the Anatomy Trains model. This is a model, not settl
 
 The muscle and training texts cite 169 studies and reviews and 24 StatPearls chapters, all listed in `src/info/sources.json`; the Train tab lists those cited by the muscle, line and exercise texts. 104 of the 118 muscle texts cite at least one study, and 26 cite a StatPearls chapter; for attachments and nerves not covered by a cited source, the texts follow general anatomy knowledge. 90 of the 113 exercises name studies of their own, chosen from their abstracts: they bear on the main muscles listed or on the movement, not on every muscle, step or line, and several are indirect: a slightly different form of the movement, a maximal or still hold, patients rather than healthy people, a computer model or cadavers, trunk muscles only, or range of motion for stretches. The app shows the title of each study beside the exercise and, where the title does not tell, what was tested. Where an exercise names the working part of a muscle, the app says which parts a cited study measured (16 of the 28 such exercises have at least one); the other parts are general anatomy knowledge. The other 23 exercises follow general training knowledge, as do the secondary muscles; which lines an exercise runs along is this atlas’s own judgement. Where each muscle of the model starts and ends (`src/muscle/attachments.json`) is general anatomy knowledge too, checked for its distance to the bones of the model. Which muscle lies over, under or against which is measured on the model, with a short hand-made list of corrections in `src/muscle/anatomy.ts`. The four textbooks were not consulted, so they appear as further reading, not as sources.
 
+Which nerve supplies which muscle (`src/nerve/nerves-*.json`) comes with its own list of about 190 PubMed records, shown with each nerve. Most were read as abstracts only, and for the upper half of the body the StatPearls chapters could not be opened in full, so a cited chapter does not always state the exact detail; those root levels follow common charts. Root levels differ between charts and between people; where sources disagree, the text says that it varies. Deep back muscles have a nerve at every level; the levels shown follow the attachments and are approximate. Some fascia and tendons are listed as “feeling only”; for a few parts, such as the iliotibial tract and the linea alba, no source that was read names a nerve, and the atlas lists none. That a movement or a line lists a nerve says which muscles it supplies, not how active it is.
+
 ## Licences
 
 - **App code** (`src/`, `app/`, `tools/`, `pipeline/`): [MIT](LICENSE). The mesh data is not MIT; see [LICENSE-MESH-DATA.md](LICENSE-MESH-DATA.md).
-- **Mesh data** (`dist/*.json`, `src/lines3d.json`, `src/nav/region-data.ts`, the `.bin` packs, and anything else derived from it): BodyParts3D, © Database Center for Life Science, licensed [CC BY-SA 2.1 JP](https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en). Derived model files are shared under the same licence, and the attribution must be kept.
+- **Mesh data** (`dist/*.json`, `src/lines3d.json`, `src/nav/region-data.ts`, `src/nerve/courses-*.json`, the `.bin` packs, and anything else derived from it): BodyParts3D, © Database Center for Life Science, licensed [CC BY-SA 2.1 JP](https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en). Derived model files are shared under the same licence, and the attribution must be kept.
   Source: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html, via the STL mirror https://github.com/Kevin-Mattheus-Moerman/BodyParts3D
 - **three.js**: MIT.
 - **Fonts** (`assets/fonts/`): SIL Open Font License 1.1, see the `OFL-*.txt` files there.

@@ -40,8 +40,9 @@ function js(file, text, links) {
 
 export async function run() {
   const files = [`${ATLAS}/app.js`, `${ATLAS}/app.css`, `${ATLAS}/fonts.css`, HTML], there = files.filter((f) => has(f)), problems = [];
-  // addresses in the reference list are shown as links
-  const links = new Set(has('src/info/sources.json') ? Object.values(JSON.parse(read('src/info/sources.json'))).map((s) => s.url) : []);
+  // addresses in the reference lists are shown as links
+  const list = (f, of = (x) => x) => (has(f) ? Object.values(of(JSON.parse(read(f)))).map((s) => s.url) : []);
+  const links = new Set([...list('src/info/sources.json'), ...['upper', 'lower'].flatMap((h) => list(`src/nerve/nerves-${h}.json`, (x) => x.sources))]);
   for (const f of there) problems.push(...(f.endsWith('.js') ? js(f, read(f), links) : f.endsWith('.css') ? css(f, read(f)) : html(f, read(f))));
   for (const f of walk(ATLAS, (p) => p.endsWith('.css') && !files.includes(p))) problems.push(...css(f, read(f)));
   // fonts.css only names files that are there

@@ -14,7 +14,7 @@ import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 import { h, type Kid } from '../dom';
 
-export interface MoveHooks { lines: readonly Line[]; lines3d: Readonly<Record<string, { hl: readonly number[] }>>; train: TrainUI; selectTab(id: string): void; sessionButton?(ex: Exercise): HTMLButtonElement }
+export interface MoveHooks { lines: readonly Line[]; lines3d: Readonly<Record<string, { hl: readonly number[] }>>; train: TrainUI; selectTab(id: string): void; sessionButton?(ex: Exercise): HTMLButtonElement; nerves?(ex: Exercise, before: () => void): HTMLElement[] }
 export interface MoveUI {
   open(ex: Exercise): void;  // show the result for one exercise
   compare(a: Exercise, b: Exercise): void;
@@ -333,6 +333,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
       workedBlock(r?.assistLabel || (stretch ? 'Also stretched' : 'Assisting muscles'), ex.secondary, 'assist'),
       ex.parts?.length ? h('p', 'mvnote', `${PARTS_NOTE} ${partsBasis(ex, api.nameOf)}`) : null,
       ...movesSection(ex),
+      ...(hooks.nerves?.(ex, show) ?? []),
       ...(r ? [...touchSection(ex), ...chainSection(r)] : [h('h3', '', 'How they connect'), h('p', 'mvnote', api.V ? 'This is worked out from the 3D model. It appears once the figure has loaded.' : 'This is worked out from the 3D model, which is not available here.')]),
       h('h3', '', 'How to do it'), h('ol', 'thow', ...ex.how.map(s => h('li', '', s))),
       h('h3', '', stretch ? 'Where to feel the stretch' : 'Where to feel it'), h('p', '', ex.feel),

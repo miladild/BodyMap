@@ -1,0 +1,105 @@
+// How the nerves look: a moist, saturated yellow sheath, so that it is taken neither for the pearl of the fascia nor for the ivory of the bone, with the bundles showing faintly through it, in the light of the rest of the figure.
+// What is shown of each nerve comes from the two state textures of the parts (render/part-state.ts), at the nerve's own part id:
+//   uState row 0: r emphasis (1 chosen, about 0.6 on its way to the spinal cord), g 0, b visible, a hovered   row 1: b dimmed, a not pickable
+//   uTint  row 0: rgb colour of the emphasis
+import * as THREE from 'three';
+import { GLSL_NOISE } from '../materials';
+import { CONTACT_GLSL } from '../render/contact';
+import type { SharedUniforms } from '../types';
+import { RADIUS, RUN } from './render-path';
+
+/** Metres that one CSS pixel covers, a metre away from the camera. The layer sets it before each draw. */
+const PIXEL = () => ({ pixel: { value: 0.0006 } });
+
+// Shape: blend of the two figures, thicker when chosen. From afar a nerve would be thinner than a pixel, so it keeps a least half width on
+// the screen; only its outline grows, its depth stays, so it does not come out of a muscle that covers it.
+const VERTEX_PARS = /* glsl */`
+attribute vec3 aPosF; attribute vec3 aNormF; attribute float aPart; attribute vec4 aTis;
+uniform float uMorph; uniform float uPixel; uniform sampler2D uState; uniform sampler2D uTint;
+flat varying vec4 vKind; flat varying vec3 vHue; varying vec3 vRound; varying vec3 vSide;`; // vKind: emphasis, dimmed, hovered, a number of its own; vRound: around the nerve and along it
+const shape = (least: string) => /* glsl */`
+  ivec2 nerve = ivec2(int(aPart) % 1024, 0); vec4 st = texelFetch(uState, nerve, 0), pe = texelFetch(uState, nerve + ivec2(0, 1), 0);
+  vec3 across = normalize(mix(normal, aNormF, uMorph)); float thick = aTis.x*${RADIUS.toFixed(4)}, grown = thick*(1.0 + 0.38*st.r - 0.22*pe.b);
+  transformed = mix(position, aPosF, uMorph) + across*(grown - thick);
+  #include <project_vertex>
+  vec3 seen = normalize(normalMatrix*across); mvPosition.xy += seen.xy*max(0.0, uPixel*(${least})*-mvPosition.z - grown); gl_Position = projectionMatrix*mvPosition;
+  vKind = vec4(st.r, pe.b, st.a, fract(aPart*0.61803)); vHue = texelFetch(uTint, nerve, 0).rgb; vSide = seen;
+  vRound = vec3(cos(aTis.y*6.2831853), sin(aTis.y*6.2831853), aTis.z*${RUN.toFixed(1)});
+  if (st.b < 0.5) gl_Position = vec4(4.0, 4.0, 4.0, 1.0);`;
+/** Tilts a normal by a height that is only known per pixel, as three.js does for bump maps. */
+const BUMP = /* glsl */`
+vec3 bumpD(vec3 surf_pos, vec3 surf_norm, vec2 dh){ // dh: change of the height (metres) to the next pixel in x and y
+  vec3 sx = dFdx(surf_pos), sy = dFdy(surf_pos); vec3 r1 = cross(sy, surf_norm), r2 = cross(surf_norm, sx);
+  float det = dot(sx, r1); vec3 g = sign(det)*(dh.x*r1 + dh.y*r2);
+  return normalize(abs(det)*surf_norm - g); }
+`;
+const FRAGMENT_PARS = 'uniform float uPixel; flat varying vec4 vKind; flat varying vec3 vHue; varying vec3 vRound; varying vec3 vSide;';
+const uniforms = (sh: THREE.WebGLProgramParametersWithUniforms, shared: SharedUniforms, mat: THREE.Material) => Object.assign(sh.uniforms, { uState: shared.uState, uTint: shared.uTint, uMorph: shared.uMorph, uContact: shared.uContact, uContactAt: shared.uContactAt, uPixel: mat.userData.pixel });
+
+/** pass 0: the nerve itself; 1: a faint trace where a bone or a solid muscle covers it, drawn before the nerves and before anything see-through. */
+export function nerveMaterial(shared: SharedUniforms, pass: 0 | 1) { return pass ? traceMaterial(shared) : sheathMaterial(shared); }
+
+function sheathMaterial(shared: SharedUniforms) {
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.28 }); mat.userData = PIXEL();
+  mat.onBeforeCompile = (sh) => {
+    uniforms(sh, shared, mat);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERTEX_PARS)
+      .replace('#include <morphnormal_vertex>', 'objectNormal = mix(objectNormal, aNormF, uMorph);')
+      .replace('#include <project_vertex>', shape('0.85 + 0.75*st.r - 0.4*pe.b'));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+${FRAGMENT_PARS}${CONTACT_GLSL}${GLSL_NOISE}${BUMP}
+float gRough; float gRise;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+{
+  vec2 round = normalize(vRound.xy + 1e-5); float run = vRound.z, own = vKind.w*37.0, near = 1.0 - smoothstep(0.0002, 0.0007, uPixel*vViewPosition.z);
+  float bundles = vnoise(vec3(round*2.4 + own, run*24.0)), threads = vnoise(vec3(round*6.5 + own, run*55.0)), patches = vnoise(vec3(round*0.8 + own, run*75.0));
+  float bands = 0.5 + 0.5*sin(run*2600.0 + 1.4*round.x + 6.0*vnoise(vec3(round*1.2 + own, run*110.0))); // fine cross bands, as on a nerve that is not stretched
+  float pale = clamp(0.18 + 0.52*bundles + 0.30*mix(0.5, threads, near), 0.0, 1.0);
+  vec3 tone = mix(vec3(0.66,0.32,0.006), vec3(0.98,0.66,0.03), pale);
+  tone = mix(tone, vec3(1.0,0.80,0.22), 0.20*bands*near + 0.20*smoothstep(0.55, 0.85, patches));
+  tone = mix(tone, vHue*(0.45 + 0.55*pale), 0.72*vKind.x);
+  tone = mix(tone, vec3(dot(tone, vec3(0.3,0.5,0.2)))*vec3(0.16,0.10,0.035), 0.92*vKind.y); // dimmed: dark amber, so that it is not taken for bone or fascia
+  tone *= mix(vec3(0.52,0.40,0.33), vec3(1.0), contact(vViewPosition.z).x); // where it lies on a muscle or a bone
+  diffuseColor.rgb = tone; gRough = 0.46 - 0.12*pale + 0.25*vKind.y; gRise = (0.55*bundles + 0.45*threads)*0.00022*near;
+}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = gRough;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 even = normal; normal = bumpD(-vViewPosition, normal, vec2(dFdx(gRise), dFdy(gRise)));')
+      .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\nclearcoatNormal = even;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ float fr = pow(1.0 - clamp(dot(even, normalize(vViewPosition)), 0.0, 1.0), 2.2);
+  totalEmissiveRadiance += diffuseColor.rgb*0.07*(1.0 - vKind.y) + vHue*vKind.x*(0.14 + 0.55*fr) + vec3(1.0,0.93,0.8)*vKind.z*(0.12 + 0.9*fr); }`);
+  };
+  mat.customProgramCacheKey = () => 'nerve';
+  return mat;
+}
+
+function traceMaterial(shared: SharedUniforms) {
+  // blended, but among the opaque things (transparent: false): the see-through muscles write their depth right after those
+  const mat = new THREE.MeshBasicMaterial({ transparent: false, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); mat.userData = PIXEL();
+  mat.onBeforeCompile = (sh) => {
+    uniforms(sh, shared, mat);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERTEX_PARS).replace('#include <project_vertex>', shape('0.85 + 0.75*st.r - 0.4*pe.b'));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAGMENT_PARS)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+{ float body = 0.45 + 0.55*abs(normalize(vSide).z);
+  diffuseColor = vec4(mix(vec3(0.80,0.48,0.03), vHue*0.8, vKind.x)*body, clamp(mix(0.17, 0.62, vKind.x)*(1.0 - 0.72*vKind.y) + 0.25*vKind.z, 0.0, 1.0)); }`);
+  };
+  mat.customProgramCacheKey = () => 'nervetrace';
+  return mat;
+}
+
+/** Picking, as idMaterial in materials.ts: part id + 1 as a colour, solid parts in the near half of the depth range. Wider than drawn, because a nerve is a small target. */
+export function idNerveMaterial(shared: SharedUniforms) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff }); mat.userData = { ...PIXEL(), reach: { value: 5 } };
+  mat.onBeforeCompile = (sh) => {
+    uniforms(sh, shared, mat); sh.uniforms.uReach = mat.userData.reach;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERTEX_PARS + '\nuniform float uReach; flat varying float vId;')
+      .replace('#include <project_vertex>', shape('uReach') + `
+  vId = aPart + 1.0; gl_Position.z = (gl_Position.z - gl_Position.w)*0.5; if (st.b < 0.5 || pe.a > 0.5) gl_Position = vec4(4.0, 4.0, 4.0, 1.0);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nflat varying float vId;')
+      .replace('#include <opaque_fragment>', 'gl_FragColor = vec4(mod(vId, 256.0)/255.0, floor(vId/256.0)/255.0, 0.0, 1.0);')
+      .replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');
+  };
+  mat.customProgramCacheKey = () => 'nerveid';
+  return mat;
+}

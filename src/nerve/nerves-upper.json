@@ -1,0 +1,1368 @@
+{
+  "nerves": {
+    "spinal-cord-cervical": {
+      "name": "Spinal cord (neck part)",
+      "roots": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"],
+      "from": "",
+      "summary": "The part of the spinal cord inside the neck bones. Eight pairs of spinal nerves leave it. C1 to C7 come out above the vertebra with the same number, C8 below the seventh.",
+      "feels": "",
+      "sources": ["nerve-spinal-cord", "nerve-cervical-nerves", "nerve-spinal-nerves"]
+    },
+    "cervical-plexus": {
+      "name": "Cervical plexus",
+      "roots": ["C1", "C2", "C3", "C4"],
+      "from": "spinal-cord-cervical",
+      "summary": "A network at the side of the neck, made by the front branches of the spinal nerves C1 to C4. It sends branches to neck muscles, to the diaphragm (phrenic nerve) and to the skin.",
+      "feels": "Skin at the front and side of the neck, part of the ear, the angle of the jaw, and over the collarbone and the top of the shoulder.",
+      "sources": ["nerve-cervical-plexus", "nerve-cervical-plexus-block", "nerve-cervical-nerves"]
+    },
+    "ansa-cervicalis": {
+      "name": "Ansa cervicalis",
+      "roots": ["C1", "C2", "C3"],
+      "from": "cervical-plexus",
+      "summary": "A nerve loop at the front of the neck, close to the large neck vessels. Its upper root (C1, C2) first travels with the hypoglossal nerve, its lower root comes from C2 and C3. It moves the strap muscles below the hyoid bone. Its form varies a lot.",
+      "feels": "",
+      "sources": ["nerve-ansa", "nerve-ansa-fibres"]
+    },
+    "phrenic": {
+      "name": "Phrenic nerve",
+      "roots": ["C3", "C4", "C5"],
+      "from": "cervical-plexus",
+      "summary": "Runs down the front of the anterior scalene muscle, enters the chest, passes in front of the root of the lung and along the heart sac, and ends in the diaphragm. It is the main motor nerve of breathing.",
+      "feels": "The middle of the diaphragm and the linings of the chest and heart next to it. This can be felt at the shoulder, which shares the same neck levels.",
+      "sources": ["nerve-phrenic", "nerve-cervical-nerves"]
+    },
+    "accessory": {
+      "name": "Accessory nerve (cranial nerve XI)",
+      "roots": ["CN XI"],
+      "from": "spinal-cord-cervical",
+      "summary": "Its spinal root starts in the upper part of the neck spinal cord (about C1 to C5), climbs into the skull and leaves it again through the jugular foramen. It then supplies sternocleidomastoid and crosses the side of the neck to trapezius.",
+      "feels": "Mainly a motor nerve. The sense of position and pain in its two muscles comes mostly through C2 to C4.",
+      "sources": ["nerve-accessory", "nerve-trapezius-muscle", "nerve-posterior-neck"]
+    },
+    "facial": {
+      "name": "Facial nerve (cranial nerve VII)",
+      "roots": ["CN VII"],
+      "from": "",
+      "summary": "Starts in the brain stem, passes through a canal in the temporal bone and comes out behind the ear. In the parotid gland it divides into branches for the temple, cheek, lips, jaw and neck. It moves the muscles of facial expression.",
+      "feels": "Taste on the front two thirds of the tongue and a small area of skin at the ear. Touch on the face belongs to the trigeminal nerve (V).",
+      "sources": ["nerve-facial", "nerve-facial-anatomy", "nerve-facial-muscles", "nerve-facial-micro"]
+    },
+    "mandibular": {
+      "name": "Mandibular nerve (V3, trigeminal)",
+      "roots": ["CN V3"],
+      "from": "",
+      "summary": "The third and largest branch of the trigeminal nerve (cranial nerve V), and the only one of the three that also moves muscles. It leaves the skull below the temple and divides near the jaw joint for the chewing muscles, the lower jaw and the tongue.",
+      "feels": "Skin over the lower jaw, chin, lower lip and temple, the lower teeth, the jaw joint, and touch (not taste) on the front two thirds of the tongue.",
+      "sources": ["nerve-mandibular", "nerve-trigeminal"]
+    },
+    "hypoglossal": {
+      "name": "Hypoglossal nerve (cranial nerve XII)",
+      "roots": ["CN XII"],
+      "from": "",
+      "summary": "Leaves the brain stem at the base of the skull and curves forward above the hyoid bone into the tongue, whose muscles it moves. The tongue muscles are not part of this model. Fibres from C1 travel along it to geniohyoid and thyrohyoid.",
+      "feels": "",
+      "sources": ["nerve-hypoglossal", "nerve-ansa-fibres"]
+    },
+    "glossopharyngeal": {
+      "name": "Glossopharyngeal nerve (cranial nerve IX)",
+      "roots": ["CN IX"],
+      "from": "",
+      "summary": "Leaves the brain stem, passes through the jugular foramen and runs forward to the throat and the back of the tongue. It moves one slender throat muscle, stylopharyngeus, which is not part of this model.",
+      "feels": "Touch and taste at the back third of the tongue, the upper throat and the middle ear.",
+      "sources": ["nerve-glossopharyngeal"]
+    },
+    "vagus": {
+      "name": "Vagus nerve (cranial nerve X)",
+      "roots": ["CN X"],
+      "from": "",
+      "summary": "The longest cranial nerve. It leaves the skull through the jugular foramen, goes down the neck next to the carotid artery and jugular vein, and reaches the heart, lungs and digestive organs. It also moves most muscles of the voice box and throat. None of them is part of this model.",
+      "feels": "The voice box, the lower throat, a small area of skin at the ear canal, and signals from the inner organs.",
+      "sources": ["nerve-vagus", "nerve-laryngeal"]
+    },
+    "brachial-plexus": {
+      "name": "Brachial plexus",
+      "roots": ["C5", "C6", "C7", "C8", "T1"],
+      "from": "spinal-cord-cervical",
+      "summary": "The nerve network of the arm, made by the front branches of C5 to T1. It comes out between the anterior and middle scalene muscles, passes under the collarbone and surrounds the large artery in the armpit. Its roots join into trunks, then cords, and end as the nerves of the arm.",
+      "feels": "Through its branches: nearly all the skin and joints of the arm and hand.",
+      "sources": ["nerve-brachial-plexus", "nerve-brachial-plexus-variants", "nerve-upper-limb-ultrasound"]
+    },
+    "dorsal-scapular": {
+      "name": "Dorsal scapular nerve",
+      "roots": ["C4", "C5"],
+      "from": "brachial-plexus",
+      "summary": "Leaves the C5 root high in the neck, usually pierces the middle scalene muscle and runs down under levator scapulae along the inner edge of the shoulder blade to the rhomboids. C5 is the main root; some people also have fibres from C4 or C6.",
+      "feels": "",
+      "sources": ["nerve-dorsal-scapular", "nerve-dorsal-scapular-anatomy", "nerve-dorsal-scapular-roots"]
+    },
+    "long-thoracic": {
+      "name": "Long thoracic nerve",
+      "roots": ["C5", "C6", "C7"],
+      "from": "brachial-plexus",
+      "summary": "Starts from the roots of the brachial plexus, passes behind the plexus and runs a long way down the side of the chest on the surface of serratus anterior, which it supplies.",
+      "feels": "",
+      "sources": ["nerve-long-thoracic"]
+    },
+    "suprascapular": {
+      "name": "Suprascapular nerve",
+      "roots": ["C5", "C6"],
+      "from": "brachial-plexus",
+      "summary": "Leaves the upper trunk of the plexus, runs under trapezius to the top edge of the shoulder blade, goes through a notch there to supraspinatus, then around the base of the spine of the shoulder blade to infraspinatus.",
+      "feels": "Much of the shoulder joint and the joint between collarbone and shoulder blade.",
+      "sources": ["nerve-suprascapular", "nerve-suprascapular-lateral-pectoral", "nerve-upper-limb-ultrasound"]
+    },
+    "subclavian-nerve": {
+      "name": "Nerve to subclavius (subclavian nerve)",
+      "roots": ["C5", "C6"],
+      "from": "brachial-plexus",
+      "summary": "A very thin nerve, less than 1 mm thick. It leaves the upper trunk, runs down in front of the rest of the plexus and enters subclavius under the collarbone.",
+      "feels": "",
+      "sources": ["nerve-subclavius"]
+    },
+    "lateral-pectoral": {
+      "name": "Lateral pectoral nerve",
+      "roots": ["C5", "C6", "C7"],
+      "from": "brachial-plexus",
+      "summary": "Comes from the front parts of the upper and middle trunks, where they form the lateral cord. It crosses in front of the armpit vessels and enters pectoralis major from behind, mainly its upper part.",
+      "feels": "",
+      "sources": ["nerve-suprascapular-lateral-pectoral", "nerve-pectoral-muscles"]
+    },
+    "medial-pectoral": {
+      "name": "Medial pectoral nerve",
+      "roots": ["C8", "T1"],
+      "from": "brachial-plexus",
+      "summary": "Usually leaves the medial cord. It supplies pectoralis minor and then goes on, through it or around its lower edge, to the lower half of pectoralis major.",
+      "feels": "",
+      "sources": ["nerve-medial-pectoral"]
+    },
+    "upper-subscapular": {
+      "name": "Upper subscapular nerve",
+      "roots": ["C5", "C6"],
+      "from": "brachial-plexus",
+      "summary": "One or more short branches of the posterior cord that go straight into the upper part of subscapularis, on the front of the shoulder blade.",
+      "feels": "",
+      "sources": ["nerve-subscapular", "nerve-subscapular-roots", "nerve-subscapularis"]
+    },
+    "lower-subscapular": {
+      "name": "Lower subscapular nerve",
+      "roots": ["C5", "C6", "C7"],
+      "from": "brachial-plexus",
+      "summary": "Leaves the posterior cord, in about one arm in five the start of the axillary nerve. It gives a branch to the lower part of subscapularis and usually ends in teres major.",
+      "feels": "",
+      "sources": ["nerve-subscapular", "nerve-subscapular-roots", "nerve-teres-major"]
+    },
+    "thoracodorsal": {
+      "name": "Thoracodorsal nerve",
+      "roots": ["C6", "C7", "C8"],
+      "from": "brachial-plexus",
+      "summary": "Leaves the posterior cord, runs down the back wall of the armpit together with the artery of latissimus dorsi, and enters that muscle from its inner side.",
+      "feels": "",
+      "sources": ["nerve-thoracodorsal", "nerve-subscapular"]
+    },
+    "musculocutaneous": {
+      "name": "Musculocutaneous nerve",
+      "roots": ["C5", "C6", "C7"],
+      "from": "brachial-plexus",
+      "summary": "The end branch of the lateral cord. It usually pierces coracobrachialis, runs down between biceps and brachialis and comes out beside the biceps tendon at the elbow as a skin nerve of the forearm.",
+      "feels": "Skin on the thumb side of the forearm.",
+      "sources": ["nerve-musculocutaneous", "nerve-coracobrachialis"]
+    },
+    "axillary": {
+      "name": "Axillary nerve",
+      "roots": ["C5", "C6"],
+      "from": "brachial-plexus",
+      "summary": "A branch of the posterior cord. It passes backward below the shoulder joint and winds around the neck of the humerus under deltoid.",
+      "feels": "Skin over the lower part of deltoid, and part of the shoulder joint.",
+      "sources": ["nerve-axillary", "nerve-arm-skin"]
+    },
+    "radial": {
+      "name": "Radial nerve",
+      "roots": ["C5", "C6", "C7", "C8", "T1"],
+      "from": "brachial-plexus",
+      "summary": "The largest branch of the posterior cord. It winds around the back of the humerus between the heads of triceps, comes to the front above the outer elbow and divides there into a skin branch and a deep branch, which goes on as the posterior interosseous nerve.",
+      "feels": "Skin at the back of the arm and forearm, and the back of the hand on the thumb side.",
+      "sources": ["nerve-radial", "nerve-upper-limb-ultrasound", "nerve-hand-skin"]
+    },
+    "posterior-interosseous": {
+      "name": "Posterior interosseous nerve (deep branch of the radial nerve)",
+      "roots": ["C6", "C7", "C8"],
+      "from": "radial",
+      "summary": "The deep branch of the radial nerve. It passes between the two layers of supinator to the back of the forearm and supplies the muscles that straighten the fingers and thumb. Here the name includes the part before supinator.",
+      "feels": "The back of the wrist joint. It does not reach the skin.",
+      "sources": ["nerve-posterior-interosseous", "nerve-radial-tunnel", "nerve-radial-forearm"]
+    },
+    "median": {
+      "name": "Median nerve",
+      "roots": ["C5", "C6", "C7", "C8", "T1"],
+      "from": "brachial-plexus",
+      "summary": "Formed by the lateral and medial cords in the armpit. It runs down the inner arm with the main artery, usually passes between the two heads of pronator teres, goes down the middle of the forearm and through the carpal tunnel into the hand.",
+      "feels": "Palm side of the thumb, index and middle finger and half of the ring finger, with their fingertips.",
+      "sources": ["nerve-median", "nerve-hand-review", "nerve-hand-skin"]
+    },
+    "anterior-interosseous": {
+      "name": "Anterior interosseous nerve",
+      "roots": ["C8", "T1"],
+      "from": "median",
+      "summary": "Leaves the median nerve about 5 cm below the elbow and runs down deep on the membrane between the two forearm bones, ending in pronator quadratus.",
+      "feels": "The wrist joint. It does not reach the skin.",
+      "sources": ["nerve-anterior-interosseous", "nerve-anterior-interosseous-study", "nerve-myotome-c8t1"]
+    },
+    "ulnar": {
+      "name": "Ulnar nerve",
+      "roots": ["C7", "C8", "T1"],
+      "from": "brachial-plexus",
+      "summary": "The continuation of the medial cord, mainly C8 and T1; some people also have fibres from C7. It runs down the inner arm, behind the bony point on the inner side of the elbow, between the heads of flexor carpi ulnaris and beside that muscle to the hand.",
+      "feels": "The little finger, half of the ring finger and the little finger side of the hand, front and back.",
+      "sources": ["nerve-ulnar", "nerve-hand-review", "nerve-fcu"]
+    },
+    "cervical-dorsal-rami": {
+      "name": "Back branches of the neck nerves (dorsal rami)",
+      "roots": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"],
+      "from": "spinal-cord-cervical",
+      "summary": "Each spinal nerve of the neck sends a small branch backward around the joints of the vertebrae to the deep neck muscles. The first is the suboccipital nerve. The inner branch of the second is the greater occipital nerve.",
+      "feels": "The small joints of the neck, the skin at the back of the neck, and the back of the scalp up to the crown (C2, C3).",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-dorsal-rami-course", "nerve-suboccipital", "nerve-occipital"]
+    }
+  },
+  "supply": {
+    "Frontalis": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Temporal branches.",
+      "sources": ["nerve-facial-muscles", "nerve-temporal-region"]
+    },
+    "Occipitalis": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Posterior auricular branch, which leaves the nerve behind the ear.",
+      "sources": ["nerve-posterior-auricular", "nerve-facial-muscles"]
+    },
+    "Temporoparietalis": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Temporal branches.",
+      "sources": ["nerve-facial-muscles", "nerve-temporal-region"]
+    },
+    "Orbicularis oculi": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Temporal and zygomatic branches, with some help from the buccal branches.",
+      "sources": ["nerve-facial-muscles", "nerve-temporal-region", "nerve-periorbit"]
+    },
+    "Corrugator supercilii": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Temporal branches from the side, and zygomatic and buccal branches along the nose.",
+      "sources": ["nerve-corrugator", "nerve-facial-micro"]
+    },
+    "Procerus": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Buccal branches, often joined by a zygomatic branch.",
+      "sources": ["nerve-procerus", "nerve-facial-micro"]
+    },
+    "Nasalis": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Zygomatic and buccal branches.",
+      "sources": ["nerve-facial-muscles", "nerve-nasalis"]
+    },
+    "Depressor septi nasi": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Usually given as the buccal branches.",
+      "sources": ["nerve-facial-muscles"]
+    },
+    "Levator labii superioris": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Zygomatic and buccal branches.",
+      "sources": ["nerve-levator-labii", "nerve-facial-muscles"]
+    },
+    "Levator labii superioris alaeque nasi": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Zygomatic and buccal branches.",
+      "sources": ["nerve-levator-labii", "nerve-facial-muscles"]
+    },
+    "Levator anguli oris": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Zygomatic and buccal branches, which are joined to each other.",
+      "sources": ["nerve-facial-muscles", "nerve-facial-micro"]
+    },
+    "Zygomaticus major": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Zygomatic and buccal branches, which are joined to each other.",
+      "sources": ["nerve-facial-muscles", "nerve-facial-micro"]
+    },
+    "Zygomaticus minor": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Zygomatic and buccal branches, which are joined to each other.",
+      "sources": ["nerve-facial-muscles", "nerve-facial-micro"]
+    },
+    "Buccinator": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Buccal branches of the facial nerve. The buccal nerve of V3 crosses the muscle too, but it only carries feeling from the cheek.",
+      "sources": ["nerve-facial-muscles", "nerve-mandibular"]
+    },
+    "Risorius": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Buccal branches, sometimes also the marginal mandibular branch.",
+      "sources": ["nerve-facial-muscles"]
+    },
+    "Orbicularis oris": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Buccal and marginal mandibular branches.",
+      "sources": ["nerve-facial-muscles", "nerve-facial-micro"]
+    },
+    "Depressor anguli oris": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Marginal mandibular branch along the edge of the lower jaw.",
+      "sources": ["nerve-facial-muscles", "nerve-nasalis"]
+    },
+    "Depressor labii inferioris": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Marginal mandibular branch along the edge of the lower jaw.",
+      "sources": ["nerve-facial-muscles", "nerve-nasalis"]
+    },
+    "Mentalis": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "Marginal mandibular branch along the edge of the lower jaw.",
+      "sources": ["nerve-facial-muscles", "nerve-nasalis"]
+    },
+    "Masseter": {
+      "nerves": ["mandibular"],
+      "roots": ["CN V3"],
+      "note": "Masseteric nerve.",
+      "sources": ["nerve-masseter", "nerve-mandibular"]
+    },
+    "Temporalis": {
+      "nerves": ["mandibular"],
+      "roots": ["CN V3"],
+      "note": "Deep temporal nerves, in most people with small branches of the buccal and masseteric nerves.",
+      "sources": ["nerve-temporalis", "nerve-mandibular"]
+    },
+    "Lateral pterygoid": {
+      "nerves": ["mandibular"],
+      "roots": ["CN V3"],
+      "note": "Lateral pterygoid nerve.",
+      "sources": ["nerve-mandibular", "nerve-trigeminal"]
+    },
+    "Medial pterygoid": {
+      "nerves": ["mandibular"],
+      "roots": ["CN V3"],
+      "note": "Medial pterygoid nerve.",
+      "sources": ["nerve-medial-pterygoid", "nerve-mandibular"]
+    },
+    "Mylohyoid": {
+      "nerves": ["mandibular"],
+      "roots": ["CN V3"],
+      "note": "Mylohyoid nerve, a side branch of the nerve to the lower teeth.",
+      "sources": ["nerve-mylohyoid", "nerve-mylohyoid-muscle"]
+    },
+    "Digastric": {
+      "nerves": ["mandibular", "facial"],
+      "roots": ["CN V3", "CN VII"],
+      "note": "Front belly: mylohyoid nerve (V3). Back belly: facial nerve (VII). The two bellies develop from different parts of the embryo.",
+      "sources": ["nerve-digastric", "nerve-mylohyoid", "nerve-facial-anatomy"]
+    },
+    "Stylohyoid": {
+      "nerves": ["facial"],
+      "roots": ["CN VII"],
+      "note": "A branch given off just below the skull, before the nerve enters the parotid gland.",
+      "sources": ["nerve-facial-anatomy", "nerve-suprahyoid"]
+    },
+    "Geniohyoid": {
+      "nerves": ["cervical-plexus", "hypoglossal"],
+      "roots": ["C1"],
+      "note": "The fibres come from C1 and only travel along the hypoglossal nerve. A fibre study also traced some from C2 and the ansa cervicalis.",
+      "sources": ["nerve-ansa-fibres", "nerve-suprahyoid"]
+    },
+    "Thyrohyoid": {
+      "nerves": ["cervical-plexus", "hypoglossal"],
+      "roots": ["C1"],
+      "note": "The fibres come from C1 and only travel along the hypoglossal nerve. A fibre study also traced some from C2 and the ansa cervicalis.",
+      "sources": ["nerve-ansa-fibres", "nerve-suprahyoid"]
+    },
+    "Sternohyoid": {
+      "nerves": ["ansa-cervicalis"],
+      "roots": ["C1", "C2", "C3"],
+      "sources": ["nerve-ansa", "nerve-ansa-fibres"]
+    },
+    "Sternothyroid": {
+      "nerves": ["ansa-cervicalis"],
+      "roots": ["C1", "C2", "C3"],
+      "sources": ["nerve-ansa", "nerve-ansa-fibres"]
+    },
+    "Omohyoid": {
+      "nerves": ["ansa-cervicalis"],
+      "roots": ["C1", "C2", "C3"],
+      "note": "Upper belly from the upper root of the loop, lower belly from the lower root, sometimes with fibres from C4.",
+      "sources": ["nerve-ansa", "nerve-ansa-fibres"]
+    },
+    "Sternocleidomastoid": {
+      "nerves": ["accessory", "cervical-plexus"],
+      "roots": ["CN XI", "C2", "C3"],
+      "note": "The accessory nerve moves it. C2 and C3 mainly carry the sense of position and pain.",
+      "sources": ["nerve-accessory", "nerve-scm"]
+    },
+    "Trapezius": {
+      "nerves": ["accessory", "cervical-plexus"],
+      "roots": ["CN XI", "C3", "C4"],
+      "note": "The accessory nerve is the main motor nerve. C3 and C4 carry feeling, and in many people studied during surgery they also gave some motor fibres.",
+      "sources": ["nerve-accessory", "nerve-trapezius", "nerve-trapezius-stimulation"]
+    },
+    "Scalenus anterior": {
+      "nerves": ["cervical-plexus", "brachial-plexus"],
+      "roots": ["C4", "C5", "C6"],
+      "note": "Short direct twigs of the front branches of the neck nerves, shown here with the plexus of the same levels. Levels differ between texts; C3 to C8 is given for the three scalenes together.",
+      "sources": ["nerve-scalenes", "nerve-prevertebral"]
+    },
+    "Scalenus medius": {
+      "nerves": ["cervical-plexus", "brachial-plexus"],
+      "roots": ["C3", "C4", "C5", "C6", "C7", "C8"],
+      "note": "Short direct twigs of the front branches of the neck nerves, shown here with the plexus of the same levels. Levels differ between texts.",
+      "sources": ["nerve-scalenes", "nerve-prevertebral"]
+    },
+    "Scalenus posterior": {
+      "nerves": ["brachial-plexus"],
+      "roots": ["C6", "C7", "C8"],
+      "note": "Short direct twigs of the front branches of the neck nerves, shown here with the plexus of the same levels. Levels differ between texts; C3 to C8 is given for the three scalenes together.",
+      "sources": ["nerve-scalenes", "nerve-prevertebral"]
+    },
+    "Longus colli": {
+      "nerves": ["cervical-plexus", "brachial-plexus"],
+      "roots": ["C2", "C3", "C4", "C5", "C6"],
+      "note": "Short direct twigs of the front branches of the neck nerves, shown here with the plexus of the same levels.",
+      "sources": ["nerve-prevertebral", "nerve-prevertebral-muscles"]
+    },
+    "Longus capitis": {
+      "nerves": ["cervical-plexus"],
+      "roots": ["C1", "C2", "C3"],
+      "note": "Short direct twigs of the front branches of the neck nerves, shown here with the plexus of the same levels. In some people C4 helps.",
+      "sources": ["nerve-prevertebral", "nerve-prevertebral-muscles"]
+    },
+    "Rectus capitis anterior": {
+      "nerves": ["cervical-plexus"],
+      "roots": ["C1", "C2"],
+      "note": "Short direct twigs of the front branches of the neck nerves, shown here with the plexus of the same levels.",
+      "sources": ["nerve-prevertebral", "nerve-prevertebral-muscles"]
+    },
+    "Rectus capitis lateralis": {
+      "nerves": ["cervical-plexus"],
+      "roots": ["C1", "C2"],
+      "note": "Short direct twigs of the front branches of the neck nerves, shown here with the plexus of the same levels.",
+      "sources": ["nerve-prevertebral", "nerve-prevertebral-muscles"]
+    },
+    "Anterior cervical intertransversarii": {
+      "nerves": ["cervical-plexus", "brachial-plexus"],
+      "roots": ["C2", "C3", "C4", "C5", "C6", "C7", "C8"],
+      "note": "Short direct twigs of the front branches of the neck nerves, shown here with the plexus of the same levels. Each slip has the nerve of its own level; the range given is approximate.",
+      "sources": ["nerve-prevertebral", "nerve-cervical-nerves"]
+    },
+    "Levator scapulae": {
+      "nerves": ["cervical-plexus", "dorsal-scapular"],
+      "roots": ["C3", "C4", "C5"],
+      "note": "Direct branches of C3 and C4, and usually a branch of the dorsal scapular nerve (C5).",
+      "sources": ["nerve-levator", "nerve-dorsal-scapular"]
+    },
+    "Rectus capitis posterior major": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C1"],
+      "note": "Suboccipital nerve, the back branch of C1.",
+      "sources": ["nerve-suboccipital", "nerve-suboccipital-muscles"]
+    },
+    "Rectus capitis posterior minor": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C1"],
+      "note": "Suboccipital nerve, the back branch of C1.",
+      "sources": ["nerve-suboccipital", "nerve-suboccipital-muscles"]
+    },
+    "Obliquus capitis superior": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C1"],
+      "note": "Suboccipital nerve, the back branch of C1.",
+      "sources": ["nerve-suboccipital", "nerve-suboccipital-muscles"]
+    },
+    "Obliquus capitis inferior": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C1"],
+      "note": "Suboccipital nerve, the back branch of C1. The greater occipital nerve (C2) curves around its lower edge.",
+      "sources": ["nerve-suboccipital", "nerve-suboccipital-muscles"]
+    },
+    "Splenius capitis": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C2", "C3"],
+      "note": "The back branches overlap, so the levels are approximate.",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-dorsal-rami-course"]
+    },
+    "Splenius cervicis": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C4", "C5", "C6"],
+      "note": "The back branches overlap, so the levels are approximate. Some texts say only \"lower neck nerves\".",
+      "sources": ["nerve-posterior-neck", "nerve-cervical-dorsal-rami"]
+    },
+    "Semispinalis capitis": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C2", "C3", "C4", "C5", "C6"],
+      "note": "Branches of the greater occipital nerve (C2), the third occipital nerve (C3) and the levels below. Sources differ on how far down its supply reaches.",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-occipital", "nerve-dorsal-rami-course"]
+    },
+    "Semispinalis cervicis": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C3", "C4", "C5", "C6", "C7", "C8"],
+      "note": "The back branches overlap, so the levels are approximate. Its lowest slips reach the thoracic nerves.",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-posterior-neck"]
+    },
+    "Longissimus capitis": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C4", "C5", "C6"],
+      "note": "The back branches overlap, so the levels are approximate. The lowest slips reach further down.",
+      "sources": ["nerve-posterior-neck", "nerve-cervical-dorsal-rami"]
+    },
+    "Longissimus cervicis": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C4", "C5", "C6"],
+      "note": "The back branches overlap, so the levels are approximate. The lowest slips reach further down.",
+      "sources": ["nerve-posterior-neck", "nerve-cervical-dorsal-rami"]
+    },
+    "Iliocostalis cervicis": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C4", "C5", "C6", "C7", "C8"],
+      "note": "The back branches overlap, so the levels are approximate. Texts say only \"lower neck nerves\", and the lowest slips reach the thoracic nerves.",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-dorsal-rami-course"]
+    },
+    "Spinalis cervicis": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C4", "C5", "C6", "C7", "C8"],
+      "note": "The back branches overlap, so the levels are approximate. Texts say only \"lower neck nerves\", and the lowest slips reach the thoracic nerves.",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-dorsal-rami-course"]
+    },
+    "Interspinales cervicis": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C3", "C4", "C5", "C6", "C7", "C8"],
+      "note": "Each slip has the nerve of its own level.",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-dorsal-rami-course"]
+    },
+    "Cervical rotator": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C3", "C4", "C5", "C6", "C7", "C8"],
+      "note": "Each slip has the nerve of its own level.",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-dorsal-rami-course"]
+    },
+    "Posterior cervical intertransversarii": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C2", "C3", "C4", "C5", "C6", "C7", "C8"],
+      "note": "Each slip has the nerve of its own level. The outer slips are usually given to the front branches instead.",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-cervical-nerves"]
+    },
+    "Multifidus": {
+      "nerves": ["cervical-dorsal-rami"],
+      "roots": ["C3", "C4", "C5", "C6", "C7", "C8"],
+      "note": "In the neck. Further down it has the back branches of the thoracic and lumbar nerves.",
+      "sources": ["nerve-cervical-dorsal-rami", "nerve-posterior-neck"]
+    },
+    "Diaphragm": {
+      "nerves": ["phrenic"],
+      "roots": ["C3", "C4", "C5"],
+      "note": "The phrenic nerve is its motor nerve. The lower intercostal nerves add feeling around the rim.",
+      "sources": ["nerve-phrenic", "nerve-cervical-nerves"]
+    },
+    "Rhomboid major": {
+      "nerves": ["dorsal-scapular"],
+      "roots": ["C4", "C5"],
+      "note": "Mainly C5.",
+      "sources": ["nerve-rhomboids", "nerve-dorsal-scapular", "nerve-dorsal-scapular-roots"]
+    },
+    "Rhomboid minor": {
+      "nerves": ["dorsal-scapular"],
+      "roots": ["C4", "C5"],
+      "note": "Mainly C5.",
+      "sources": ["nerve-rhomboids", "nerve-dorsal-scapular", "nerve-dorsal-scapular-roots"]
+    },
+    "Serratus anterior": {
+      "nerves": ["long-thoracic"],
+      "roots": ["C5", "C6", "C7"],
+      "sources": ["nerve-long-thoracic"]
+    },
+    "Subclavius": {
+      "nerves": ["subclavian-nerve"],
+      "roots": ["C5", "C6"],
+      "sources": ["nerve-subclavius"]
+    },
+    "Pectoralis major": {
+      "nerves": ["lateral-pectoral", "medial-pectoral"],
+      "roots": ["C5", "C6", "C7", "C8", "T1"],
+      "note": "Upper part: lateral pectoral nerve, mainly C5 and C6. Lower part: medial pectoral nerve, C8 and T1. C7 lies in between.",
+      "sources": ["nerve-suprascapular-lateral-pectoral", "nerve-medial-pectoral", "nerve-pectoral-muscles"]
+    },
+    "Pectoralis minor": {
+      "nerves": ["medial-pectoral"],
+      "roots": ["C8", "T1"],
+      "note": "The lateral pectoral nerve often adds fibres through a loop between the two nerves.",
+      "sources": ["nerve-medial-pectoral", "nerve-pectoral-muscles"]
+    },
+    "Latissimus dorsi": {
+      "nerves": ["thoracodorsal"],
+      "roots": ["C6", "C7", "C8"],
+      "sources": ["nerve-thoracodorsal"]
+    },
+    "Supraspinatus": {
+      "nerves": ["suprascapular"],
+      "roots": ["C5", "C6"],
+      "sources": ["nerve-suprascapular", "nerve-shoulder-muscles", "nerve-myotome-plexus"]
+    },
+    "Infraspinatus": {
+      "nerves": ["suprascapular"],
+      "roots": ["C5", "C6"],
+      "note": "Mainly C5.",
+      "sources": ["nerve-suprascapular", "nerve-shoulder-muscles", "nerve-myotome-c5c7"]
+    },
+    "Subscapularis": {
+      "nerves": ["upper-subscapular", "lower-subscapular"],
+      "roots": ["C5", "C6", "C7"],
+      "note": "Mostly C5 and C6. About a fifth of its fibres come from C7, by way of the lower nerve. Extra branches are common.",
+      "sources": ["nerve-subscapular", "nerve-subscapular-roots", "nerve-subscapularis"]
+    },
+    "Teres major": {
+      "nerves": ["lower-subscapular"],
+      "roots": ["C5", "C6"],
+      "note": "In about one shoulder in eight, the thoracodorsal nerve supplies it instead. Some texts add C7.",
+      "sources": ["nerve-teres-major", "nerve-subscapular"]
+    },
+    "Teres minor": {
+      "nerves": ["axillary"],
+      "roots": ["C5", "C6"],
+      "sources": ["nerve-axillary", "nerve-shoulder-muscles"]
+    },
+    "Deltoid": {
+      "nerves": ["axillary"],
+      "roots": ["C5", "C6"],
+      "sources": ["nerve-axillary", "nerve-shoulder-muscles", "nerve-myotome-c5c7"],
+      "note": "Mainly C5."
+    },
+    "Coracobrachialis": {
+      "nerves": ["musculocutaneous"],
+      "roots": ["C5", "C6", "C7"],
+      "note": "In about one arm in five, the branch comes from the lateral cord or the median nerve.",
+      "sources": ["nerve-musculocutaneous", "nerve-coracobrachialis"]
+    },
+    "Biceps brachii": {
+      "nerves": ["musculocutaneous"],
+      "roots": ["C5", "C6"],
+      "sources": ["nerve-musculocutaneous", "nerve-myotome-c5c7"]
+    },
+    "Brachialis": {
+      "nerves": ["musculocutaneous", "radial"],
+      "roots": ["C5", "C6"],
+      "note": "The outer part often has a branch of the radial nerve as well, which may add C7.",
+      "sources": ["nerve-brachialis", "nerve-musculocutaneous"]
+    },
+    "Triceps brachii": {
+      "nerves": ["radial"],
+      "roots": ["C6", "C7", "C8"],
+      "note": "Mainly C7. Extra branches from other nerves, such as the axillary nerve to the long head, are described.",
+      "sources": ["nerve-radial", "nerve-triceps", "nerve-triceps-review", "nerve-myotome-c5c7"]
+    },
+    "Anconeus": {
+      "nerves": ["radial"],
+      "roots": ["C7", "C8"],
+      "note": "By a long branch that first runs through the medial head of triceps. Some texts add C6.",
+      "sources": ["nerve-radial", "nerve-hand-review"]
+    },
+    "Brachioradialis": {
+      "nerves": ["radial"],
+      "roots": ["C5", "C6"],
+      "note": "Nerve tests point mainly to C5.",
+      "sources": ["nerve-radial-elbow", "nerve-radial-forearm", "nerve-myotome-c5c7"]
+    },
+    "Extensor carpi radialis longus": {
+      "nerves": ["radial"],
+      "roots": ["C6", "C7"],
+      "note": "Nerve tests also show C5.",
+      "sources": ["nerve-radial-elbow", "nerve-radial-forearm", "nerve-myotome-c5c7"]
+    },
+    "Extensor carpi radialis brevis": {
+      "nerves": ["posterior-interosseous", "radial"],
+      "roots": ["C6", "C7"],
+      "note": "The branch may leave the deep branch, the skin branch or the radial nerve itself. Nerve tests point mainly to C6; older charts give C7 and C8.",
+      "sources": ["nerve-radial-elbow", "nerve-myotome-c5c7", "nerve-myotome-update"]
+    },
+    "Supinator": {
+      "nerves": ["posterior-interosseous"],
+      "roots": ["C6", "C7"],
+      "note": "The nerve passes between its two layers. Texts differ on the levels (C5 to C7).",
+      "sources": ["nerve-radial-elbow", "nerve-posterior-interosseous"]
+    },
+    "Extensor digitorum": {
+      "nerves": ["posterior-interosseous"],
+      "roots": ["C7", "C8"],
+      "note": "Nerve tests point mainly to C8.",
+      "sources": ["nerve-posterior-interosseous", "nerve-radial-forearm", "nerve-myotome-c8t1"]
+    },
+    "Extensor digiti minimi": {
+      "nerves": ["posterior-interosseous"],
+      "roots": ["C7", "C8"],
+      "note": "Nerve tests point mainly to C8.",
+      "sources": ["nerve-posterior-interosseous", "nerve-radial-forearm", "nerve-myotome-c8t1"]
+    },
+    "Extensor indicis": {
+      "nerves": ["posterior-interosseous"],
+      "roots": ["C7", "C8"],
+      "note": "Nerve tests point mainly to C8.",
+      "sources": ["nerve-posterior-interosseous", "nerve-radial-forearm", "nerve-myotome-c8t1"]
+    },
+    "Extensor pollicis brevis": {
+      "nerves": ["posterior-interosseous"],
+      "roots": ["C7", "C8"],
+      "note": "Nerve tests point mainly to C8.",
+      "sources": ["nerve-posterior-interosseous", "nerve-radial-forearm", "nerve-myotome-c8t1"]
+    },
+    "Abductor pollicis longus": {
+      "nerves": ["posterior-interosseous"],
+      "roots": ["C7", "C8"],
+      "sources": ["nerve-posterior-interosseous", "nerve-radial-forearm", "nerve-radial-tunnel"]
+    },
+    "Extensor carpi ulnaris": {
+      "nerves": ["posterior-interosseous"],
+      "roots": ["C7", "C8"],
+      "sources": ["nerve-ecu", "nerve-radial-forearm"]
+    },
+    "Extensor pollicis longus": {
+      "nerves": ["posterior-interosseous"],
+      "roots": ["C7", "C8"],
+      "note": "A study of plexus injuries also found T1.",
+      "sources": ["nerve-epl", "nerve-radial-forearm", "nerve-myotome-plexus"]
+    },
+    "Pronator teres": {
+      "nerves": ["median"],
+      "roots": ["C6", "C7"],
+      "note": "Mainly C6. The median nerve usually passes between its two heads.",
+      "sources": ["nerve-pronator-teres", "nerve-median", "nerve-myotome-c5c7"]
+    },
+    "Flexor carpi radialis": {
+      "nerves": ["median"],
+      "roots": ["C6", "C7"],
+      "note": "Mainly C7.",
+      "sources": ["nerve-median", "nerve-hand-review", "nerve-myotome-c5c7", "nerve-myotome-plexus"]
+    },
+    "Palmaris longus": {
+      "nerves": ["median"],
+      "roots": ["C7", "C8", "T1"],
+      "note": "Most charts give C7 and C8; newer nerve tests point to T1. The muscle is missing in many people.",
+      "sources": ["nerve-median", "nerve-hand-review", "nerve-myotome-update"]
+    },
+    "Flexor digitorum superficialis": {
+      "nerves": ["median"],
+      "roots": ["C7", "C8", "T1"],
+      "note": "Nerve tests point mainly to T1.",
+      "sources": ["nerve-median", "nerve-hand-review", "nerve-myotome-c8t1", "nerve-myotome-plexus"]
+    },
+    "Flexor digitorum profundus": {
+      "nerves": ["anterior-interosseous", "ulnar"],
+      "roots": ["C8", "T1"],
+      "note": "Index finger: anterior interosseous nerve. Ring and little finger: mostly the ulnar nerve. Middle finger: usually both.",
+      "sources": ["nerve-fdp", "nerve-anterior-interosseous", "nerve-myotome-c8t1"]
+    },
+    "Flexor pollicis longus": {
+      "nerves": ["anterior-interosseous"],
+      "roots": ["C8", "T1"],
+      "note": "Many charts give C7 and C8; nerve tests point mainly to T1.",
+      "sources": ["nerve-anterior-interosseous", "nerve-myotome-c8t1"]
+    },
+    "Pronator quadratus": {
+      "nerves": ["anterior-interosseous"],
+      "roots": ["C8", "T1"],
+      "note": "Some charts give C7 and C8.",
+      "sources": ["nerve-anterior-interosseous", "nerve-myotome-update"]
+    },
+    "Flexor carpi ulnaris": {
+      "nerves": ["ulnar"],
+      "roots": ["C7", "C8", "T1"],
+      "note": "Mainly C8. Nerve tests often show C7 as well.",
+      "sources": ["nerve-fcu", "nerve-fcu-muscle", "nerve-myotome-c8t1"]
+    },
+    "Abductor pollicis brevis": {
+      "nerves": ["median"],
+      "roots": ["C8", "T1"],
+      "note": "Recurrent branch at the base of the thumb. Mainly T1.",
+      "sources": ["nerve-hand-review", "nerve-myotome-c8t1", "nerve-myotome-t1"]
+    },
+    "Opponens pollicis": {
+      "nerves": ["median"],
+      "roots": ["C8", "T1"],
+      "note": "Recurrent branch at the base of the thumb. Links with the ulnar nerve are common.",
+      "sources": ["nerve-hand-review", "nerve-thenar", "nerve-hand-variations"]
+    },
+    "Flexor pollicis brevis": {
+      "nerves": ["median", "ulnar"],
+      "roots": ["C8", "T1"],
+      "note": "Superficial head: mostly the median nerve. Deep head: often both nerves.",
+      "sources": ["nerve-fpb", "nerve-thenar", "nerve-hand-variations"]
+    },
+    "Adductor pollicis": {
+      "nerves": ["ulnar"],
+      "roots": ["C8", "T1"],
+      "note": "Deep branch of the ulnar nerve.",
+      "sources": ["nerve-thenar", "nerve-hand-review"]
+    },
+    "Abductor digiti minimi of hand": {
+      "nerves": ["ulnar"],
+      "roots": ["C8", "T1"],
+      "note": "Deep branch of the ulnar nerve.",
+      "sources": ["nerve-hand-review", "nerve-thenar", "nerve-myotome-c8t1"]
+    },
+    "Flexor digiti minimi brevis of hand": {
+      "nerves": ["ulnar"],
+      "roots": ["C8", "T1"],
+      "note": "Deep branch of the ulnar nerve.",
+      "sources": ["nerve-hand-review", "nerve-thenar", "nerve-myotome-c8t1"]
+    },
+    "Opponens digiti minimi of hand": {
+      "nerves": ["ulnar"],
+      "roots": ["C8", "T1"],
+      "note": "Deep branch of the ulnar nerve.",
+      "sources": ["nerve-hand-review", "nerve-thenar", "nerve-myotome-c8t1"]
+    },
+    "Dorsal interossei of hand": {
+      "nerves": ["ulnar"],
+      "roots": ["C8", "T1"],
+      "note": "Deep branch of the ulnar nerve.",
+      "sources": ["nerve-dorsal-interossei", "nerve-myotome-c8t1"]
+    },
+    "Palmar interossei of hand": {
+      "nerves": ["ulnar"],
+      "roots": ["C8", "T1"],
+      "note": "Deep branch of the ulnar nerve.",
+      "sources": ["nerve-palmar-interossei", "nerve-hand-review"]
+    },
+    "Lumbricals of hand": {
+      "nerves": ["median", "ulnar"],
+      "roots": ["C8", "T1"],
+      "note": "Index and middle finger: median nerve. Ring and little finger: ulnar nerve. The third often has both.",
+      "sources": ["nerve-lumbricals", "nerve-third-lumbrical"]
+    }
+  },
+  "sources": {
+    "nerve-spinal-cord": {
+      "title": "Neuroanatomy, Spinal Cord",
+      "ref": "Khan YS, Lui F. In: StatPearls. StatPearls Publishing; 2023. NBK559056.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32644482/"
+    },
+    "nerve-spinal-nerves": {
+      "title": "Neuroanatomy, Spinal Nerves",
+      "ref": "Kaiser JT, Lugo-Pico JG. In: StatPearls. StatPearls Publishing; 2023. NBK542218.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31194375/"
+    },
+    "nerve-cervical-nerves": {
+      "title": "Anatomy, Head and Neck: Cervical Nerves",
+      "ref": "Waxenbaum JA, Reddy V, Bordoni B. In: StatPearls. StatPearls Publishing; 2026. NBK538136.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30844163/"
+    },
+    "nerve-cervical-plexus": {
+      "title": "Anatomy, Head and Neck, Posterior Cervical Nerve Plexus",
+      "ref": "Glenesk NL, Kortz MW, Lopez PP. In: StatPearls. StatPearls Publishing; 2023. NBK538514.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30860749/"
+    },
+    "nerve-cervical-plexus-block": {
+      "title": "Cervical Plexus Block",
+      "ref": "Hipskind JE, Barrett J, Hendrix JM. In: StatPearls. StatPearls Publishing; 2026. NBK557382.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32491314/"
+    },
+    "nerve-ansa": {
+      "title": "Ansa cervicalis: a comprehensive review of its anatomy, variations, pathology, and surgical applications",
+      "ref": "Kikuta S, Jenkins S, Kusukawa J, et al. Anat Cell Biol 2019;52(3):221-225. doi:10.5115/acb.19.041",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31598349/"
+    },
+    "nerve-ansa-fibres": {
+      "title": "Anatomy of the ansa cervicalis: nerve fiber analysis",
+      "ref": "Banneheka S. Anat Sci Int 2008;83(2):61-7. doi:10.1111/j.1447-073X.2007.00202.x",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/18507614/"
+    },
+    "nerve-phrenic": {
+      "title": "Anatomy, Thorax, Phrenic Nerves",
+      "ref": "Oliver KA, Ashurst JV. In: StatPearls. StatPearls Publishing; 2023. NBK513325.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30020697/"
+    },
+    "nerve-accessory": {
+      "title": "Neuroanatomy, Cranial Nerve 11 (Accessory)",
+      "ref": "Bordoni B, Varacallo MA. In: StatPearls. StatPearls Publishing; 2025. NBK507722.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29939544/"
+    },
+    "nerve-facial": {
+      "title": "Neuroanatomy, Cranial Nerve 7 (Facial) (Archived)",
+      "ref": "Dulak D, Naqvi IA. In: StatPearls. StatPearls Publishing; 2023. NBK526119.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30252375/"
+    },
+    "nerve-facial-anatomy": {
+      "title": "Facial Nerve Anatomy and Clinical Applications",
+      "ref": "Seneviratne SO, Patel BC. In: StatPearls. StatPearls Publishing; 2023. NBK554569.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32119456/"
+    },
+    "nerve-facial-muscles": {
+      "title": "Anatomy, Head and Neck: Facial Muscles",
+      "ref": "Fakoya AO, Hohman MH, Westbrook KE, Varacallo MA. In: StatPearls. StatPearls Publishing; 2024. NBK493209.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29630261/"
+    },
+    "nerve-posterior-auricular": {
+      "title": "Anatomy, Head and Neck, Posterior Auricular Nerve",
+      "ref": "Cowan PT, Munakomi S. In: StatPearls. StatPearls Publishing; 2023. NBK544243.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31334963/"
+    },
+    "nerve-mandibular": {
+      "title": "Anatomy, Head and Neck, Mandibular Nerve",
+      "ref": "Ghatak RN, Helwany M, Ginglen JG. In: StatPearls. StatPearls Publishing; 2023. NBK507820.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29939597/"
+    },
+    "nerve-trigeminal": {
+      "title": "Neuroanatomy, Cranial Nerve 5 (Trigeminal)",
+      "ref": "Huff T, Weisbrod LJ, Daly DT. In: StatPearls. StatPearls Publishing; 2024. NBK482283.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29489263/"
+    },
+    "nerve-mylohyoid": {
+      "title": "Anatomy, Head and Neck, Mylohyoid Nerve",
+      "ref": "Nguyen JD, Duong H. In: StatPearls. StatPearls Publishing; 2023. NBK546646.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31536253/"
+    },
+    "nerve-mylohyoid-muscle": {
+      "title": "Anatomy, Head and Neck, Mylohyoid Muscle",
+      "ref": "Toth J, Lappin SL. In: StatPearls. StatPearls Publishing; 2023. NBK545293.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31424877/"
+    },
+    "nerve-digastric": {
+      "title": "Anatomy, Head and Neck, Digastric Muscle",
+      "ref": "Tranchito EN, Bordoni B. In: StatPearls. StatPearls Publishing; 2024. NBK544352.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31335072/"
+    },
+    "nerve-suprahyoid": {
+      "title": "Anatomy, Head and Neck: Suprahyoid Muscle",
+      "ref": "Khan YS, Fakoya AO, Bordoni B. In: StatPearls. StatPearls Publishing; 2025. NBK546710.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31536316/"
+    },
+    "nerve-hypoglossal": {
+      "title": "Neuroanatomy, Cranial Nerve 12 (Hypoglossal)",
+      "ref": "Kim SY, Naqvi IA. In: StatPearls. StatPearls Publishing; 2022. NBK532869.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30422464/"
+    },
+    "nerve-glossopharyngeal": {
+      "title": "Neuroanatomy, Cranial Nerve 9 (Glossopharyngeal)",
+      "ref": "Thomas K, Minutello K, Das JM. In: StatPearls. StatPearls Publishing; 2022. NBK539877.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30969699/"
+    },
+    "nerve-vagus": {
+      "title": "Neuroanatomy, Cranial Nerve 10 (Vagus Nerve)",
+      "ref": "Kenny BJ, Bordoni B. In: StatPearls. StatPearls Publishing; 2022. NBK537171.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30725856/"
+    },
+    "nerve-laryngeal": {
+      "title": "Anatomy, Head and Neck: Laryngeal Nerves",
+      "ref": "Fakoya AO, Winters R, Gupta V. In: StatPearls. StatPearls Publishing; 2024. NBK557742.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32491674/"
+    },
+    "nerve-brachial-plexus": {
+      "title": "Anatomy, Head and Neck: Brachial Plexus",
+      "ref": "Polcaro L, Charlick M, Daly DT. In: StatPearls. StatPearls Publishing; 2023. NBK531473.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30285368/"
+    },
+    "nerve-brachial-plexus-variants": {
+      "title": "Brachial plexus anatomy: normal and variant",
+      "ref": "Orebaugh SL, Williams BA. ScientificWorldJournal 2009;9:300-12. doi:10.1100/tsw.2009.39",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19412559/"
+    },
+    "nerve-dorsal-scapular": {
+      "title": "Anatomy, Shoulder and Upper Limb, Dorsal Scapular Nerve",
+      "ref": "Bishop KN, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK459343.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29083775/"
+    },
+    "nerve-dorsal-scapular-anatomy": {
+      "title": "Surgical anatomy of the dorsal scapular nerve",
+      "ref": "Tubbs RS, Tyler-Kabara EC, Aikens AC, et al. J Neurosurg 2005;102(5):910-1. doi:10.3171/jns.2005.102.5.0910",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/15926718/"
+    },
+    "nerve-dorsal-scapular-roots": {
+      "title": "Topographic and morphometric anatomy of the proximal part of the dorsal scapular nerve",
+      "ref": "Çelikgün B, Gayretli Ö, Gürses İA, et al. Clin Anat 2023;36(8):1127-1137. doi:10.1002/ca.24049",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37452523/"
+    },
+    "nerve-rhomboids": {
+      "title": "Anatomy, Back, Rhomboid Muscles",
+      "ref": "Farrell C, Kiel J. In: StatPearls. StatPearls Publishing; 2023. NBK534856.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30521277/"
+    },
+    "nerve-levator": {
+      "title": "Selective denervation of the levator scapulae muscle: an amendment to the Bertrand procedure for the treatment of spasmodic torticollis",
+      "ref": "Anderson WS, Lawson HC, Belzberg AJ, Lenz FA. J Neurosurg 2008;108(4):757-63. doi:10.3171/JNS/2008/108/4/0757",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/18377256/"
+    },
+    "nerve-long-thoracic": {
+      "title": "Anatomy, Thorax, Long Thoracic Nerve",
+      "ref": "Lung K, Lui F. In: StatPearls. StatPearls Publishing; 2023. NBK535396.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30571017/"
+    },
+    "nerve-suprascapular": {
+      "title": "Anatomy, Shoulder and Upper Limb, Suprascapular Nerve",
+      "ref": "Basta M, Sanganeria T, Varacallo MA. In: StatPearls. StatPearls Publishing; 2022. NBK557880.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32491803/"
+    },
+    "nerve-suprascapular-lateral-pectoral": {
+      "title": "Anatomic sites of origin of the suprascapular and lateral pectoral nerves within the brachial plexus",
+      "ref": "Arad E, Li Z, Sitzman TJ, et al. Plast Reconstr Surg 2014;133(1):20e-27e. doi:10.1097/01.prs.0000436825.49580.82",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/24374684/"
+    },
+    "nerve-subclavius": {
+      "title": "Nerve to subclavius for neurotization procedures: an anatomical feasibility study",
+      "ref": "McCarty PJ, Chaiyamoon A, Cardona JJ, et al. Neurosurg Rev 2023;46(1):176. doi:10.1007/s10143-023-02079-0",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37452892/"
+    },
+    "nerve-medial-pectoral": {
+      "title": "Anatomy, Thorax, Medial Pectoral Nerves",
+      "ref": "Maldonado KA, Launico MV. In: StatPearls. StatPearls Publishing; 2026. NBK556059.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32310519/"
+    },
+    "nerve-pectoral-muscles": {
+      "title": "Anatomy, Shoulder and Upper Limb, Pectoral Muscles",
+      "ref": "Baig MA, Bordoni B. In: StatPearls. StatPearls Publishing; 2023. NBK545241.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31424825/"
+    },
+    "nerve-subscapular": {
+      "title": "Anatomy and quantitation of the subscapular nerves",
+      "ref": "Tubbs RS, Loukas M, Shahid K, et al. Clin Anat 2007;20(6):656-9. doi:10.1002/ca.20478",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17352414/"
+    },
+    "nerve-subscapular-roots": {
+      "title": "Semiquantifying of fascicles of the C7 spinal nerve in the upper and lower subscapular nerves innervating the subscapularis and its clinical inference in Erb's palsy",
+      "ref": "Chen LZ, Chen L, Zhu Y, Gu YD. Clin Anat 2013;26(4):470-5. doi:10.1002/ca.22064",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/22431370/"
+    },
+    "nerve-subscapularis": {
+      "title": "Innervation of the subscapularis: an anatomic study",
+      "ref": "Sager B, Gates S, Collett G, et al. JSES Open Access 2019;3(2):65-69. doi:10.1016/j.jses.2019.02.001",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31334431/"
+    },
+    "nerve-teres-major": {
+      "title": "The neurovascular anatomy of the teres major muscle",
+      "ref": "Dancker M, Lambert S, Brenner E. J Shoulder Elbow Surg 2015;24(3):e57-67. doi:10.1016/j.jse.2014.07.001",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25240812/"
+    },
+    "nerve-thoracodorsal": {
+      "title": "Anatomy, Thorax, Thoracodorsal Nerves",
+      "ref": "Chu B, Bordoni B. In: StatPearls. StatPearls Publishing; 2023. NBK539761.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30969583/"
+    },
+    "nerve-musculocutaneous": {
+      "title": "Anatomy, Shoulder and Upper Limb, Musculocutaneous Nerve",
+      "ref": "Desai SS, Arbor TC, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK534199.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30480938/"
+    },
+    "nerve-coracobrachialis": {
+      "title": "Morphological classification, anatomical variations, innervation patterns, musculocutaneous nerve relation of the coracobrachialis muscle: anatomical study and clinical significance",
+      "ref": "Nasr AY, Youssef RA. Anat Cell Biol 2024;57(2):194-203. doi:10.5115/acb.24.032",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38735653/"
+    },
+    "nerve-brachialis": {
+      "title": "Intramuscular innervation patterns of the brachialis muscle",
+      "ref": "Won SY, Cho YH, Choi YJ, et al. Clin Anat 2015;28(1):123-7. doi:10.1002/ca.22387",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/24596238/"
+    },
+    "nerve-axillary": {
+      "title": "Anatomy, Shoulder and Upper Limb, Axillary Nerve",
+      "ref": "Okwumabua E, Thompson JH. In: StatPearls. StatPearls Publishing; 2023. NBK493212.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29630264/"
+    },
+    "nerve-shoulder-muscles": {
+      "title": "Anatomy, Shoulder and Upper Limb, Shoulder Muscles",
+      "ref": "McCausland C, Sawyer E, Eovaldi BJ, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK534836.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30521257/"
+    },
+    "nerve-radial": {
+      "title": "Anatomy, Shoulder and Upper Limb, Radial Nerve",
+      "ref": "Glover NM, Black AC, Murphy PB. In: StatPearls. StatPearls Publishing; 2023. NBK534840.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30521261/"
+    },
+    "nerve-radial-forearm": {
+      "title": "Anatomy of the radial nerve motor branches in the forearm",
+      "ref": "Abrams RA, Ziets RJ, Lieber RL, Botte MJ. J Hand Surg Am 1997;22(2):232-7. doi:10.1016/S0363-5023(97)80157-8",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/9195420/"
+    },
+    "nerve-radial-elbow": {
+      "title": "Anatomical Study of the Motor Branches of the Radial Nerve in the Forearm",
+      "ref": "Caetano EB, Vieira LA, Sabongi Neto JJ, et al. Rev Bras Ortop (Sao Paulo) 2020;55(6):764-770. doi:10.1055/s-0040-1713403",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33364657/"
+    },
+    "nerve-triceps": {
+      "title": "Innervation of the Long Head of the Triceps Brachii in Humans-A Fresh Look",
+      "ref": "Wade MD, McDowell AR, Ziermann JM. Anat Rec (Hoboken) 2018;301(3):473-483. doi:10.1002/ar.23741",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29418118/"
+    },
+    "nerve-triceps-review": {
+      "title": "Variable Innervation of the Triceps Brachii: Anatomical and Clinical Perspectives in a Narrative Review",
+      "ref": "Mohel HK, Khorwal G, Sharma R, Sharma B. Cureus 2025;17(12):e100537. doi:10.7759/cureus.100537",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41625801/"
+    },
+    "nerve-posterior-interosseous": {
+      "title": "Posterior Interosseous Nerve Syndrome",
+      "ref": "Wheeler R, DeCastro A. In: StatPearls. StatPearls Publishing; 2023. NBK541046.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31082090/"
+    },
+    "nerve-radial-tunnel": {
+      "title": "Radial Tunnel Syndrome",
+      "ref": "Shamrock AG, Das JM. In: StatPearls. StatPearls Publishing; 2023. NBK555937.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32310397/"
+    },
+    "nerve-ecu": {
+      "title": "Anatomy, Shoulder and Upper Limb, Forearm Extensor Carpi Ulnaris Muscle",
+      "ref": "Sawyer E, Sajjad H, Tadi P. In: StatPearls. StatPearls Publishing; 2023. NBK539760.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30969582/"
+    },
+    "nerve-epl": {
+      "title": "Anatomy, Shoulder and Upper Limb, Hand Extensor Pollicis Longus Muscle",
+      "ref": "Khan IA, Launico MV. In: StatPearls. StatPearls Publishing; 2026. NBK544294.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31335014/"
+    },
+    "nerve-median": {
+      "title": "Anatomy, Shoulder and Upper Limb, Median Nerve",
+      "ref": "Murphy KA, Ryan N, Fakoya AO. In: StatPearls. StatPearls Publishing; 2025. NBK448084.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/28846302/"
+    },
+    "nerve-anterior-interosseous": {
+      "title": "Anatomy, Shoulder and Upper Limb, Forearm Anterior Interosseous Nerve",
+      "ref": "Wertheimer A, Kiel J. In: StatPearls. StatPearls Publishing; 2023. NBK532280.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30335313/"
+    },
+    "nerve-anterior-interosseous-study": {
+      "title": "Anterior interosseous nerve: anatomical study and clinical implications",
+      "ref": "Caetano EB, Vieira LA, Sabongi Neto JJ, et al. Rev Bras Ortop 2018;53(5):575-581. doi:10.1016/j.rboe.2018.07.010",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30245997/"
+    },
+    "nerve-pronator-teres": {
+      "title": "Pronator Teres Syndrome",
+      "ref": "Dididze M, Tafti D, Sherman AL. In: StatPearls. StatPearls Publishing; 2023. NBK526090.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30252346/"
+    },
+    "nerve-fdp": {
+      "title": "Innervation of the Flexor Digitorum Profundus: A Systematic Review",
+      "ref": "Hwang K, Bang SJ, Chung SH. Plast Surg (Oakv) 2018;26(2):120-125. doi:10.1177/2292550317740692",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29845050/"
+    },
+    "nerve-ulnar": {
+      "title": "Anatomy, Shoulder and Upper Limb, Ulnar Nerve",
+      "ref": "Becker RE, Manna B. In: StatPearls. StatPearls Publishing; 2023. NBK499892.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29763067/"
+    },
+    "nerve-fcu": {
+      "title": "Anatomical and electrophysiological myotomes corresponding to the flexor carpi ulnaris muscle",
+      "ref": "Pyun SB, Kang S, Kwon HK. J Korean Med Sci 2010;25(3):454-7. doi:10.3346/jkms.2010.25.3.454",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20191047/"
+    },
+    "nerve-fcu-muscle": {
+      "title": "Anatomy, Shoulder and Upper Limb, Forearm Flexor Carpi Ulnaris Muscle",
+      "ref": "Lung BE, Siwiec RM. In: StatPearls. StatPearls Publishing; 2024. NBK526051.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30252307/"
+    },
+    "nerve-hand-review": {
+      "title": "A clinical review of hand manifestations of cervical myelopathy, cervical radiculopathy, radial, ulnar, and median nerve neuropathies",
+      "ref": "Jajeh H, Lee A, Charls R, et al. J Spine Surg 2024;10(1):120-134. doi:10.21037/jss-23-39",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38567008/"
+    },
+    "nerve-hand-variations": {
+      "title": "A comprehensive review of motor innervation of the hand: variations and clinical significance",
+      "ref": "Wynter S, Dissabandara L. Surg Radiol Anat 2018;40(3):259-269. doi:10.1007/s00276-017-1898-8",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/28725918/"
+    },
+    "nerve-fpb": {
+      "title": "Flexor Pollicis Brevis Muscle. Anatomical Study and Clinical Implications",
+      "ref": "Caetano EB, Nakamichi YDC, Alves de Andrade R, et al. Open Orthop J 2017;11:1321-1329. doi:10.2174/1874325001711011321",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29290870/"
+    },
+    "nerve-thenar": {
+      "title": "Thenar and hypothenar muscles and their innervation by the ulnar and median nerves in the human hand",
+      "ref": "Homma T, Sakai T. Acta Anat (Basel) 1992;145(1):44-9. doi:10.1159/000147340",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/1414212/"
+    },
+    "nerve-lumbricals": {
+      "title": "Lumbrical Muscles Neural Branching Patterns: A Cadaveric Study With Potential Clinical Implications",
+      "ref": "Colonna MR, Piagkou M, Monticelli A, et al. Hand (N Y) 2022;17(5):839-847. doi:10.1177/1558944720963881",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33349041/"
+    },
+    "nerve-third-lumbrical": {
+      "title": "Variations of lumbrical muscle innervation patterns in the hand, focusing on the dual innervation of the third lumbrical muscle",
+      "ref": "Hur MS. Muscle Nerve 2017;55(2):160-165. doi:10.1002/mus.25209",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27251773/"
+    },
+    "nerve-palmar-interossei": {
+      "title": "Anatomy, Shoulder and Upper Limb, Hand Palmar Interosseous Muscle",
+      "ref": "Valenzuela M, Bordoni B. In: StatPearls. StatPearls Publishing; 2025. NBK537165.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30725850/"
+    },
+    "nerve-dorsal-interossei": {
+      "title": "Anatomy, Shoulder and Upper Limb, Hand Dorsal Interossei Muscle",
+      "ref": "Valenzuela M, Bordoni B. In: StatPearls. StatPearls Publishing; 2025. NBK536922.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30725607/"
+    },
+    "nerve-hand-skin": {
+      "title": "Anatomy, Shoulder and Upper Limb, Hand Cutaneous Innervation",
+      "ref": "Rapp FA, Soos MP. In: StatPearls. StatPearls Publishing; 2022. NBK544247.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31334967/"
+    },
+    "nerve-arm-skin": {
+      "title": "Anatomy, Shoulder and Upper Limb, Cutaneous Innervation",
+      "ref": "Baglien P, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK545249.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31424833/"
+    },
+    "nerve-upper-limb-ultrasound": {
+      "title": "Normal and sonographic anatomy of selected peripheral nerves. Part II: Peripheral nerves of the upper limb",
+      "ref": "Kowalska B, Sudoł-Szopińska I. J Ultrason 2012;12(49):131-47. doi:10.15557/JoU.2012.0002",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26674017/"
+    },
+    "nerve-myotome-update": {
+      "title": "Recent advances in neuroanatomy: the myotome update",
+      "ref": "Sonoo M. J Neurol Neurosurg Psychiatry 2023;94(8):643-648. doi:10.1136/jnnp-2022-329696",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36653172/"
+    },
+    "nerve-myotome-c8t1": {
+      "title": "C8 and T1 innervation of forearm muscles",
+      "ref": "Chiba T, Konoeda F, Higashihara M, et al. Clin Neurophysiol 2015;126(4):837-42. doi:10.1016/j.clinph.2014.07.031",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25227217/"
+    },
+    "nerve-myotome-c5c7": {
+      "title": "Determining C5, C6 and C7 myotomes through comparative analyses of clinical, MRI and EMG findings in cervical radiculopathy",
+      "ref": "Furukawa Y, Miyaji Y, Kadoya A, et al. Clin Neurophysiol Pract 2021;6:88-92. doi:10.1016/j.cnp.2021.02.002",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33748550/"
+    },
+    "nerve-myotome-plexus": {
+      "title": "Refinement of myotome values in the upper limb: Evidence from brachial plexus injuries",
+      "ref": "Bell SW, Brown MJ, Hems TJ. Surgeon 2017;15(1):1-6. doi:10.1016/j.surge.2015.08.004",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26409623/"
+    },
+    "nerve-myotome-t1": {
+      "title": "Neurologic manifestations of compressive radiculopathy of the first thoracic root",
+      "ref": "Levin KH. Neurology 1999;53(5):1149-51. doi:10.1212/wnl.53.5.1149",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/10496288/"
+    },
+    "nerve-cervical-dorsal-rami": {
+      "title": "The clinical anatomy of the cervical dorsal rami",
+      "ref": "Bogduk N. Spine (Phila Pa 1976) 1982;7(4):319-30. doi:10.1097/00007632-198207000-00001",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/7135065/"
+    },
+    "nerve-dorsal-rami-course": {
+      "title": "Course and branching pattern of the dorsal rami of the cervical spinal nerves: An attempt to introduce structure into a complex topography",
+      "ref": "Tödtling M, Pretterklieber ML, Pretterklieber B. Ann Anat 2026;266:152854. doi:10.1016/j.aanat.2026.152854",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42107806/"
+    },
+    "nerve-posterior-neck": {
+      "title": "Understanding the Anatomy of Posterior Cervical Interfascial Space: Implications for Regional Blocks and Pain Management. A Narrative Review",
+      "ref": "Zhang Y, Li H, Xu S, et al. Pain Ther 2025;14(4):1203-1222. doi:10.1007/s40122-025-00754-2",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40522591/"
+    },
+    "nerve-suboccipital": {
+      "title": "Neuroanatomy, Suboccipital Nerve",
+      "ref": "Graefe SB, Jozsa F. In: StatPearls. StatPearls Publishing; 2024. NBK556133.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32310593/"
+    },
+    "nerve-suboccipital-muscles": {
+      "title": "Anatomy, Head and Neck, Suboccipital Muscles",
+      "ref": "George T, Tadi P. In: StatPearls. StatPearls Publishing; 2023. NBK567762.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33620839/"
+    },
+    "nerve-occipital": {
+      "title": "Anatomy, Head and Neck, Occipital Nerves",
+      "ref": "Yu M, Wang SM. In: StatPearls. StatPearls Publishing; 2022. NBK542213.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31194370/"
+    },
+    "nerve-prevertebral": {
+      "title": "Spatial relationships between the morphologies and innervations of the scalene and anterior vertebral muscles",
+      "ref": "Sakamoto Y. Ann Anat 2012;194(4):381-8. doi:10.1016/j.aanat.2011.11.004",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/22209543/"
+    },
+    "nerve-prevertebral-muscles": {
+      "title": "Anatomy, Head and Neck, Prevertebral Muscles",
+      "ref": "McDavid LJ, Khan YS. In: StatPearls. StatPearls Publishing; 2023. NBK560569.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32809404/"
+    },
+    "nerve-scalenes": {
+      "title": "Anatomy, Head and Neck, Scalenus Muscle",
+      "ref": "Bordoni B, Jozsa F, Varacallo MA. In: StatPearls. StatPearls Publishing; 2025. NBK519058.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30085600/"
+    },
+    "nerve-scm": {
+      "title": "Anatomy, Head and Neck: Sternocleidomastoid Muscle",
+      "ref": "Bordoni B, Jozsa F, Varacallo MA. In: StatPearls. StatPearls Publishing; 2026. NBK532881.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30422476/"
+    },
+    "nerve-trapezius": {
+      "title": "Study of the cervical plexus innervation of the trapezius muscle",
+      "ref": "Tubbs RS, Shoja MM, Loukas M, et al. J Neurosurg Spine 2011;14(5):626-9. doi:10.3171/2011.1.SPINE10717",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21388290/"
+    },
+    "nerve-trapezius-stimulation": {
+      "title": "Motor innervation of the trapezius muscle: Intraoperative motor conduction study during neck dissection",
+      "ref": "Kim JH, Choi KY, Lee KH, et al. ORL J Otorhinolaryngol Relat Spec 2014;76(1):8-12. doi:10.1159/000358923",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/24557357/"
+    },
+    "nerve-trapezius-muscle": {
+      "title": "Anatomy, Back, Trapezius",
+      "ref": "Ourieff J, Scheckel B, Agarwal A. In: StatPearls. StatPearls Publishing; 2023. NBK518994.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30085536/"
+    },
+    "nerve-temporalis": {
+      "title": "The temporalis: blood supply and innervation",
+      "ref": "Burggasser G, Happak W, Gruber H, Freilinger G. Plast Reconstr Surg 2002;109(6):1862-9. doi:10.1097/00006534-200205000-00012",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11994584/"
+    },
+    "nerve-masseter": {
+      "title": "Anatomy, Head and Neck, Masseter Muscle",
+      "ref": "Corcoran NM, Goldman EM. In: StatPearls. StatPearls Publishing; 2023. NBK539869.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30969691/"
+    },
+    "nerve-medial-pterygoid": {
+      "title": "Anatomy, Head and Neck, Medial (Internal) Pterygoid Nerve",
+      "ref": "Jain P, Rathee M. In: StatPearls. StatPearls Publishing; 2023. NBK547712.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31613492/"
+    },
+    "nerve-corrugator": {
+      "title": "Angular nerve: new insights on innervation of the corrugator supercilii and procerus muscles",
+      "ref": "Caminer DM, Newman MI, Boyd JB. J Plast Reconstr Aesthet Surg 2006;59(4):366-72. doi:10.1016/j.bjps.2005.09.011",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16756251/"
+    },
+    "nerve-procerus": {
+      "title": "Innervation of the procerus muscle",
+      "ref": "Hwang K, Jin S, Park JH, Chung IH. J Craniofac Surg 2006;17(3):484-6. doi:10.1097/00001665-200605000-00016",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16770185/"
+    },
+    "nerve-levator-labii": {
+      "title": "Anatomy, Head and Neck: Levator Labii Superioris Muscle",
+      "ref": "Bloom J, Lopez MJ, Fakoya AO, Rayi A. In: StatPearls. StatPearls Publishing; 2024. NBK541031.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31082075/"
+    },
+    "nerve-facial-micro": {
+      "title": "Essays on the facial nerve: Part I. Microanatomy",
+      "ref": "Tzafetta K, Terzis JK. Plast Reconstr Surg 2010;125(3):879-89. doi:10.1097/PRS.0b013e3181ccdc78",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20195114/"
+    },
+    "nerve-periorbit": {
+      "title": "Facial nerve anatomy in eyelids and periorbit",
+      "ref": "Nemoto Y, Sekino Y, Kaneko H. Jpn J Ophthalmol 2001;45(5):445-52. doi:10.1016/s0021-5155(01)00381-1",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11583664/"
+    },
+    "nerve-temporal-region": {
+      "title": "Microanatomy study of facial nerve distribution at the temporal region for safe facelifting",
+      "ref": "Qi XD, Hu ZQ, Gao JH, Qiao Q. Zhonghua Zheng Xing Wai Ke Za Zhi 2003;19(3):217-9.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12958830/"
+    },
+    "nerve-nasalis": {
+      "title": "Assessment of axonal excitability properties in two branches of the human facial nerve",
+      "ref": "Eviston TJ, Krishnan AV. J Neurosci Methods 2016;274:53-60. doi:10.1016/j.jneumeth.2016.09.009",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27693294/"
+    }
+  }
+}

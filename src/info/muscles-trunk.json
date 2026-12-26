@@ -146,7 +146,7 @@
   "intercostals": {
     "origin": "The three intercostal layers start on the lower edge of each rib, levatores costarum on the transverse processes of C7–T11, and transversus thoracis inside the lower breastbone.",
     "insertion": "Intercostals: upper edge of the rib below. Levatores costarum: one or two ribs below their vertebra. Transversus thoracis: inside of rib cartilages 2–6.",
-    "nerve": "Intercostal nerves (T1–T11); levatores costarum by the posterior branches of C8–T11.",
+    "nerve": "Intercostal nerves (T1–T11). For levatores costarum it varies by source: the posterior branches (C8–T11), the intercostal nerves or both.",
     "actions": ["External layer and front fibres by the breastbone lift the ribs to breathe in", "Internal layer and transversus thoracis lower the ribs to breathe out", "Stiffen the chest wall between the ribs"],
     "daily": "Every breath, and more so when you run, sing, cough or laugh. They also stop the gaps between the ribs being sucked in as you inhale.",
     "feel": "Fingers in the gaps between the ribs at the side of the chest: breathe in fully and feel the ribs swing up and out, then blow all the air out and feel them drop.",
@@ -254,7 +254,7 @@
   "trapezius": {
     "origin": "Back of the skull, ligamentum nuchae (neck ligament) and the spinous processes of C7–T12.",
     "insertion": "Outer third of the collarbone, the acromion (tip of the shoulder) and the spine of the shoulder blade.",
-    "nerve": "Accessory nerve (cranial nerve XI) for movement; C3 and C4 mainly for sensation.",
+    "nerve": "Accessory nerve (cranial nerve XI) for movement; C3 and C4 mainly for sensation, with some motor fibres in many people.",
     "actions": ["Upper part lifts the shoulder blade", "Middle part draws it back", "Lower part draws it down", "Upper and lower parts together turn it upwards for overhead reach"],
     "daily": "Carrying shopping, reaching to a high shelf, and supporting the weight of your arms.",
     "feel": "Upper: shrug with a hand on top of the shoulder. Lower: raise the arm overhead in a Y with the thumb up and feel a band tighten between shoulder blade and mid-back.",
@@ -290,7 +290,7 @@
   "deepRotators": {
     "origin": "Obturator internus: inside of the obturator membrane and the bone around it. Gemellus superior: ischial spine. Gemellus inferior: top of the sit bone (ischial tuberosity).",
     "insertion": "Inner side of the greater trochanter, the bony point at the side of the hip, by a largely shared tendon.",
-    "nerve": "Nerve to obturator internus (L5, S1) for obturator internus and gemellus superior; nerve to quadratus femoris (L5, S1) for gemellus inferior.",
+    "nerve": "Nerve to obturator internus (L5–S2) for obturator internus and gemellus superior; nerve to quadratus femoris (L4–S1) for gemellus inferior. The roots vary: many texts give L5, S1 for all three.",
     "actions": ["Turn the straight hip outwards", "Move the thigh out to the side when the hip is bent", "Hold the ball of the hip in its socket"],
     "daily": "Getting up from a low chair, turning on one leg and steadying the hip at each step.",
     "feel": "Too deep to feel clearly by hand. Balance on one leg and turn the pelvis slowly: they add to the deep effort behind the hip.",
@@ -302,7 +302,7 @@
   "obtExt": {
     "origin": "Outer surface of the obturator membrane, which closes the hole in the lower hip bone, and the bone around it.",
     "insertion": "Trochanteric fossa, a small pit on the inner side of the greater trochanter.",
-    "nerve": "Obturator nerve (L3, L4).",
+    "nerve": "Obturator nerve (L2–L4, mainly L3, L4).",
     "actions": ["Turns the thigh outwards", "Helps draw the thigh inwards", "Holds the ball of the hip in its socket"],
     "daily": "Helps steady the hip when you stand on one leg or change direction.",
     "feel": "You cannot feel it: it sits deep in the groin, under pectineus and the short adductors.",
@@ -350,7 +350,7 @@
   "quadFemoris": {
     "origin": "Outer edge of the sit bone (ischial tuberosity).",
     "insertion": "Quadrate tubercle, on the ridge between the two trochanters at the back of the upper thigh bone.",
-    "nerve": "Nerve to quadratus femoris (L5, S1).",
+    "nerve": "Nerve to quadratus femoris (L4–S1; varies: often given as L5, S1).",
     "actions": ["Turns the thigh outwards", "Helps draw the thigh inwards", "Holds the ball of the hip in its socket"],
     "daily": "Helps when you turn on the standing leg, step out of a car or steady the hip as you walk.",
     "feel": "Deep between the sit bone and the thigh bone, under gluteus maximus. The sciatic nerve runs over it, so do not press hard here.",

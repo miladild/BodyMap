@@ -38,7 +38,7 @@
   "splenius": {
     "origin": "Capitis: the midline band at the back of the neck (nuchal ligament) and the spines of C7 to about T3. Cervicis: the spines of T3 to T6.",
     "insertion": "Capitis: the bony bump behind the ear and the skull just behind it. Cervicis: the side projections of the top two or three neck vertebrae.",
-    "nerve": "Back branches (posterior rami) of the neck spinal nerves: about C2, C3 for capitis, lower ones for cervicis",
+    "nerve": "Back branches (posterior rami) of the neck spinal nerves: about C2, C3 for capitis, lower ones (about C4 to C6, varies) for cervicis",
     "actions": ["Both sides: tip the head and neck back", "Turn the head to the same side", "Side-bend the neck"],
     "daily": "Looking up, checking over your shoulder and holding your head up on a bike.",
     "feel": "Place fingertips behind and below the bump behind the ear, then turn the head to that side against light pressure from your other hand.",
@@ -362,7 +362,7 @@
   "wristExtensors": {
     "origin": "The outer elbow bone (lateral epicondyle) for ECRB and ECU, and the ridge just above it for ECRL. ECU has a second head from the back of the ulna.",
     "insertion": "The bases of the hand bones on the back of the hand: second (ECRL), third (ECRB) and fifth (ECU) metacarpal.",
-    "nerve": "Radial nerve (ECRL: C6, C7) and its deep branch (ECRB, ECU: C7, C8)",
+    "nerve": "Radial nerve (ECRL: C6, C7) and its deep branch (ECU: C7, C8; ECRB: C6, C7, which varies: older charts give C7, C8)",
     "actions": ["Bend the wrist back", "Tilt the wrist to the thumb side (ECRL, ECRB)", "Tilt the wrist to the little-finger side (ECU)", "Steady the wrist while you grip"],
     "daily": "Every firm grip. They hold the wrist slightly back so the finger flexors can pull well: in one study people gripped hardest at about 35 degrees of wrist extension.",
     "feel": "Rest your forearm on a table, palm down, and make a fist: the top of the forearm firms up although the wrist hardly moves.",
@@ -410,7 +410,7 @@
   "pronatorQuad": {
     "origin": "The front of the lower quarter of the ulna.",
     "insertion": "The front of the lower quarter of the radius.",
-    "nerve": "Median nerve, anterior interosseous branch (C7, C8; some books give C8, T1)",
+    "nerve": "Median nerve, anterior interosseous branch (C8, T1; varies: some charts give C7, C8)",
     "actions": ["Turns the palm down", "Holds the lower ends of radius and ulna together"],
     "daily": "Turning a key or tap, pouring from a jug and keeping the palms down to type.",
     "feel": "It is hidden under the tendons just above the wrist. Bend the elbow fully and turn the palm down against light resistance: pronator teres is slack there, so this muscle does more.",
@@ -434,7 +434,7 @@
   "palmaris": {
     "origin": "The inner elbow bone (medial epicondyle), by the common flexor tendon.",
     "insertion": "The tough sheet in the palm (palmar aponeurosis) and the front of the flexor retinaculum.",
-    "nerve": "Median nerve (C7, C8)",
+    "nerve": "Median nerve (C7 to T1; varies: most charts give C7, C8)",
     "actions": ["Tightens the fascia of the palm", "Weakly bends the wrist"],
     "daily": "Helps to brace the skin of the palm around a handle. It is naturally missing in many people, on one or both sides, usually without any noticeable loss.",
     "feel": "Touch the thumb to the little finger and bend the wrist slightly: if you have one, a thin tendon stands out in the middle of the wrist.",
@@ -446,7 +446,7 @@
   "fdp": {
     "origin": "The upper front and inner side of the ulna and the neighbouring interosseous membrane.",
     "insertion": "The base of the last bone of each of the four fingers.",
-    "nerve": "Index and middle finger: median nerve (anterior interosseous). Ring and little finger: ulnar nerve (C8, T1)",
+    "nerve": "Index finger: median nerve (anterior interosseous). Ring and little finger: mostly ulnar nerve. Middle finger: usually both. All C8, T1",
     "actions": ["Bends the fingertips", "Helps to bend the other finger joints and the wrist"],
     "daily": "Carrying a bag hooked on your fingers, holding a climbing edge and typing.",
     "feel": "Hold the middle joint of one finger straight and bend only its tip. The work is deep on the inner side of the forearm, near the ulna.",
@@ -458,7 +458,7 @@
   "fpl": {
     "origin": "The front of the radius and the neighbouring interosseous membrane.",
     "insertion": "The base of the end bone of the thumb.",
-    "nerve": "Median nerve, anterior interosseous branch (C7, C8; some books give C8, T1)",
+    "nerve": "Median nerve, anterior interosseous branch (C8, T1; varies: many charts give C7, C8)",
     "actions": ["Bends the tip of the thumb", "Helps to bend the base of the thumb and the wrist"],
     "daily": "Pinching a pen, turning a key and texting. Numbing it in a small study cut pinch strength by about half, but not clearly whole-hand grip.",
     "feel": "Hold the base of the thumb still and bend only the tip. Feel the front of the forearm on the thumb side, a little above the wrist.",
@@ -542,7 +542,7 @@
   "fds": {
     "origin": "The inner elbow bone (medial epicondyle), the upper ulna, and a second head from the upper front of the radius.",
     "insertion": "The sides of the middle bone of each finger. Each tendon splits to let the deeper flexor tendon through.",
-    "nerve": "Median nerve (C8, T1, in some texts also C7)",
+    "nerve": "Median nerve (C7 to T1; varies: some texts give C8, T1 only)",
     "actions": ["Bends the fingers at the middle joint", "Helps to bend the knuckles and the wrist"],
     "daily": "Gripping: bars, ropes, bags and tools.",
     "feel": "Hold the other fingers straight and bend one finger at its middle joint, with the tip loose. Feel it at the front of the middle forearm.",
