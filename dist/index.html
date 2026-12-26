@@ -78,7 +78,6 @@ input::placeholder{color:var(--muted);opacity:1}
 .lpop .row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
 .lpop .row label{font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;flex:1;min-height:32px}
 .lpop input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
-.lpop input[type=range]{width:100%;min-height:24px;accent-color:var(--gold)}
 .lpop .sub{font-size:11.5px;color:var(--muted);margin:2px 0 6px}
 .ctl.rel{position:relative}
 .camrow{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -846,8 +845,6 @@ button.fav[hidden]{display:none}
         <span class="ctl-label" id="lab-lay">Layers</span>
         <div class="seg"><button type="button" class="layers-btn" id="layers-btn" aria-label="Layers" aria-expanded="false" aria-controls="lpop">Layers ▾</button></div>
         <div class="lpop" id="lpop" role="group" aria-label="Layers">
-          <div class="row"><label><input type="checkbox" id="ly-skin" checked> Skin (x-ray)</label></div>
-          <input type="range" id="ly-skinop" min="0" max="100" value="35" aria-label="Skin opacity">
           <div class="row"><label><input type="checkbox" id="ly-fas" checked> Fascia, tendons &amp; ligaments</label></div>
           <div class="row"><label><input type="checkbox" id="ly-bone" checked> Skeleton</label></div>
           <p class="sub">Use “Peel” below the figure to remove muscle layers one at a time.</p>
@@ -990,8 +987,8 @@ button.fav[hidden]{display:none}
   </div>
   <div>
     <h4>Credits &amp; licences</h4>
-    <p>Muscle, bone and skin meshes: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener">CC Attribution-Share Alike 2.1 Japan</a>; obtained via the STL mirror at <a href="https://github.com/Kevin-Mattheus-Moerman/BodyParts3D" target="_blank" rel="noopener">github.com/Kevin-Mattheus-Moerman/BodyParts3D</a>.</p>
-    <p>The model data shipped with this page (skin.json, muscles.json, bones.json) is derived from BodyParts3D (decimated, smoothed, reshaped for the female form, the skin closed and laid over the muscles, with added plantar fascia, thoracolumbar fascia, sacrotuberous and patellar ligament sheets) and is shared under the same CC BY-SA 2.1 JP licence. Rendering: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT).</p>
+    <p>Muscle and bone meshes: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener">CC Attribution-Share Alike 2.1 Japan</a>; obtained via the STL mirror at <a href="https://github.com/Kevin-Mattheus-Moerman/BodyParts3D" target="_blank" rel="noopener">github.com/Kevin-Mattheus-Moerman/BodyParts3D</a>.</p>
+    <p>The model data shipped with this page (muscles.json, bones.json) is derived from BodyParts3D (decimated, smoothed, reshaped for the female form, with added plantar fascia, thoracolumbar fascia, sacrotuberous and patellar ligament sheets) and is shared under the same CC BY-SA 2.1 JP licence. Rendering: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT).</p>
   </div>
 </footer>
 <div class="tip" id="tip" aria-hidden="true"></div>

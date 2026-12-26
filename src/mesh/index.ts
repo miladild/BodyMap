@@ -11,9 +11,9 @@ export type { Drawn, DrawnPart } from './detail';
 export type PackName = PackKind;
 // lift: 3 per muscle part, unit vector. drawn: what the GPU gets, the muscles in several pieces
 export type Body = Record<PackName, MergedPack> & { lift: Float32Array; drawn: Record<PackName, Drawn[]> };
-const ID_BASE: Record<PackName, number> = { muscles: 0, bones: 512, skin: 1000 };
+const ID_BASE: Record<PackName, number> = { muscles: 0, bones: 512 };
 
-// Fetch, decode and merge the three packs off the main thread, one worker each, and make the geometry to draw from them with a few more; falls
+// Fetch, decode and merge the two packs off the main thread, one worker each, and make the geometry to draw from them with a few more; falls
 // back to the main thread per step. fine: with extra vertices for round outlines close up.
 export async function loadBody(urls: Record<PackName, string>, onProgress: (pack: PackName, fraction: number) => void, fine = true): Promise<Body> {
   const src = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })); const workers: MeshWorker[] = [];
@@ -28,18 +28,16 @@ export async function loadBody(urls: Record<PackName, string>, onProgress: (pack
     return { data: mergePack(await fetchPack(url, progress, urls[k]), ID_BASE[k]), w: null };
   };
   const failed = (e: unknown) => console.warn('Mesh worker failed, using the main thread:', e);
-  const draw = async (k: 'skin' | 'bones', { data, w }: { data: PackData; w: MeshWorker | null }): Promise<Drawn> => {
-    try { const m = await w?.ask({ draw: k, fine }); if (m && 'drawn' in m) return m.drawn; } catch (e) { failed(e); }
-    return makeDrawn(k, data, { fine });
+  const drawBones = async ({ data, w }: { data: PackData; w: MeshWorker | null }): Promise<Drawn> => {
+    try { const m = await w?.ask({ draw: 'bones', fine }); if (m && 'drawn' in m) return m.drawn; } catch (e) { failed(e); }
+    return makeDrawn('bones', data, { fine });
   };
   try {
     const spare = Array.from({ length: Math.max(0, Math.min(5, (navigator.hardwareConcurrency || 4) - 4)) }, start); // started now, so that they are ready when the packs are
-    const loading = { skin: load('skin'), muscles: load('muscles'), bones: load('bones') };
-    const skinDrawn = loading.skin.then(x => draw('skin', x)); skinDrawn.catch(() => {}); // reported by loading.skin below
-    const [skin, muscles, bones] = await Promise.all([loading.skin, loading.muscles, loading.bones]);
+    const [muscles, bones] = await Promise.all([load('muscles'), load('bones')]);
     const c = centroids(muscles.data), cloud = bones.cloud ?? boneCloud(bones.data), helpers = [muscles.w, ...spare].filter(w => w !== null);
     const getLift = async () => { try { const m = await bones.w?.ask({ centroids: c }); if (m && 'lift' in m) return m.lift; } catch { /* computed here */ } return liftDirections(c, boneSamples(bones.data)); };
-    const lift = await getLift(), bonesDrawn = draw('bones', bones), given = drape(shared(muscles.data), cloud); // lift takes a millisecond; a worker answers one question at a time
+    const lift = await getLift(), bonesDrawn = drawBones(bones), given = drape(shared(muscles.data), cloud); // lift takes a millisecond; a worker answers one question at a time
     const n = Math.max(1, helpers.length), ranges = shares(muscles.data, Math.max(6, n)); // at least six pieces, so that no buffer is too large to send to the GPU in one go
     const mine = Array.from({ length: n }, (_, i) => ranges.filter((_r, j) => Math.floor(j * n / ranges.length) === i));
     helpers.forEach((w, i) => { if (i || n === 1) w.tell({ share: given, bones: cloud, ranges: mine[i], fine }); }); // the first one fills the space around the muscles, the others start with their share
@@ -49,7 +47,7 @@ export async function loadBody(urls: Record<PackName, string>, onProgress: (pack
       try { const m = await helpers[i]?.ask({ room }); if (m && 'pieces' in m) return m.pieces; } catch (e) { failed(e); }
       return r.map(([from, to]) => startDrawn('muscles', given, { bones: cloud, from, to, fine })(room));
     }));
-    return { skin: attachViews(skin.data), muscles: attachViews(muscles.data), bones: attachViews(bones.data), lift, drawn: { skin: [await skinDrawn], muscles: pieces.flat(), bones: [await bonesDrawn] } };
+    return { muscles: attachViews(muscles.data), bones: attachViews(bones.data), lift, drawn: { muscles: pieces.flat(), bones: [await bonesDrawn] } };
   } finally { workers.forEach(w => w.stop()); URL.revokeObjectURL(src); }
 }
 

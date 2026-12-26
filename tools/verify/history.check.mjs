@@ -56,7 +56,7 @@ export async function run() {
   click('#t-lines'); click(all('#lines .pick')[1]); const line = S.primary; eq('URL of a line', address.hash, '#line=' + line);
   back(); eq('Back to the card', [card(), address.hash.startsWith('#muscle=')], [muscle, true]);
   back(); eq('Back to the movement', [card(), title(), $('#tab-move').hidden, address.hash], [null, 'Bench press', false, '#movement=bench-press']);
-  back(); eq('Back to the start', [address.hash, S.primary, S.train], ['', 'SPL', null]);
+  back(); eq('Back to the start', [address.hash, S.primary, S.train], ['', null, null]);
   eq('nothing before the start', $('#h-back').getAttribute('aria-disabled'), 'true'); back(); eq('and it stays', address.hash, '');
   alt('ArrowRight'); eq('Alt+Right', address.hash, '#movement=bench-press');
   fwd(); fwd(); eq('Forward to the line', [S.primary, card()], [line, null]);

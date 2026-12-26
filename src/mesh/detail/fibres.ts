@@ -18,13 +18,18 @@ const step = (a: number, b: number, x: number) => { const t = Math.max(0, Math.m
 /* ---------------- muscles whose fibres no field between two bones can give: sheets around the trunk, the scalp and rings ---------------- */
 // Slope of the fibres on the unrolled trunk, degrees; positive: down towards the front ("hands in the pockets")
 const WALL: Record<string, number> = { 'External oblique': 48, 'Internal oblique': -38, 'Transversus abdominis': 0, 'External intercostal': 52, 'Internal intercostal': -52, 'Innermost intercostal': -52, 'Thoracolumbar fascia': -24, 'Serratus anterior': 22 };
-const RING = /^Orbicularis/, UPRIGHT = /^(Frontalis|Occipitalis|Frontal belly|Occipital belly)/; // up and down over the skull, between skin and scalp
+const RING = /^Orbicularis/, SCALP_SHEET = /^(Galea|Epicranial)/, UPRIGHT = /^(Frontalis|Occipitalis|Frontal belly|Occipital belly)/; // up and down over the skull, between skin and scalp
 function wall(p: Float32Array, deg: number): Fibres {
   const n = p.length / 3, dir = new Float32Array(n * 3), sin = Math.sin(deg * Math.PI / 180), cos = Math.cos(deg * Math.PI / 180);
   for (let v = 0, V = 0; v < n; v++, V += 3) { const x = p[V], z = p[V + 2] - 0.09, r = Math.sqrt(x * x + z * z) + 1e-9, side = x < 0 ? -1 : 1; dir[V] = cos * z / r * side; dir[V + 1] = sin; dir[V + 2] = -cos * Math.abs(x) / r; }
   return { dir, tendon: new Float32Array(n) };
 }
 function upright(p: Float32Array): Fibres { const n = p.length / 3, dir = new Float32Array(n * 3); for (let i = 1; i < dir.length; i += 3) dir[i] = 1; return { dir, tendon: new Float32Array(n) }; }
+function overTop(p: Float32Array, { b }: PartMeta): Fibres { // from the brow over the top of the head to the back
+  const n = p.length / 3, dir = new Float32Array(n * 3), y = b[1], z = (b[2] + b[5]) / 2;
+  for (let V = 0; V < p.length; V += 3) { const u = p[V + 1] - y, w = p[V + 2] - z, l = Math.sqrt(u * u + w * w) + 1e-9; dir[V + 1] = -w / l; dir[V + 2] = u / l; }
+  return { dir, tendon: new Float32Array(n) };
+}
 function ring(p: Float32Array, { b }: PartMeta): Fibres {
   const n = p.length / 3, dir = new Float32Array(n * 3), cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, w = (b[3] - b[0]) / 2, h = (b[4] - b[1]) / 2;
   for (let V = 0; V < p.length; V += 3) { const x = -(p[V + 1] - cy) / h * w, y = (p[V] - cx) / w * h, l = Math.sqrt(x * x + y * y) + 1e-9; dir[V] = x / l; dir[V + 1] = y / l; }
@@ -36,7 +41,9 @@ const REACH = 0.016, TOUCH = 0.004; // a bone holds the muscle when it is this n
 function patch(p: Float32Array, bones: Cloud, wanted: Uint8Array | null): Uint8Array | null {
   if (!wanted) return null;
   const n = p.length / 3, d = new Float32Array(n), who = new Int16Array(n), least = new Float32Array(wanted.length).fill(REACH), out = new Uint8Array(n); let any = false;
-  for (let v = 0; v < n; v++) { d[v] = bones.near(p[v * 3], p[v * 3 + 1], p[v * 3 + 2], REACH, wanted); who[v] = bones.who; if (who[v] >= 0 && d[v] < least[who[v]]) least[who[v]] = d[v]; }
+  for (let v = 0, V = 0; v < n; v++, V += 3) {
+    d[v] = bones.near(p[V], p[V + 1], p[V + 2], REACH, wanted); who[v] = bones.who; if (who[v] >= 0 && d[v] < least[who[v]]) least[who[v]] = d[v];
+  }
   for (let v = 0; v < n; v++) if (who[v] >= 0 && d[v] <= least[who[v]] + TOUCH) { out[v] = 1; any = true; }
   return any ? out : null;
 }
@@ -56,15 +63,15 @@ function trim(p: Float32Array, a: Uint8Array, from: Vec3, share: number) {
   for (let v = 0; v < a.length; v++) if (a[v] && d[v] < far * share) a[v] = 0;
 }
 
-/** Distance over the edges to the nearest marked vertex. */
-function distances(t: Topology, p: Float32Array, from: Uint8Array): Float32Array {
+/** Distance over the edges to the nearest marked vertex, 1000 beyond `most`. */
+export function distances(t: Topology, p: Float32Array, from: Uint8Array, most = 1e3): Float32Array {
   const { nv, start, next } = t, d = new Float32Array(nv).fill(1e3), ring = new Uint32Array(nv + 1), queued = new Uint8Array(nv); let head = 0, tail = 0; // queue instead of a heap: quicker for parts this small
   for (let v = 0; v < nv; v++) if (from[v]) { d[v] = 0; ring[tail++] = v; queued[v] = 1; }
   while (head !== tail) {
     const v = ring[head]; head = head === nv ? 0 : head + 1; queued[v] = 0; const dv = d[v], x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];
     for (let i = start[v]; i < start[v + 1]; i++) {
       const w = next[i], dx = p[w * 3] - x, dy = p[w * 3 + 1] - y, dz = p[w * 3 + 2] - z, e = dv + Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (e < d[w] - 1e-6) { d[w] = e; if (!queued[w]) { queued[w] = 1; ring[tail] = w; tail = tail === nv ? 0 : tail + 1; } }
+      if (e < d[w] - 1e-6 && e <= most) { d[w] = e; if (!queued[w]) { queued[w] = 1; ring[tail] = w; tail = tail === nv ? 0 : tail + 1; } }
     }
   }
   return d;
@@ -95,6 +102,7 @@ export function fibres(t: Topology, p: Float32Array, part: PartMeta, name: strin
   if (name in WALL) return wall(p, WALL[name]);
   if (RING.test(name)) return ring(p, part);
   if (UPRIGHT.test(name)) return upright(p);
+  if (SCALP_SHEET.test(name)) return overTop(p, part);
 
   // ---- the two ends ----
   let a = patch(p, ends.bones, ends.start), b = patch(p, ends.bones, ends.end);

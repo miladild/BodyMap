@@ -64,16 +64,15 @@ export async function run() {
   const rows = [...app.rows().keys()], muscles = passMesh.pack.parts.map((p) => ({ ...p, c: [0, 1, 2].map((k) => (p.b[k] + p.b[k + 3]) / 2) })), lines = ['SBL', 'SFL', 'LL', 'SPL', 'DFL', 'SFAL', 'DFAL', 'SBAL', 'DBAL', 'BFL', 'FFL'], some = (a, n) => Array.from({ length: Math.floor(rnd() * n) }, () => pick(a));
   for (let n = 0; n < 70; n++) {
     S.sel = rnd() < 0.4 ? [] : [...new Set([pick(lines), ...some(lines, 3)])]; S.primary = S.sel[0] ?? null; S.ghostRemoved = rnd() < 0.6;
-    S.hidden = new Set(rnd() < 0.5 ? some(muscles, 30).map((p) => p.gid) : []); S.solo = new Set(rnd() < 0.25 ? some(muscles, 6).map((p) => p.gid) : []); S.layers = { ...S.layers, fas: rnd() < 0.8, bone: rnd() < 0.8, skin: rnd() < 0.7 };
+    S.hidden = new Set(rnd() < 0.5 ? some(muscles, 30).map((p) => p.gid) : []); S.solo = new Set(rnd() < 0.25 ? some(muscles, 6).map((p) => p.gid) : []); S.layers = { ...S.layers, fas: rnd() < 0.8, bone: rnd() < 0.8 };
     if (rnd() < 0.3) app.isolateRow(pick(rows)); app.setPeel(Math.floor(rnd() * 5), { silent: true }); app.setMorph(pick([0, 1, rnd()])); app.applyAll();
     if (rnd() < 0.5) app.camPreset(pick(['front', 'back', 'left', 'right', 'q']), true); else { const p = pick(muscles), a = rnd() * 6.3, r = 0.3 + rnd(); V.controls.target.set(...p.c); V.camera.position.set(p.c[0] + Math.sin(a) * r, p.c[1] + (rnd() - 0.5) * r, p.c[2] + Math.cos(a) * r); V.controls.update(); }
     everything(); for (let i = 1 + Math.floor(rnd() * 12); i--;) await page.frame(); everything();   // while parts still move
     if (n % 7 === 0) { await run.settle(1200); everything(); }
   }
 
-  // skin at full strength hides everything below it: no part is submitted, and all of them again without it
-  Object.assign(S, { sel: [], primary: null, hidden: new Set(), solo: new Set(), skinOp: 1 }); S.layers.skin = true; app.setPeel(0, { silent: true }); app.applyAll(); await run.settle(1500);
-  need(!run.shoot().some((d) => d.object.ranges), 'parts are drawn under the closed skin'); S.skinOp = 0.3; app.applyAll(); everything();
+  Object.assign(S, { sel: [], primary: null, hidden: new Set(), solo: new Set() }); app.setPeel(0, { silent: true }); app.applyAll(); await run.settle(1500);
+  everything();
 
   need(gl.programs.length === compiled, `${gl.programs.length - compiled} shaders were compiled on first use instead of while loading: ${gl.programs.slice(compiled).map((p) => /SHADER_NAME (\w+)/.exec(p.fs)?.[1])}`);
 

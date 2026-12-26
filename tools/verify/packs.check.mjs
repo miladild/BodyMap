@@ -24,7 +24,7 @@ export async function run() {
   const load = (file) => { globalThis.fetch = async () => { const b = readFileSync(file); return new Response(b, { headers: { 'content-length': String(b.length) } }); }; return fetchPack('http://local/x.bin', () => {}); };
   try {
     const missing = []; let reordered = 0, bytes = 0;
-    for (const k of ['skin', 'muscles', 'bones']) {
+    for (const k of ['muscles', 'bones']) {
       const json = JSON.parse(readFileSync(join(root, 'dist', k + '.json'), 'utf8')), payload = new Uint8Array(gunzipSync(Buffer.from(json.gz, 'base64')));
       need(payload.length === json.bytes, `dist/${k}.json: the payload is ${payload.length} bytes, "bytes" says ${json.bytes}`);
       const was = split(json.meta, payload.buffer, 0); need(was.end === payload.length, `dist/${k}.json: the metadata describes ${was.end} bytes, the payload has ${payload.length}`);
@@ -41,6 +41,6 @@ export async function run() {
       const a = readFileSync(built); bytes += a.length;
       need(a.equals(readFileSync(fresh)), `app/BodyMap.Shared/wwwroot/atlas/${k}.bin is not what tools/pack-bin.mjs makes of dist/${k}.json now: run npm run build`);
     }
-    return `3 packs hold the same data as their JSON${reordered ? ' (triangles in another order)' : ''}` + (missing.length ? `; not built yet: ${missing.join(', ')}` : `, ${(bytes / 1e6).toFixed(1)} MB built`);
+    return `2 packs hold the same data as their JSON${reordered ? ' (triangles in another order)' : ''}` + (missing.length ? `; not built yet: ${missing.join(', ')}` : `, ${(bytes / 1e6).toFixed(1)} MB built`);
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }

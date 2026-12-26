@@ -3,7 +3,7 @@ import { boneCloud, makeDrawn, startDrawn, surroundings, type BoneCloud, type Dr
 import { boneSamples, liftDirections } from './lift';
 import { mergePack, type PackData } from './merge';
 
-// One worker per pack: `url` loads one and hands over a copy, then the bones and the skin get their drawn geometry (`draw`). The muscles need the
+// One worker per pack: `url` loads one and hands over a copy, then the bones get their drawn geometry (`draw`). The muscles need the
 // bones for theirs, and take the longest: several workers make a share of them each. `share` starts that, without an answer; meanwhile one worker
 // fills the space around the muscles (`around`), which the others need for the rest (`room`). The bones worker also computes the lift directions.
 export type ToWorker = { url: string; shown: string; kind: PackKind; idBase: number } | { draw: PackKind; fine: boolean } | { centroids: Float64Array } | { around: Shared; bones: BoneCloud } | { share: Shared; bones: BoneCloud; ranges: [from: number, to: number][]; fine: boolean } | { room: Room };

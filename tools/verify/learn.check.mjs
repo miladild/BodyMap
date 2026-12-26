@@ -125,8 +125,9 @@ export async function run() {
     click(all('.lchoices button')[0]); await soon(); eq('its two muscles are lit', [S.train.primary.size, S.train.secondary.size], [1, 1]); click('#t-lines'); await soon(); eq('and cleared', figure(), before); click('#t-learn'); await soon(); need(S.train, 'not lit again');
     need(!$('#learn-body [role=status]').querySelector('button'), 'a button is read out as part of the answer');
     click(button('Next question')); await soon(); eq('the next leaves the figure alone', figure(), before); click(button('‹ Back')); eq('the focus after Back', document.activeElement.dataset.quiz, 'depth');
-    click(button('What comes next')); await soon(); eq('a station question', [all('.lchoices button').length, figure()], [4, before]); click(all('.lchoices button')[0]); click(button('Show it on the line')); await soon(); eq('on the line', S.sel.length, 1); click(button('‹ All lines')); await soon();
-    need(localStorage.getItem('bodymap-learn')?.includes('"SBL":2'), 'the place is not stored'); click(button('Reset score')); eq('reset', [localStorage.getItem('bodymap-learn'), $('#learn-body [data-line="SBL"]').textContent.includes('At 3'), document.activeElement.dataset.quiz], [null, false, 'muscle']);
+    const chance = Math.random, first = lines.slice(0, lines.findIndex((l) => l.id === 'SBL')).reduce((a, l) => a + l.st.length - 1, 0); Math.random = () => (first + 5.5) / pairs; // a question about the line whose place was kept above
+    try { click(button('What comes next')); } finally { Math.random = chance; } await soon(); eq('a station question', [all('.lchoices button').length, figure()], [4, before]); click(all('.lchoices button')[0]); click(button('Show it on the line')); await soon(); eq('on the line', [S.sel, S.step], [['SBL'], 6]); click(button('‹ All lines')); await soon();
+    need(localStorage.getItem('bodymap-learn')?.includes('"SBL":2'), 'the place in the tour is not stored, or a look at a station from the quiz changed it'); click(button('Reset score')); eq('reset', [localStorage.getItem('bodymap-learn'), $('#learn-body [data-line="SBL"]').textContent.includes('At 3'), document.activeElement.dataset.quiz], [null, false, 'muscle']);
   });
   await step('the quiz', async () => {
     for (let i = 0; i < 10; i++) {

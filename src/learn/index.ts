@@ -60,16 +60,16 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
   }
 
   /* ---- tour ---- */
-  function tour(line: Line, start: number) {
+  function tour(line: Line, start: number, look = false) { // look: only to see a station, after a question; the place in the tour stays until the reader steps on
     let i = start; const n = line.st.length;
     const where = h('p', 'tm'), title = h('h2'), text = h('div', 'kv'); title.tabIndex = -1;
-    const prev = btn('', () => { if (i) { i--; show(); } }, '‹ Previous'), next = btn('', () => { if (i < n - 1) { i++; show(); } else { delete saved.at[line.id]; if (!saved.toured.includes(line.id)) saved.toured.push(line.id); saveProgress(saved); home(line.id); } });
+    const prev = btn('', () => { if (i) { i--; look = false; show(); } }, '‹ Previous'), next = btn('', () => { if (i < n - 1) { i++; look = false; show(); } else { delete saved.at[line.id]; if (!saved.toured.includes(line.id)) saved.toured.push(line.id); saveProgress(saved); home(line.id); } });
     body.replaceChildren(h('div', 'tnav', btn('', () => home(line.id), '‹ All lines'), h('span', 'tm', line.name)), h('div', 'tnav', prev, next), where, title, text);
     unlight(); mode(true);
     resume = () => { if (away()) return; take(line.id); api.tourStation(line.id, i); };
     function show() {
       prev.setAttribute('aria-disabled', String(!i)); next.textContent = i < n - 1 ? 'Next station ›' : 'Finish the tour';
-      if (i) saved.at[line.id] = i; else delete saved.at[line.id]; saveProgress(saved);
+      if (!look) { if (i) saved.at[line.id] = i; else delete saved.at[line.id]; saveProgress(saved); }
       const [name, note] = line.st[i], keys = STATION_KEYS[line.id]?.[i]?.[1] ?? [];
       api.views?.seen({ kind: 'learn', id: line.id, step: i });
       where.textContent = `Station ${i + 1} of ${n}`; title.textContent = name;
@@ -132,7 +132,7 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
     giveBack(); resume = null;
     const { line, at } = q, name = (i: number) => line.st[i][0];
     ask({ title: `${line.name}, going from “${name(0)}” to “${name(line.st.length - 1)}”: what comes next after “${name(at)}”?`, choices: q.choices.map(name), answer: q.choices.indexOf(q.answer), kind: 'station', again: askStation, explain: () => [
-      h('p', '', line.st[q.answer][1]), evidence(line), h('div', 'tbtns', btn('', () => tour(line, q.answer), 'Show it on the line'))] });
+      h('p', '', line.st[q.answer][1]), evidence(line), h('div', 'tbtns', btn('', () => tour(line, q.answer, true), 'Show it on the line'))] });
   }
   interface Ask { title: string; choices: string[]; answer: number; figure?: boolean; extra?: HTMLElement; kind: string; again(): void; explain(): (HTMLElement | null)[] }
   function ask(q: Ask) {

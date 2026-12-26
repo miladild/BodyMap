@@ -159,7 +159,7 @@ export async function run() {
     say([...V.camera.position.toArray(), ...V.controls.target.toArray()].every(Number.isFinite), 'the camera is not at a number');
     const bytes = Buffer.from(state).toString('base64'), was = scene(); safely(applyAll);
     say(Buffer.from(state).toString('base64') === bytes, `the shader state was stale (${diff(Buffer.from(bytes, 'base64'), state)})`);
-    say(scene() === was, 'lines or skin on screen were stale');
+    say(scene() === was, 'lines on screen were stale');
   }
   function diff(a, b) { const at = []; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) at.push(`row ${i >> 12} part ${(i >> 2) & 1023} channel ${'rgba'[i & 3]}: ${a[i]} -> ${b[i]}`); return at.length + ' bytes, ' + at.slice(0, 3).join('; '); }
 
@@ -180,7 +180,7 @@ export async function run() {
     if (!manual) { say(S.peel === 0, `layer ${S.peel} stays peeled although no layer was peeled by hand`); say(!S.hidden.size, `${S.hidden.size} parts stay hidden although none was hidden by hand`); }
     // then by hand what stays on purpose
     safely(() => click($('#t-mus'))); safely(() => click($('#m-all'))); safely(() => click($('[data-peel="0"]'))); safely(() => click($('#t-lines')));
-    for (const id of ['#ly-skin', '#ly-fas', '#ly-bone']) if (!$(id).checked) safely(() => { $(id).checked = true; fire($(id), 'change'); });
+    for (const id of ['#ly-fas', '#ly-bone']) if (!$(id).checked) safely(() => { $(id).checked = true; fire($(id), 'change'); });
     if (!S.ghostRemoved) safely(() => click($('#ghostrm')));
     safely(() => { $('#gl').focus(); }); await settle(3500);
     const l = lit(); say(!l.marked && !l.coloured, `${l.coloured} parts stay coloured and ${l.marked} marked`);

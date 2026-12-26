@@ -7,7 +7,7 @@ for p in P:
     if 'vf' not in p: p['vf']=p['v']
 FILES=[[p for p in P if p['layer']=='skin'],[p for p in P if p['layer'] in('sup','deep')],[p for p in P if p['layer']=='bone']]
 if len(sys.argv)<2 or sys.argv[1]!='lines':
-    for fl,name in zip(FILES,['skin.json','muscles.json','bones.json']): pack_parts(fl,name)
+    for fl,name in zip(FILES[1:],['muscles.json','bones.json']): pack_parts(fl,name)  # the scanned skin only shapes the female form (build2.py) and is not shipped
 REF={}
 for fi,fl in enumerate(FILES):
     for pi,p in enumerate(fl): REF[p['raw']]=(fi,pi,p)

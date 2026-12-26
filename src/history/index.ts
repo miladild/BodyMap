@@ -66,7 +66,7 @@ export function createViews(hooks: ViewHooks): Views {
         else if (v.kind === 'compare') hooks.compare(byId.get(v.id)!, byId.get(v.b!)!);
         else if (v.kind === 'exercise') hooks.exercise(byId.get(v.id)!);
         else if (v.kind === 'learn') { hooks.selectTab('learn'); hooks.learn(v.id as LineId, v.step ?? 0); }
-        else { api.selectLine((v.kind === 'line' ? v.id : 'SPL') as LineId); hooks.selectTab('lines'); }
+        else { if (v.kind === 'line') api.selectLine(v.id as LineId); else api.showFigure(); hooks.selectTab('lines'); }
       }
     } finally { muted--; }
     return true;

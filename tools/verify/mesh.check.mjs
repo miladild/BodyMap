@@ -9,7 +9,7 @@ import { Worker as Thread } from 'node:worker_threads';
 import { bundle, home, need, report, root, sameTriangles } from './lib.mjs';
 
 export const name = 'mesh';
-const ORIGINAL = 'f0f57eb', PACKS = ['skin', 'muscles', 'bones'], ATLAS = join(root, 'app/BodyMap.Shared/wwwroot/atlas');
+const ORIGINAL = 'f0f57eb', PACKS = ['muscles', 'bones'], ATLAS = join(root, 'app/BodyMap.Shared/wwwroot/atlas');
 const LINES = JSON.parse(readFileSync(join(root, 'src/lines3d.json'), 'utf8')); // anchors: [pack, part, vertex], packs in the order of PACKS
 const git = (file) => execFileSync('git', ['-C', home, 'show', `${ORIGINAL}:${file}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 24 });
 
@@ -36,7 +36,7 @@ async function original() {
   let loader, body, main;
   try { [loader, body, main] = ['src/loader.js', 'src/body.js', 'src/main.js'].map(git); } catch { return null; }
   const old = await bundle(`export { fetchPack } from 'old-loader'; export { mergeParts } from 'old-body'; export * as THREE from 'three';`, { stub: { 'old-loader': loader, 'old-body': body } });
-  const raw = await Promise.all(PACKS.map((k) => old.fetchPack(k + '.json'))), ID = { muscles: 0, bones: 512, skin: 1000 };
+  const raw = await Promise.all(PACKS.map((k) => old.fetchPack(k + '.json'))), ID = { muscles: 0, bones: 512 };
   /** The original result; `order(pack, i)` may give the part-local index list to use for part i. */
   const make = (order) => { const parts = {}, geometry = {}; PACKS.forEach((k, n) => { parts[k] = raw[n].map((p, i) => ({ ...p, idx: order?.(k, i) ?? p.idx })); geometry[k] = old.mergeParts(parts[k], ID[k]); }); return { parts, geometry }; };
   const first = make(), { muscles, bones } = first.parts;
@@ -92,7 +92,7 @@ export async function run() {
       for (const [f, g] of [['normal', 'attributes'], ['normalF', 'morphAttributes']]) {
         const off = (k, v) => { const a = g === 'attributes' ? was.geometry[k].attributes.normal.array : was.geometry[k].morphAttributes.normal[0].array, b = now[k][f]; return [0, 1, 2].some((c) => Math.abs(a[v * 3 + c] - b[v * 3 + c]) > 1e-5); };
         for (const k of PACKS) for (let v = 0; v < now[k].aPart.length; v++) if (off(k, v)) flipped++;
-        for (const [id, line] of Object.entries(LINES)) for (const c of line.copies) for (const [pack, part, v] of c.pts) if (off(PACKS[pack], was.parts[PACKS[pack]][part].vo + v)) bad.push(`${how}: the line ${id} hangs on vertex ${v} of ${was.parts[PACKS[pack]][part].n}, whose ${f} changed`);
+        for (const [id, line] of Object.entries(LINES)) for (const c of line.copies) for (const [pack, part, v] of c.pts) if (off(PACKS[pack - 1], was.parts[PACKS[pack - 1]][part].vo + v)) bad.push(`${how}: the line ${id} hangs on vertex ${v} of ${was.parts[PACKS[pack - 1]][part].n}, whose ${f} changed`);
       }
       if (flipped > 1000) bad.push(`${how}: ${flipped} normals differ from the JSON packs by more than rounding`); // 954 today
     }

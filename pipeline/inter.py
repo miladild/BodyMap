@@ -51,7 +51,7 @@ async def main():
         await pg.evaluate("document.querySelector('[data-sex=f]').click()"); await pg.wait_for_timeout(1500)
         print('morph', await pg.evaluate('window.__S.m'))
         await pg.evaluate("document.querySelector('#layers-btn').click()"); await pg.wait_for_timeout(200)
-        await pg.click('#ly-bone'); await pg.click('#ly-skin'); await pg.wait_for_timeout(400)
+        await pg.click('#ly-bone'); await pg.wait_for_timeout(400)
         print('layers', await pg.evaluate('JSON.stringify(window.__S.layers)'))
         await pg.focus('#gl'); c0 = await pg.evaluate('window.__app.V.camera.position.x')
         await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('+'); await pg.wait_for_timeout(500)

@@ -2,7 +2,7 @@
 // describes the format and reads it. It is lossless except for the order of the triangles inside a part, which is changed so
 // that the GPU can reuse more vertices. The file is not compressed itself: its byte streams are laid out for the brotli or
 // gzip that the web host applies in transit.
-//   node tools/pack-bin.mjs dist/skin.json out/skin.bin
+//   node tools/pack-bin.mjs dist/bones.json out/bones.bin
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';

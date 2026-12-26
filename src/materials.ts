@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { CONTACT_GLSL } from './render/contact';
-import marks from './render/skin-marks.json';
 import { tissueTexture } from './render/tissue-texture';
 import type { SharedUniforms } from './types';
 
@@ -10,10 +9,6 @@ float vnoise(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
   return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float hash1(float n){ return fract(sin(n*12.9898)*43758.5453); }
-vec3 bumpD(vec3 surf_pos, vec3 surf_norm, vec2 dh){ // dh: change of the height (metres) to the next pixel in x and y
-  vec3 sx = dFdx(surf_pos), sy = dFdy(surf_pos); vec3 r1 = cross(sy, surf_norm), r2 = cross(surf_norm, sx);
-  float det = dot(sx, r1); vec3 g = sign(det)*(dh.x*r1 + dh.y*r2);
-  return normalize(abs(det)*surf_norm - g); }
 `;
 
 // Shared uniforms for body materials. The conditions that hide a part in a vertex shader below are repeated in render/ranges.ts.
@@ -35,7 +30,7 @@ function addMorph(sh: THREE.WebGLProgramParametersWithUniforms, shared: SharedUn
 }
 
 /* ---------------- light on wet, slightly translucent tissue ---------------- */
-// Changes to three's physical material, shared by muscle, bone and skin:
+// Changes to three's physical material, shared by muscle and bone:
 // - soft shadows from the open directions stored per vertex (mesh/detail/occlusion.ts), for the lamps and for the surroundings, and the finer shade
 //   where parts meet (render/contact.ts);
 // - light that enters and leaves a little farther on: the edge of a shadow is wide and red, and small bumps shade less in red than in blue.
@@ -61,7 +56,7 @@ function tissueLight(sh: THREE.WebGLProgramParametersWithUniforms) {
       vec3 soft = clamp((mix(vec3(dot(geometryNormal, directLight.direction)), vec3(dot(gFlat, directLight.direction)), gScatter * 1.6) + gScatter) / ((1.0 + gScatter) * (1.0 + gScatter)), 0.0, 1.0);
       irradiance = soft * directLight.color;`))
     .replace('#include <lights_fragment_begin>', BEGIN
-      .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= skyShadow( directLight.direction ) * mix( 1.0, gNear.x, 0.6 ) * ( UNROLLED_LOOP_INDEX == 0 ? gNear.y : 1.0 );'))
+      .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= pow( vec3( skyShadow( directLight.direction ) * mix( 1.0, gNear.x, 0.6 ) * ( UNROLLED_LOOP_INDEX == 0 ? gNear.y : 1.0 ) ), 1.0 - gScatter );'))
     .replace('#include <aomap_fragment>', `
   { float see = gSky * gNear.x; vec3 tint = bounce(see, gBody);
     reflectedLight.indirectDiffuse *= tint; float so = clamp(pow(clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0) + see, exp2(-16.0*material.roughness - 1.0)) - 1.0 + see, 0.0, 1.0);
@@ -88,21 +83,23 @@ export function bodyMaterial(kind: 'muscle' | 'bone', pass: 0 | 1, shared: Share
       .replace('#include <common>', `#include <common>
 attribute float aPart; attribute vec4 aFib; attribute vec4 aTis;
 uniform sampler2D uState; uniform sampler2D uTint; uniform float uPass;
-varying vec3 vObj; varying vec3 vFib; varying vec4 vTis; varying vec4 vSt; varying vec4 vTn; varying float vPid; varying vec4 vPe;`)
+varying vec3 vObj; varying vec4 vFib; varying vec4 vTis; varying vec4 vSt; varying vec4 vTn; varying float vPid; varying vec4 vPe;`)
       .replace('#include <project_vertex>', `vec4 pe0 = texelFetch(uState, ivec2(int(aPart) % 1024, 1), 0); vPe = pe0;
   transformed += (texelFetch(uTint, ivec2(int(aPart) % 1024, 1), 0).rgb * 2.0 - 1.0) * pe0.r * 0.018;
 #include <project_vertex>
   ivec2 tc = ivec2(int(aPart) % 1024, int(aPart) / 1024);
   vec4 st = texelFetch(uState, tc, 0); vSt = st; vTn = texelFetch(uTint, tc, 0);
-  vObj = position; vFib = aFib.xyz; vTis = aTis; vPid = aPart;
+  vObj = position; vFib = aFib; vTis = aTis; vPid = aPart;
   bool show = st.b > 0.5 && (uPass < 0.5 ? st.g < 0.5 : st.g > 0.5);
   if (!show) gl_Position = vec4(4.0, 4.0, 4.0, 1.0);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uPass; uniform float uGhostA; uniform float uHL; uniform float uFocus; uniform highp sampler3D uTissue; uniform mat3 normalMatrix;
-varying vec3 vObj; varying vec3 vFib; varying vec4 vTis; varying vec4 vSt; varying vec4 vTn; varying float vPid; varying vec4 vPe;
-${GLSL_NOISE}${isBone ? '' : RELIEF + STRANDS}
-float gRough; float gTend; float gGrain; ${isBone ? 'vec2' : 'vec3'} gBump;`)
+varying vec3 vObj; varying vec4 vFib; varying vec4 vTis; varying vec4 vSt; varying vec4 vTn; varying float vPid; varying vec4 vPe;
+${GLSL_NOISE}${RELIEF}${isBone ? '' : STRANDS}
+float gRough; float gTend; float gGrain; vec3 gBump;`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+gNear = uPass > 0.5 ? vec2(1.0) : contact(vViewPosition.z); if (gHidden) discard;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
 {
   float hv = hash1(floor(vPid + 0.5) + 3.1); vec3 p = vObj; ${isBone ? BONE : MUSCLE}
@@ -115,12 +112,11 @@ float gRough; float gTend; float gGrain; ${isBone ? 'vec2' : 'vec3'} gBump;`)
   diffuseColor.rgb = mix(diffuseColor.rgb, vTn.rgb * (0.32 + 0.6*gGrain), whole);
   gSky = clamp(vSky.w, 0.0, 1.0) * mix(1.0, vTis.x, 0.45);
   if (uPass > 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3,0.5,0.2)))*1.6, 0.55); gSky = 1.0; }
-  gNear = uPass > 0.5 ? vec2(1.0) : contact(vViewPosition.z);
 }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = gRough;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-gFlat = normal; normal = ${isBone ? 'bumpD(-vViewPosition, normal, gBump)' : 'relief(normal, gBump)'};`)
+gFlat = normal; normal = relief(normal, gBump);`)
       .replace('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
 clearcoatNormal = normalize(mix(gFlat, normal, 0.55)); // the film evens out the finest relief`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -163,155 +159,60 @@ vec4 strands(vec3 p, vec3 d, float wide, float px) { // rgb: slope of the height
   sum /= max(all, 1e-6); vec3 s = sum.rgb*2.0 - 1.004; return vec4(s - d*dot(s, d)*0.965, sum.a);
 }`;
 const MUSCLE = /* glsl */`
-  float px = max(length(dFdx(p)), length(dFdy(p))); vec3 d = normalize(vFib + 1e-5); float size = clamp(log(px*3.2/0.00045)/1.163, 0.0, 3.0), kindT = vTn.a; // kindT: 0 muscle, 0.5 tendon or fascia
-  vec3 share = clamp(vec3(1.0 - size, size < 1.0 ? 1.0 : 2.0 - size, size < 1.0 ? 0.6 + 0.4*size : 3.0 - size), 0.0, 1.0); // fine, middle, coarse
+  float px = max(length(dFdx(p)), length(dFdy(p))); vec3 d = normalize(vFib.xyz + 1e-5); float size = clamp(log(px*3.2/0.00045)/1.163, 0.0, 3.0), kindT = vTn.a; // kindT: 0 muscle, 0.5 tendon or fascia
+  float film = vnoise(vec3(dot(p, vec3(9.0,3.0,7.0)), p.yz*11.0) + 20.0); vec3 share = clamp(vec3(1.0 - size, size < 1.0 ? 1.0 : 2.0 - size, size < 1.0 ? 0.6 + 0.4*size : 3.0 - size), 0.0, 1.0); // fine, middle, coarse
   vec4 c3 = share.x > 0.02 ? strands(p, d, 0.00045, px) : vec4(0.0,0.0,0.0,0.45), c2 = share.y > 0.02 ? strands(p + 0.31, d, 0.00145, px) : vec4(0.0,0.0,0.0,0.45), c1 = share.z > 0.02 ? strands(p + 0.57, d, 0.0046, px) : vec4(0.0,0.0,0.0,0.45);
-  vec3 tall = mix(vec3(0.45), vec3(c3.a, c2.a, c1.a), share);
-  if (vTis.w > 0.0 && vTis.w + 0.50*(vnoise(p*45.0) - 0.5) + 1.3*(0.45 - 0.35*tall.x - 0.40*tall.y - 0.25*tall.z) > 0.55) discard; // the edge of a sheet frays into its strands
+  if (vFib.w > 0.5) { vec3 e = vec3(d.x, -d.y, d.z); c1 = mix(c1, strands(p + 1.7, e, 0.0046, px), 0.5); if (share.y > 0.02) c2 = mix(c2, strands(p + 2.3, e, 0.00145, px), 0.5); } // the lower-back fascia: two layers whose fibres cross
+  share *= 1.0 - smoothstep(0.02, 0.15, vTis.y)*smoothstep(0.25, 0.7, length(vec2(length(dFdx(d)), length(dFdy(d))))/max(px, 1e-7)*vec3(0.0043,0.0139,0.0442)); // where the direction turns within one cell of a pattern, its strands break up into flecks, which show where flesh turns into tendon
+  float lie = smoothstep(0.35, 0.9, length(vFib.xyz)); vec3 tall = mix(vec3(0.45), vec3(c3.a, c2.a, c1.a), share*lie); // lie: 0 where the fibres run into the surface and no strands show
+  if (vTis.w > 0.0 && vTis.w + 0.30*(vnoise(p*70.0) - 0.5) + 0.8*(0.45 - 0.45*tall.x - 0.55*tall.y) > 0.80) discard; // the edge of a sheet is not cut straight
   float low = vnoise(p*16.0 + hv*10.0), mid = vnoise(p*46.0 + 5.0);
   float cords = dot(tall, vec3(0.26, 0.42, 0.32)); gGrain = clamp(0.5 + 1.5*(cords - 0.45), 0.0, 1.0);
   gTend = smoothstep(0.12, 0.88, vTis.y + ((tall.y*0.5 + tall.z*0.5) - 0.45)*0.95*smoothstep(0.05, 0.35, vTis.y)*smoothstep(1.0, 0.7, vTis.y) + (low - 0.5)*0.25*vTis.y*(1.0 - vTis.y)*4.0);
   // muscle: dark red with paler, slightly brown bundles; thin pale tissue lies in the grooves between them
-  vec3 m = mix(vec3(0.075,0.004,0.006), vec3(0.350,0.034,0.027), clamp(-0.05 + 1.35*cords + 0.34*(low-0.5) + 0.20*(hv-0.5), 0.0, 1.0));
+  vec3 m = mix(vec3(0.070,0.0065,0.007), vec3(0.330,0.042,0.031), clamp(-0.05 + 1.30*cords + 0.46*(low-0.5) + 0.20*(hv-0.5), 0.0, 1.0));
+  m = mix(m, m*vec3(0.86,1.25,1.30) + vec3(0.012,0.006,0.005), clamp(0.9*(vnoise(vec3(abs(p.x), p.yz)*7.0 + 4.0) - 0.35), 0.0, 1.0)); // browner in places
   m = mix(m, vec3(0.44,0.20,0.15), 0.24*smoothstep(0.32, 0.06, tall.y)*(0.3 + 0.7*mid) + 0.14*smoothstep(0.34, 0.08, tall.x)*mid + 0.20*smoothstep(0.55, 0.95, low + 0.25*(tall.z - 0.45)));
+  m = mix(m, vec3(0.42,0.26,0.225), 0.20*smoothstep(0.42, 0.85, film) + 0.16*smoothstep(0.0, 0.5, vTis.y)); // the thin sheath around the muscle, whitish where it is thicker
   // tendon and fascia: pearly, with fine parallel strands
-  vec3 t = mix(vec3(0.43,0.35,0.26), vec3(0.72,0.67,0.58), clamp(0.10 + 0.55*tall.x + 0.75*tall.y - 0.25*(mid-0.5), 0.0, 1.0));
+  bool sheet = kindT > 0.25; vec3 t = mix(sheet ? vec3(0.375,0.335,0.305) : vec3(0.36,0.285,0.225), sheet ? vec3(0.710,0.692,0.655) : vec3(0.665,0.625,0.560), clamp(0.10 + (0.55*tall.x + 0.75*tall.y)*(1.0 - 0.35*vFib.w) - 0.25*(mid-0.5) + 0.30*(low - 0.5), 0.0, 1.0));
   t = mix(t, t*vec3(1.0,0.80,0.72), 0.5*smoothstep(0.45, 0.8, low)*(1.0 - kindT));
-  if (kindT > 0.25) t = mix(t*vec3(0.88,0.78,0.71), t*0.98, smoothstep(0.15, 0.75, 0.55*low + 0.45*mid + 0.5*(tall.z - 0.45))); // thin places let the muscle below shine through
+  if (kindT > 0.25) t = mix(t*mix(vec3(0.88,0.80,0.77), vec3(1.0), smoothstep(0.1, 0.8, vTis.w)), t*0.98, smoothstep(0.15, 0.75, 0.55*low + 0.45*mid + 0.5*(tall.z - 0.45))); // thin places let the muscle below shine through
+  if (vFib.w > 0.5) t = mix(t, vec3(0.300,0.120,0.100), (0.04 + 0.16*smoothstep(0.35, 0.75, vnoise(p*vec3(26.0,7.0,26.0))))*(1.0 - 0.8*smoothstep(0.0, 0.7, vTis.w)));
   diffuseColor.rgb = mix(m, t, gTend);
   // where two parts meet: loose tissue with some fat
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40,0.235,0.145), 0.35*smoothstep(0.62, 0.30, vTis.x)*(0.5 + 0.5*mid));
-  gBump = (c3.rgb*0.34*share.x + c2.rgb*0.36*share.y + c1.rgb*0.17*share.z)*mix(1.0, 0.5, gTend);
+  gBump = lie*(c3.rgb*0.34*share.x + c2.rgb*0.36*share.y + c1.rgb*0.17*share.z)*mix(1.0, 0.5 - 0.2*vFib.w, gTend);
   gRough = mix(0.50 - 0.12*cords, 0.42 - 0.10*tall.x, gTend) + 0.10*(mid - 0.5);
   gScatter = mix(vec3(0.34,0.09,0.07), vec3(0.22,0.14,0.10), gTend);`;
 const BONE = /* glsl */`
-  float m1 = vnoise(p*38.0), m2 = vnoise(p*150.0 + 7.0), m3 = vnoise(p*9.0 + 2.0), m4 = vnoise(p*620.0), soft = vTis.z;
-  vec3 ivory = mix(vec3(0.60,0.49,0.34), vec3(0.80,0.71,0.56), clamp(m3*0.6 + hv*0.25 + 0.2*m1, 0.0, 1.0));
-  ivory = mix(ivory, vec3(0.50,0.30,0.20), 0.22*smoothstep(0.55, 0.85, m1)*smoothstep(0.3, 0.7, m3));   // traces of blood in the surface
-  ivory *= 0.93 + 0.14*(m2 - 0.5); ivory = mix(ivory, ivory*vec3(0.74,0.62,0.50), 0.55*smoothstep(0.72, 0.95, m4));  // fine pores
-  vec3 gristle = mix(vec3(0.60,0.66,0.66), vec3(0.74,0.76,0.70), m1);                                     // cartilage and discs
-  diffuseColor.rgb = mix(ivory, gristle, soft); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42,0.26,0.17), 0.30*smoothstep(0.60, 0.30, vTis.x));
+  float m1 = vnoise(p*34.0), m3 = vnoise(p*9.0 + 2.0), m5 = vnoise(p*3.7 + 5.0), px = max(length(dFdx(p)), length(dFdy(p))), near = clamp(1.6 - px*1500.0, 0.0, 1.0), soft = vTis.z;
+  vec4 grain = texture(uTissue, vec3(p.x*0.80 + p.y*0.48 - p.z*0.36, p.y*0.60 + p.z*0.80, p.x*0.60 - p.y*0.64 + p.z*0.48)*41.0), dots = texture(uTissue, p*78.0 + 0.37); // grain: a slightly uneven surface, turned so that its raster does not show; dots: small openings for vessels, more of them near the joints
+  float hollow = smoothstep(0.66, 0.30, vTis.x), pit = smoothstep(0.80, 0.93, dots.a)*smoothstep(0.62, 0.84, m1 + 0.25*hollow)*near;
+  vec3 ivory = mix(vec3(0.47,0.385,0.275), vec3(0.735,0.665,0.545), clamp(0.12 + m3*0.55 + m5*0.35 + hv*0.20 + 0.16*(m1 - 0.5), 0.0, 1.0));
+  ivory = mix(ivory, vec3(0.44,0.245,0.150), 0.30*smoothstep(0.52, 0.85, m1)*smoothstep(0.35, 0.75, m3) + 0.22*smoothstep(0.55, 0.95, m5)*m1);   // traces of blood and fat in the surface
+  ivory *= 0.94 + 0.10*grain.a*near; ivory = mix(ivory, ivory*vec3(0.42,0.30,0.22), 0.45*pit);
+  vec3 gristle = mix(vec3(0.52,0.585,0.585), vec3(0.72,0.75,0.69), m1);                                     // cartilage and discs
+  diffuseColor.rgb = mix(ivory, gristle, soft); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36,0.205,0.125), 0.42*hollow*(0.6 + 0.4*m1));
   gTend = 0.0; gGrain = 0.45 + 0.3*m1;
-  gRough = mix(0.56 + 0.14*m2, 0.30, soft); float h = m1*0.0007 + m2*0.00022 + smoothstep(0.75, 0.55, m4)*0.00008; gBump = vec2(dFdx(h), dFdy(h))*(1.0 - 0.8*soft);
-  gScatter = mix(vec3(0.13,0.08,0.05), vec3(0.20,0.18,0.16), soft);`;
+  gRough = mix(0.50 + 0.16*m1 - 0.06*m3, 0.28, soft); gBump = ((grain.rgb*2.0 - 1.004)*0.030 - (dots.rgb*2.0 - 1.004)*0.5*pit)*near*(1.0 - 0.8*soft);
+  gScatter = mix(vec3(0.20,0.13,0.08), vec3(0.22,0.20,0.18), soft);`;
 
-/* ---------------- skin ---------------- */
-// Depth of the skin alone, drawn after the picture's depth has been cleared: the skin then shows its front side once, and covers the muscles
-// that stick out of it here and there in the model.
-export function skinDepthMaterial(shared: SharedUniforms) {
-  const mat = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
-  mat.onBeforeCompile = (sh) => addMorph(sh, shared);
-  mat.customProgramCacheKey = () => 'skindepth';
-  return mat;
-}
-// Below half strength a thin veil that lets the muscles show, from there on it closes and becomes skin. The tone, the mottling, the pores and
-// the redder places (mouth, nose, cheeks, elbows, knees, knuckles, finger tips, toes, heels) are painted by position; the model has only the shape.
-export function skinMaterial(shared: SharedUniforms) {
-  const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.45, transparent: true, depthWrite: false, side: THREE.FrontSide });
-  mat.userData.op = { value: 0.35 };
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uSkinOp = mat.userData.op; for (const k of ['uTissue', 'uContact', 'uContactAt'] as const) sh.uniforms[k] = shared[k];
-    tissueLight(sh);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uSkinOp; uniform highp sampler3D uTissue; uniform mat3 normalMatrix; varying vec3 vObj; float gRough; vec3 gBump; float gBlood; float gWet = 0.0; float gEye = 0.0; vec3 gBall;
-${GLSL_NOISE}${RELIEF}${MARKS}
-float spot(vec3 p, vec3 c, vec3 r) { vec3 d = (vec3(abs(p.x), p.yz) - c)/r; return exp(-dot(d,d)); }`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
-{ vec3 p = vObj; ${SKIN} }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = gRough;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\ngFlat = normal; normal = relief(normal, gBump); if (gEye > 0.0) gFlat = normal = normalize(mix(normal, normalMatrix * gBall, gEye));')
-      .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\nclearcoatNormal = gFlat;')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = mix(material.clearcoat, 1.0, gWet); material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.05, gWet);')
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
-{ float nv = clamp(dot(gFlat, normalize(vViewPosition)), 0.0, 1.0), fr = pow(1.0-nv, 2.4), solid = smoothstep(0.40, 0.90, uSkinOp);
-  vec3 fn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-  fr *= smoothstep(0.25, 0.7, abs(dot(fn, gFlat)));   // suppress glints on folded slivers
-  vec3 veil = gl_FragColor.rgb*0.7 + vec3(0.62,0.50,0.44)*fr*0.55;
-  gl_FragColor.rgb = mix(veil, gl_FragColor.rgb, solid);
-  gl_FragColor.a = mix(uSkinOp * (0.06 + 0.80*fr), 1.0, solid); }`);
-    addMorph(sh, shared);
-  };
-  return mat;
-}
-// Eyes, brows, lips and nails: painted onto the shapes that pipeline/skinface.py and skinlimbs.py give the skin, at the places they wrote to
-// skin-marks.json. Lengths in millimetres, from the point 1.5 m up in the middle; both sides alike.
-const f1 = (x: number) => x.toFixed(5), v3 = (a: number[], k = 1) => `vec3(${a.map(x => f1(x * k)).join(', ')})`, { nails, eye, ball, corners } = marks;
-const MARKS = /* glsl */`
-const vec3 NAIL[${nails.length * 3}] = vec3[](${nails.flatMap(n => [v3(n.at), v3(n.along.map(x => x / n.half[0])), v3(n.up)]).join(', ')});
-const float WIDE[${nails.length}] = float[](${nails.map(n => f1(1 / n.half[1])).join(', ')});
-vec2 lids(float x) { float t = clamp((x - ${f1(corners[0] * 1000)})/${f1((corners[1] - corners[0]) * 1000)}, 0.0, 1.0), arc = clamp(4.0*t*(1.0 - t), 0.0, 1.0), mid = 39.6 + 2.2*t; return vec2(mid + 3.9*pow(arc, 0.72)*(1.06 - 0.12*t), mid - 3.6*pow(arc, 0.85)*(0.9 + 0.2*t)); }
-float band(float a, float b, float x) { return smoothstep(a, b, x); }
-void face(vec3 p, float mid, inout vec3 tone, inout float rough, inout vec3 slope) {
-  vec3 m = vec3(abs(p.x), p.y - 1.5, p.z)*1000.0; if (m.y < -70.0 || m.y > 165.0) return;
-  // short hair on the scalp: only a shadow with fine dots
-  float line = mix(mix(-8.0, 34.0, band(0.0, 52.0, m.z)), mix(70.0, 126.0, band(100.0, 172.0, m.z)), band(52.0, 100.0, m.z)), ear = length((m - vec3(78.0, 32.0, 80.0))/vec3(13.0, 36.0, 24.0));
-  float hair = band(-7.0, 9.0, m.y - line + 9.0*(mid - 0.5))*band(0.95, 1.2, ear)*band(0.0, 30.0, 175.0 - m.z);
-  tone = mix(tone, vec3(0.085,0.060,0.047), hair*(0.42 + 0.30*(vnoise(p*1900.0) - 0.4)));
-  if (m.z < 110.0) return;
-  // lips
-  float t = clamp(m.x/24.5, 0.0, 1.0), up = -16.8 + 8.3*(1.0 - pow(t, 1.7)) - 1.3*exp(-m.x*m.x/9.0), low = -16.8 - 9.4*pow(1.0 - t*t, 0.8), lip = band(-1.0, 0.8, up - m.y)*band(-1.4, 1.0, m.y - low)*band(25.5, 22.5, m.x)*band(160.0, 170.0, m.z);
-  tone = mix(tone, vec3(0.40,0.155,0.120)*(0.86 + 0.28*vnoise(vec3(m.x*1.9, m.y*0.25, 3.0))), 0.62*lip); rough = mix(rough, 0.36, lip); gWet = 0.35*lip; slope = mix(slope, vec3(0.10*(vnoise(vec3(m.x*2.2, m.y*0.22, 1.0)) - 0.5), 0.0, 0.0), lip);
-  tone = mix(tone, vec3(0.13,0.035,0.028), 0.75*exp(-pow((m.y + 16.9)/0.55, 2.0))*band(24.5, 20.0, m.x)*band(160.0, 170.0, m.z));
-  // brows
-  float b = (m.x - 13.0)/38.0, arch = 56.0 + 9.0*b - 11.0*b*b*b, thick = 3.3*band(0.0, 0.10, b)*band(1.02, 0.45, b) + 0.2, off = (m.y - arch)/thick;
-  if (b > -0.05 && b < 1.05 && abs(off) < 2.0) { float turn = mix(0.95, 0.10, clamp(b*1.4, 0.0, 1.0)); vec2 h = vec2(m.x*cos(turn) + m.y*sin(turn), m.y*cos(turn) - m.x*sin(turn)); float strands = vnoise(vec3(h.x*0.28, h.y*2.6, 1.0))*0.65 + vnoise(vec3(h.x*0.45, h.y*4.6, 7.0))*0.35;
-    tone = mix(tone, vec3(0.085,0.052,0.037), 0.62*band(1.5, 0.1, abs(off))*band(-0.04, 0.06, b)*band(0.22, 0.60, strands + 0.24)); }
-  // eyes
-  vec3 e = m - ${v3([eye[0], eye[1] - 1.5, eye[2]], 1000)}; if (dot(e, e) > 900.0) return;
-  vec2 lid = lids(m.x); vec3 r = e/${v3(ball, 1000)}; float open = min(lid.x - m.y, m.y - lid.y), wide = band(${f1(corners[0] * 1000 - 0.6)}, ${f1(corners[0] * 1000 + 1.5)}, m.x)*band(${f1(corners[1] * 1000 + 0.6)}, ${f1(corners[1] * 1000 - 1.5)}, m.x)*band(158.0, 162.0, m.z);
-  gEye = band(-0.35, 0.35, open)*wide;
-  tone = mix(tone, vec3(0.035,0.020,0.016), (0.62*band(1.4, 0.2, abs(m.y - lid.x - 0.4)) + 0.20*band(1.0, 0.2, abs(m.y - lid.y + 0.4)))*wide*(1.0 - gEye)); // the lashes, as a line
-  tone = mix(tone, tone*vec3(0.80,0.62,0.60), 0.5*band(14.0, 4.0, abs(e.y + 1.0))*band(20.0, 12.0, abs(e.x))*(1.0 - gEye));
-  if (gEye > 0.0) {
-    vec2 q = e.xy + vec2(0.6, 0.0); float d = length(q), a = atan(q.y, q.x), ray = vnoise(vec3(a*9.0, d*0.8, 2.0)), corner = band(20.5, 17.0, m.x);
-    vec3 white = mix(vec3(0.50,0.455,0.415), vec3(0.58,0.30,0.25), 0.30*band(6.0, 13.0, abs(q.x)) + 0.85*corner), iris = mix(vec3(0.085,0.040,0.018), vec3(0.25,0.135,0.055), ray*band(5.6, 2.2, d) + 0.25*ray);
-    iris = mix(iris, vec3(0.02,0.012,0.008), band(5.0, 6.0, d)); iris = mix(iris, vec3(0.004), band(2.3, 1.9, d));
-    vec3 look = mix(iris, white, band(5.7, 6.3, d))*(0.32 + 0.68*band(-0.2, 4.2, lid.x - m.y));
-    tone = mix(tone, look, gEye); rough = mix(rough, 0.28, gEye); gWet = max(gWet, gEye); slope *= 1.0 - gEye; gBall = normalize(r/${v3(ball, 1000)})*vec3(p.x < 0.0 ? -1.0 : 1.0, 1.0, 1.0);
-  }
-}
-void nails(vec3 p, inout vec3 tone, inout float rough, inout vec3 slope) {
-  vec3 m = vec3(abs(p.x), p.yz); int from = m.y < 0.05 && m.z > 0.16 ? 5 : m.x > 0.2 && m.y < 0.78 ? 0 : 10;
-  for (int i = from; i < min(from + 5, ${nails.length}); i++) {
-    vec3 q = m - NAIL[i*3], along = NAIL[i*3 + 1], up = NAIL[i*3 + 2]; if (dot(q, q) > 0.0003) continue; if (dot(q, up) < -0.0045) continue;
-    float u = dot(q, along), v = dot(q, normalize(cross(along, up)))*WIDE[i], s = max(pow(abs(u), 3.0), 0.0) + pow(abs(v), 3.0) + max(0.0, -u)*v*v*0.5, on = band(1.10, 0.92, s), rim = band(0.55, 1.0, s)*band(1.75, 1.05, s);
-    vec3 plate = mix(vec3(0.60,0.36,0.29), vec3(0.68,0.52,0.45), band(-0.55, -0.85, u + 0.35*v*v)); plate = mix(plate, vec3(0.74,0.68,0.60), band(0.74, 0.86, u));
-    tone = mix(tone*(1.0 - 0.35*rim), plate, on); rough = mix(rough, 0.30, on); gWet = max(gWet, 0.45*on); slope *= 1.0 - on;
-  }
-}`;
-const SKIN = /* glsl */`
-  float px = max(length(dFdx(p)), length(dFdy(p))), low = vnoise(p*11.0), mid = vnoise(p*48.0 + 3.0), fine = vnoise(p*190.0), wide = vnoise(p*4.0 + 9.0);
-  float near = clamp(1.6 - px*2600.0, 0.0, 1.0); // pores only where they are wider than a pixel or so
-  vec4 pores = texture(uTissue, p*230.0), creases = texture(uTissue, p*62.0 + 0.3);
-  gBlood = 0.45*spot(p, vec3(0.040,1.512,0.165), vec3(0.020,0.018,0.03)) + 0.6*spot(p, vec3(0.0,1.518,0.206), vec3(0.013,0.013,0.02)) + 0.7*spot(p, vec3(0.080,1.535,0.075), vec3(0.012,0.034,0.03))
-    + 0.55*spot(p, vec3(0.083,0.430,0.125), vec3(0.032,0.036,0.05)) + 0.6*spot(p, vec3(0.225,1.060,0.030), vec3(0.03,0.035,0.035)) + 0.45*spot(p, vec3(0.262,0.745,0.115), vec3(0.035,0.016,0.03))
-    + 0.6*spot(p, vec3(0.270,0.680,0.180), vec3(0.06,0.020,0.03)) + 0.35*spot(p, vec3(0.262,0.780,0.150), vec3(0.04,0.05,0.03)) + 0.6*spot(p, vec3(0.105,0.0,0.215), vec3(0.06,0.03,0.035)) + 0.6*spot(p, vec3(0.080,0.010,0.010), vec3(0.04,0.03,0.03));
-  vec3 tone = mix(vec3(0.44,0.245,0.165), vec3(0.60,0.375,0.275), clamp(0.45*low + 0.30*mid + 0.45*wide - 0.10, 0.0, 1.0));
-  tone = mix(tone, vec3(0.50,0.185,0.130), clamp(0.55*gBlood + 0.16*(fine - 0.5) + 0.12*(mid - 0.45) + 0.10*(low - 0.5), 0.0, 1.0));
-  tone *= 0.93 + 0.14*pores.a*near;
-  { vec3 c = p/0.021, i = floor(c); float pick = h13(i + 31.7); if (pick > 0.86) { vec3 at = 0.2 + 0.6*vec3(h13(i + 1.3), h13(i + 5.1), h13(i + 9.7)); float d = length(c - i - at)*21.0; tone = mix(tone, vec3(0.17,0.075,0.045), 0.7*smoothstep(0.5 + 5.0*(pick - 0.86), 0.2, d)); } } // a mole here and there
-  gBump = ((pores.rgb*2.0 - 1.004)*0.30 + (creases.rgb*2.0 - 1.004)*0.12)*near; gRough = 0.49 - 0.06*pores.a*near + 0.10*(mid - 0.5) - 0.03*spot(p, vec3(0.0,1.53,0.20), vec3(0.03,0.03,0.04)) + 0.09*spot(p, vec3(0.0,1.60,0.15), vec3(0.07,0.035,0.06));
-  face(p, mid, tone, gRough, gBump); nails(p, tone, gRough, gBump);
-  diffuseColor.rgb = tone; gBody = tone;
-  gScatter = mix(vec3(0.30,0.11,0.07), vec3(0.10), gEye); gSky = 1.0 - 0.62*(1.0 - clamp(vSky.w, 0.0, 1.0)); // the cubes of 4 mm behind it take a shallow hollow for a deep one, which looked like a bruise
-  gNear = uSkinOp > 0.42 ? contact(vViewPosition.z) : vec2(1.0);`;
-
-// Direction of the surface as a colour, for the shade in narrow places (render/contact.ts): the solid parts, or the closed skin.
-export function facingMaterial(shared: SharedUniforms, skin?: boolean) {
+// Direction of the surface as a colour, for the shade in narrow places (render/contact.ts), of the solid parts.
+export function facingMaterial(shared: SharedUniforms) {
   const mat = new THREE.MeshNormalMaterial();
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared);
-    if (!skin) sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
 attribute float aPart; attribute vec4 aTis; varying float vRim; uniform sampler2D uState; uniform sampler2D uTint;`)
       .replace('#include <project_vertex>', `vec4 pe = texelFetch(uState, ivec2(int(aPart) % 1024, 1), 0), st = texelFetch(uState, ivec2(int(aPart) % 1024, 0), 0);
   transformed += (texelFetch(uTint, ivec2(int(aPart) % 1024, 1), 0).rgb * 2.0 - 1.0) * pe.r * 0.018;
 #include <project_vertex>
   vRim = aTis.w; if (st.b < 0.5 || st.g > 0.5) gl_Position = vec4(4.0,4.0,4.0,1.0);`);
-    if (!skin) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vRim;\nvoid main() {\n\tif (vRim > 0.55) discard; // the frayed edge of a sheet, as in MUSCLE');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vRim;\nvoid main() {\n\tif (vRim > 0.55) discard; // the frayed edge of a sheet, as in MUSCLE');
     addMorph(sh, shared);
   };
-  mat.customProgramCacheKey = () => 'facing' + (skin ? 's' : '');
+  mat.customProgramCacheKey = () => 'facing';
   return mat;
 }
 

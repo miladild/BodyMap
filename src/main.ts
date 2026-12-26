@@ -3,7 +3,7 @@ import { loadBody, type Body, type PackName } from './mesh';
 import { bodyGeometry } from './body';
 import { createContact } from './render/contact';
 import { createViewer, reduceMotion, setSmoothMotion } from './viewer';
-import { bodyMaterial, facingMaterial, skinDepthMaterial, skinMaterial, makeShared, idMaterial, ghostDepthMaterial, lineMaterial } from './materials';
+import { bodyMaterial, facingMaterial, makeShared, idMaterial, ghostDepthMaterial, lineMaterial } from './materials';
 import { createHover } from './render/hover';
 import { moreOf, type Keep } from './render/pacing';
 import { PartMesh, partPack, trackParts, type PartPack } from './render/part-mesh';
@@ -34,8 +34,8 @@ type DepthKey = 's' | 'd'; type Sex = 'm' | 'f'; type CamName = 'front' | 'back'
 type Rect = [x0: number, y0: number, x1: number, y1: number];
 interface AppState {
   peel: number; ghostRemoved: boolean; labels: boolean; hidden: Set<number>; solo: Set<number>; autoPeeled: boolean; sex: Sex; m: number; depth: DepthKey;
-  sel: LineId[]; primary: LineId | null; step: number; playing: boolean; layers: Record<'skin' | 'sup' | 'deep' | 'fas' | 'bone', boolean>;
-  skinOp: number; hover: number; found: Set<number>; hot: Set<number>; // hot: muscles lit while an entry of a list is hovered or focused
+  sel: LineId[]; primary: LineId | null; step: number; playing: boolean; layers: Record<'sup' | 'deep' | 'fas' | 'bone', boolean>;
+  hover: number; found: Set<number>; hot: Set<number>; // hot: muscles lit while an entry of a list is hovered or focused
   spin: boolean;
   train: TrainState | null; // exercise shown on the figure; it goes before the selected lines, which come back when it ends
   mus: Explore | null;      // muscle (or bone) being explored; it goes before the exercise and the lines
@@ -73,7 +73,7 @@ const $ = <E extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const EVC: Record<Evidence, string> = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' };
 const EVL: Record<Evidence, string> = { strong: 'Strong', partial: 'Partial', moderate: 'Moderate', none: 'Not supported', na: 'Not assessed' };
 const DEEP_LINES: Partial<Record<LineId, number>> = { DFL: 1 };
-const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: ['SPL'], primary: 'SPL', step: -1, playing: false, layers: { skin: true, sup: true, deep: true, fas: true, bone: true }, skinOp: 0.35, hover: -1, found: new Set(), hot: new Set(), spin: false, train: null, mus: null };
+const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: [], primary: null, step: -1, playing: false, layers: { sup: true, deep: true, fas: true, bone: true }, hover: -1, found: new Set(), hot: new Set(), spin: false, train: null, mus: null };
 window.__S = S;
 let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null, learnUI: LearnUI | null = null, sessionUI: SessionUI | null = null;
 let views: Views | null = null; // Back and Forward, favourites, the URL (src/history)
@@ -103,8 +103,8 @@ const stateTex = new THREE.DataTexture(sd, STW, 2); const tintTex = new THREE.Da
 const shared = makeShared(stateTex, tintTex);
 const labelScene = new THREE.Scene(); trackParts(labelScene);
 const contact = V && fineMesh() ? createContact(V.renderer, shared) : null; // shade in narrow places, left out while the GPU does not keep up
-if (contact) V.onBefore = () => contact.draw(V.camera, V.rig.children[0] as THREE.DirectionalLight, V.slow ? null : closedSkin() ? contact.skin : contact.parts);
-let MUSP: Part[] = [], BONEP: Part[] = [], SKINP: Part[] = [], meshes: THREE.Mesh[] = [], skinMesh = null as unknown as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>, skinDepth = null as unknown as THREE.Mesh; const ALLP: Part[] = [];
+if (contact) V.onBefore = () => contact.draw(V.camera, V.rig.children[0] as THREE.DirectionalLight, !V.slow);
+let MUSP: Part[] = [], BONEP: Part[] = [], meshes: THREE.Mesh[] = []; const ALLP: Part[] = [];
 const lineObjs = {} as Record<LineId, LineObj>;   // id -> {tubes:[{mesh,dim,len}], nodes:[...], bbox}
 const labelsEl = $('#labels');
 labelsEl.addEventListener('wheel', e => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
@@ -113,7 +113,7 @@ const leadSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); l
 const partByGid = new Map<number, Part>();
 
 /* ---------------- loading ---------------- */
-const prog: Record<PackName, number> = { skin: 0, muscles: 0, bones: 0 }; const W8: Record<PackName, number> = { skin: 2.1, muscles: 7.9, bones: 2.7 };
+const prog: Record<PackName, number> = { muscles: 0, bones: 0 }; const W8: Record<PackName, number> = { muscles: 7.9, bones: 2.7 };
 function setProg(stage?: string) {
   const tot = (Object.keys(W8) as PackName[]).reduce((s, k) => s + W8[k] * prog[k], 0) / Object.values(W8).reduce((a, b) => a + b, 0);
   $('#ld-bar').style.width = (tot * 90).toFixed(1) + '%'; $('#ld-p').setAttribute('aria-valuenow', String(Math.round(tot * 90)));
@@ -126,7 +126,7 @@ async function boot() {
   const t0 = performance.now(); if (V) V.paused = true; // no frames behind the loading screen: the first one would compile the floor's shader and hold everything up
   try {
     const url = (k: PackName) => $('#stage').dataset[k] ?? k + '.json';
-    const loading = loadBody({ skin: url('skin'), muscles: url('muscles'), bones: url('bones') }, (k, f) => { prog[k] = f; if (!window.FAIL) setProg(); }, fineMesh());
+    const loading = loadBody({ muscles: url('muscles'), bones: url('bones') }, (k, f) => { prog[k] = f; if (!window.FAIL) setProg(); }, fineMesh());
     loading.catch(() => {}); // reported below
     await pause(); V.prepare(); // holds up the page, so the downloads start first
     const body = await loading;
@@ -153,8 +153,7 @@ async function compileShaders() {
 
 async function build(body: Body) { // ALLP is filled at the end: until then the rest of the app takes the model as not loaded
   let since = performance.now(); const breathe = async () => { if (performance.now() - since > 12) { await pause(); since = performance.now(); } };
-  MUSP = body.muscles.parts as Part[]; BONEP = body.bones.parts as Part[]; SKINP = body.skin.parts as Part[];
-  const gs = bodyGeometry(body.drawn.skin[0]);
+  MUSP = body.muscles.parts as Part[]; BONEP = body.bones.parts as Part[];
   MUSP.forEach(p => { p.grp = 'm'; partByGid.set(p.gid, p); });
   BONEP.forEach(p => { p.grp = 'b'; partByGid.set(p.gid, p); });
   // static per-part tint alpha = kind (tendon/fascia)
@@ -163,22 +162,17 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   const mk = (scene: THREE.Scene, pass: Pass, order: number, mat: (kind: 'muscle' | 'bone') => THREE.Material, ps: PartPack[] = packs) => ps.forEach(pk => { const m = new PartMesh(pk, mat(muscles.includes(pk) ? 'muscle' : 'bone'), pass); m.renderOrder = order; scene.add(m); });
   mk(V.scene, PASS.solid, 0, k => bodyMaterial(k, 0, shared));
   mk(V.scene, PASS.ghostDepth, 1, k => ghostDepthMaterial(shared, k === 'muscle' ? 1.0 : 0.5)); mk(V.scene, PASS.ghost, 3, k => bodyMaterial(k, 1, shared));
-  const sk = body.drawn.skin[0].parts[0]; gs.setDrawRange(sk.fineNf ? sk.fineIo : sk.io, (sk.fineNf || sk.nf) * 3);
-  skinMesh = new THREE.Mesh(gs, skinMaterial(shared)); skinMesh.frustumCulled = false; V.scene.add(skinMesh);
-  skinDepth = new THREE.Mesh(gs, skinDepthMaterial(shared)); skinDepth.frustumCulled = false; V.scene.add(skinDepth);
-  skinDepth.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
-  skinMesh.material.userData.op.value = S.skinOp;
   const idm = idMaterial(shared), ids = idMaterial(shared, true);
   mk(V.pickScene, PASS.pick, 0, () => idm); mk(labelScene, PASS.label, 0, () => ids, muscles);
-  if (contact) { const face = facingMaterial(shared), over = new THREE.Mesh(gs, facingMaterial(shared, true)); mk(contact.parts, PASS.solid, 0, () => face); over.frustumCulled = false; contact.skin.add(over); }
+  if (contact) { const face = facingMaterial(shared); mk(contact.parts, PASS.solid, 0, () => face); }
   initDissect(body.lift);
   for (const line of LINES) { await breathe(); buildLine(line); }
   await breathe(); ALLP.push(...all);
   V.frameHooks.push(tick);
   V.onAfter = updLabels; watchCovers();
   // stats
-  let tris = 0; [MUSP, BONEP, SKINP].forEach(ps => ps.forEach(p => tris += p.nf));
-  window.__stats = { tris, parts: ALLP.length + 1 };
+  let tris = 0; [MUSP, BONEP].forEach(ps => ps.forEach(p => tris += p.nf));
+  window.__stats = { tris, parts: ALLP.length };
   applyAll(true);
   camPreset('q', true);
   renderList(); renderDetail();
@@ -193,7 +187,7 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
 const NODE_GEO = {
   circle: new THREE.SphereGeometry(1, 20, 14), square: new THREE.BoxGeometry(1.5, 1.5, 1.5), diamond: new THREE.OctahedronGeometry(1.35), hex: new THREE.CylinderGeometry(1.15, 1.15, 1.1, 6),
 };
-const PACKS = () => [SKINP, MUSP, BONEP];
+const PACKS = () => [[], MUSP, BONEP]; // numbered as in lines3d.json, where 0 was the skin
 const OFF = 0.0045;
 function anchorPos(ref: AnchorRef, female: boolean) {
   const p = PACKS()[ref[0]][ref[1]]; const i = ref[2] * 3;
@@ -265,13 +259,6 @@ const partState = createPartState({
 });
 const HL = partState.colors; // highlighted parts and their colours
 const pulseParts = partState.pulse;
-const closedSkin = () => !!skinMesh?.visible && skinMesh.material.userData.op.value > 0.42;
-function applySkin() {
-  skinMesh.visible = skinDepth.visible = !S.mus && S.layers.skin && S.skinOp > 0.001;
-  skinMesh.material.userData.op.value = S.skinOp * (S.sel.length || S.train || S.peel || S.solo.size ? 0.7 : 1);
-  const covered = closedSkin() && skinMesh.material.userData.op.value > 0.99; for (const m of V.scene.children) if (m instanceof PartMesh) m.covered = covered; // skin at full strength
-  skinMesh.renderOrder = closedSkin() ? 4.5 : 9; skinDepth.renderOrder = skinMesh.renderOrder - 0.2; // skin that closes lies under the lines, a veil over them
-}
 function applyAll(instant?: boolean) {
   if (!ALLP.length) return; // build() calls it when the model is there
   HL.clear();
@@ -281,7 +268,6 @@ function applyAll(instant?: boolean) {
   else [S.primary, ...S.sel.filter(x => x !== S.primary)].forEach(id => { if (!id) return; const c = new THREE.Color(LBY[id].color); L3D[id].hl.forEach(pi => { if (!HL.has(pi)) HL.set(pi, c); }); });
   S.hot.forEach(g => HL.set(g, MUS_PREVIEW));
   partState.apply(ALLP, instant);
-  applySkin();
   const chain = chainOn();
   LINES.forEach(l => {
     const o = lineObjs[l.id]; const on = chain ? chain.draw.includes(l.id) : !S.mus && !S.train && S.sel.includes(l.id); o.group.visible = on;
@@ -513,7 +499,8 @@ function keepFigure() {
 }
 function clearLines() { S.sel = []; S.primary = null; S.step = -1; autoDepth(); afterSel(); }
 $('#all').addEventListener('click', () => { stopPlay(); leaveMuscle(); endTrain(); S.sel = LINES.map(l => l.id); if (!S.primary) S.primary = 'SPL'; afterSel(); if (V) camPreset('q'); announce('All eleven lines shown'); });
-$('#clear').addEventListener('click', () => { stopPlay(); leaveMuscle(); endTrain(); clearLines(); announce('All lines cleared'); });
+function showFigure() { stopPlay(); leaveMuscle(); endTrain(); clearLines(); } // the figure alone, as at the start
+$('#clear').addEventListener('click', () => { showFigure(); announce('All lines cleared'); });
 
 const detail = $('#detail');
 function stationSide(line: Line, i: number) {
@@ -601,11 +588,10 @@ document.querySelectorAll<HTMLElement>('[data-depth]').forEach(b => b.addEventLi
 const lbtn = $('#layers-btn'), lpop = $('#lpop');
 lbtn.addEventListener('click', () => { const on = !lpop.classList.contains('on'); lpop.classList.toggle('on', on); lbtn.setAttribute('aria-expanded', String(on)); });
 document.addEventListener('click', e => { if (!lpop.contains(e.target as Node) && e.target !== lbtn && lpop.classList.contains('on')) { lpop.classList.remove('on'); lbtn.setAttribute('aria-expanded', 'false'); } });
-([['skin', 'ly-skin'], ['fas', 'ly-fas'], ['bone', 'ly-bone']] as const).forEach(([k, id]) => $('#' + id).addEventListener('change', e => {
+([['fas', 'ly-fas'], ['bone', 'ly-bone']] as const).forEach(([k, id]) => $('#' + id).addEventListener('change', e => {
   S.layers[k] = (e.target as HTMLInputElement).checked;
   V && ALLP.length && applyAll();
 }));
-$('#ly-skinop').addEventListener('input', e => { S.skinOp = +(e.target as HTMLInputElement).value / 100; if (S.skinOp > 0 && !S.layers.skin) { S.layers.skin = true; $<HTMLInputElement>('#ly-skin').checked = true; } if (ALLP.length) { applySkin(); lastInteract = performance.now(); V.request(); } });
 
 /* ---------------- sex ---------------- */
 document.querySelectorAll<HTMLElement>('[data-sex]').forEach(b => b.addEventListener('click', () => {
@@ -768,7 +754,7 @@ const panelHooks: PanelHooks = {
 };
 cardBack.addEventListener('click', () => { const h = cardHistory.pop(); if (h) openCard(h.p, null, { side: h.side, hop: true, back: true, keep: cardHistory.length ? '.cback' : undefined }); });
 
-/* ---- exploring one muscle: chosen in amber, what it connects to in blue, the rest faded, lines and skin out of the way ---- */
+/* ---- exploring one muscle: chosen in amber, what it connects to in blue, the rest faded, lines out of the way ---- */
 const MUS_SEL = new THREE.Color('#ffab14'), MUS_LIT = new THREE.Color('#2fb8ff'), MUS_PREVIEW = new THREE.Color('#7dff6a');
 function partName(p: Part) { return p.grp === 'b' ? p.n : p.row; }
 function sideOf(p: Part): SideChoice { return p.s === 'C' ? 'B' : p.s; }
@@ -1078,7 +1064,7 @@ if (V) {
 /* ---------------- go ---------------- */
 const api: AppApi = {
   V, canvas, parts: () => ALLP, rows: () => ROWS, nameOf, pick: (x, y) => ALLP.length ? partByGid.get(V.pick(x, y)) : undefined, morph: () => S.m, peel: () => S.peel, primaryLine: () => S.primary,
-  focusParts: ps => focusParts(ps), openCard: (p, from) => openCard(p, from), selectLine: selectOnly, camPreset: k => camPreset(k), setTrain, stopPlay, announce, showChain, chain: () => S.train?.chain ?? null, walkChain, light, comparing: () => !!S.train?.both,
+  focusParts: ps => focusParts(ps), openCard: (p, from) => openCard(p, from), selectLine: selectOnly, showFigure, camPreset: k => camPreset(k), setTrain, stopPlay, announce, showChain, chain: () => S.train?.chain ?? null, walkChain, light, comparing: () => !!S.train?.both,
   keepFigure, tourStation: (id, i) => { if (S.primary !== id || S.sel.length !== 1) { if (views) views.mute(() => selectOnly(id)); else selectOnly(id); } focusStation(i); },
 };
 const nav = V ? createNav(api) : null;

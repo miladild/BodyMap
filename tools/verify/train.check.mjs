@@ -35,7 +35,7 @@ export async function run() {
 
   /* ---- on the figure ---- */
   step('figure', () => {
-    eq('at the start', [S.peel, S.train, S.sel], [0, null, ['SPL']]);
+    eq('at the start', [S.peel, S.train, S.sel], [0, null, []]); api.selectLine('SPL');
     show('Barbell back squat'); eq('squat: peel level', S.peel, 1); eq('squat: main muscles', ['vastLat', 'vastInt', 'gluteMax'].map(states), ['solid', 'solid', 'solid']);
     eq('squat: other solid muscles', muscleParts.filter((p) => p._st === 'solid' && !S.train.primary.has(p.k) && !S.train.secondary.has(p.k)).map((p) => p.n), []);
     eq('squat: bones', [...new Set(api.parts().filter((p) => p.grp === 'b').map((p) => p._st))], ['ghost']); eq('squat: superficial muscles that do not work', states('sartorius'), 'rghost');

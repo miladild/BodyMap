@@ -34,21 +34,22 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
   // lights follow camera azimuth so the figure is always well lit
   const rig = new THREE.Group(); rig.add(key, fill, rim, rim2, key.target, fill.target, rim.target, rim2.target); scene.add(rig, hemi);
   [key, fill, rim, rim2].forEach(l => l.target.position.set(0, 0.95, 0));
-  // floor: radial vignette disc + rings + contact shadow
+  // floor: pool of light + rings + shadow of the soles and the body
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { uShadowW: { value: 0.32 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv*2.0-1.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: `varying vec2 vUv; uniform float uShadowW;
-      void main(){ float r = length(vUv*2.2);
-        float disc = smoothstep(1.0, 0.15, r) * 0.20;
-        float ring = 0.0; for (int i=1;i<5;i++){ float rr = float(i)*0.24; ring += smoothstep(0.010,0.0,abs(r-rr)) * (0.22 - float(i)*0.035); }
+      float foot(vec2 p){ vec2 a = vec2(0.076, 0.012), d = vec2(0.030, 0.175); p.x = abs(p.x); return length(p - a - d*clamp(dot(p - a, d)/dot(d, d), 0.0, 1.0)); } // metres to the middle line of the nearer sole
+      void main(){ float r = length(vUv*2.2); vec2 m = vec2(vUv.x, -vUv.y)*2.2;
+        float pool = exp(-r*r*2.6); // light on the ground around the figure
+        float ring = 0.0; for (int i=1;i<5;i++){ float rr = float(i)*0.24; ring += smoothstep(0.006,0.0,abs(r-rr)) * (0.16 - float(i)*0.028); }
         ring *= smoothstep(1.05,0.6,r);
-        float tick = step(0.985, abs(cos(atan(vUv.y,vUv.x)*36.0))) * smoothstep(0.012,0.0,abs(r-0.96)) * 0.35;
-        vec2 s = vUv*2.2/vec2(uShadowW*1.15, uShadowW*0.62); float sh = exp(-dot(s,s)*1.6)*0.85;
-        vec3 col = vec3(0.84,0.75,0.60);
-        float a = disc*0.25 + ring + tick;
-        gl_FragColor = vec4(mix(col*a, vec3(0.0), sh), max(a, sh)); }`,
+        float tick = step(0.985, abs(cos(atan(vUv.y,vUv.x)*36.0))) * smoothstep(0.010,0.0,abs(r-0.96)) * 0.30;
+        float d = foot(m); vec2 s = m/vec2(uShadowW*1.25, uShadowW*0.95) - vec2(0.0, 0.25);
+        float sh = 1.0 - (1.0 - 0.80*exp(-pow(d/0.042, 2.0)))*(1.0 - 0.45*exp(-d*d/0.012))*(1.0 - 0.42*exp(-dot(s,s)*1.5)); // under the soles, around them, and of the whole body
+        vec3 ground = vec3(0.150,0.168,0.205); float g = pool*0.62, line = ring + tick, a = g + line*(1.0 - g);
+        gl_FragColor = vec4((ground*g + vec3(0.84,0.75,0.60)*line)*(1.0 - sh), max(a, sh)); }`,
   }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = 0.001; floor.renderOrder = -1; scene.add(floor);
 

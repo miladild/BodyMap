@@ -10,8 +10,8 @@ export type Side = 'L' | 'R' | 'C';        // C = midline
 export type SideChoice = 'L' | 'R' | 'B';  // B = both sides
 export interface PartMeta {
   n: string; k: string; s: Side;           // name, group key, side
-  l: 'sup' | 'deep' | 'bone' | 'skin';
-  d: 0 | 1 | 2 | 3;                        // 0 muscle, 1 tendon/fascia, 2 bone, 3 skin
+  l: 'sup' | 'deep' | 'bone';
+  d: 0 | 1 | 2;                            // 0 muscle, 1 tendon/fascia, 2 bone
   nv: number; nf: number; i32: boolean;    // vertex count, triangle count, 32-bit indices
   b: Bounds; bf: Bounds; ax: Vec3;         // male bounds, female bounds, principal axis
 }
@@ -24,7 +24,7 @@ export interface Part extends PartMeta {
   gid: number; vo: number; io: number;     // global part id, first vertex, first index
   nm: Float32Array; nfm: Float32Array;     // normals male / female
   c: Vec3; cf: Vec3; r: number;            // centroid male / female, half of the largest extent
-  // build / initDissect (region and rowRef: muscles only, a bone's row is its name; skin gets none of these)
+  // build / initDissect (region and rowRef: muscles only, a bone's row is its name)
   grp: 'm' | 'b'; depth: number; region: string; row: string; rowRef: Row;
   // applyAll
   _st?: PartState;
@@ -45,7 +45,7 @@ export interface Line {
 export interface Content { MUS: Record<string, [name: string, action: string]>; LINES: Line[] }
 
 /* ---------------- lines3d.json (pipeline/out.py) ---------------- */
-export type AnchorRef = [pack: number, part: number, vertex: number]; // pack: 0 skin, 1 muscles, 2 bones
+export type AnchorRef = [pack: number, part: number, vertex: number]; // pack: 1 muscles, 2 bones (0 was the skin, which is gone)
 export interface Line3D {
   copies: { primary: boolean; pts: AnchorRef[]; st: number[] }[]; // st: index into pts per station (primary copy only)
   hl: number[];                                                   // highlighted muscle parts

@@ -19,6 +19,7 @@ export interface AppApi {
   focusParts(parts: Part[]): void;                   // shows, frames and pulses them
   openCard(part: Part, from?: HTMLElement): void;    // explores the part (highlight, fade, camera) and shows its card; from: gets the focus back when the card closes, otherwise the figure
   selectLine(id: LineId): void;
+  showFigure(): void;                      // no line, exercise or muscle: the figure as at the start
   camPreset(name: 'front' | 'back' | 'left' | 'right' | 'q'): void;
   // light up muscle keys on the figure, ghost the rest; parts: only these of a muscle that has them (info/parts.ts). With `both` (also
   // when empty) it is a comparison of two exercises: primary = only in A, secondary = only in B, each of the three in its own colour;

@@ -90,7 +90,7 @@ export async function run() {
   });
   await step('Escape order', () => {
     const f = $('#mfind'); f.focus(); S.sel = ['SBL']; S.primary = 'SBL'; app.app.applyAll(); key('Escape'); eq('Escape in a search field only clears it', [f.value, S.sel], ['', ['SBL']]);
-    click('#mlist .mname'); click('#layers-btn'); $('#ly-skin').focus(); key('Escape'); eq('the open menu closes before the card', [$('#lpop').classList.contains('on'), $('#card').classList.contains('on'), active().id], [false, true, 'layers-btn']); key('Escape'); app.app.setPeel(0);
+    click('#mlist .mname'); click('#layers-btn'); $('#ly-fas').focus(); key('Escape'); eq('the open menu closes before the card', [$('#lpop').classList.contains('on'), $('#card').classList.contains('on'), active().id], [false, true, 'layers-btn']); key('Escape'); app.app.setPeel(0);
   });
   await step('training', async () => {
     click('#t-train'); click('#tr-list [data-ex]'); const b = $('#tr-detail .tbtns.m button'); click(b); $('#card .x').focus(); key('Escape'); eq('closing the card goes back to the muscle of the exercise', active() === b, true);
@@ -100,7 +100,7 @@ export async function run() {
 
   /* ---- labels and per-frame work ---- */
   await step('labels', async () => {
-    click('#lines [data-id="SPL"] .pick'); await settle(); const chip = $('#labels .lb'), slider = $('#ly-skinop'); slider.value = 60; slider.dispatchEvent(ui.fakeEvent('input')); click('[data-peel="1"]'); eq('labels are kept when only the figure changes', $('#labels .lb') === chip, true); click('[data-peel="0"]'); await settle();
+    click('#lines [data-id="SPL"] .pick'); await settle(); const chip = $('#labels .lb'); click('[data-peel="1"]'); eq('labels are kept when only the figure changes', $('#labels .lb') === chip, true); click('[data-peel="0"]'); await settle();
     const P = ui.Element.prototype, { getBoundingClientRect, setAttribute } = P; let reads = 0, writes = 0, frames = 0; P.getBoundingClientRect = function () { reads++; return getBoundingClientRect.call(this); }; P.setAttribute = function (...a) { writes++; setAttribute.apply(this, a); };
     const after = app.app.V.onAfter; app.app.V.onAfter = () => { frames++; after(); }; await settle(1000); P.getBoundingClientRect = getBoundingClientRect; P.setAttribute = setAttribute; app.app.V.onAfter = after;
     need(frames > 10, `only ${frames} frames while the dashes flow`); eq('layout reads and attribute writes while only the dashes flow', [reads, writes], [0, 0]);

@@ -12,16 +12,19 @@ const PACK = /* glsl */`
 vec2 packZ(float z){ float v = clamp(z/12.0, 0.0, 0.99999)*255.0; return vec2(floor(v)/255.0, fract(v)); }
 float unpackZ(vec2 v){ return (v.x*255.0 + v.y)*12.0/255.0; }`;
 
-/** For the materials: x: open share of the near surroundings, y: light of the main lamp. The four nearest points count as far as they are on the same surface. */
+/** For the materials: x: open share of the near surroundings, y: light of the main lamp. The four nearest points count as far as they are on the same surface.
+    Sets gHidden when all four show something nearer: the point is covered, so its costly shading can be left out. */
 export const CONTACT_GLSL = /* glsl */`
 uniform sampler2D uContact; uniform vec3 uContactAt; ${PACK}
+bool gHidden = false;
 vec2 contact(float z) {
   if (uContactAt.z < 0.5) return vec2(1.0);
-  vec2 at = gl_FragCoord.xy*uContactAt.xy - 0.5, f = fract(at); ivec2 i = ivec2(floor(at)), most = textureSize(uContact, 0) - 1; vec2 sum = vec2(0.0); float all = 1e-4;
+  vec2 at = gl_FragCoord.xy*uContactAt.xy - 0.5, f = fract(at); ivec2 i = ivec2(floor(at)), last = textureSize(uContact, 0) - 1; vec2 sum = vec2(0.0); float all = 1e-4, most = 0.0;
   for (int k = 0; k < 4; k++) {
-    ivec2 o = ivec2(k & 1, k >> 1); vec4 c = texelFetch(uContact, clamp(i + o, ivec2(0), most), 0); vec2 b = mix(1.0 - f, f, vec2(o));
-    float w = (b.x*b.y + 0.02)*max(0.0, 1.0 - abs(unpackZ(c.zw) - z)/(0.006 + 0.004*z)); sum += c.xy*w; all += w;
+    ivec2 o = ivec2(k & 1, k >> 1); vec4 c = texelFetch(uContact, clamp(i + o, ivec2(0), last), 0); vec2 b = mix(1.0 - f, f, vec2(o));
+    float d = unpackZ(c.zw), w = (b.x*b.y + 0.02)*max(0.0, 1.0 - abs(d - z)/(0.006 + 0.004*z)); sum += c.xy*w; all += w; most = max(most, d);
   }
+  gHidden = z > most + 0.004 + 0.002*z;
   return all > 0.002 ? sum/all : vec2(1.0);
 }`;
 
@@ -55,13 +58,13 @@ void main() {
 }`;
 
 export interface Contact {
-  parts: THREE.Scene; skin: THREE.Scene;  // what casts and receives this shade: the solid parts, or the skin when it hides them
-  scenes: THREE.Scene[];                  // to compile
-  /** Before the frame. what: null = leave it out. */
-  draw(camera: THREE.PerspectiveCamera, lamp: THREE.DirectionalLight, what: THREE.Scene | null): void;
+  parts: THREE.Scene;     // what casts and receives this shade: the solid parts
+  scenes: THREE.Scene[];  // to compile
+  /** Before the frame. on: false = leave it out. */
+  draw(camera: THREE.PerspectiveCamera, lamp: THREE.DirectionalLight, on: boolean): void;
 }
 export function createContact(renderer: THREE.WebGLRenderer, shared: SharedUniforms): Contact {
-  const parts = new THREE.Scene(), skin = new THREE.Scene(); trackParts(parts);
+  const parts = new THREE.Scene(); trackParts(parts, 0.5); // half the resolution
   const near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false } as const;
   const first = new THREE.WebGLRenderTarget(1, 1, { ...near, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const look = new THREE.WebGLRenderTarget(1, 1, { ...near, depthBuffer: false }), calm = new THREE.WebGLRenderTarget(1, 1, { ...near, depthBuffer: false });
@@ -69,8 +72,8 @@ export function createContact(renderer: THREE.WebGLRenderer, shared: SharedUnifo
   u.tDepth.value = first.depthTexture; u.tNormal.value = first.texture; calmMat.uniforms.tLook.value = look.texture; shared.uContact.value = calm.texture;
   const plane = new THREE.PlaneGeometry(2, 2), flat = new THREE.OrthographicCamera(), page = (m: THREE.Material) => { const s = new THREE.Scene(), q = new THREE.Mesh(plane, m); q.frustumCulled = false; s.add(q); return s; }, a = page(lookMat), b = page(calmMat);
   const size = new THREE.Vector2(), from = new THREE.Vector3(), to = new THREE.Vector3();
-  function draw(camera: THREE.PerspectiveCamera, lamp: THREE.DirectionalLight, what: THREE.Scene | null) {
-    const at = shared.uContactAt.value; at.z = what ? 1 : 0; if (!what) return;
+  function draw(camera: THREE.PerspectiveCamera, lamp: THREE.DirectionalLight, on: boolean) {
+    const at = shared.uContactAt.value; at.z = on ? 1 : 0; if (!on) return;
     renderer.getDrawingBufferSize(size); const w = Math.max(1, size.x >> 1), h = Math.max(1, size.y >> 1);
     if (first.width !== w || first.height !== h) for (const t of [first, look, calm]) t.setSize(w, h);
     at.x = w / size.x; at.y = h / size.y;
@@ -78,11 +81,11 @@ export function createContact(renderer: THREE.WebGLRenderer, shared: SharedUnifo
     camera.updateMatrixWorld(); lamp.updateWorldMatrix(true, false); lamp.target.updateWorldMatrix(true, false);
     u.uLamp.value.copy(from.setFromMatrixPosition(lamp.matrixWorld).sub(to.setFromMatrixPosition(lamp.target.matrixWorld)).transformDirection(camera.matrixWorldInverse));
     const before = renderer.getRenderTarget(); renderer.setClearColor(0x8080ff, 1);
-    renderer.setRenderTarget(first); renderer.clear(); renderer.render(what, camera);
+    renderer.setRenderTarget(first); renderer.clear(); renderer.render(parts, camera);
     renderer.setRenderTarget(look); renderer.render(a, flat); renderer.setRenderTarget(calm); renderer.render(b, flat);
     renderer.setRenderTarget(before); renderer.setClearColor(0, 0);
   }
-  return { parts, skin, scenes: [parts, skin, a, b], draw };
+  return { parts, scenes: [parts, a, b], draw };
 }
 export function contactMaterial(step: 'look' | 'calm') {
   return new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: step === 'look' ? LOOK : CALM, depthTest: false, depthWrite: false, blending: THREE.NoBlending,

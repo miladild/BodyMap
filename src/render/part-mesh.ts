@@ -24,7 +24,6 @@ export interface PartPack { geometry: THREE.BufferGeometry; parts: readonly Part
 export const partPack = (geometry: THREE.BufferGeometry, parts: readonly PartRef[], state: Uint8Array, width: number): PartPack => ({ geometry, parts, boxes: partBoxes(parts), state, width });
 
 export class PartMesh<M extends THREE.Material = THREE.Material> extends THREE.Mesh<THREE.BufferGeometry, M> {
-  covered = false;                     // hidden by the closed skin: nothing is drawn
   readonly ranges: RangeList; private offsets: Int32Array; private bytes: number;
   constructor(readonly pack: PartPack, material: M, readonly pass: Pass) {
     const g = new THREE.BufferGeometry(), from = pack.geometry;
@@ -37,11 +36,11 @@ export class PartMesh<M extends THREE.Material = THREE.Material> extends THREE.M
     this.onAfterRender = r => this.drawRest(r as THREE.WebGLRenderer);
   }
   /** Rebuild the ranges from the part states. Returns the number of triangles. */
-  update(view: Float32Array, pad: number, eye: THREE.Vector3): number {
-    const { parts, boxes, state, width } = this.pack, r = this.ranges; r.clear(); if (this.covered) { this.visible = false; return 0; }
+  update(view: Float32Array, pad: number, eye: THREE.Vector3, share = 1): number {
+    const { parts, boxes, state, width } = this.pack, r = this.ranges; r.clear();
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]; if (!drawsPart(state, width, p.gid, this.pass) || outside(view, boxes, i, pad)) continue;
-      if (p.fineNf && p.edge * lens > FINE_PX * gap(boxes, i, eye)) r.add(p.fineIo, p.fineNf * 3); else r.add(p.io, p.nf * 3);
+      if (p.fineNf && p.edge * lens * share > FINE_PX * gap(boxes, i, eye)) r.add(p.fineIo, p.fineNf * 3); else r.add(p.io, p.nf * 3);
     }
     this.visible = r.n > 0; this.geometry.setDrawRange(r.starts[0], r.n ? r.counts[0] : 0);
     return r.total / 3;
@@ -58,11 +57,11 @@ export class PartMesh<M extends THREE.Material = THREE.Material> extends THREE.M
 }
 
 /** Refresh every PartMesh directly in `scene` for this camera (its matrices must be current). Returns the number of triangles. */
-export function updateParts(scene: THREE.Scene, camera: THREE.Camera, pad = PAD): number {
+export function updateParts(scene: THREE.Scene, camera: THREE.Camera, pad = PAD, share = 1): number {
   frustumPlanes(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, planes);
   eye.setFromMatrixPosition(camera.matrixWorld);
-  let tris = 0; for (const o of scene.children) if (o instanceof PartMesh) tris += o.update(planes, pad, eye);
+  let tris = 0; for (const o of scene.children) if (o instanceof PartMesh) tris += o.update(planes, pad, eye, share);
   return tris;
 }
-/** Keep the parts of `scene` up to date: three calls this at the start of each render, after updating the camera. */
-export function trackParts(scene: THREE.Scene) { scene.onBeforeRender = (_r, _s, camera) => { updateParts(scene, camera); }; }
+/** Keep the parts of `scene` up to date: three calls this at the start of each render, after updating the camera. share: of the full resolution. */
+export function trackParts(scene: THREE.Scene, share = 1) { scene.onBeforeRender = (_r, _s, camera) => { updateParts(scene, camera, PAD, share); }; }

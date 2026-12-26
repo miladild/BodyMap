@@ -23,7 +23,7 @@
     <UpToDateCheckInput Include="@(AtlasInput)" />
 
     <AtlasOutput Include="$(AtlasAssetDir)app.js;$(AtlasAssetDir)app.css;$(AtlasAssetDir)fonts.css" />
-    <AtlasOutput Include="$(AtlasAssetDir)skin.bin;$(AtlasAssetDir)muscles.bin;$(AtlasAssetDir)bones.bin" />
+    <AtlasOutput Include="$(AtlasAssetDir)muscles.bin;$(AtlasAssetDir)bones.bin" />
     <AtlasOutput Include="$(MSBuildThisFileDirectory)Generated\atlas.html" />
   </ItemGroup>
 

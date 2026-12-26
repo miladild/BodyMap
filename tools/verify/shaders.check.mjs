@@ -27,7 +27,7 @@ const run1 = (exe, args) => new Promise((resolve) => execFile(exe, args, { maxBu
 /* ---- the materials: this list, plus every call with other arguments found in src/ ---- */
 const DEFAULTS = {
   bodyMaterial: [`'muscle', 0, shared`, `'bone', 0, shared`, `'muscle', 1, shared`, `'bone', 1, shared`],
-  skinMaterial: ['shared'], idMaterial: ['shared', 'shared, true'], ghostDepthMaterial: ['shared, 1.0', 'shared, 0.5'],
+  idMaterial: ['shared', 'shared, true'], ghostDepthMaterial: ['shared, 1.0', 'shared, 0.5'],
   lineMaterial: ['line.color, line.dash, 0', 'line.color, line.dash, 1', 'line.color, line.dash, 2'],
 };
 // loop variables that such a call may use, with every value they take

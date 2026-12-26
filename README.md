@@ -72,9 +72,9 @@ src/                 the app (TypeScript, edit here)
   main.ts            app: scene, lines, picking, UI, peel layers, muscle browser
   dom.ts             small element and text helpers shared by the panels
   viewer.ts          renderer, camera, on-demand frame loop
-  materials.ts       shaders: muscle, tendon, bone and skin, soft light on tissue, ghost, glowing line tubes
+  materials.ts       shaders: muscle, tendon, fascia and bone, soft light on tissue, ghost, glowing line tubes
   mesh/              loads and decodes the mesh packs in Web Workers
-  mesh/detail/       makes what is drawn from them: fibre course, tendons, soft shadows, rounder outlines
+  mesh/detail/       makes what is drawn from them: fibre course, tendons, evened edges, soft shadows, rounder outlines
   render/            studio light, tissue pattern, frame pacing, what each pass draws, resolution on slow GPUs, hover, part states, muscle names
   nav/               camera movement, body map, view history, keys
   train/             Train tab, muscle guide, highlight on the figure
@@ -92,7 +92,7 @@ app/
   BodyMap.Web/       Blazor web app, static server rendering only
 assets/fonts/        fonts for the .NET apps, with their licences
 tools/               build, mesh packing, checks
-dist/                built static site (index.html, app.js, muscles/bones/skin.json)
+dist/                built static site (index.html, app.js, muscles/bones.json)
 pipeline/            Python asset pipeline that produced dist/*.json and src/lines3d.json
 legacy-2d/           the first, 2D SVG version (single file)
 ```
@@ -101,14 +101,16 @@ legacy-2d/           the first, 2D SVG version (single file)
 
 The shapes of the muscles and bones are those of BodyParts3D, apart from four simple bodies made for this atlas (lower-back fascia, plantar fascia, sacrotuberous ligament, patellar tendon). What makes them look like tissue is computed, not scanned or photographed:
 
-- **Fibre course** (`src/mesh/detail/fibres.ts`): estimated per muscle from its shape and from the bones it is attached to. The trunk wall, the scalp muscles and the ring muscles follow fixed directions instead. It gives the general direction, not pennation or single fascicles; the strands themselves are a pattern in three sizes, laid along that direction by the shader.
-- **Tendons**: a muscle turns pale where it narrows to a cord, near its attachments, and where it runs into a tendon or sheet of the model. The place where the colour changes is an estimate, and so is the frayed edge of the lower-back fascia.
-- **Edges of two sheets** (`src/mesh/detail/drape.ts`): the lower-back fascia is a made-up sheet that hung up to 2 cm above the muscles at its edge, and the scalp sheet of the scan is torn along the forehead and the back of the head. Their edges are drawn laid onto the muscles next to them. Everything else keeps the shape of the model.
-- **Colours, wetness, pores and the redder places of the skin** are painted by the shaders.
-- **Soft shadows**: every vertex stores which directions around it are open, so no shadow map is drawn. A deep muscle is shaded as it looks once the layers over it are peeled off.
-- **Shade in narrow places** (`src/render/contact.ts`): before each frame the solid parts are drawn once more at half the resolution, and from their depth comes the fine shade where two muscles meet or a jaw covers the neck. Phones, small computers and a GPU that cannot keep up leave it out.
+- **Fibre course** (`src/mesh/detail/fibres.ts`): estimated per muscle from its shape and from the bones it is attached to. The trunk wall, the scalp and its muscles and the ring muscles follow fixed directions instead. It gives the general direction, not pennation or single fascicles; the strands themselves are a pattern in three sizes, laid along that direction by the shader.
+- **Tendons**: a muscle turns pale where it narrows to a cord, near its attachments, along the flat edge that is fixed to a bone, and where it runs into a tendon or sheet of the model. The model does not say where flesh ends, so the long muscles of the forearm and leg are given a height below which they are only tendon (`CORD` in `src/mesh/detail/index.ts`); the fan of palmaris longus in the palm is therefore drawn as the sheet it is. These places are estimates from general anatomy knowledge, and so are the frayed edges of the lower-back and plantar fascia.
+- **Fascia** has its own look: pearly white, cooler than bone and tendon. The lower-back fascia shows two layers of fibres that cross, with the muscle faintly visible through it. The pattern is made up; that the layers cross is general anatomy knowledge.
+- **Edges of three sheets** (`src/mesh/detail/drape.ts`): the lower-back fascia is a made-up sheet that hung up to 2 cm above the muscles at its edge, and in places the pelvis came through it. The scalp sheet of the scan is torn along the forehead, the sides and the back of the head and split in the middle. The plantar fascia was a flat strip wider than the foot. They are drawn laid onto the muscles next to them, closed in the middle, and fitted between the heel and the ball of the foot.
+- **Edges of flat muscles** (`src/mesh/detail/rims.ts`): the thinned-out triangles leave them jagged, so they are evened out along themselves, by at most 5 mm. The thin tendons of the hand and foot, torn and kinked for the same reason, are smoothed by at most 0.9 mm (`THIN` in `src/mesh/detail/index.ts`). Everything else keeps the shape of the model.
+- **Bones**: the fine grain, the small openings and the darker tone in hollows are a pattern, not the surface of the scanned bone.
+- **Colours and wetness** are painted by the shaders.
+- **Soft shadows**: every vertex stores which directions around it are open, so no shadow map is drawn. A deep muscle is shaded as it looks once the layers over it are peeled off. The scalp is lit as fully open, so that tears left in its sheets do not look like black holes.
+- **Shade in narrow places** (`src/render/contact.ts`): before each frame the solid parts are drawn once more at half the resolution, and from their depth comes the fine shade where two muscles meet or a jaw covers the neck. The same depth tells which points are covered by something nearer, and their costly shading is skipped. Phones, small computers and a GPU that cannot keep up leave it out.
 - **Rounder outlines**: extra triangles on curved edges, used only for parts that are close to the camera. Phones and small computers leave them out.
-- **Skin**: the scanned skin had several hundred gaps and lay inside the muscles in many places. `pipeline/skinclose.py` makes one closed surface from it, which is mostly a smooth cover over the muscles and bones. The model has no eyes, ears, lips, navel or nails, its buttocks are flat, and its fingers and toes are bare bones. These are **stylised and made up**, on the surface only: `pipeline/skinface.py` sculpts the face and the ears from simple rounded bodies placed over the bones, and rounds the buttocks, `pipeline/skinlimbs.py` pads fingers, toes, palms and soles, and the shader paints eyes, brows, lips, nails, moles and very short hair at the places in `src/render/skin-marks.json`. It is nobody's face, and nothing of it says anything about the anatomy below.
 
 The packs, and everything measured on them (lines, layers, attachments), do not change: `mesh/detail` only makes a copy to draw.
 
@@ -118,29 +120,29 @@ The packs, and everything measured on them (lines, layers, attachments), do not 
 |---|---|---|
 | Frames started per display refresh while the camera moves | doubled every refresh | at most 1 |
 | Frame rate | uncapped | about 60 while moving, 30 for the flowing lines, 0 at rest |
-| Triangles per frame, opening view with a line | 2.44M | 1.81M, and the solid parts once more for the shade in narrow places |
-| Triangles per frame, zoomed to the knee with a line | 2.43M | 0.90M |
+| Triangles per frame, whole figure with a line | 2.44M | 1.50M, and the solid parts once more for the shade in narrow places |
+| Triangles per frame, zoomed to the knee with a line | 2.43M | less than 0.90M |
 | Triangles per hover check, average | 749k | 16k |
 | Main thread blocked while decoding the model (Node) | about 530 ms | 1–3 ms |
-| Mesh download, web app with brotli | 7.7 MB as first converted | 4.2 MB |
+| Mesh download, web app with brotli | 7.7 MB as first converted, with a skin | 3.6 MB |
 
 These numbers come from running the code in Node. On a laptop with an RTX 4090 (1486 × 914 window at 125 %), turning the figure ran at a steady 60 frames a second, with the GPU at 17 to 32 W and at most 37 % busy at a low clock speed. The page was ready after about 1.0 s, and after about 1.6 s the first time after the browser was started. Browser extensions that run on every page can add up to half a second.
 
 ## Mesh data format
 
-`dist/{muscles,bones,skin}.json` are gzip-compressed, base64-wrapped packs of quantized geometry: positions uint16 quantized to each part's bounding box, uint16/uint32 indices, and per-part metadata (name, side, group, layer, kind, principal axis). About 879k triangles in total.
+`dist/{muscles,bones}.json` are gzip-compressed, base64-wrapped packs of quantized geometry: positions uint16 quantized to each part's bounding box, uint16/uint32 indices, and per-part metadata (name, side, group, layer, kind, principal axis). About 749k triangles in total.
 
 The .NET apps serve the same data as `.bin` packs, written by `tools/pack-bin.mjs` during the build. They store each vertex as a small difference from its neighbours and order the triangles for the GPU's vertex cache. `src/mesh/unpack.ts` describes the format.
 
 ## Rebuilding the meshes (only needed to change the anatomy)
 
-You don't need this to work on the app. To change decimation, the female warp, skin cleanup or line routes:
+You don't need this to work on the app. To change decimation, the female warp or line routes:
 
-1. `pip install trimesh fast-simplification numpy scipy` (some skin scripts also use `pymeshlab`/`scikit-image`).
+1. `pip install trimesh fast-simplification numpy scipy`.
 2. Clone the STL mirror into `pipeline/raw/bp3d/`:
    `git clone --depth 1 https://github.com/Kevin-Mattheus-Moerman/BodyParts3D pipeline/raw/bp3d/BodyParts3D`
    and put the FMA id → name list at `pipeline/raw/stl_names.txt` (a copy is in `pipeline/` if present).
-3. From `pipeline/`, the rough order was: `classify.py` (pick parts) → `step_a.py` (load, weld, decimate, cache) → `step_b.py` → `build.py` (axes, groups) → `build2.py` (procedural fascia sheets, female warp) → `skinclean.py` / `snap.py` (skin repair) → `out.py` (line routes → `src/lines3d.json`) → `pack.py` (writes `dist/*.json`) → `skinclose.py` (closes the skin, from the finished packs; start from the `skin.json` of `pack.py`, not from its own result).
+3. From `pipeline/`, the rough order was: `classify.py` (pick parts) → `step_a.py` (load, weld, decimate, cache) → `step_b.py` → `build.py` (axes, groups) → `build2.py` (procedural fascia sheets, female warp; it reads the scanned skin, cleaned by `skinvis.py` and `skinclean.py`, to shape the female form, but no skin is written) → `out.py` (line routes → `src/lines3d.json`, and `dist/*.json` through `pack.py`).
 4. Run `node src/nav/make-regions.mjs` to redraw the body map outlines.
 
 These scripts were written during an iterative build, not as a polished tool: expect to read them before re-running them. `shots.py` and `inter.py` are Playwright screenshot/interaction checks against the local server.
@@ -148,9 +150,9 @@ These scripts were written during an iterative build, not as a polished tool: ex
 ## Known limitations
 
 - Tried on screen only on one Windows 11 PC, with a mouse, in Edge and in the desktop app. Trackpad, touch, screen readers, other browsers and slower graphics cards have not been tried.
-- The female form is the male dataset smoothly reshaped plus a skin-only bust, not separate female anatomy.
+- The female form is the male dataset smoothly reshaped, not separate female anatomy.
 - Line routes are approximate surface paths over the muscles, not dissection-exact.
-- Platysma is not in the model, nor is a scanned face: eyes, ears, lips, nails and the padding of hands and feet are stylised (see "How the figure is drawn"). They show only on the skin; without it the eye sockets are empty.
+- The figure has no skin, eyes, ears or lips, so the eye sockets are empty. Platysma is not in the model either.
 - .NET MAUI has no Linux desktop version; use the web app there.
 
 ## Content and evidence

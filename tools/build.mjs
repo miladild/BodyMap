@@ -13,7 +13,8 @@ import { packBin } from './pack-bin.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...p) => join(ROOT, ...p);
 const DIST = at('dist'), ATLAS = at('app/BodyMap.Shared/wwwroot/atlas'), GENERATED = at('app/BodyMap.Shared/Generated');
-const PACKS = ['skin', 'muscles', 'bones'];
+const PACKS = ['muscles', 'bones'];
+rmSync(join(ATLAS, 'skin.bin'), { force: true }); // left by builds from when the figure had a skin; everything in this folder is published
 
 const { values: opt } = parseArgs({ options: {
   'shared-only': { type: 'boolean', default: false },     // leave dist/ alone (MSBuild)
@@ -59,7 +60,7 @@ function splitShell(raw){
   only(body, /<script\b/gi, '<script> tag in <body>');
   const script = only(body, /<script src="app\.js"><\/script>\n?/g, '<script src="app.js"></script> in <body>')[0];
   const stage = only(body, /<[a-z]+\b[^<>]*\sid="stage"[^<>]*>/g, 'element with id="stage"')[0];
-  if (/\sdata-(skin|muscles|bones)=/.test(stage)) throw new Error('src/index.html: #stage already has data-skin/-muscles/-bones; the build adds them');
+  if (/\sdata-(muscles|bones)=/.test(stage)) throw new Error('src/index.html: #stage already has data-muscles/-bones; the build adds them');
   if (/url\(|@import/i.test(css)) console.warn('! src/index.html: the inline CSS uses url() or @import; relative paths resolve differently in atlas/app.css');
   const assets = PACKS.map(k => ` data-${k}="{{asset:${k}.bin}}"`).join('');
   return { css, html: body.replace(script, () => '').replace(stage, () => stage.slice(0, -1) + assets + '>') };
