@@ -58,7 +58,7 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
   controls.screenSpacePanning = true; controls.autoRotateSpeed = 0.6;
   controls.keys = { LEFT: 'ArrowLeft', UP: 'ArrowUp', RIGHT: 'ArrowRight', BOTTOM: 'ArrowDown' };
 
-  const V = { renderer, scene, camera, controls, rig, floor, frameHooks: [], needs: true, paused: false, lost: false, animating: 0, onBefore: null } as unknown as Viewer; // the methods are attached below
+  const V = { renderer, scene, camera, controls, rig, floor, frameHooks: [], needs: true, paused: false, lost: false, slow: false, animating: 0, onBefore: null } as unknown as Viewer; // the methods are attached below
   trackParts(scene);
   // ---- frame loop: runs only while something changes, see render/pacing.ts for the rate ----
   const pacer = createPacer(), quality = createQuality();
@@ -73,7 +73,7 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
     keep = false;
     for (const h of V.frameHooks) keep = moreOf(keep, h(dt, t));
     if (controls.update(dt) || controls.autoRotate) keep = true;
-    const r = rest * quality.frame(t, keep === true);
+    const r = rest * quality.frame(t, keep === true); V.slow = quality.slow(t);
     if (V.needs || keep || r !== ratio) {
       if (resized || r !== ratio) applySize(r);
       rig.quaternion.copy(camera.quaternion); rig.rotation.set(0, Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z), 0);

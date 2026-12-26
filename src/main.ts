@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { loadBody, type Body, type PackName } from './mesh';
 import { bodyGeometry } from './body';
+import { createContact } from './render/contact';
 import { createViewer, reduceMotion, setSmoothMotion } from './viewer';
-import { bodyMaterial, skinDepthMaterial, skinMaterial, makeShared, idMaterial, ghostDepthMaterial, lineMaterial } from './materials';
+import { bodyMaterial, facingMaterial, skinDepthMaterial, skinMaterial, makeShared, idMaterial, ghostDepthMaterial, lineMaterial } from './materials';
 import { createHover } from './render/hover';
 import { moreOf, type Keep } from './render/pacing';
 import { PartMesh, partPack, trackParts, type PartPack } from './render/part-mesh';
@@ -101,6 +102,8 @@ const STW = 1024; const sd = new Uint8Array(STW * 2 * 4), td = new Uint8Array(ST
 const stateTex = new THREE.DataTexture(sd, STW, 2); const tintTex = new THREE.DataTexture(td, STW, 2);
 const shared = makeShared(stateTex, tintTex);
 const labelScene = new THREE.Scene(); trackParts(labelScene);
+const contact = V && fineMesh() ? createContact(V.renderer, shared) : null; // shade in narrow places, left out while the GPU does not keep up
+if (contact) V.onBefore = () => contact.draw(V.camera, V.rig.children[0] as THREE.DirectionalLight, V.slow ? null : closedSkin() ? contact.skin : contact.parts);
 let MUSP: Part[] = [], BONEP: Part[] = [], SKINP: Part[] = [], meshes: THREE.Mesh[] = [], skinMesh = null as unknown as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>, skinDepth = null as unknown as THREE.Mesh; const ALLP: Part[] = [];
 const lineObjs = {} as Record<LineId, LineObj>;   // id -> {tubes:[{mesh,dim,len}], nodes:[...], bbox}
 const labelsEl = $('#labels');
@@ -116,11 +119,11 @@ function setProg(stage?: string) {
   $('#ld-bar').style.width = (tot * 90).toFixed(1) + '%'; $('#ld-p').setAttribute('aria-valuenow', String(Math.round(tot * 90)));
   $('#ld-s').textContent = (stage || 'Loading anatomical meshes') + ' · ' + Math.round(tot * 90) + '%';
 }
-/** Extra vertices for round outlines close up: not on phones and small computers, where memory is short. */
-const fineMesh = () => !matchMedia('(pointer: coarse)').matches && (navigator.hardwareConcurrency || 8) > 3;
+/** Extra vertices for round outlines close up, and the shade in narrow places: not on phones and small computers. */
+function fineMesh() { return !matchMedia('(pointer: coarse)').matches && (navigator.hardwareConcurrency || 8) > 3; }
 const pause = (ms = 0) => new Promise(r => setTimeout(r, ms));
 async function boot() {
-  const t0 = performance.now();
+  const t0 = performance.now(); if (V) V.paused = true; // no frames behind the loading screen: the first one would compile the floor's shader and hold everything up
   try {
     const url = (k: PackName) => $('#stage').dataset[k] ?? k + '.json';
     const loading = loadBody({ skin: url('skin'), muscles: url('muscles'), bones: url('bones') }, (k, f) => { prog[k] = f; if (!window.FAIL) setProg(); }, fineMesh());
@@ -129,7 +132,6 @@ async function boot() {
     const body = await loading;
     $('#ld-s').textContent = 'Building the figure · 92%'; $('#ld-bar').style.width = '92%';
     await pause(30);
-    V.paused = true; // the first frame would compile every shader at once and freeze the page
     try { await build(body); await compileShaders(); await V.upload(); } finally { V.paused = false; }
     V.request();
     window.__loadMs = Math.round(performance.now() - t0);
@@ -145,7 +147,7 @@ async function boot() {
 
 // Compile all shaders in the background while the loading overlay stays up. three's compile() also visits hidden objects (ghosts, lines).
 async function compileShaders() {
-  try { await Promise.race([V.compile(labelScene), new Promise(r => setTimeout(r, 15000))]); }
+  try { await Promise.race([V.compile(labelScene, ...(contact?.scenes ?? [])), new Promise(r => setTimeout(r, 15000))]); }
   catch (e) { console.warn('Shaders could not be prepared, compiling them on first use:', e); }
 }
 
@@ -168,6 +170,7 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   skinMesh.material.userData.op.value = S.skinOp;
   const idm = idMaterial(shared), ids = idMaterial(shared, true);
   mk(V.pickScene, PASS.pick, 0, () => idm); mk(labelScene, PASS.label, 0, () => ids, muscles);
+  if (contact) { const face = facingMaterial(shared), over = new THREE.Mesh(gs, facingMaterial(shared, true)); mk(contact.parts, PASS.solid, 0, () => face); over.frustumCulled = false; contact.skin.add(over); }
   initDissect(body.lift);
   for (const line of LINES) { await breathe(); buildLine(line); }
   await breathe(); ALLP.push(...all);
@@ -262,10 +265,12 @@ const partState = createPartState({
 });
 const HL = partState.colors; // highlighted parts and their colours
 const pulseParts = partState.pulse;
+const closedSkin = () => !!skinMesh?.visible && skinMesh.material.userData.op.value > 0.42;
 function applySkin() {
   skinMesh.visible = skinDepth.visible = !S.mus && S.layers.skin && S.skinOp > 0.001;
-  const op = skinMesh.material.userData.op.value = S.skinOp * (S.sel.length || S.train || S.peel || S.solo.size ? 0.7 : 1);
-  skinMesh.renderOrder = op > 0.42 ? 4.5 : 9; skinDepth.renderOrder = skinMesh.renderOrder - 0.2; // skin that closes lies under the lines, a veil over them
+  skinMesh.material.userData.op.value = S.skinOp * (S.sel.length || S.train || S.peel || S.solo.size ? 0.7 : 1);
+  const covered = closedSkin() && skinMesh.material.userData.op.value > 0.99; for (const m of V.scene.children) if (m instanceof PartMesh) m.covered = covered; // skin at full strength
+  skinMesh.renderOrder = closedSkin() ? 4.5 : 9; skinDepth.renderOrder = skinMesh.renderOrder - 0.2; // skin that closes lies under the lines, a veil over them
 }
 function applyAll(instant?: boolean) {
   if (!ALLP.length) return; // build() calls it when the model is there

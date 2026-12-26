@@ -1,4 +1,4 @@
-import type { Data3DTexture, DataTexture, Group, IUniform, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer } from 'three';
+import type { Data3DTexture, DataTexture, Group, IUniform, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Texture, Vector3, WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Keep } from './render/pacing';
 
@@ -59,6 +59,7 @@ export interface Viewer {
   frameHooks: FrameHook[]; needs: boolean; paused: boolean; lost: boolean; animating: number; // paused: no frames at all; call request() after clearing it. lost: no GL context
   onBefore: (() => void) | null; onAfter?: (() => void) | null;
   onLost?: (() => void) | null; onRestored?: (() => void) | null;                // onRestored replaces the request() after a restored context
+  slow: boolean;                           // the GPU does not keep up, see render/quality.ts
   request(): void; resize(): void;
   prepare(): void;                         // the environment light: needed before compile(), compiles shaders of its own
   upload(): Promise<void>;                 // sends the big buffers to the GPU one at a time; after compile()
@@ -72,4 +73,5 @@ export interface SharedUniforms {
   uFocus: IUniform<number>; // 1 while a muscle is explored: highlighted parts are coloured as a whole
   uMorph: IUniform<number>; // 0 male .. 1 female
   uTissue: IUniform<Data3DTexture>; // cords and cells, see render/tissue-texture.ts
+  uContact: IUniform<Texture | null>; uContactAt: IUniform<Vector3>; // shade in narrow places, see render/contact.ts: the picture, its scale and whether it is there
 }

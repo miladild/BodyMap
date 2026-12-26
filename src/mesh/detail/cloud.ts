@@ -19,7 +19,11 @@ export class Cloud {
   near(x: number, y: number, z: number, r: number, wanted: Uint8Array): number {
     const { start, pos, own, lo, n, cell } = this, c = (v: number, k: number) => Math.max(0, Math.min(n[k] - 1, Math.floor((v - lo[k]) / cell)));
     const x0 = c(x - r, 0), x1 = c(x + r, 0), y1 = c(y + r, 1), z0 = c(z - r, 2), z1 = c(z + r, 2); let best = r * r; this.who = -1;
-    for (let j = c(y - r, 1); j <= y1; j++) for (let k = z0; k <= z1; k++) {
+    // from the row of the point outwards, so that most rows are farther away than what has been found already
+    const y0 = c(y - r, 1), jm = c(y, 1), km = c(z, 2), far = Math.max(jm - y0, y1 - jm, km - z0, z1 - km);
+    for (let ring = 0; ring <= far; ring++) for (let j = Math.max(y0, jm - ring); j <= Math.min(y1, jm + ring); j++) for (let k = Math.max(z0, km - ring), hop = j === jm - ring || j === jm + ring ? 1 : Math.max(1, 2 * ring); k <= Math.min(z1, km + ring); k += hop) {
+      if (hop > 1 && k !== km - ring && k !== km + ring) { k = km + ring - hop; continue; } // only the rim of the square
+      const ly = lo[1] + j * cell - y, lz = lo[2] + k * cell - z, gy = Math.max(ly, -ly - cell, 0), gz = Math.max(lz, -lz - cell, 0); if (gy * gy + gz * gz >= best) continue;
       const row = (j * n[2] + k) * n[0];
       for (let i = start[row + x0], e = start[row + x1 + 1]; i < e; i++) {
         if (!wanted[own[i]]) continue;

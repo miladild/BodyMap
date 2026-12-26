@@ -1,18 +1,16 @@
-// The course of the fibres over the surface of a muscle, worked out from the model and from where the muscle is attached (attachments.json).
+// The direction of the fibres over the surface of a muscle, worked out from the model and from where the muscle is attached (attachments.json).
 //
 // 1. The vertices next to the bones of the origin get 0, those next to the bones of the insertion 1, and a harmonic field fills the rest
 //    (Laplace's equation, the usual way to estimate fibres from a shape). Its gradient runs from one attachment to the other: along a
-//    spindle, spreading in a fan.
-// 2. Every vertex is followed along that field to the thickest level of the belly. The place where it arrives, `q`, is the same all along a
-//    fibre, so a pattern drawn over q follows the fibres and draws together where they do.
-// 3. Where the muscle is drawn out to a cord much narrower than its belly, the fibres have become a tendon.
+//    spindle, spreading in a fan. The shader stretches the pattern of the tissue along it (materials.ts, strands()).
+// 2. Where the muscle is drawn out to a cord much narrower than its belly, the fibres have become a tendon.
 //
 // This gives the general course. It is an estimate from surfaces, not a measurement: no pennation inside the muscle, no single fascicles.
 import type { PartMeta, Vec3 } from '../../types';
 import type { Cloud } from './cloud';
 import { smooth, type Topology } from './topology';
 
-export interface Fibres { q: Float32Array; s: Float32Array; tendon: Float32Array } // q: 3 per vertex, metres; s: metres along the fibre; tendon: 0 muscle .. 1 tendon
+export interface Fibres { dir: Float32Array; tendon: Float32Array } // dir: 3 per vertex, along the fibre, length at most 1; tendon: 0 muscle .. 1 tendon
 export interface Ends { bones: Cloud; start: Uint8Array | null; end: Uint8Array | null } // which bones hold each end; null: none known
 
 const step = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -22,22 +20,15 @@ const step = (a: number, b: number, x: number) => { const t = Math.max(0, Math.m
 const WALL: Record<string, number> = { 'External oblique': 48, 'Internal oblique': -38, 'Transversus abdominis': 0, 'External intercostal': 52, 'Internal intercostal': -52, 'Innermost intercostal': -52, 'Thoracolumbar fascia': -24, 'Serratus anterior': 22 };
 const RING = /^Orbicularis/, UPRIGHT = /^(Frontalis|Occipitalis|Frontal belly|Occipital belly)/; // up and down over the skull, between skin and scalp
 function wall(p: Float32Array, deg: number): Fibres {
-  const n = p.length / 3, q = new Float32Array(n * 3), s = new Float32Array(n), sin = Math.sin(deg * Math.PI / 180), cos = Math.cos(deg * Math.PI / 180);
-  for (let v = 0; v < n; v++) {
-    const x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2] - 0.03, r = Math.sqrt(x * x + z * z), round = 0.13 * Math.atan2(Math.abs(x), z);
-    q[v * 3] = y * cos - round * sin; q[v * 3 + 1] = r * 0.06; q[v * 3 + 2] = x < 0 ? 0.5 : 0; s[v] = y * sin + round * cos;
-  }
-  return { q, s, tendon: new Float32Array(n) };
+  const n = p.length / 3, dir = new Float32Array(n * 3), sin = Math.sin(deg * Math.PI / 180), cos = Math.cos(deg * Math.PI / 180);
+  for (let v = 0, V = 0; v < n; v++, V += 3) { const x = p[V], z = p[V + 2] - 0.09, r = Math.sqrt(x * x + z * z) + 1e-9, side = x < 0 ? -1 : 1; dir[V] = cos * z / r * side; dir[V + 1] = sin; dir[V + 2] = -cos * Math.abs(x) / r; }
+  return { dir, tendon: new Float32Array(n) };
 }
-function upright(p: Float32Array): Fibres {
-  const n = p.length / 3, q = new Float32Array(n * 3), s = new Float32Array(n);
-  for (let v = 0; v < n; v++) { const x = p[v * 3], z = p[v * 3 + 2] - 0.09; q[v * 3] = 0.08 * Math.atan2(x, Math.abs(z)); q[v * 3 + 1] = Math.sqrt(x * x + z * z) * 0.06; s[v] = p[v * 3 + 1]; }
-  return { q, s, tendon: new Float32Array(n) };
-}
+function upright(p: Float32Array): Fibres { const n = p.length / 3, dir = new Float32Array(n * 3); for (let i = 1; i < dir.length; i += 3) dir[i] = 1; return { dir, tendon: new Float32Array(n) }; }
 function ring(p: Float32Array, { b }: PartMeta): Fibres {
-  const n = p.length / 3, q = new Float32Array(n * 3), s = new Float32Array(n), cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, w = (b[3] - b[0]) / 2, h = (b[4] - b[1]) / 2, m = Math.min(w, h);
-  for (let v = 0; v < n; v++) { const x = (p[v * 3] - cx) / w, y = (p[v * 3 + 1] - cy) / h; q[v * 3] = Math.sqrt(x * x + y * y) * m; q[v * 3 + 1] = p[v * 3 + 2]; s[v] = Math.atan2(y, x) * m; }
-  return { q, s, tendon: new Float32Array(n) };
+  const n = p.length / 3, dir = new Float32Array(n * 3), cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, w = (b[3] - b[0]) / 2, h = (b[4] - b[1]) / 2;
+  for (let V = 0; V < p.length; V += 3) { const x = -(p[V + 1] - cy) / h * w, y = (p[V] - cx) / w * h, l = Math.sqrt(x * x + y * y) + 1e-9; dir[V] = x / l; dir[V + 1] = y / l; }
+  return { dir, tendon: new Float32Array(n) };
 }
 
 /* ---------------- attachments ---------------- */
@@ -99,7 +90,6 @@ function harmonic(t: Topology, p: Float32Array, u: Float32Array, fixed: Uint8Arr
   }
 }
 
-const LEVELS = 26;
 export function fibres(t: Topology, p: Float32Array, part: PartMeta, name: string, ends: Ends): Fibres {
   const { nv, tri } = t, nt = tri.length / 3;
   if (name in WALL) return wall(p, WALL[name]);
@@ -123,103 +113,40 @@ export function fibres(t: Topology, p: Float32Array, part: PartMeta, name: strin
   for (let v = 0; v < nv; v++) { fixed[v] = a![v] | b![v]; const s = da[v] + db[v]; u[v] = b![v] ? 1 : a![v] ? 0 : s < 1e3 ? da[v] / s : 0.5; }
   harmonic(t, p, u, fixed, 80);
 
-  // ---- gradient per triangle, girth per level (area x slope / height of the level = length of the level line) ----
-  const g = new Float32Array(nt * 3), slope = new Float32Array(nt), area = new Float32Array(nt), bin = new Int8Array(nt);
-  for (let i = 0, o = 0; i < nt; i++, o += 3) {
+  // ---- gradient of the field, mean of the triangles around each vertex ----
+  const gv = new Float32Array(nv * 3), weight = new Float32Array(nv), axis: Vec3 = [0, 0, 0];
+  for (let o = 0; o < nt * 3; o += 3) {
     const A = tri[o] * 3, B = tri[o + 1] * 3, C = tri[o + 2] * 3, ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], vx = p[C] - p[A], vy = p[C + 1] - p[A + 1], vz = p[C + 2] - p[A + 2];
-    const du = u[tri[o + 1]] - u[tri[o]], dv = u[tri[o + 2]] - u[tri[o]], uu = ux * ux + uy * uy + uz * uz, uv = ux * vx + uy * vy + uz * vz, vv = vx * vx + vy * vy + vz * vz, det = uu * vv - uv * uv;
-    area[i] = Math.sqrt(Math.max(0, det)) / 2; bin[i] = Math.min(LEVELS - 1, (u[tri[o]] + u[tri[o + 1]] + u[tri[o + 2]]) / 3 * LEVELS);
-    if (det <= 1e-20) continue;
-    const s = (du * vv - dv * uv) / det, w = (dv * uu - du * uv) / det, gx = ux * s + vx * w, gy = uy * s + vy * w, gz = uz * s + vz * w; g[o] = gx; g[o + 1] = gy; g[o + 2] = gz; slope[i] = Math.sqrt(gx * gx + gy * gy + gz * gz);
+    const du = u[tri[o + 1]] - u[tri[o]], dv = u[tri[o + 2]] - u[tri[o]], uu = ux * ux + uy * uy + uz * uz, uv = ux * vx + uy * vy + uz * vz, vv = vx * vx + vy * vy + vz * vz, det = uu * vv - uv * uv; if (det <= 1e-20) continue;
+    const area = Math.sqrt(det) / 2, s = (du * vv - dv * uv) / det * area, w = (dv * uu - du * uv) / det * area, gx = ux * s + vx * w, gy = uy * s + vy * w, gz = uz * s + vz * w;
+    for (let c = 0; c < 3; c++) { const v = tri[o + c], V = v * 3; weight[v] += area; gv[V] += gx; gv[V + 1] += gy; gv[V + 2] += gz; }
   }
-  const total = new Float32Array(LEVELS); for (let i = 0; i < nt; i++) total[bin[i]] += area[i] * slope[i] * LEVELS;
-  let belly = LEVELS >> 1; for (let l = 3; l < LEVELS - 3; l++) if (total[l] > total[belly] * 1.02) belly = l;
-  const level = (belly + 0.5) / LEVELS;
-
-  // ---- follow every vertex along the field to the belly ----
-  const q = new Float32Array(nv * 3), s = new Float32Array(nv), done = new Uint8Array(nv), gv = new Float32Array(nv * 3), weight = new Float32Array(nv), faces = new Uint32Array(nv + 1);
-  for (let i = 0; i < tri.length; i++) { faces[tri[i] + 1]++; const o = (i / 3 | 0) * 3, w = area[i / 3 | 0], v = tri[i] * 3; weight[tri[i]] += w; gv[v] += g[o] * w; gv[v + 1] += g[o + 1] * w; gv[v + 2] += g[o + 2] * w; }
-  for (let v = 0; v < nv; v++) faces[v + 1] += faces[v];
-  const at = faces.slice(0, nv), face = new Uint32Array(tri.length); for (let i = 0; i < tri.length; i++) face[at[tri[i]]++] = i / 3 | 0;
-  const centre: Vec3 = [0, 0, 0]; let seeds = 0;
-  for (let i = 0; i < nt; i++) {
-    const A = tri[i * 3], B = tri[i * 3 + 1], C = tri[i * 3 + 2], lo = Math.min(u[A], u[B], u[C]), hi = Math.max(u[A], u[B], u[C]); if (lo > level || hi < level) continue;
-    for (const v of [A, B, C]) if (!done[v]) {
-      const gx = gv[v * 3] / weight[v], gy = gv[v * 3 + 1] / weight[v], gz = gv[v * 3 + 2] / weight[v], gg = gx * gx + gy * gy + gz * gz, k = gg > 0 ? (level - u[v]) / gg : 0, l = Math.min(1, 0.02 / (Math.abs(k) * Math.sqrt(gg) + 1e-9));
-      q[v * 3] = p[v * 3] + gx * k * l; q[v * 3 + 1] = p[v * 3 + 1] + gy * k * l; q[v * 3 + 2] = p[v * 3 + 2] + gz * k * l; s[v] = -k * l * Math.sqrt(gg);
-      done[v] = 1; seeds++; for (let c = 0; c < 3; c++) centre[c] += q[v * 3 + c];
-    }
-  }
-  for (let c = 0; c < 3; c++) centre[c] /= seeds || 1;
-  const order = Uint32Array.from({ length: nv }, (_, v) => v).sort((x, y) => Math.abs(u[x] - level) - Math.abs(u[y] - level));
-  for (const v of order) {
-    if (done[v]) continue;
-    const back = u[v] > level ? -1 : 1, V = v * 3; let e = -1, f = -1, k = 0, best = 0, len = 0; // the triangle through which the fibre comes from the belly, and where it crosses the far edge
-    for (let i = faces[v]; i < faces[v + 1]; i++) {
-      const o = face[i] * 3, c = tri[o] === v ? 0 : tri[o + 1] === v ? 1 : 2, m = tri[o + (c + 1) % 3], n = tri[o + (c + 2) % 3]; if (!done[m] && !done[n]) continue;
-      const M = m * 3, N = n * 3, dx = g[o] * back, dy = g[o + 1] * back, dz = g[o + 2] * back;
-      const mx = p[M] - p[V], my = p[M + 1] - p[V + 1], mz = p[M + 2] - p[V + 2], nx = p[N] - p[V], ny = p[N + 1] - p[V + 1], nz = p[N + 2] - p[V + 2];
-      // direction = x * m + y * n in the plane of the triangle
-      const mm = mx * mx + my * my + mz * mz, mn = mx * nx + my * ny + mz * nz, nn = nx * nx + ny * ny + nz * nz, dm = dx * mx + dy * my + dz * mz, dn = dx * nx + dy * ny + dz * nz, det = mm * nn - mn * mn; if (det <= 0) continue;
-      let x = (dm * nn - dn * mn) / det, y = (dn * mm - dm * mn) / det; const inside = x >= 0 && y >= 0; if (x < 0) x = 0; if (y < 0) y = 0; if (x + y <= 0) continue;
-      let h = y / (x + y); if (!done[m]) h = 1; else if (!done[n]) h = 0;
-      const wx = mx + (nx - mx) * h, wy = my + (ny - my) * h, wz = mz + (nz - mz) * h, l = Math.sqrt(wx * wx + wy * wy + wz * wz), good = (inside ? 2 : 1) * (dx * wx + dy * wy + dz * wz) / (l * slope[face[i]] + 1e-9);
-      if (good > best) { best = good; e = m; f = n; k = h; len = l; }
-    }
-    if (e < 0) { for (let i = t.start[v]; i < t.start[v + 1]; i++) if (done[t.next[i]]) { e = f = t.next[i]; k = 0; len = Math.hypot(p[e * 3] - p[V], p[e * 3 + 1] - p[V + 1], p[e * 3 + 2] - p[V + 2]); break; } }
-    if (e < 0) { q[V] = p[V]; q[V + 1] = p[V + 1]; q[V + 2] = p[V + 2]; done[v] = 1; continue; } // a loose piece of the mesh
-    // between two fibres: turn about the middle of the belly rather than cut the corner, or the pattern would shrink from step to step
-    const E = e * 3, F = f * 3; let rx = 0, ry = 0, rz = 0; const r1 = Math.hypot(q[E] - centre[0], q[E + 1] - centre[1], q[E + 2] - centre[2]), r2 = Math.hypot(q[F] - centre[0], q[F + 1] - centre[1], q[F + 2] - centre[2]);
-    rx = q[E] + (q[F] - q[E]) * k - centre[0]; ry = q[E + 1] + (q[F + 1] - q[E + 1]) * k - centre[1]; rz = q[E + 2] + (q[F + 2] - q[E + 2]) * k - centre[2];
-    const r = Math.sqrt(rx * rx + ry * ry + rz * rz), m = r > 1e-6 ? Math.min(1.5, (r1 + (r2 - r1) * k) / r) : 1;
-    q[V] = centre[0] + rx * m; q[V + 1] = centre[1] + ry * m; q[V + 2] = centre[2] + rz * m; s[v] = s[e] + (s[f] - s[e]) * k - back * len; done[v] = 1;
-  }
-
-  straighten(t, p, gv, q, 14); smooth(t, q, 3, 0.5, 2); smooth(t, s, 1, 0.6, 3);
-  { // beyond the last attachment, and in thin ends, many fibres arrive at the same place: straight strands from end to end instead of a smooth patch
-    const A = middle(p, a!), B = middle(p, b), l = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), x = l > 1e-4 ? (B[0] - A[0]) / l : part.ax[0], y = l > 1e-4 ? (B[1] - A[1]) / l : part.ax[1], z = l > 1e-4 ? (B[2] - A[2]) / l : part.ax[2];
-    const mean = [0, 0, 0], flat = new Float32Array(nv), out = new Float32Array(nv * 3);
-    for (let v = 0, V = 0; v < nv; v++, V += 3) { const e = p[V] * x + p[V + 1] * y + p[V + 2] * z; out[V] = p[V] - e * x; out[V + 1] = p[V + 1] - e * y; out[V + 2] = p[V + 2] - e * z; for (let c = 0; c < 3; c++) mean[c] += out[V + c] / nv; }
-    for (let v = 0, V = 0; v < nv; v++, V += 3) {
-      let dq = 0, dp = 1e-12; for (let i = t.start[v]; i < t.start[v + 1]; i++) { const W = t.next[i] * 3; for (let c = 0; c < 3; c++) { dq += (q[W + c] - q[V + c]) ** 2; dp += (out[W + c] - out[V + c]) ** 2; } }
-      flat[v] = 1 - step(0.02, 0.12, Math.sqrt(dq / dp));
-    }
-    smooth(t, flat, 1, 0.6, 6); for (let i = 0; i < q.length; i++) q[i] += (out[i] - mean[i % 3]) * flat[i / 3 | 0];
-  }
+  const slope = new Float32Array(nv); for (let v = 0, V = 0; v < nv; v++, V += 3) { const w = weight[v] || 1; gv[V] /= w; gv[V + 1] /= w; gv[V + 2] /= w; slope[v] = Math.sqrt(gv[V] * gv[V] + gv[V + 1] * gv[V + 1] + gv[V + 2] * gv[V + 2]); }
+  // beyond the last attachment the field is flat: there the straight line between the ends takes over
+  const A = middle(p, a!), B = middle(p, b), l = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), usual = slope.slice().sort()[nv >> 1] || 1; for (let c = 0; c < 3; c++) axis[c] = l > 1e-4 ? (B[c] - A[c]) / l : part.ax[c];
+  const dir = new Float32Array(nv * 3), unit = () => { for (let V = 0; V < dir.length; V += 3) { const k = 1 / (Math.sqrt(dir[V] * dir[V] + dir[V + 1] * dir[V + 1] + dir[V + 2] * dir[V + 2]) + 1e-6); dir[V] *= k; dir[V + 1] *= k; dir[V + 2] *= k; } };
+  for (let v = 0, V = 0; v < nv; v++, V += 3) { const k = step(0.06, 0.35, slope[v] / usual), f = k / (slope[v] + 1e-9); for (let c = 0; c < 3; c++) dir[V + c] = gv[V + c] * f + axis[c] * (1 - k); }
+  smooth(t, dir, 3, 0.7, 5); unit();
 
   // ---- tendon: a cord much narrower than the belly, and the last millimetres before the bone ----
-  const tendon = new Float32Array(nv), wide = halfWidth(t, p, gv, weight), sorted = wide.slice().sort(), belt = sorted[nv * 0.8 | 0];
+  const tendon = new Float32Array(nv), wide = halfWidth(t, p, dir, weight), sorted = wide.slice().sort(), belt = sorted[nv * 0.8 | 0];
   const at0 = count(a!) < nv * 0.12 ? 0.8 : 0.35, at1 = count(b!) < nv * 0.12 ? 0.8 : 0.35;
   for (let v = 0; v < nv; v++) tendon[v] = Math.max(1 - step(0.44, 0.66, wide[v] / Math.min(belt, 0.0072)), at0 * (1 - step(0, 0.007, da[v])), at1 * (1 - step(0, 0.007, db[v])));
   smooth(t, tendon, 1, 0.5, 2);
-  return { q, s, tendon };
+  return { dir, tendon };
 }
 
-/** The steps above each make a small error, which would break the strands up: averages q with the neighbours up and down the fibre, where it is the same. */
-function straighten(t: Topology, p: Float32Array, g: Float32Array, q: Float32Array, rounds: number) {
-  const { nv, start, next } = t, w = new Float32Array(next.length), dir = g.slice(), to = new Float32Array(q.length); smooth(t, dir, 3, 0.7, 2);
-  for (let v = 0; v < nv; v++) {
-    const V = v * 3, dd = dir[V] * dir[V] + dir[V + 1] * dir[V + 1] + dir[V + 2] * dir[V + 2] + 1e-20; let up = 0, down = 0;
-    for (let i = start[v]; i < start[v + 1]; i++) {
-      const W = next[i] * 3, x = p[W] - p[V], y = p[W + 1] - p[V + 1], z = p[W + 2] - p[V + 2], e = x * dir[V] + y * dir[V + 1] + z * dir[V + 2], c = e * e / (dd * (x * x + y * y + z * z) + 1e-30), k = c * c * c;
-      w[i] = e < 0 ? -k : k; if (e < 0) down += k; else up += k;
-    }
-    const both = up > 0.02 && down > 0.02; // the same weight on both sides, so that neighbours off to one side cancel out; at the ends of a fibre q stays
-    for (let i = start[v]; i < start[v + 1]; i++) w[i] = !both ? 0 : w[i] < 0 ? -w[i] / down * 0.38 : w[i] / up * 0.38;
-  }
-  for (let r = 0; r < rounds; r++) {
-    for (let v = 0, V = 0; v < nv; v++, V += 3) {
-      let own = 1, x = 0, y = 0, z = 0; for (let i = start[v]; i < start[v + 1]; i++) { const k = w[i], W = next[i] * 3; if (k > 0) { own -= k; x += q[W] * k; y += q[W + 1] * k; z += q[W + 2] * k; } }
-      to[V] = q[V] * own + x; to[V + 1] = q[V + 1] * own + y; to[V + 2] = q[V + 2] * own + z;
-    }
-    q.set(to);
-  }
+/** Distance to the edge of a thin sheet: where the surface turns over from its front to its back. */
+export function toRim(t: Topology, p: Float32Array, n: Float32Array): Float32Array {
+  const rim = new Uint8Array(t.nv);
+  for (let e = 0; e < t.ne; e++) { const a = t.ea[e] * 3, b = t.eb[e] * 3; if (n[a] * n[b] + n[a + 1] * n[b + 1] + n[a + 2] * n[b + 2] < 0.35) rim[t.ea[e]] = rim[t.eb[e]] = 1; }
+  return distances(t, p, rim);
 }
 
 /** How far the surface around each vertex spreads across the fibres: the radius of a cord, at most about half of NEAR on a broad muscle. */
 const NEAR = 0.013, MOST = 64;
-function halfWidth(t: Topology, p: Float32Array, g: Float32Array, w: Float32Array): Float32Array {
-  const { nv, start, next } = t, out = new Float32Array(nv), seen = new Int32Array(nv).fill(-1), list = new Uint32Array(MOST), dir = g.slice(); smooth(t, dir, 3, 0.7, 3);
+function halfWidth(t: Topology, p: Float32Array, dir: Float32Array, w: Float32Array): Float32Array {
+  const { nv, start, next } = t, out = new Float32Array(nv), seen = new Int32Array(nv).fill(-1), list = new Uint32Array(MOST);
   // measured at every few vertices, none next to another one, and averaged from those in between: it hardly changes from one to the next
   for (let v = 0; v < nv; v++) {
     let near = false; for (let j = start[v]; j < start[v + 1]; j++) if (out[next[j]] > 0) { near = true; break; } if (near) continue;

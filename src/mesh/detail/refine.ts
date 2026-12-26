@@ -20,7 +20,8 @@ export function refine(t: Topology, p: Float32Array, n: Float32Array, f: Float32
     out[i] = x * h; out[i + 1] = y * h; out[i + 2] = z * h;
   };
   for (let e = 0; e < ne; e++) { const i = split[e]; if (i < 0) continue; a[i] = ea[e]; b[i] = eb[e]; set(bow, i * 3, p, n, ea[e] * 3, eb[e] * 3); set(bowF, i * 3, f, nf, ea[e] * 3, eb[e] * 3); }
-  const out = new Uint32Array(tri.length + k * 6); let o = 0; const put = (x: number, y: number, z: number) => { out[o++] = x; out[o++] = y; out[o++] = z; };
+  let more = 0; for (let i = 0; i < edgeOf.length; i++) if (split[edgeOf[i]] >= 0) more++; // one more triangle for every side that is split; a few edges have more than two triangles
+  const out = new Uint32Array(tri.length + more * 3); let o = 0; const put = (x: number, y: number, z: number) => { out[o++] = x; out[o++] = y; out[o++] = z; };
   for (let i = 0; i < tri.length; i += 3) {
     const v = [tri[i], tri[i + 1], tri[i + 2]], m = [split[edgeOf[i]], split[edgeOf[i + 1]], split[edgeOf[i + 2]]].map(x => x < 0 ? -1 : x + nv), c = (m[0] < 0 ? 0 : 1) + (m[1] < 0 ? 0 : 1) + (m[2] < 0 ? 0 : 1);
     if (c === 0) put(v[0], v[1], v[2]);

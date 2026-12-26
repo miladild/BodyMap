@@ -9,11 +9,14 @@ const CELL = 0.004, LEVELS = 4, DIRS = 26;
 const STEPS = [1.7, 2.8, 4.4, 7, 11, 17, 27, 42]; // in cubes; up to 17 cm
 const LEVEL = [0, 0, 1, 1, 2, 2, 3, 3];
 
+export interface Room { lo: Vec3; hi: Vec3; grids: Uint8Array[] }
 export class Occupancy {
   private grids: Uint8Array[] = []; private dims: Vec3[] = [];
-  constructor(private lo: Vec3, hi: Vec3) {
-    for (let l = 0; l < LEVELS; l++) { const n = lo.map((v, k) => Math.ceil((hi[k] - v) / (CELL * (1 << l))) + 2) as Vec3; this.dims.push(n); this.grids.push(new Uint8Array(n[0] * n[1] * n[2])); }
+  /** filled: the grids of another one with the same bounds, when it comes from another worker. */
+  constructor(private lo: Vec3, private hi: Vec3, filled?: Uint8Array[]) {
+    for (let l = 0; l < LEVELS; l++) { const n = lo.map((v, k) => Math.ceil((hi[k] - v) / (CELL * (1 << l))) + 2) as Vec3; this.dims.push(n); this.grids.push(filled?.[l] ?? new Uint8Array(n[0] * n[1] * n[2])); }
   }
+  get data(): Room { return { lo: this.lo, hi: this.hi, grids: this.grids }; }
   /** Marks the cubes a triangle runs through, by points at most one cube apart. layer: 1 superficial .. 5 bone */
   stamp(p: Float32Array, a: number, b: number, c: number, layer: number) {
     const [NX, , NZ] = this.dims[0], g = this.grids[0], [x0, y0, z0] = this.lo, k = 1 / CELL;

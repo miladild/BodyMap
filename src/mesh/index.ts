@@ -1,6 +1,7 @@
 import workerSource from './mesh.worker.ts?worker';
 import { fetchPack, LoadError } from './decode';
-import { boneCloud, makeDrawn, shared, type BoneCloud, type Drawn, type PackKind } from './detail';
+import { boneCloud, makeDrawn, shared, startDrawn, surroundings, type BoneCloud, type Drawn, type PackKind } from './detail';
+import { drape } from './detail/drape';
 import { boneSamples, centroids, liftDirections } from './lift';
 import { attachViews, mergePack, type MergedPack, type PackData } from './merge';
 import type { FromWorker, ToWorker } from './mesh.worker';
@@ -38,12 +39,15 @@ export async function loadBody(urls: Record<PackName, string>, onProgress: (pack
     const [skin, muscles, bones] = await Promise.all([loading.skin, loading.muscles, loading.bones]);
     const c = centroids(muscles.data), cloud = bones.cloud ?? boneCloud(bones.data), helpers = [muscles.w, ...spare].filter(w => w !== null);
     const getLift = async () => { try { const m = await bones.w?.ask({ centroids: c }); if (m && 'lift' in m) return m.lift; } catch { /* computed here */ } return liftDirections(c, boneSamples(bones.data)); };
-    const lift = await getLift(), bonesDrawn = draw('bones', bones), given = shared(muscles.data); // lift takes a millisecond; a worker answers one question at a time
+    const lift = await getLift(), bonesDrawn = draw('bones', bones), given = drape(shared(muscles.data), cloud); // lift takes a millisecond; a worker answers one question at a time
     const n = Math.max(1, helpers.length), ranges = shares(muscles.data, Math.max(6, n)); // at least six pieces, so that no buffer is too large to send to the GPU in one go
-    const pieces = await Promise.all(Array.from({ length: n }, async (_, i) => {
-      const mine = ranges.filter((_r, j) => Math.floor(j * n / ranges.length) === i);
-      try { const m = await helpers[i]?.ask({ share: given, bones: cloud, ranges: mine, fine }); if (m && 'pieces' in m) return m.pieces; } catch (e) { failed(e); }
-      return mine.map(([from, to]) => makeDrawn('muscles', given, { bones: cloud, from, to, fine }));
+    const mine = Array.from({ length: n }, (_, i) => ranges.filter((_r, j) => Math.floor(j * n / ranges.length) === i));
+    helpers.forEach((w, i) => { if (i || n === 1) w.tell({ share: given, bones: cloud, ranges: mine[i], fine }); }); // the first one fills the space around the muscles, the others start with their share
+    const getRoom = async () => { try { const m = await helpers[0]?.ask({ around: given, bones: cloud }); if (m && 'room' in m) return m.room; } catch (e) { failed(e); } return surroundings('muscles', given, cloud); };
+    const room = await getRoom(); if (n > 1) helpers[0].tell({ share: given, bones: cloud, ranges: mine[0], fine });
+    const pieces = await Promise.all(mine.map(async (r, i) => {
+      try { const m = await helpers[i]?.ask({ room }); if (m && 'pieces' in m) return m.pieces; } catch (e) { failed(e); }
+      return r.map(([from, to]) => startDrawn('muscles', given, { bones: cloud, from, to, fine })(room));
     }));
     return { skin: attachViews(skin.data), muscles: attachViews(muscles.data), bones: attachViews(bones.data), lift, drawn: { skin: [await skinDrawn], muscles: pieces.flat(), bones: [await bonesDrawn] } };
   } finally { workers.forEach(w => w.stop()); URL.revokeObjectURL(src); }
@@ -60,6 +64,8 @@ function shares({ parts }: PackData, n: number): [from: number, to: number][] {
 class MeshWorker {
   private w: Worker;
   constructor(src: string) { this.w = new Worker(src); }
+  /** A message without an answer. An error in it comes back as the answer to the next question. */
+  tell(m: ToWorker) { this.w.onerror = e => { e.preventDefault(); }; this.w.postMessage(m); }
   ask(m: ToWorker, onProgress?: (f: number) => void): Promise<FromWorker> {
     return new Promise((resolve, reject) => {
       this.w.onmessage = ({ data }: MessageEvent<FromWorker>) => {

@@ -31,6 +31,8 @@ function quality({ createQuality, restRatio }) {
   const { q, t } = slow; need(q.frame(t + 50, false) === slow.last, 'a short stop is redrawn at once'); need(q.frame(t + 400, false) === 1, 'no sharp frame after the motion'); need(q.frame(t + 5000, false) === 1 && q.frame(t + 5016, true) < 1, 'the next motion starts slow again');
   const cpu = drive(() => 40, 4000); need(cpu.last === 1 && cpu.changes <= 8, `lowering does not help, yet it ends at ${cpu.last} after ${cpu.changes} changes`);
   const better = drive((s, i) => (i < 200 ? 4 + 36 * s * s : 10), 1500); need(better.last === 1, 'stays blurred after the card became fast');
+  const weak = drive((s) => 10 + 60 * s * s, 60); need(weak.q.slow(weak.t) && weak.q.slow(weak.t + 5000), 'a GPU far too slow keeps the extra passes'); need(cpu.q.slow(cpu.t), 'keeps the extra passes although nothing else helps');
+  need(!drive(() => 16.7, 500).q.slow(9000) && !better.q.slow(better.t), 'a quick GPU loses the extra passes');
   for (const [a, w] of [[[1, false, 1000, 800], 1], [[2, false, 900, 800], 2], [[2, false, 1900, 1000], 1.5], [[3, true, 400, 800], 1.5], [[1, false, 3800, 2000], 1], [[1.25, false, 3000, 1600], 1.25], [[0, false, 900, 800], 1]]) need(restRatio(...a) === w, `restRatio(${a}) is ${restRatio(...a)} instead of ${w}`);
 }
 

@@ -9,13 +9,13 @@ export const name = 'passes';
 let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648), pick = (a) => a[Math.floor(rnd() * a.length)];
 
 /** Condition texts of the vertex shaders. GLSL and JavaScript agree on them, so they can be evaluated here. */
-function shaderRules({ THREE, bodyMaterial, idMaterial, ghostDepthMaterial, makeShared }) {
+function shaderRules({ THREE, bodyMaterial, facingMaterial, idMaterial, ghostDepthMaterial, makeShared }) {
   const shared = makeShared(null, null);
   const text = (mat, base) => { const sh = { uniforms: {}, vertexShader: THREE.ShaderLib[base].vertexShader, fragmentShader: THREE.ShaderLib[base].fragmentShader }; mat.onBeforeCompile(sh); return sh; };
   const rule = (code, args) => new Function('st', 'pe', ...args, `return ${code}`);
   const show = (pass) => { const sh = text(bodyMaterial('muscle', pass, shared), 'physical'), m = /bool show = ([^;]+);\s*if \(!show\) gl_Position/.exec(sh.vertexShader); need(m, 'materials.ts: the condition "bool show = ..." of bodyMaterial is gone; adapt this check and render/ranges.ts'); const f = rule(m[1], ['uPass']); return (st, pe) => f(st, pe, sh.uniforms.uPass.value); };
-  const hide = (mat, what) => { const v = text(mat, 'basic').vertexShader, m = /if \((st\.b < .+)\) gl_Position = vec4\(4\.0/.exec(v); need(m, `materials.ts: the condition that hides parts in ${what} is gone; adapt this check and render/ranges.ts`); const f = rule(m[1], ['SOLID']), solid = +(/#define SOLID (\S+)/.exec(v)?.[1] ?? 0); return (st, pe) => !f(st, pe, solid); };
-  return { rules: { solid: show(0), ghost: show(1), ghostDepth: hide(ghostDepthMaterial(shared, 1), 'ghostDepthMaterial'), pick: hide(idMaterial(shared), 'idMaterial'), label: hide(idMaterial(shared, true), 'idMaterial') }, vertex: text(bodyMaterial('muscle', 0, shared), 'physical').vertexShader };
+  const hide = (mat, what, base = 'basic') => { const v = text(mat, base).vertexShader, m = /if \((st\.b < .+)\) gl_Position = vec4\(4\.0/.exec(v); need(m, `materials.ts: the condition that hides parts in ${what} is gone; adapt this check and render/ranges.ts`); const f = rule(m[1], ['SOLID']), solid = +(/#define SOLID (\S+)/.exec(v)?.[1] ?? 0); return (st, pe) => !f(st, pe, solid); };
+  return { rules: { solid: show(0), ghost: show(1), ghostDepth: hide(ghostDepthMaterial(shared, 1), 'ghostDepthMaterial'), pick: hide(idMaterial(shared), 'idMaterial'), label: hide(idMaterial(shared, true), 'idMaterial'), facing: hide(facingMaterial(shared), 'facingMaterial', 'normal') }, vertex: text(bodyMaterial('muscle', 0, shared), 'physical').vertexShader };
 }
 
 export async function run() {
@@ -26,15 +26,16 @@ export async function run() {
   const sd = new Uint8Array(8), edge = [0, 1, 5, 6, 126, 127, 128, 129, 254, 255];
   for (const g of edge) for (const b of edge) for (const a of edge) for (let f = 0; f < 256; f++) {
     sd[1] = g; sd[2] = b; sd[5] = f; sd[7] = a;
+    need(rules.facing(texel(sd, 0), texel(sd, 4)) === rules.solid(texel(sd, 0), texel(sd, 4)), `facingMaterial and the solid pass disagree for ghost ${g}, visible ${b}, fade ${f}`);
     for (const k in PASS) need(drawsPart(sd, 1, 0, PASS[k]) === rules[k](texel(sd, 0), texel(sd, 4)), `${k} pass: ranges.ts and the shader disagree for ghost ${g}, visible ${b}, fade ${f}, not pickable ${a}`);
   }
 
   const run = await startApp(), { app, page, gl, THREE } = run, { V, S } = app, W = 1024, compiled = gl.programs.length;
   const passMesh = V.scene.children.find((o) => o.ranges), state = passMesh.pack.state;
   const target = new THREE.WebGLRenderTarget(8, 8);
-  // the label scene is private to main.ts: switch the muscle names on once and see what gets rendered
-  let labels; const { render } = V.renderer; V.renderer.render = function (s, c) { if (s !== V.scene && s !== V.pickScene) labels = s; return render.call(this, s, c); };
-  S.labels = true; app.applyAll(); await run.settle(1500); S.labels = false; V.renderer.render = render; need(labels?.children.some((o) => o.ranges), 'main.ts rendered no label scene');
+  // the scenes of the labels and of the shade in narrow places (render/contact.ts) are private to main.ts: switch the muscle names on once and see what gets rendered
+  let labels, near; const { render } = V.renderer; V.renderer.render = function (s, c) { const has = (pass) => s !== V.scene && s.children.some((o) => o.ranges && o.pass === pass); if (has(PASS.label)) labels = s; if (has(PASS.solid)) near = s; return render.call(this, s, c); };
+  S.labels = true; app.applyAll(); await run.settle(1500); S.labels = false; V.renderer.render = render; need(labels, 'main.ts rendered no label scene'); need(near, 'main.ts rendered no scene for the shade in narrow places');
 
   // the drawn parts carry no names and no vertices of their own: names by number, vertices from the buffers (coarse and fine triangles)
   const nameOf = new Map([...app.rows().values()].flat().filter((p) => p?.gid !== undefined).map((p) => [p.gid, p.n])), naming = (p) => nameOf.get(p.gid) ?? 'part ' + p.gid, corners = new Map();
@@ -56,7 +57,7 @@ export async function run() {
       need(m.visible === got.length > 0, `${kind} pass: visible is wrong`);
     }
   }
-  const everything = () => { states++; compare(V.scene, run.shoot()); run.draws.length = 0; V.renderer.setRenderTarget(target); V.renderer.render(labels, V.camera); V.renderer.setRenderTarget(null); compare(labels, run.draws.slice());
+  const everything = () => { states++; compare(V.scene, run.shoot()); for (const s of [labels, near]) { run.draws.length = 0; V.renderer.setRenderTarget(target); V.renderer.render(s, V.camera); V.renderer.setRenderTarget(null); compare(s, run.draws.slice()); }
     const x = 100 + rnd() * 700, y = 50 + rnd() * 600, clear = V.camera.clearViewOffset; run.draws.length = 0; let seen = false;   // compare before the pick restores the camera
     V.camera.clearViewOffset = function () { seen = true; compare(V.pickScene, run.draws.slice()); clear.call(this); }; V.pick(x, y); V.camera.clearViewOffset = clear; need(seen, 'V.pick did not restore the camera'); };
 
@@ -69,6 +70,10 @@ export async function run() {
     everything(); for (let i = 1 + Math.floor(rnd() * 12); i--;) await page.frame(); everything();   // while parts still move
     if (n % 7 === 0) { await run.settle(1200); everything(); }
   }
+
+  // skin at full strength hides everything below it: no part is submitted, and all of them again without it
+  Object.assign(S, { sel: [], primary: null, hidden: new Set(), solo: new Set(), skinOp: 1 }); S.layers.skin = true; app.setPeel(0, { silent: true }); app.applyAll(); await run.settle(1500);
+  need(!run.shoot().some((d) => d.object.ranges), 'parts are drawn under the closed skin'); S.skinOp = 0.3; app.applyAll(); everything();
 
   need(gl.programs.length === compiled, `${gl.programs.length - compiled} shaders were compiled on first use instead of while loading: ${gl.programs.slice(compiled).map((p) => /SHADER_NAME (\w+)/.exec(p.fs)?.[1])}`);
 

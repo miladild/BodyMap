@@ -38,5 +38,7 @@ export function createQuality() {
       moved = moving;
       return moving || t - lastMove < SETTLE ? STEPS[level] : 1;
     },
+    /** Also at rest: the GPU did not keep up in the last motion, so leave out what the picture can do without (render/contact.ts). */
+    slow: (t: number) => level > 1 || t < idleUntil,
   };
 }

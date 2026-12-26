@@ -63,7 +63,7 @@ function dequantise(q: Uint16Array, b: PartMeta['b'], out: Float32Array, o: numb
 
 // Area-weighted vertex normals of one part (idx is part-local, o = its first float in p and n).
 // Math.sqrt rather than the much slower Math.hypot: same float32 result on all packs, and exactly defined across browsers.
-function addNormals(p: Float32Array, idx: Uint16Array | Uint32Array, n: Float32Array, o: number, nv: number) {
+export function addNormals(p: Float32Array, idx: Uint16Array | Uint32Array, n: Float32Array, o: number, nv: number) {
   for (let i = 0; i < idx.length; i += 3) {
     const a = idx[i] * 3 + o, b = idx[i + 1] * 3 + o, c = idx[i + 2] * 3 + o;
     const ax = p[a], ay = p[a + 1], az = p[a + 2];

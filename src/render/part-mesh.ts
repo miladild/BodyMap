@@ -24,6 +24,7 @@ export interface PartPack { geometry: THREE.BufferGeometry; parts: readonly Part
 export const partPack = (geometry: THREE.BufferGeometry, parts: readonly PartRef[], state: Uint8Array, width: number): PartPack => ({ geometry, parts, boxes: partBoxes(parts), state, width });
 
 export class PartMesh<M extends THREE.Material = THREE.Material> extends THREE.Mesh<THREE.BufferGeometry, M> {
+  covered = false;                     // hidden by the closed skin: nothing is drawn
   readonly ranges: RangeList; private offsets: Int32Array; private bytes: number;
   constructor(readonly pack: PartPack, material: M, readonly pass: Pass) {
     const g = new THREE.BufferGeometry(), from = pack.geometry;
@@ -37,7 +38,7 @@ export class PartMesh<M extends THREE.Material = THREE.Material> extends THREE.M
   }
   /** Rebuild the ranges from the part states. Returns the number of triangles. */
   update(view: Float32Array, pad: number, eye: THREE.Vector3): number {
-    const { parts, boxes, state, width } = this.pack, r = this.ranges; r.clear();
+    const { parts, boxes, state, width } = this.pack, r = this.ranges; r.clear(); if (this.covered) { this.visible = false; return 0; }
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]; if (!drawsPart(state, width, p.gid, this.pass) || outside(view, boxes, i, pad)) continue;
       if (p.fineNf && p.edge * lens > FINE_PX * gap(boxes, i, eye)) r.add(p.fineIo, p.fineNf * 3); else r.add(p.io, p.nf * 3);

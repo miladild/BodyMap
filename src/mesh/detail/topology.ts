@@ -26,7 +26,11 @@ export function topology(index: Uint16Array | Uint32Array, io: number, nf: numbe
 export function smooth(t: Topology, a: Float32Array, w: number, k: number, rounds: number) {
   const b = new Float32Array(a.length), { start, next, nv } = t;
   for (let r = 0; r < rounds; r++) {
-    for (let v = 0; v < nv; v++) {
+    if (w === 3) for (let v = 0, V = 0; v < nv; v++, V += 3) { // the usual case written out: twice as quick
+      const s = start[v], e = start[v + 1]; if (e === s) { b[V] = a[V]; b[V + 1] = a[V + 1]; b[V + 2] = a[V + 2]; continue; }
+      const f = k / (e - s), own = 1 - k; let x = 0, y = 0, z = 0; for (let i = s; i < e; i++) { const W = next[i] * 3; x += a[W]; y += a[W + 1]; z += a[W + 2]; }
+      b[V] = a[V] * own + x * f; b[V + 1] = a[V + 1] * own + y * f; b[V + 2] = a[V + 2] * own + z * f;
+    } else for (let v = 0; v < nv; v++) {
       const s = start[v], e = start[v + 1], f = e > s ? k / (e - s) : 0, own = e > s ? 1 - k : 1;
       for (let c = 0; c < w; c++) { let sum = 0; for (let i = s; i < e; i++) sum += a[next[i] * w + c]; b[v * w + c] = a[v * w + c] * own + sum * f; }
     }
