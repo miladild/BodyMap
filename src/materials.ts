@@ -257,6 +257,8 @@ attribute float aPart; attribute vec4 aSh; uniform sampler2D uState; uniform flo
   return mat;
 }
 
+/** Depth as if the point were 8 mm nearer: a line lies on the surface, and where it cuts through the swell of a muscle it still shows. */
+const NEARER = /* glsl */`{ vec4 near = projectionMatrix * vec4(mv.xy, mv.z + 0.008, 1.0); gl_Position.z = near.z / near.w * gl_Position.w; }`;
 // Glowing fascial line tube. pass 0 = visible part, 1 = hidden-behind-body part (dim)
 export function lineMaterial(color: THREE.ColorRepresentation, dash: string, pass: number) {
   const d = (dash || '').split(/\s+/).filter(Boolean).map(Number);
@@ -279,7 +281,7 @@ export function lineMaterial(color: THREE.ColorRepresentation, dash: string, pas
         #include <begin_vertex>
         #include <morphtarget_vertex>
         vU = uv.x; vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
-        vN = normalize(normalMatrix * objectNormal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+        vN = normalize(normalMatrix * objectNormal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; ${NEARER} }`,
     fragmentShader: /* glsl */`
       uniform vec3 uColor; uniform float uTime; uniform float uLen; uniform float uI; uniform vec4 uDash; uniform float uPulse; uniform float uFlow; uniform float uPass; uniform float uCover;
       varying float vU; varying vec3 vN; varying vec3 vV;
@@ -297,11 +299,33 @@ export function lineMaterial(color: THREE.ColorRepresentation, dash: string, pas
         col += vec3(1.0) * pow(core, 6.0) * 0.35 * on;
         float k = uPass < 0.5 ? 1.0 : 0.20;
         if (uPass > 1.5) { col = uColor * pow(nv, 2.2) * (0.20 + 0.35*on) + uColor*pulse*pow(nv,2.0)*0.5; k = 1.0; }
-        if (uCover > 0.5) { // blended over the figure instead of added to it: the line keeps its colour on pale muscles
+        if (uCover > 1.5) { // several lines, or lines over the solid figure: in their own colour, with a dark edge that sets them off from pale fascia and bone
+          vec3 own = uColor * (0.45 + 0.55 * core) * mix(0.35, 1.0, on) + mix(uColor, vec3(1.0), 0.6) * (0.35 * pow(core, 5.0) * on + 0.45 * pulse * core);
+          gl_FragColor = uPass > 1.5 ? vec4(vec3(0.01, 0.015, 0.025), 0.62 * smoothstep(0.0, 0.75, nv) * uI * 1.6) : vec4(pow(min(own, vec3(1.0)), vec3(1.0 / 2.2)), (uPass < 0.5 ? 1.0 : 0.34) * min(1.0, uI * 1.6));
+        } else if (uCover > 0.5) { // blended over the figure instead of added to it: the line keeps its colour on pale muscles
           float a = uPass < 0.5 ? 0.45 + 0.5 * core : uPass > 1.5 ? 0.3 * pow(nv, 2.2) : 0.3;
           gl_FragColor = vec4(min(col, uColor * 1.05), a * min(1.0, uI * 1.6));
         } else gl_FragColor = vec4(col * uI * k, 1.0);
       }`,
   });
   return mat;
+}
+
+/** A station of the connection map: a dot in the colour of its line, about 7 mm wide but never tiny, hidden where the body covers it. */
+export function stationMaterial(shared: SharedUniforms, color: THREE.ColorRepresentation) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uMorph: shared.uMorph, uHalf: { value: 400 }, uRatio: { value: 1 } }, // half the height of the picture and the pixel ratio, in pixels of the canvas
+    transparent: true, depthWrite: false,
+    vertexShader: /* glsl */`
+      attribute vec3 aPosF; uniform float uMorph; uniform float uHalf; uniform float uRatio;
+      void main(){
+        vec4 mv = modelViewMatrix * vec4(mix(position, aPosF, uMorph), 1.0); gl_Position = projectionMatrix * mv; ${NEARER}
+        gl_PointSize = clamp(0.017 * projectionMatrix[1][1] * uHalf / -mv.z, 9.0 * uRatio, 20.0 * uRatio); }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 uColor;
+      void main(){
+        float r = length(gl_PointCoord - 0.5) * 2.0, soft = fwidth(r);
+        vec3 col = mix(uColor, vec3(0.012, 0.018, 0.03), smoothstep(0.66 - soft, 0.66 + soft, r)); col = mix(vec3(1.0), col, smoothstep(0.30 - soft, 0.30 + soft, r)); // white, the colour of the line, a dark rim
+        gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0 - smoothstep(1.0 - 2.0 * soft, 1.0, r)); }`,
+  });
 }

@@ -14,12 +14,15 @@ import { depthOf, REGION, rowName } from './dissect-data';
 import { slug } from './dom';
 import { createPartState } from './render/part-state';
 import { createMuscleLabels } from './render/muscle-labels';
+import { placeNames, stationDots, type Dot, type MapChip } from './render/line-map';
 import { createMuscleList, ICON } from './muscle/list';
 import { findRows as searchRows, leftPart, rowParts, sideTxt } from './muscle/rows';
 import { createNav } from './nav';
+import { nearestPreset } from './nav/pivot';
 import { createViews, type Views } from './history';
 import { initTrain, type TrainUI } from './train';
 import { initMovement, type MoveUI } from './movement/panel';
+import { initSearch, type SearchHooks, type SearchUI } from './search';
 import { initSession, type SessionUI } from './session/panel';
 import { initLearn, type LearnUI } from './learn';
 import NERVES_UPPER from './nerve/nerves-upper.json';
@@ -61,8 +64,8 @@ interface TrainState { primary: Set<string>; secondary: Set<string>; parts: Read
 type NodeMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 interface LineNode { si: number; ref: AnchorRef; pm: THREE.Vector3; pf: THREE.Vector3; nm: THREE.Vector3; nf: THREE.Vector3; u: number; mesh: NodeMesh; halo: NodeMesh; pulseT?: number }
 interface Tube { len: number; curveM: THREE.CatmullRomCurve3; curveF: THREE.CatmullRomCurve3; primary: boolean; mats: THREE.ShaderMaterial[] }
-interface LineObj { tubes: Tube[]; nodes: LineNode[]; group: THREE.Group; stations: unknown[]; primaryTube: Tube }
-interface Label { el: HTMLElement; n: LineNode; w: number; h: number; ln: SVGLineElement }
+interface LineObj { tubes: Tube[]; nodes: LineNode[]; group: THREE.Group; primaryTube: Tube; dots: Dot[]; map: THREE.Points } // dots: the stations of every copy; map: they as drawn while all lines are shown
+interface Label { el: HTMLElement; n: Dot & { si: number }; w: number; h: number; ln: SVGLineElement; line?: LineId; at: number; side: -1 | 1 } // line, at, side: the name of a line on the connection map (render/line-map.ts)
 interface PeelOptions { silent?: boolean }
 // Debug and test hooks (used by tools/ and pipeline/shots.py)
 declare global {
@@ -88,11 +91,15 @@ about.addEventListener('click', e => { if (e.target === about) about.close(); })
 const EVC: Record<Evidence, string> = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' };
 const EVL: Record<Evidence, string> = { strong: 'Strong', partial: 'Partial', moderate: 'Moderate', none: 'Not supported', na: 'Not assessed' };
 const DEEP_LINES: Partial<Record<LineId, number>> = { DFL: 1 };
-const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: [], primary: null, step: -1, playing: false, layers: { sup: true, deep: true, fas: true, bone: true }, hover: -1, found: new Set(), hot: new Set(), spin: false, train: null, nerve: null, mus: null };
+const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Set(), solo: new Set(), autoPeeled: false, sex: 'm', m: 0, depth: 's', sel: LINES.map(l => l.id), primary: null, step: -1, playing: false, layers: { sup: true, deep: true, fas: true, bone: true }, hover: -1, found: new Set(), hot: new Set(), spin: false, train: null, nerve: null, mus: null };
 useNerves(NERVES_UPPER as unknown as NerveFile, NERVES_LOWER as unknown as NerveFile);
 window.__S = S;
-let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null, learnUI: LearnUI | null = null, sessionUI: SessionUI | null = null, nerveUI: NerveUI | null = null;
+let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null, learnUI: LearnUI | null = null, sessionUI: SessionUI | null = null, nerveUI: NerveUI | null = null, searchUI: SearchUI | null = null;
 let views: Views | null = null; // Back and Forward, favourites, the URL (src/history)
+/** The connection map: lines without one in the foreground, drawn over the figure as it is. It opens like that, with all of them. */
+const mapOn = () => S.sel.length > 0 && !S.primary;
+/** The selected lines are what the figure shows now: no muscle, exercise or nerve in front. */
+const linesOn = () => S.sel.length > 0 && !S.mus && !S.train && !nerveAlone() && !(mapOn() && S.solo.size);
 const chainOn = () => !S.mus && S.train?.chain || null; // the lines of a movement, unless a muscle card is in front
 const live = $('#live');
 let toSay: string[] = [], sayTimer = 0, typing = false;
@@ -199,7 +206,7 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   else if (S.nerve) showNerves(S.nerve);
   else if (findEl.value) findEl.dispatchEvent(new Event('input'));
   moveUI?.loaded(); nerveUI?.loaded(); sessionUI?.loaded();
-  views?.loaded();
+  views?.loaded(); searchUI?.loaded();
   if (!S.train && !card.classList.contains('on')) showHint();
 }
 
@@ -229,7 +236,7 @@ function wider(g: THREE.BufferGeometry) { // positions of the same tube with rad
   const p = g.attributes.position.array, n = g.attributes.normal.array; return new THREE.BufferAttribute(Float32Array.from(p, (v, i) => v + n[i] * (R1 - R0)), 3);
 }
 function buildLine(line: Line) {
-  const spec = L3D[line.id] as unknown as Line3D; const obj = { tubes: [], nodes: [], group: new THREE.Group(), stations: [] } as unknown as LineObj;
+  const spec = L3D[line.id] as unknown as Line3D; const obj = { tubes: [], nodes: [], group: new THREE.Group(), dots: [] } as unknown as LineObj;
   spec.copies.forEach(cp => {
     const pm = smoothPts(cp.pts.map(r => anchorPos(r, false))), pf = smoothPts(cp.pts.map(r => anchorPos(r, true)));
     const segs = Math.max(64, cp.pts.length * 6);
@@ -261,11 +268,17 @@ function buildLine(line: Line) {
       obj.primaryTube = tube;
     }
   });
+  obj.dots.push(...obj.nodes); // the other copy is the mirror image: its stations are where it passes the same places
+  spec.copies.filter(cp => !cp.primary).forEach(cp => {
+    const pts = cp.pts.map(ref => anchorPos(ref, false)), at = new THREE.Vector3();
+    obj.nodes.forEach(n => { at.copy(n.pm); at.x = -at.x; const ref = cp.pts[pts.reduce((best, p, i) => p.distanceToSquared(at) < pts[best].distanceToSquared(at) ? i : best, 0)]; obj.dots.push({ pm: anchorPos(ref, false), pf: anchorPos(ref, true), nm: anchorNormal(ref, false), nf: anchorNormal(ref, true) }); });
+  });
+  obj.map = stationDots(obj.dots, line.color, shared); obj.group.add(obj.map);
   obj.group.visible = false; V.scene.add(obj.group);
   lineObjs[line.id] = obj;
 }
-function nodePos(n: LineNode, out: THREE.Vector3) { return out.copy(n.pm).lerp(n.pf, S.m); }
-function nodeNormal(n: LineNode, out: THREE.Vector3) { return out.copy(n.nm).lerp(n.nf, S.m).normalize(); }
+function nodePos(n: Dot, out: THREE.Vector3) { return out.copy(n.pm).lerp(n.pf, S.m); }
+function nodeNormal(n: Dot, out: THREE.Vector3) { return out.copy(n.nm).lerp(n.nf, S.m).normalize(); }
 function lineBox(id: LineId) {
   const box = new THREE.Box3(); const o = lineObjs[id];
   o.tubes.forEach(t => { for (let k = 0; k <= 60; k++) { const p = t.curveM.getPointAt(k / 60).lerp(t.curveF.getPointAt(k / 60), S.m); box.expandByPoint(p); } });
@@ -280,22 +293,22 @@ const partState = createPartState({
 const HL = partState.colors; // highlighted parts and their colours
 const pulseParts = partState.pulse;
 function applyAll(instant?: boolean) {
+  showMapState();
   if (!ALLP.length) return; // build() calls it when the model is there
   HL.clear();
   const x = S.mus; shared.uFocus.value = x ? 1 : 0; shared.uGhostA.value = x?.fade ? 0.3 : 1;
   if (x) { x.lit.forEach(g => HL.set(g, MUS_LIT)); x.sel.forEach(g => HL.set(g, MUS_SEL)); x.preview.forEach(g => HL.set(g, MUS_PREVIEW)); }
   else if (S.train) MUSP.forEach(p => { const role = trainRole(p.k); if (role) HL.set(p.gid, S.train!.both ? CMP_COLORS[partSide(p) - 1] : role === 1 ? TRAIN_MAIN : TRAIN_ASSIST); });
   else if (nerveAlone()) MUSP.forEach(p => { if (S.nerve!.muscles.includes(p.row)) HL.set(p.gid, NERVE_MUSCLE); });
-  else [S.primary, ...S.sel.filter(x => x !== S.primary)].forEach(id => { if (!id) return; const c = new THREE.Color(LBY[id].color); L3D[id].hl.forEach(pi => { if (!HL.has(pi)) HL.set(pi, c); }); });
+  else if (S.primary) [S.primary, ...S.sel.filter(x => x !== S.primary)].forEach(id => { const c = new THREE.Color(LBY[id].color); L3D[id].hl.forEach(pi => { if (!HL.has(pi)) HL.set(pi, c); }); });
   if (S.nerve && !S.nerve.ids && !x && !S.train && !S.sel.length && !S.solo.size) { shared.uFocus.value = 1; MUSP.forEach(p => { if (p.d !== 1 && p.depth > S.peel) HL.set(p.gid, FLESH); }); } // the whole map: muscles as a red veil, fascia pearl, bones solid
   S.hot.forEach(g => HL.set(g, MUS_PREVIEW));
   partState.apply(ALLP, instant);
-  const chain = chainOn();
+  const chain = chainOn(), shown = linesOn(), map = mapOn(), cover = chain || S.sel.length > 1; // many lines, or lines over solid muscles, cover what is under them: added light turns white where they cross, and on pale tissue
   LINES.forEach(l => {
-    const o = lineObjs[l.id]; const on = chain ? chain.draw.includes(l.id) : !S.mus && !S.train && !nerveAlone() && S.sel.includes(l.id); o.group.visible = on;
+    const o = lineObjs[l.id]; const on = chain ? chain.draw.includes(l.id) : shown && S.sel.includes(l.id); o.group.visible = on; o.map.visible = map && !chain;
     const pri = l.id === (chain ? chain.focus : S.primary);
-    // over an exercise a line covers what is under it: added light turns white on the pale assisting muscles
-    o.tubes.forEach(t => t.mats.forEach(m => { m.uniforms.uI.value = chain ? (pri ? 0.6 : 0.3) : pri ? 1.25 : 0.85; m.uniforms.uCover.value = chain ? 1 : 0; m.blending = chain ? THREE.NormalBlending : THREE.AdditiveBlending; }));
+    o.tubes.forEach(t => t.mats.forEach(m => { m.uniforms.uI.value = chain ? (pri ? 0.6 : 0.3) : cover ? (pri || map ? 0.6 : 0.4) : 1.25; m.uniforms.uCover.value = chain ? 1 : cover ? 2 : 0; m.blending = cover ? THREE.NormalBlending : THREE.AdditiveBlending; }));
     o.nodes.forEach(n => {
       n.mesh.visible = pri; n.halo.visible = pri;
       const mark = chain && pri ? chain.marks[n.si] : null; // worked stations in the colour of their role, the others faint
@@ -312,9 +325,10 @@ const OFFSTAGE = 'translate(-999px,0)'; // until the first updLabels()
 function shortName(n: string) { const s = n.replace(/ \(.*?\)/, ''); return s.startsWith('Wrist & ') ? s : s.split(/ & | \/ |, /)[0]; } // "Wrist" alone would name the joint
 function buildLabels() {
   const chain = chainOn(), train = !S.mus && !!S.train && !chain, id = chain ? chain.focus : S.primary, worked = train ? labelParts(MUSP.filter(p => trainRole(p.k) && !resting(p) && p._st !== 'hidden')) : []; lblDirty = true;
-  const key = S.mus || nerveAlone() ? '' : chain ? 'chain ' + chain.focus + chain.marks.join() : train ? 'train ' + worked.map(p => p.gid + roleWord(p.k)).join() : id && S.sel.includes(id) ? id : ''; if (key === lblKey) return; lblKey = key;
+  const map = !chain && mapOn() && linesOn(), key = map ? 'map ' + S.sel.join() : S.mus || nerveAlone() ? '' : chain ? 'chain ' + chain.focus + chain.marks.join() : train ? 'train ' + worked.map(p => p.gid + roleWord(p.k)).join() : id && S.sel.includes(id) ? id : ''; if (key === lblKey) return; lblKey = key;
   labelsEl.innerHTML = ''; LBL = []; leadSvg.innerHTML = ''; labelsEl.appendChild(leadSvg);
   if (train) { trainLabels(worked); return; }
+  if (map) { mapLabels(); return; }
   if (!key || !id) return;
   const line = LBY[id], o = lineObjs[id];
   o.nodes.forEach(n => {
@@ -324,7 +338,17 @@ function buildLabels() {
     d.addEventListener('pointerdown', e => { canvas.dispatchEvent(new PointerEvent('pointerdown', e)); chipDown = { si: n.si }; });
     labelsEl.appendChild(d);
     const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); ln.setAttribute('stroke', line.color); ln.setAttribute('stroke-opacity', '0.55'); ln.setAttribute('stroke-width', '1'); leadSvg.appendChild(ln);
-    LBL.push({ el: d, n, w: 0, h: 0, ln });
+    LBL.push({ el: d, n, w: 0, h: 0, ln, at: -1, side: 1 });
+  });
+}
+function mapLabels() { // the name of every line, at one of its stations
+  S.sel.forEach(id => {
+    const line = LBY[id], d = document.createElement('div'); d.className = 'lb map'; d.style.transform = OFFSTAGE; d.style.setProperty('--lc', line.color);
+    d.innerHTML = `<span class="k">${id}</span><span class="t">${line.name}</span>`;
+    d.addEventListener('pointerdown', e => { canvas.dispatchEvent(new PointerEvent('pointerdown', e)); chipDown = { si: -3, line: id }; });
+    labelsEl.appendChild(d);
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); ln.setAttribute('stroke', line.color); ln.setAttribute('stroke-opacity', '0.7'); ln.setAttribute('stroke-width', '1'); leadSvg.appendChild(ln);
+    LBL.push({ el: d, n: lineObjs[id].nodes[0], w: 0, h: 0, ln, line: id, at: -1, side: 1 });
   });
 }
 function trainLabels(parts: Part[]) { // one per muscle of the exercise, with the first letter of its role (main, assists ...)
@@ -335,7 +359,7 @@ function trainLabels(parts: Part[]) { // one per muscle of the exercise, with th
     d.addEventListener('pointerdown', e => { canvas.dispatchEvent(new PointerEvent('pointerdown', e)); chipDown = { si: -2, part: p }; });
     labelsEl.appendChild(d);
     const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); ln.setAttribute('stroke', col); ln.setAttribute('stroke-opacity', '0.55'); ln.setAttribute('stroke-width', '1'); leadSvg.appendChild(ln);
-    LBL.push({ el: d, n: { si: -2, ref, pm: anchorPos(ref, false), pf: anchorPos(ref, true), nm: anchorNormal(ref, false), nf: anchorNormal(ref, true) } as LineNode, w: 0, h: 0, ln });
+    LBL.push({ el: d, n: { si: -2, pm: anchorPos(ref, false), pf: anchorPos(ref, true), nm: anchorNormal(ref, false), nf: anchorNormal(ref, true) }, w: 0, h: 0, ln, at: -1, side: 1 });
   });
 }
 // Size of the figure's viewport and what lies over it. Read once and again when one of these changes its size: reading in every frame makes the browser lay out the page.
@@ -356,6 +380,7 @@ function updLabels() {
   if (!LBL.length) return; const cam = V.camera; _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   if (!lblDirty && lblMorph === S.m && _m.equals(lblCam)) return; lblCam.copy(_m); lblMorph = S.m; lblDirty = false; // the flowing dashes redraw the figure without moving it
   const { W, H, rects } = covers();
+  if (LBL[0].line) { updMapLabels(W, H, rects); return; }
   const items = LBL.map(L => {
     nodePos(L.n, _v); nodeNormal(L.n, _n); _c.copy(cam.position).sub(_v).normalize();
     const facing = _n.dot(_c);
@@ -391,8 +416,24 @@ function updLabels() {
     // leader line from the node to the chip's number bubble when displaced
     const rc = ok[2]; const bx = Math.max(rc[0], Math.min(it.x, rc[2])), by = Math.max(rc[1], Math.min(it.y, rc[3]));
     const inside = it.x > rc[0] && it.x < rc[0] + 22 && it.y > rc[1] && it.y < rc[3];
-    if (!inside && Math.hypot(bx - it.x, by - it.y) > 5) { L.ln.setAttribute('x1', String(it.x)); L.ln.setAttribute('y1', String(it.y)); L.ln.setAttribute('x2', String(bx)); L.ln.setAttribute('y2', String(by)); L.ln.setAttribute('visibility', 'visible'); L.ln.setAttribute('stroke-opacity', it.facing < -0.05 ? '0.25' : '0.6'); }
+    if (!inside && Math.hypot(bx - it.x, by - it.y) > 5) { L.ln.setAttribute('x1', String(it.x)); L.ln.setAttribute('y1', String(it.y)); L.ln.setAttribute('x2', String(bx)); L.ln.setAttribute('y2', String(by)); L.ln.setAttribute('visibility', 'inherit'); L.ln.setAttribute('stroke-opacity', it.facing < -0.05 ? '0.25' : '0.6'); }
     // number bubble should sit at the node when label goes right; keep simple: anchor whole chip
+  });
+}
+
+function updMapLabels(W: number, H: number, rects: Rect[]) {
+  const cam = V.camera, chips = LBL.map((L): MapChip => {
+    if (!L.w) { const b = L.el.getBoundingClientRect(); L.w = b.width || 40; L.h = b.height || 22; }
+    return { w: L.w, h: L.h, at: L.at, side: L.side, dots: lineObjs[L.line!].dots.map(d => {
+      nodePos(d, _v); const facing = nodeNormal(d, _n).dot(_c.copy(cam.position).sub(_v).normalize()); _v.project(cam);
+      const x = (_v.x * 0.5 + 0.5) * W, y = (-_v.y * 0.5 + 0.5) * H; return { x, y, facing, off: _v.z > 1 || x < 0 || x > W || y < 0 || y > H };
+    }) };
+  });
+  placeNames(chips, W, H, rects).forEach((at, i) => {
+    const L = LBL[i], c = chips[i], dot = c.dots[c.at]; L.at = c.at; L.side = c.side;
+    L.el.classList.toggle('hide', !at); L.ln.setAttribute('visibility', at ? 'inherit' : 'hidden'); if (!at) return;
+    L.el.style.transform = `translate(${(at.x - c.w / 2).toFixed(1)}px,${(at.y - c.h / 2).toFixed(1)}px)`;
+    L.ln.setAttribute('x1', dot.x.toFixed(1)); L.ln.setAttribute('y1', dot.y.toFixed(1)); L.ln.setAttribute('x2', (at.x - c.side * (c.w / 2 + 2)).toFixed(1)); L.ln.setAttribute('y2', at.y.toFixed(1));
   });
 }
 
@@ -401,7 +442,7 @@ let morph: { a: number; b: number; t0: number; ms: number } | null = null, lastI
 const FLOW_MS = 20000; // the dashes flow this long after the last camera move, press or change; hovering does not count
 function tick(dt: number, t: number) {
   let keep: Keep = false;
-  const chain = chainOn(), flowOn = !window.__still && !reduceMotion && (chain || S.sel.length && !S.train && !S.mus && !nerveAlone()) && (performance.now() - lastInteract < FLOW_MS) && !document.hidden;
+  const chain = chainOn(), flowOn = !window.__still && !reduceMotion && (chain || linesOn()) && (performance.now() - lastInteract < FLOW_MS) && !document.hidden;
   if (flowOn) { flowT += dt; keep = 'ambient'; } // own clock: a single redraw while it rests must not make the dashes jump
   LINES.forEach(l => { if (!S.sel.includes(l.id) && !chain?.draw.includes(l.id)) return; lineObjs[l.id].tubes.forEach(tb => tb.mats.forEach(m => { m.uniforms.uTime.value = flowT; m.uniforms.uFlow.value = reduceMotion ? 0 : 1; })); });
   if (morph) {
@@ -492,7 +533,7 @@ function renderList() {
   });
 }
 function autoDepth(line?: Line) { if (line && DEEP_LINES[line.id]) { if (S.peel < 2) { setPeel(2, { silent: true }); S.autoPeeled = true; } } else if (S.autoPeeled) { S.autoPeeled = false; setPeel(0, { silent: true }); } }
-function afterSel() { renderList(); renderDetail(); if (V && ALLP.length) applyAll(); }
+function afterSel() { showMapState(); renderList(); renderDetail(); if (V && ALLP.length) applyAll(); }
 function selectOnly(id: LineId) {
   stopPlay(); leaveMuscle(); endTrain(); S.sel = [id]; S.primary = id; S.step = -1; const line = LBY[id];
   autoDepth(line); afterSel(); if (V && ALLP.length) frameLine(id);
@@ -500,10 +541,10 @@ function selectOnly(id: LineId) {
   announce(`${line.name} selected. ${line.st.length} stations. Evidence: ${EVL[line.ev]}.`);
 }
 function toggleLine(id: LineId) {
-  stopPlay(); leaveMuscle(); endTrain();
+  mapUnder = false; stopPlay(); leaveMuscle(); endTrain();
   if (S.sel.includes(id)) { S.sel = S.sel.filter(x => x !== id); if (S.primary === id) S.primary = S.sel[S.sel.length - 1] || null; autoDepth(LBY[S.primary!]); announce(`${LBY[id].name} removed`); }
   else { S.sel.push(id); S.primary = id; autoDepth(LBY[id]); announce(`${LBY[id].name} added. ${S.sel.length} lines shown.`); }
-  S.step = -1; afterSel();
+  S.step = -1; afterSel(); if (!S.sel.length) atStart();
 }
 let cardPicks = 0; // lines shown from a muscle's card: the reader's own choice, also when a tour shows that line already
 /** Remembers the lines and the view. What it returns brings them back: the lines while `toured` is still the one shown, the view unless something else was put in front. */
@@ -519,10 +560,36 @@ function keepFigure() {
     if (V && ALLP.length && !S.train && !S.mus) V.flyTo(target!, pos!, 900);
   };
 }
-function clearLines() { S.sel = []; S.primary = null; S.step = -1; autoDepth(); afterSel(); }
-$('#all').addEventListener('click', () => { stopPlay(); leaveMuscle(); endTrain(); S.sel = LINES.map(l => l.id); if (!S.primary) S.primary = 'SPL'; afterSel(); if (V) camPreset('q'); announce('All eleven lines shown'); });
-function showFigure() { stopPlay(); leaveMuscle(); endTrain(); clearLines(); } // the figure alone, as at the start
-$('#clear').addEventListener('click', () => { showFigure(); announce('All lines cleared'); });
+/** No line is in front any more: the address must not go on naming one. */
+function atStart() { views?.seen({ kind: 'home', id: '' }); }
+function clearLines() { mapUnder = false; S.sel = []; S.primary = null; S.step = -1; autoDepth(); afterSel(); }
+/* ---- the fascia connection map: all lines over the figure, on when the app opens and one click away from anywhere (#fmap) ---- */
+const ALL_LINES = LINES.map(l => l.id), mapBtn = $('#fmap');
+let mapUnder = false; // the map of all nerves took its place: it comes back when they go
+function mapBack() { if (!mapUnder) return; mapUnder = false; if (!S.sel.length) { S.sel = [...ALL_LINES]; afterSel(); } }
+const allShown = () => S.sel.length === ALL_LINES.length && linesOn();
+function showMapState() { mapBtn.setAttribute('aria-pressed', String(allShown())); }
+/** All lines, none in the foreground (unless one is kept). Whatever was in front makes room, the map of all nerves too: both at once hide each other. */
+function showLines(keep = false) {
+  stopPlay(); leaveMuscle(); endTrain(); mapUnder = false; if (S.nerve && !keep) showNerves(null);
+  S.sel = [...ALL_LINES]; if (!keep) { S.primary = null; S.step = -1; autoDepth(); } capEl.classList.remove('on');
+  if (S.solo.size) { S.solo.clear(); renderMuscleListState(); } afterSel();
+}
+function toggleMap() {
+  if (allShown()) { stopPlay(); clearLines(); atStart(); announce('Fascia map hidden'); return; }
+  const close = !!(S.mus || S.train || nerveAlone()); showLines(); wholeFigure(close);
+  atStart(); announce('Fascia map shown: all eleven lines of the Anatomy Trains model');
+}
+/** The whole body from the side it is seen from now, if the view is closer than that. */
+function wholeFigure(force: boolean) {
+  if (!V || !ALLP.length) return; const { d, cy } = bodyFit(), c = V.camera.position, t = V.controls.target;
+  if (force || c.distanceTo(t) < 0.85 * d || Math.abs(t.y - cy) > 0.15) camPreset(nearestPreset(Math.atan2(c.x - t.x, c.z - t.z)).name);
+}
+mapBtn.addEventListener('click', toggleMap);
+$('#all').addEventListener('click', () => { showLines(!!S.primary); if (V) camPreset('q'); announce('All eleven lines shown'); });
+/** The figure as at the start. The map of all nerves stays on until it is switched off. */
+function showFigure() { if (S.nerve && !S.nerve.ids) { stopPlay(); leaveMuscle(); endTrain(); clearLines(); mapUnder = true; } else showLines(); }
+$('#clear').addEventListener('click', () => { stopPlay(); leaveMuscle(); endTrain(); clearLines(); atStart(); announce('All lines cleared'); });
 
 const detail = $('#detail');
 function stationSide(line: Line, i: number) {
@@ -537,7 +604,8 @@ function drawDetail() {
   const line: Line | undefined = LBY[S.primary!];
   if (!line) {
     detail.style.removeProperty('--lc');
-    detail.innerHTML = `<h2 style="font-size:26px">Choose a line</h2><p class="sum" style="color:var(--muted)">Each line is a chain of muscles joined end to end through connective tissue. Pick one above to trace it through the body, or click any muscle on the figure to see which lines pass through it.</p>`;
+    detail.innerHTML = S.sel.length ? `<h2 style="font-size:26px">Fascia connection map</h2><p class="sum" style="color:var(--muted)">${S.sel.length === LINES.length ? 'All eleven lines' : `${S.sel.length} of the eleven lines`} of the Anatomy Trains model, over the muscles and fascia. A dot is a station, where one structure passes on to the next. A line turns faint where it runs under a muscle.</p><p class="sum" style="color:var(--muted)">It is a model, not settled anatomy: the badges above say how well studies support each line. Pick a line, or its name on the figure, to follow it alone.</p>`
+      : `<h2 style="font-size:26px">Choose a line</h2><p class="sum" style="color:var(--muted)">Each line is a chain of muscles joined end to end through connective tissue. Pick one above to trace it through the body, or click any muscle on the figure to see which lines pass through it.</p>`;
     return;
   }
   detail.style.setProperty('--lc', line.color);
@@ -650,7 +718,7 @@ document.addEventListener('keydown', e => {
   if (S.nerve) { showNerves(null); announce('Nerves taken off the figure'); return; }
   if (S.playing) { stopPlay(); return; }
   if (endTrain()) { announce('Exercise highlight cleared'); return; }
-  if (S.sel.length) { clearLines(); announce('Selection cleared'); }
+  if (S.sel.length) { const map = mapOn(); clearLines(); atStart(); announce(map ? 'Fascia map hidden' : 'Selection cleared'); }
 });
 
 /* ---------------- picking, tooltip, card ---------------- */
@@ -658,7 +726,7 @@ const tip = $('#tip'), card = $('#card');
 function nameOf(k: string) { return (MUS[k] || [k])[0]; }
 function sideWord(p: Part) { return p.s === 'R' ? 'right' : p.s === 'L' ? 'left' : ''; }
 const TAP = 12; // px
-let downAt: [x: number, y: number] | null = null, chipDown: { si: number; part?: Part } | null = null;
+let downAt: [x: number, y: number] | null = null, chipDown: { si: number; part?: Part; line?: LineId } | null = null;
 function doPick(e: PointerEvent) {
   if (!ALLP.length) return -1;
   const id = V.pick(e.clientX, e.clientY); return id;
@@ -694,7 +762,7 @@ if (V) {
     const chip = chipDown; chipDown = null;
     if (moved || e.button !== 0) return;
     if (quizzing()) { announce('Answer the question first: names on the figure are hidden until then.'); return; }
-    if (chip) { if (chip.part) openCard(chip.part); else if (chainOn()) walkChain(chip.si); else focusStation(chip.si); return; }
+    if (chip) { if (chip.part) openCard(chip.part); else if (chip.line) { selectOnly(chip.line); selectTab('lines'); } else if (chainOn()) walkChain(chip.si); else focusStation(chip.si); return; }
     const gid = doPick(e), n = nerveLayer?.nerveAt(gid); if (n) { nerveUI?.open(n.id); return; }
     nav!.tap(partByGid.get(gid), e, openCard); // a second tap at the same place flies there
   });
@@ -1055,6 +1123,7 @@ function drawNerves() {
 }
 function showNerves(v: NerveView | null) {
   if (v && !v.over) { stopPlay(); leaveMuscle(); endTrain(); dismissHint(); S.solo.clear(); capEl.classList.remove('on'); }
+  if (v && !v.ids && mapOn()) { S.sel = []; mapUnder = true; afterSel(); } else if (!v) mapBack();
   S.nerve = v && { ...v, peel: S.peel }; nerveCard = v?.over && v.ids ? S.mus : null; drawNerves();
   if (V && ALLP.length) {
     const ps = v && !v.over ? v.muscles.flatMap(m => MUSP.filter(p => p.row === m)) : []; ps.forEach(p => S.hidden.delete(p.gid));
@@ -1068,7 +1137,7 @@ function showNerves(v: NerveView | null) {
 /** Something else is shown: the nerves of what was there go. The whole layer stays until it is switched off. */
 function endNerves() {
   const v = S.nerve; if (!v?.ids) return;
-  S.nerve = nerveCard = null; drawNerves(); if (!v.over) applyAll(); nerveUI?.sync();
+  S.nerve = nerveCard = null; mapBack(); drawNerves(); if (!v.over) applyAll(); nerveUI?.sync();
 }
 /** On a narrow page the open body map covers the figure: it makes room while a card or an exercise is shown. */
 function fitMap() { nav?.cover(card.classList.contains('on') || !!S.train || nerveAlone()); }
@@ -1086,6 +1155,21 @@ const HINT = 'bodymap.hint', welcome = $('#welcome');
 function showHint() { let seen = false; try { seen = !!localStorage.getItem(HINT); } catch { /* no storage here: shown once per visit */ } welcome.hidden = seen; }
 function dismissHint() { if (welcome.hidden) return; welcome.hidden = true; try { localStorage.setItem(HINT, '1'); } catch { /* gone for this visit */ } }
 welcome.querySelector<HTMLElement>('button')!.addEventListener('click', () => { dismissHint(); toFigure(); });
+
+/* ---- what the search box found (src/search): its view, and the thing on the figure ---- */
+const openFound: SearchHooks['open'] = t => {
+  if (!$('#tab-learn').hidden) selectTab('lines'); // the quiz hides names
+  if (t.kind === 'nerve' || t.kind === 'level') { if (t.kind === 'nerve') nerveUI?.open(t.id); else nerveUI?.level(t.id); }
+  else if (t.kind === 'muscle' || t.kind === 'bone') {
+    const r = t.kind === 'muscle' ? ROWS.get(t.id) : null, p = t.kind === 'bone' ? t.part : r && leftPart(r.parts); if (p) openCard(p, null, { side: r ? 'B' : undefined });
+  } else {
+    if (t.kind === 'map') { if (!allShown() || !mapOn()) showLines(); wholeFigure(false); atStart(); announce('Fascia map shown: all eleven lines of the Anatomy Trains model'); } else selectOnly(t.id);
+    selectTab('lines'); $('aside.panel').scrollTop = 0;
+    if (t.kind === 'station') focusStation(t.at);
+    const head = detail.querySelector<HTMLElement>('h2')!; head.tabIndex = -1; head.focus({ preventScroll: true });
+  }
+  showStage();
+};
 
 /* ---- the lines of a movement over its exercise (src/movement) ---- */
 /** A muscle card in front would hide them: it goes, and the camera with it back to the exercise. */
@@ -1125,7 +1209,7 @@ const api: AppApi = {
 const nav = V ? createNav(api) : null;
 views = api.views = createViews({
   api, lines: LINES, closeCard, selectTab, openCard: (p, side) => openCard(p, null, { side, back: true }),
-  session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i), nerve: id => nerveUI?.open(id),
+  session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i), nerve: id => nerveUI?.open(id), level: id => nerveUI?.level(id),
 });
 renderList(); renderDetail();
 if (V) boot(); // first, so that the downloads run during what follows
@@ -1135,11 +1219,12 @@ setTimeout(() => {
     body: $('#nv-body'), selectTab, showStage: trainUI.showStage, openMovement: ex => moveUI?.open(ex),
     figure: { show: showNerves, shown: () => S.nerve, preview: ms => lightParts(ms ? MUSP.filter(p => ms.includes(p.row)) : []) },
     linesOf: m => LINES.filter(l => L3D[l.id].hl.some(i => MUSP[i]?.row === m)), musclesOn: l => [...new Set(L3D[l.id].hl.map(i => MUSP[i]?.row).filter(Boolean))],
-    seen: id => views?.seen({ kind: 'nerve', id }), star: id => views!.star({ kind: 'nerve', id }),
+    seen: id => views?.seen({ kind: 'nerve', id }), seenLevel: id => views?.seen({ kind: 'level', id }), star: id => views!.star({ kind: 'nerve', id }),
   });
   const nerves = nerveUI.atWork;
   sessionUI = initSession(api, { lines: LINES, train: trainUI, selectTab, nerves });
   moveUI = initMovement(api, { lines: LINES, lines3d: L3D as unknown as Record<string, Line3D>, train: trainUI, selectTab, sessionButton: sessionUI.button, nerves });
+  searchUI = initSearch(api, { lines: LINES, movement: moveUI, open: openFound });
   learnUI = initLearn(api, { lines: LINES, train: trainUI, muscleText: k => (MUS[k] || ['', ''])[1] });
   renderDetail();
   views?.start();

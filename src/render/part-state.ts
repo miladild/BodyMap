@@ -6,7 +6,7 @@ import type { LineId, Part, PartState } from '../types';
 
 /** The parts of the app state that decide how a part is shown. */
 export interface ShownState {
-  sel: LineId[]; hidden: Set<number>; solo: Set<number>; hover: number; found: Set<number>; hot: Set<number>;
+  sel: LineId[]; primary: LineId | null; hidden: Set<number>; solo: Set<number>; hover: number; found: Set<number>; hot: Set<number>;
   peel: number; ghostRemoved: boolean; layers: { bone: boolean; fas: boolean };
   train: { peel: number; both?: unknown } | null;
   nerve: { over: boolean; peel: number; ids: readonly string[] | null } | null; // over: drawn over the rest, which stays as it is; ids null: the whole map
@@ -37,7 +37,8 @@ export function createPartState(hooks: PartStateHooks) {
   const bared = (p: Part) => !!S.nerve && !S.nerve.ids && p.grp === 'm' && !S.mus && !S.train && !S.sel.length && !S.solo.size;
   function base(p: Part): PartState { const st = plain(p); return st === 'solid' && (veiled(p) || bared(p)) ? 'ghost' : st; }
   function plain(p: Part): PartState {
-    const x = S.mus, anySel = !x && S.sel.length > 0, isHl = colors.has(p.gid), nerve = !x && S.nerve && !S.nerve.over ? S.nerve : null;
+    const x = S.mus, anySel = !x && S.sel.length > 0 && !!S.primary, // the map of all lines leaves the figure as it is
+       isHl = colors.has(p.gid), nerve = !x && S.nerve && !S.nerve.over ? S.nerve : null;
     if (S.hot.has(p.gid)) return 'solid';
     if (x) {
       const shown = x.preview.has(p.gid);

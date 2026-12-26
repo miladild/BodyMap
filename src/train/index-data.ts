@@ -32,7 +32,7 @@ export const ALIASES: Record<string, MuscleKey[]> = {
   chest: A('pecMajor pecMinor'), pec: A('pecMajor pecMinor'), back: A('lat trapezius rhomboids erector multifidus teresMajor'), upperback: A('trapezius rhomboids lat teresMajor'), lowerback: A('erector multifidus quadLumb'), spine: A('erector multifidus semispinalis'), lat: A('lat'), trap: A('trapezius'), ql: A('quadLumb'),
   shoulder: A('deltoid supraspinatus infraspinatus teresMinor subscapularis'), delt: A('deltoid'), rotatorcuff: A('supraspinatus infraspinatus teresMinor subscapularis'),
   arm: A('biceps brachialis triceps'), upperarm: A('biceps brachialis triceps'), tricep: A('triceps'), bicep: A('biceps'), forearm: A('wristExtensors brachioradialis extDigitorum fcr fcu fds fdp palmaris'), grip: A('fds fdp fpl'), wrist: A('wristExtensors fcr fcu palmaris extDigitorum'), hand: A('thenar hypothenar handIntrinsic'),
-  neck: A('scm scalenes longusColli longusCapitis splenius semispinalis suboccipitals levator'), itband: A('itb tfl gluteMed'), pelvicfloor: A('pelvicFloor'), breathing: A('diaphragm intercostals'),
+  neck: A('scm scalenes longusColli longusCapitis splenius semispinalis suboccipitals levator'), itband: A('itb tfl gluteMed'), pelvicfloor: A('pelvicFloor'), breathing: A('diaphragm intercostals'), scm: A('scm'), tfl: A('tfl'), sixpack: A('rectusAbd'),
 };
 const PHRASES: [RegExp, string][] = Object.entries({ 'hip flexor': 'hipflexor', 'inner thigh': 'innerthigh', 'rotator cuff': 'rotatorcuff', 'upper back': 'upperback', 'lower back': 'lowerback', 'low back': 'lowerback', 'upper arm': 'upperarm', 'it band': 'itband', 'pelvic floor': 'pelvicfloor' })
   .map(([k, v]) => [new RegExp(`\\b${k}`, 'g'), v]);
@@ -96,9 +96,17 @@ function nearest(w: string, vocab: string[]): string {
   for (const v of vocab) if (Math.abs(v.length - w.length) <= bd) { const d = distance(w, v); if (d < bd || (d === bd && best === w)) { best = v; bd = d; } }
   return best;
 }
+/** Letters to change, add or leave out; two neighbours swapped ("bicpes") count as one. */
 export function distance(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
+  let last: number[] = [], row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], last[j - 2] + 1);
+    }
+    last = row; row = next;
+  }
   return row[b.length];
 }
 

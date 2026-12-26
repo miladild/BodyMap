@@ -33,6 +33,8 @@ const HELP = `<button type="button" class="x" aria-label="Close help">×</button
 <tr><th scope="row">What you looked at before</th><td>‹ › at the top, or the side buttons</td><td>‹ › at the top</td><td><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></td></tr>
 <tr><th scope="row">Front, back, left, right, ¾</th><td colspan="2">buttons below the figure</td><td><kbd>1</kbd> to <kbd>5</kbd></td></tr>
 <tr><th scope="row">Peel layers</th><td colspan="2">buttons below the figure</td><td><kbd>[</kbd> <kbd>]</kbd></td></tr>
+<tr><th scope="row">Search everything</th><td colspan="2">box at the top: movements, muscles, nerves, lines, fascia, bones</td><td><kbd>/</kbd></td></tr>
+<tr><th scope="row">Fascial connections</th><td colspan="2">“Fascia map” above the figure</td><td></td></tr>
 <tr><th scope="row">Close, clear</th><td colspan="2">× on the card</td><td><kbd>Esc</kbd></td></tr>
 </tbody></table><p>The figure turns around what is in the middle of the view. On a trackpad, scroll with two fingers or pinch to zoom. The arrow keys work after you drag the figure or click beside it.</p>`;
 const PRESET_KEYS: Preset[] = ['front', 'back', 'left', 'right', 'q'], STORE = 'bodymap.map', DOUBLE_MS = 350;

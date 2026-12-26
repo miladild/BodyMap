@@ -23,7 +23,7 @@ export async function run() {
   step('suggestions and keyboard', () => {
     eq('the Movement tab before a search', $('#t-move').hidden, true);
     key('/', document.body); eq('"/" goes to the search field', document.activeElement === q(), true);
-    eq('examples for an empty field', [list().hidden, options().map((o) => o.textContent.replace('example', ''))], [false, ['chest press', 'squat', 'pull up']]);
+    eq('an example of every kind for an empty field', [list().hidden, options().map((o) => o.textContent.split('example · ')[1])], [false, ['movement', 'muscle', 'nerve', 'root level', 'fascial line', 'fascia', 'bone']]);
     search('chest press'); eq('expanded', q().getAttribute('aria-expanded'), 'true'); need(options()[0].textContent.startsWith('Bench press'), `first suggestion "${options()[0].textContent}"`);
     key('ArrowDown', q()); key('ArrowDown', q()); key('ArrowUp', q()); eq('arrows', [q().getAttribute('aria-activedescendant'), options().map((o) => o.getAttribute('aria-selected')).indexOf('true')], ['mv-opt-0', 0]);
     key('ArrowUp', q()); eq('up from the first goes to the last', q().getAttribute('aria-activedescendant'), 'mv-opt-' + (options().length - 1)); key('ArrowDown', q());
@@ -93,7 +93,7 @@ export async function run() {
     click(all('#mv-body .tbtns button')[0]); eq('a closest one', [title(), !!S.train], [exercises.find((e) => e.id === aliases.missing[absent].closest[0]).name, true]);
     enter('xyzzy'); need(title().includes('Nothing matches'), `title "${title()}"`); clean('nothing', $('#mv-body'));
   });
-  step('example chips', () => { for (const [chip, want] of [['squat', 'Barbell back squat'], ['pull up', 'Pull-up']]) { click(`.mschips [data-q="${chip}"]`); eq(`chip ${chip}`, title(), want); } });
+  step('example chips', () => { for (const [chip, want] of [['squat', 'Barbell back squat']]) { click(`.mschips [data-q="${chip}"]`); eq(`chip ${chip}`, title(), want); } });
   step('compare two movements', () => {
     const ex = (id) => exercises.find((x) => x.id === id), a = ex('bench-press'), b = ex('push-up'), bar = () => $('.cmpbar'), both = () => [...S.train.both];
     const all_ = (e) => [...e.primary, ...e.secondary], shared = all_(a).filter((k) => all_(b).includes(k));

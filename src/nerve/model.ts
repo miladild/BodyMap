@@ -75,6 +75,7 @@ const FIND: Record<string, string> = { mandibular: 'cranial 5', facial: 'cranial
 
 /* ---------------- root levels ---------------- */
 const LEVELS = ([['C', 8], ['T', 12], ['L', 5], ['S', 5]] as const).flatMap(([part, n]) => Array.from({ length: n }, (_, i) => `${part}${i + 1}`));
+export const noLevel = (level: string) => `There is no root level ${level}. They run from C1 to C8, T1 to T12, L1 to L5 and S1 to S5.`;
 export const isLevel = (root: string) => LEVELS.includes(root);
 /** Levels that at least one nerve or muscle names, from the neck down. */
 export function levelsUsed(): string[] { const used = new Set([...Object.values(data.nerves), ...Object.values(data.supply)].flatMap(x => x.roots)); return LEVELS.filter(l => used.has(l)); }
@@ -100,6 +101,8 @@ export interface NerveHits {
 const words = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 const FILLER = new Set(['nerve', 'nerves', 'the', 'of', 'to', 'and', 'root', 'roots', 'level', 'muscle', 'muscles']);
 
+/** "Root level C6" for "C6", "Root level C5 and C6" for "C5-C6" or "c5 c6"; undefined when it names no level, or one that no nerve carries. */
+export function levelName(q: string): string | undefined { const f = searchNerves(q, () => undefined); return f.levels.length && f.rows.length ? `Root level ${f.levels.join(' and ')}` : undefined; }
 /** about: the group a muscle of the model belongs to, for names such as "quads"; undefined until the model has loaded. */
 export function searchNerves(q: string, about: (muscle: string) => { key: MuscleKey; group: string } | undefined): NerveHits {
   const none: NerveHits = { levels: [], badLevel: '', nerves: [], rows: [], close: false }, typed = words(q).filter(w => !FILLER.has(w)); if (!typed.length) return none;

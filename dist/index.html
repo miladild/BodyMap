@@ -67,6 +67,8 @@ input::placeholder{color:var(--muted);opacity:1}
 .lb .k{min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(9,13,21,.82);border:1.5px solid var(--lc);font-weight:500;box-shadow:0 0 12px color-mix(in srgb,var(--lc) 45%,transparent)}
 .lb .t{background:rgba(9,13,21,.72);padding:2px 6px;border-radius:2px;font-family:var(--body);font-size:11.5px;color:#e6ddcd;max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .lb.back{opacity:.32}
+.lb.map .k{border-radius:11px;padding:0 7px}
+.lb.map .t{font-size:12px}
 .lb.on .k{background:var(--lc);color:var(--ink)}
 .lb.hide{opacity:0;pointer-events:none}
 .lb svg.lead{position:absolute;left:50%;top:50%;overflow:visible;pointer-events:none}
@@ -80,6 +82,9 @@ input::placeholder{color:var(--muted);opacity:1}
 .seg button:hover:not([aria-pressed="true"]){color:var(--bone)}
 .seg.sex button{min-width:78px;font-family:var(--display);font-size:17px;font-weight:600}
 .sexnote{font-size:11.5px;color:var(--muted);max-width:250px;line-height:1.35;padding-left:2px}
+.fmap{display:inline-flex;align-items:center;gap:7px}
+.fmap svg{width:17px;height:15px;fill:currentColor;flex:none}
+.fmap path{fill:none;stroke:currentColor;stroke-width:1.5}
 .layers-btn[aria-expanded="true"]{background:var(--bone);color:var(--ink)}
 .lpop{position:absolute;top:100%;margin-top:6px;right:0;width:250px;background:rgba(12,17,27,.96);border:1px solid var(--rule);border-radius:4px;padding:10px 12px;display:none;box-shadow:0 18px 40px rgba(0,0,0,.5);z-index:8}
 .lpop.on{display:block}
@@ -105,8 +110,10 @@ input::placeholder{color:var(--muted);opacity:1}
 .tip small{font-weight:500;color:#5b5f6a;margin-left:6px;font-family:var(--mono);font-size:10.5px}
 .tip.on{opacity:1}
 .card{position:absolute;left:12px;bottom:46px;width:min(362px,calc(100% - 24px));z-index:7;background:rgba(12,17,27,.95);border:1px solid var(--rule);border-radius:4px;padding:14px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5);display:none}
-.card.on{display:block}
-.card h3{font-size:24px;line-height:1.1;margin-right:40px}
+.card.on{display:block;scroll-padding:60px 0 8px}
+.card .chead{position:sticky;top:-14px;z-index:3;display:flex;align-items:flex-start;gap:8px;margin:-14px -16px 0;padding:8px 8px 4px 16px;background:#0c111b} /* title and × stay, the text scrolls away under them; -14px: the padding of the card */
+.card .chead h3{flex:1;min-width:0;padding-top:6px;overflow-wrap:break-word}
+.card h3{font-size:24px;line-height:1.1}
 .card .side{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
 .card .act{color:#cdc5b6;font-size:13.5px;margin:6px 0 8px}
 .card .role{font-size:13px;font-weight:600;line-height:1.4;margin:6px 0 0;padding-left:7px;border-left:3px solid var(--gold)}
@@ -114,8 +121,8 @@ input::placeholder{color:var(--muted);opacity:1}
 .card ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .card li{font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
 .card li button{border:1px solid var(--rule);background:transparent;border-radius:2px;padding:2px 7px;cursor:pointer;font-family:var(--mono);font-size:11.5px;min-height:28px}
-.card .x{position:sticky;top:0;display:block;margin:-8px -10px -32px auto;width:40px;height:40px;border:0;border-radius:2px;background:rgba(12,17,27,.95);cursor:pointer;font-size:22px;color:var(--muted);z-index:2}
-.card .cback{display:block;max-width:calc(100% - 44px);margin:-4px 0 6px;min-height:32px;padding:0 9px;border:1px solid var(--rule);border-radius:2px;background:transparent;cursor:pointer;font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .x{flex:none;width:40px;height:40px;border:0;border-radius:2px;background:transparent;cursor:pointer;font-size:22px;color:var(--muted)}
+.card .cback{display:block;max-width:100%;margin:6px 0 2px;min-height:32px;padding:0 9px;border:1px solid var(--rule);border-radius:2px;background:transparent;cursor:pointer;font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .cback[hidden]{display:none}
 /* layers and connections in the muscle card */
 .card h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0}
@@ -288,7 +295,7 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .viewport:has(.card.on):has(.trainbar:not([hidden])) .caption{top:60px}
 @media (min-width:561px){ .viewport:has(.card.on) .caption,.viewport.mapped:has(.card.on) .caption,.viewport:has(.card.on):has(.trainbar:not([hidden])) .caption{left:386px;top:auto;bottom:14px;max-width:calc(100% - 400px)} } /* beside the card, clear of its close button */
 @media (max-width:560px){ .viewport:has(.card.on) .caption{top:52px} }
-@media (max-width:1100px){ .stage .hintbar{display:none} }
+@media (max-width:1340px){ .stage .hintbar{display:none} } /* no room beside the buttons */
 @media (prefers-reduced-motion: reduce){ .loading,.lb,.caption{transition:none} }
 @media (max-width:900px){
   main{grid-template-columns:minmax(0,1fr)}
@@ -442,8 +449,11 @@ footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-s
 .mschips{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--muted);flex-wrap:wrap}
 .mschips button{border:1px solid var(--rule);background:transparent;border-radius:12px;min-height:26px;padding:0 10px;font-size:12px;cursor:pointer}
 .mschips button:hover{border-color:var(--gold)}
-.mslist{position:absolute;left:0;right:0;top:46px;z-index:40;max-height:min(60vh,380px);overflow:auto;background:rgba(12,17,27,.98);border:1px solid var(--rule);border-radius:4px;padding:4px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.mslist{position:absolute;left:0;right:0;top:46px;z-index:40;max-height:min(60vh,380px);overflow:auto;background:#0c111b;border:1px solid var(--rule);border-radius:4px;padding:4px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
 .mslist[hidden]{display:none}
+.msgrp{position:sticky;top:-4px;z-index:1;padding:8px 8px 4px;background:#0c111b;color:var(--gold);font-size:12px;font-weight:600}
+.msopt.more{color:var(--gold);min-height:34px;font-size:13px}
+.msfield input:placeholder-shown{text-overflow:ellipsis}
 .msnote{font-size:12.5px;color:var(--muted);padding:6px 8px}
 .msopt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:38px;padding:4px 8px;border-radius:2px;cursor:pointer;font-size:14px}
 .msopt small{font-size:11.5px;color:var(--muted);text-align:right}
@@ -705,6 +715,9 @@ footer.foot{font-size:12px}
   .msfield input{min-height:38px}
   .mslist{top:44px}
 }
+@media (min-width:1201px){ .msearch{max-width:580px} }
+@media (max-width:560px),(min-width:901px) and (max-width:1200px){ .mschips .wide{display:none} } /* the examples stay in one row, or two on a phone */
+@media (min-width:901px) and (max-width:1100px){ .stage .controls{gap:8px} .stage .controls .seg button{min-width:0;padding-left:8px;padding-right:8px} }
 @media (min-width:901px){
   main{padding-top:12px;gap:12px}
   .stage,aside.panel{height:calc(100vh - 112px)}
@@ -864,13 +877,13 @@ button.nvn:hover{background:var(--hover);border-color:var(--nerve)}
     <button type="button" id="h-fwd" aria-label="Forward" title="Forward (Alt+Right)" aria-disabled="true">›</button>
   </div>
   <div class="msearch" role="search">
-    <label class="sr" for="mv-q">Search a training movement or muscle</label>
+    <label class="sr" for="mv-q">Search movements, muscles, nerves, fascial lines, fascia and bones</label>
     <div class="msfield">
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6L14 14"/></svg>
-      <input id="mv-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mv-list" placeholder="Search a movement, e.g. chest press" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
-      <kbd title="Press / to search" aria-hidden="true">/</kbd>
+      <input id="mv-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mv-list" placeholder="Search muscles, nerves, fascia, lines, movements, bones" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+      <kbd title="Press / to search everything" aria-hidden="true">/</kbd>
     </div>
-    <div class="mschips"><span>Try</span><button type="button" data-q="chest press">chest press</button><button type="button" data-q="squat">squat</button><button type="button" data-q="pull up">pull up</button><button type="button" id="ses-open" class="sesopen">My session</button></div>
+    <div class="mschips"><span>Try</span><button type="button" data-q="squat">squat</button><button type="button" data-q="soleus">soleus</button><button type="button" data-q="sciatic nerve">sciatic nerve</button><button type="button" data-q="plantar fascia">plantar fascia</button><button type="button" data-q="Spiral Line" class="wide">Spiral Line</button><button type="button" data-q="C6" class="wide">C6</button><button type="button" id="ses-open" class="sesopen">My session</button></div>
     <div class="mslist" id="mv-list" role="listbox" aria-label="Suggestions" hidden></div>
   </div>
   <button type="button" class="aboutbtn" id="about-open" aria-haspopup="dialog" aria-controls="about">About<span> &amp; credits</span></button>
@@ -903,6 +916,10 @@ button.nvn:hover{background:var(--hover);border-color:var(--nerve)}
           <p class="sub">Use “Peel” below the figure to remove muscle layers one at a time.</p>
         </div>
       </div>
+      <div class="ctl">
+        <span class="ctl-label" id="lab-map">Connections</span>
+        <div class="seg"><button type="button" class="fmap" id="fmap" aria-pressed="true" title="Show or hide the fascia connection map: all eleven lines on the figure"><svg viewBox="0 0 18 16" aria-hidden="true"><path d="M3 13C3 7 8 9.5 9 6S14 2.5 15 3"/><circle cx="3" cy="13" r="2"/><circle cx="9" cy="6.5" r="2"/><circle cx="15" cy="3" r="2"/></svg>Fascia map</button></div>
+      </div>
       <div class="hintbar" id="hintbar"><span>Scroll to zoom where you point · double-click a part to go to it · ? for help</span></div>
     </div>
     <div class="viewport" id="viewport">
@@ -910,12 +927,11 @@ button.nvn:hover{background:var(--hover);border-color:var(--nerve)}
       <div class="mlabels" id="mlabels-layer" aria-hidden="true"></div>
       <div class="labels" id="labels" aria-hidden="true"></div>
     <div class="caption" id="caption" aria-hidden="true"></div>
-    <div class="welcome" id="welcome" role="note" hidden><p><b>New here?</b> Search a movement such as “squat” in the box at the top, or click any muscle on the figure.</p><button type="button">Got it</button></div>
+    <div class="welcome" id="welcome" role="note" hidden><p><b>New here?</b> The coloured lines are the fascial connections; <b>Fascia map</b> above hides and shows them. Search for any muscle, nerve, fascia, line, movement or bone in the box at the top, or click a part of the figure.</p><button type="button">Got it</button></div>
     <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-h">
-      <button class="x" type="button" aria-label="Close muscle card">×</button>
-      <button class="cback" type="button" hidden></button>
-      <h3 id="card-h" tabindex="-1"></h3>
+      <div class="chead"><h3 id="card-h" tabindex="-1"></h3><button class="x" type="button" aria-label="Close muscle card">×</button></div>
       <div class="side"></div>
+      <button class="cback" type="button" hidden></button>
       <p class="role" hidden></p>
       <p class="act"></p>
       <div class="acts"></div>

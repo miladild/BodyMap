@@ -3,7 +3,7 @@
 import { DATA } from '../train/data';
 import { citations, sourceGroups, studied } from '../train/index-data';
 import { leftPart } from '../muscle/rows';
-import { ALSO, branchesOf, feelsOnly, GROUPS, isCord, isCranial, isLevel, levelsUsed, musclesOf, nerveIds, nerveOf, nerveSources, nervesForMuscles, pathToCord, rootsText, searchNerves, suppliedBy, supplyOf, withBranches, type NerveRow } from './model';
+import { ALSO, branchesOf, feelsOnly, GROUPS, isCord, isCranial, isLevel, levelName, levelsUsed, musclesOf, nerveIds, nerveOf, nerveSources, nervesForMuscles, noLevel, pathToCord, rootsText, searchNerves, suppliedBy, supplyOf, withBranches, type NerveRow } from './model';
 import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line } from '../types';
@@ -25,10 +25,12 @@ export interface NerveHooks {
   showStage(): void;                                // on small screens: scroll up to the figure
   openMovement(ex: Exercise): void;
   seen(id: string): void;                           // a nerve is being looked at: for Back, Forward and the URL
+  seenLevel?(levels: string): void;                 // the same for root levels, such as "C5-C6"
   star?(id: string): HTMLElement;                   // its favourite button
 }
 export interface NerveUI {
   open(id: string): void;                           // the page of a nerve, also on the figure
+  level(q: string): void;                           // the nerves and muscles of root levels, such as "C6" or "C5 C6", also on the figure
   tab(): void;                                      // the tab is in front now
   sync(): void;                                     // what is drawn of the nerves changed
   loaded(): void;                                   // the model has arrived
@@ -134,7 +136,7 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
       return;
     }
     const f = hits(), out: Kid[] = [];
-    if (f.badLevel) out.push(h('p', 'mvnote', `There is no root level ${f.badLevel}. They run from C1 to C8, T1 to T12, L1 to L5 and S1 to S5.`));
+    if (f.badLevel) out.push(h('p', 'mvnote', noLevel(f.badLevel)));
     else if (!f.nerves.length && !f.rows.length) out.push(h('p', 'mvnote', f.levels.length ? `No nerve of the atlas carries ${f.levels.join(' and ')}.` : 'No nerve, root level or muscle matches. Try radial, L4 or deltoid.'));
     if (f.close && (f.nerves.length || f.rows.length)) out.push(h('p', 'mvnote', 'No exact match. Closest names:'));
     if (f.levels.length && f.rows.length) out.push(h('h3', 'mreg', `Nerves that carry ${f.levels.join(' and ')} and their muscles that name ${f.levels.length > 1 ? 'them' : 'it'}`), h('p', 'mvnote', 'Root levels differ a little between people and between books.'));
@@ -155,6 +157,9 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   function toList() { page.hidden = true; browse.hidden = false; shown = null; }
   function findLevel(level: string) {
     toList(); input.value = level; renderList(); hooks.selectTab('nerves'); panel.scrollTop = 0; title.focus({ preventScroll: true }); sayHits();
+    const { levels, rows: carry } = hits(), name = levelName(level); if (!name) return;
+    figure.show({ key: 'level ' + levels.join('-'), title: name, ids: carry.map(r => r.id).filter(id => !isCord(id)), muscles: [...new Set(carry.flatMap(r => r.muscles))].filter(m => !feelsOnly(m)), over: false });
+    hooks.seenLevel?.(levels.join('-'));
   }
   function back() {
     const was = shown; toList(); panel.scrollTop = listTop;
@@ -266,7 +271,7 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
 
   renderList();
   return {
-    open, sync, cardSection, lineSection, atWork,
+    open, level: findLevel, sync, cardSection, lineSection, atWork,
     tab() { if (shown) hooks.seen(shown); },
     loaded() { // group names, movements and lines come from the model
       const had = hooks.body.contains(document.activeElement), typing = document.activeElement === input;

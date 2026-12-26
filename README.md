@@ -2,11 +2,13 @@
 
 An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers' *Anatomy Trains* model. It runs as a Windows desktop app (.NET MAUI), a Blazor web app and a plain static site. All three show the same three.js page from `src/`.
 
-- **Fascial lines:** select any of 11 myofascial lines and watch it glow through its muscles, with stations, evidence badges and a play-through.
+- **Fascia connection map:** the figure opens with all 11 myofascial lines drawn over the muscles, each in its own colour, with a dot at every station and its name beside the figure. **Fascia map** above the figure hides it, and brings it back from any muscle, nerve or movement.
+- **Fascial lines:** select one line and watch it glow through its muscles, with stations, evidence badges and a play-through.
 - **Muscles:** browse, isolate or focus any of 207 muscles. Each card has a guide with attachments, nerve, actions, training, stretching and fascial neighbours.
 - **Nerves:** 54 nerves, plexuses and parts of the cord, drawn through the muscles and fascia they belong to. From a nerve you see its muscles, its way to the spinal cord and the fascial lines of those muscles; from a muscle, a line or a movement you see its nerves, lit together on the figure. The courses are schematic: the model has no nerves.
 - **Training:** 113 exercises and stretches. Opening one lights up the muscles it targets; every line lists what loads it, what lengthens it and what research shows.
-- **Movement search:** type a movement such as “chest press”, or a joint action such as “straighten arm”, and see which muscles work, which of them touch and share a bone, and where they sit on a fascial line. Step along the line on the figure, or open any muscle to see the layers around it.
+- **One search for everything:** the box at the top (`/`) finds movements, muscles, nerves (also by root level, such as “C6”), fascial lines, fascia and the stations of the lines, and bones. Results are grouped by kind, best match first; choosing one opens it and shows it on the figure.
+- **Movements:** type a movement such as “chest press”, or a joint action such as “straighten arm”, and see which muscles work, which of them touch and share a bone, and where they sit on a fascial line. Step along the line on the figure, or open any muscle to see the layers around it.
 - **My session:** put movements together and see which muscles and lines the atlas lists for them, which movement patterns are missing and what would add the most. It counts lists; it does not measure volume or effort. Tap a line to draw it over the set on the figure. The set stays in the browser, unless you share it with **Copy link**.
 - **Learn:** tour a line station by station, with the muscles there, exercises for them and how sure the evidence is, or take a short quiz on the figure.
 - **Dissection:** peel the muscles off in four layers (L1 superficial → L4 deepest → bones), and morph between male and female forms.
@@ -81,7 +83,8 @@ src/                 the app (TypeScript, edit here)
   train/             Train tab, muscle guide, highlight on the figure
   muscle/            muscle card: layers over and under, attachments, neighbours, best view, list of the Muscles tab
   nerve/             Nerves tab, which nerve supplies which muscle with sources, and the drawn courses (`courses-*.json`, generated)
-  movement/          movement search: which muscles work, which of them touch, and what they do along the lines
+  search/            the search box at the top: finds every kind of thing by name and opens it
+  movement/          movements: which muscles work, which of them touch, and what they do along the lines
   session/           My session: what a set of movements covers
   history/           Back and Forward, favourites, recent views, links
   learn/             Learn tab: tour of a line, quiz
@@ -109,6 +112,7 @@ The shapes of the muscles and bones are those of BodyParts3D, apart from four si
 - **Edges of three sheets** (`src/mesh/detail/drape.ts`): the lower-back fascia is a made-up sheet that hung up to 2 cm above the muscles at its edge, and in places the pelvis came through it. The scalp sheet of the scan is torn along the forehead, the sides and the back of the head and split in the middle. The plantar fascia was a flat strip wider than the foot. They are drawn laid onto the muscles next to them, closed in the middle, and fitted between the heel and the ball of the foot.
 - **Edges of flat muscles** (`src/mesh/detail/rims.ts`): the thinned-out triangles leave them jagged, so they are evened out along themselves, by at most 5 mm. The thin tendons of the hand and foot, torn and kinked for the same reason, are smoothed by at most 0.9 mm (`THIN` in `src/mesh/detail/index.ts`). Everything else keeps the shape of the model.
 - **Nerves** (`src/nerve/`) are the one structure the model lacks and the atlas adds. Their courses are **schematic**: the scripts in `pipeline/` place them by landmarks on the bones and muscles, such as the groove behind the inner elbow or the notch of the shoulder blade, and keep them out of the bones. They are drawn much thicker than real nerves and in a stronger yellow, are the same on both sides, and leave out variants and most small branches. Where a bone or a solid muscle covers a nerve, a faint trace shows through. To keep nerves inside the body, the scripts measure against a cover laid over the muscles and bones (`pipeline/nerve-cover.mjs`); it is only a yardstick and is neither stored nor drawn.
+- **Fascial lines** (`src/render/line-map.ts`, `src/lines3d.json`) are routes of the Anatomy Trains model laid over the muscle surfaces and simplified; they are not structures of the scan. On the connection map they are drawn thicker than any real band and slightly in front of the muscles, so that they stay visible; where a muscle covers one it turns faint. The dots are its stations.
 - **Bones**: the fine grain, the small openings and the darker tone in hollows are a pattern, not the surface of the scanned bone.
 - **Colours and wetness** are painted by the shaders.
 - **Soft shadows**: every vertex stores which directions around it are open, so no shadow map is drawn. A deep muscle is shaded as it looks once the layers over it are peeled off. The scalp is lit as fully open, so that tears left in its sheets do not look like black holes.

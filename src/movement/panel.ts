@@ -1,4 +1,4 @@
-// Movement search: the box in the page header and the result that says which muscles work and how the model links them.
+// The Movement tab: which muscles work in a movement and how the model links them. Its search is part of the one in the page header (src/search).
 import aliasData from './aliases.json';
 import { searchMovements, missingMovement, splitVersus, type Aliases, type MatchReason, type SearchHit } from './search';
 import { compareMovements, COMPARE_NOTE, type Comparison, type JointSide } from './compare';
@@ -13,6 +13,8 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 import { h, type Kid } from '../dom';
+import { combo, type Group, type Option, type Suggestions } from '../search/combo';
+import type { MovementHit } from '../search/find';
 
 export interface MoveHooks { lines: readonly Line[]; lines3d: Readonly<Record<string, { hl: readonly number[] }>>; train: TrainUI; selectTab(id: string): void; sessionButton?(ex: Exercise): HTMLButtonElement; nerves?(ex: Exercise, before: () => void): HTMLElement[] }
 export interface MoveUI {
@@ -21,6 +23,12 @@ export interface MoveUI {
   tab(): void;               // its tab is in front now
   sync(): void;              // the highlight, the drawn lines or the station changed
   loaded(): void;            // the model has arrived: the lines can be worked out now
+  /* for the search box */
+  hits(q: string): MovementHit[];
+  versus(q: string): Suggestions | null;                   // suggestions for "squat vs lunge"; null: it is no such query
+  missing(q: string): { note: string; group: Group } | null; // a movement the atlas does not have, with the closest ones
+  choose(id: string, q: string): void;                     // the result of a search for q
+  submit(q: string): void;                                 // what q says as a movement, or that nothing matches
 }
 export const EXAMPLES = ['chest press', 'squat', 'pull up'];
 const SHOWN = 7, PAIRS = 3, PARTNERS = 3, OFF = 3; // suggestions; rows, partners per row and muscles off the lines before "Show all"
@@ -32,87 +40,41 @@ const get = <E extends HTMLElement = HTMLElement>(s: string) => document.querySe
 const STATUS = { main: 'main muscle', assist: 'assisting muscle', passes: 'passes through' } as const;
 const STRETCH_STATUS = { main: 'stretched', assist: 'also stretched', passes: 'passes through' } as const;
 const EV_CLASS = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' } as const;
-interface Option { text: string; sub: string; run(): void }
-interface Suggestions { options: Option[]; note: string }
 
 export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   const { train } = hooks;
-  const input = get<HTMLInputElement>('#mv-q'), listEl = get('#mv-list'), body = get('#mv-body'), tab = get('#t-move'), panel = get('aside.panel');
+  const input = get<HTMLInputElement>('#mv-q'), body = get('#mv-body'), tab = get('#t-move'), panel = get('aside.panel');
   const byId = new Map(DATA.exercises.map(e => [e.id, e]));
   const find = (q: string) => searchMovements(q, DATA.exercises, ALIASES, api.nameOf);
 
   let other: Exercise | null = null; // the second exercise while two are compared; current is the first
   let current: Exercise | null = null, result: MovementAnalysis | null = null, touching: Contact[] = [], focus: LineId | null = null, query = '', others: SearchHit[] = [];
 
-  /* ---------------- the search boxes ---------------- */
+  /* ---------------- the search ---------------- */
   function why(r: MatchReason | undefined, ex: Exercise, typedText: string) {
     const typed = !r || r.kind === 'name' || (r.kind === 'alias' && r.matched === typedText.trim().toLowerCase()); // repeating what was typed says nothing: name the muscles
     const t = typed ? ex.primary.slice(0, 2).map(api.nameOf).join(', ') + (ex.primary.length > 2 ? ' …' : '') : r.kind === 'alias' ? `for “${r.matched}”` : r.kind === 'muscle' ? `${r.role === 'main' ? 'main' : 'assists'}: ${r.matched}` : r.matched;
     return r?.typo ? t + ' · spelling' : t;
   }
-  /** A field with a list of suggestions under it. leave: Escape when the list is closed and the field empty. */
-  function combo(input: HTMLInputElement, listEl: HTMLElement, id: string, suggestions: (q: string) => Suggestions, submit: (q: string) => void, leave?: () => void) {
-    let options: Option[] = [], active = -1;
-    const shut = () => { listEl.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
-    const pick = (o: Option) => { shut(); o.run(); };
-    function suggest() {
-      const q = input.value.trim(), found = suggestions(q), note = found.note; options = found.options;
-      active = -1; input.removeAttribute('aria-activedescendant');
-      const hint = h('div', 'msnote', note); hint.setAttribute('aria-hidden', 'true'); // not an option, and it is announced
-      listEl.replaceChildren(...(note ? [hint] : []), ...options.map((o, i) => {
-        const b = h('div', 'msopt', h('span', '', o.text), h('small', '', o.sub)); b.id = id + i; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', 'false');
-        b.addEventListener('click', () => pick(o));
-        return b;
-      }));
-      listEl.hidden = false; input.setAttribute('aria-expanded', 'true');
-      if (q) api.announce(options.length ? `${options.length} suggestion${options.length === 1 ? '' : 's'}${note ? '. ' + note : ''}` : note, 600);
-    }
-    function mark(i: number) {
-      active = i;
-      listEl.querySelectorAll<HTMLElement>('.msopt').forEach((o, n) => { o.setAttribute('aria-selected', String(n === i)); o.classList.toggle('on', n === i); if (n === i) o.scrollIntoView({ block: 'nearest' }); });
-      if (i >= 0) input.setAttribute('aria-activedescendant', id + i); else input.removeAttribute('aria-activedescendant');
-    }
-    input.addEventListener('input', suggest);
-    input.addEventListener('focus', suggest);
-    input.addEventListener('click', () => { if (listEl.hidden) suggest(); });
-    input.addEventListener('blur', shut);
-    listEl.addEventListener('mousedown', e => e.preventDefault()); // also on its scrollbar: the field keeps the focus
-    input.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault(); if (listEl.hidden) suggest();
-        const n = options.length; if (n) mark(e.key === 'ArrowDown' ? (active + 1) % n : (active <= 0 ? n : active) - 1);
-      } else if (e.key === 'Enter') {
-        e.preventDefault(); if (!listEl.hidden && options[active]) pick(options[active]); else submit(input.value);
-      } else if (e.key === 'Escape' && (leave || !listEl.hidden || input.value)) { // first the list, then the text; the figure stays
-        e.preventDefault(); e.stopPropagation(); if (!listEl.hidden) shut(); else if (input.value) input.value = ''; else leave!();
-      }
-    });
-    return { shut };
-  }
-
   const hitOption = (id: string, sub: string, q: string): Option => { const ex = byId.get(id)!; return { text: ex.name, sub, run: () => choose(ex, q, find(q)) }; };
   /** Exercises to set against a, best first. With nothing typed: others of the same pattern. */
   const seconds = (a: Exercise, q: string): { ex: Exercise; sub: string }[] => q
     ? find(q).filter(x => x.id !== a.id).slice(0, SHOWN).map(x => ({ ex: byId.get(x.id)!, sub: why(x.why[0], byId.get(x.id)!, q) }))
     : DATA.exercises.filter(e => e.pattern === a.pattern && e.id !== a.id).slice(0, 5).map(ex => ({ ex, sub: ex.pattern }));
   const noMatch = (q: string) => { const m = missingMovement(q, ALIASES); return m ? `“${m.name}” is not in the atlas.` : q.length < 2 ? 'Type a little more' : 'No exercise matches. Try a movement or a muscle.'; };
+  const plain = (options: Option[], note: string): Suggestions => ({ groups: options.length ? [{ label: '', options }] : [], note });
   function versusSuggestions([x, y]: [string, string]): Suggestions {
-    const first = find(x)[0]; if (!first) return { options: [], note: noMatch(x) };
+    const first = find(x)[0]; if (!first) return plain([], noMatch(x));
     const a = byId.get(first.id)!, list = seconds(a, y);
-    return { options: list.map(s => ({ text: `${a.name} vs ${s.ex.name}`, sub: 'compare', run: () => compare(a, s.ex) })), note: list.length ? y ? '' : 'Type the second movement' : y ? noMatch(y) : 'Type the second movement' };
+    return plain(list.map(s => ({ text: `${a.name} vs ${s.ex.name}`, sub: 'compare', run: () => compare(a, s.ex) })), list.length ? y ? '' : 'Type the second movement' : y ? noMatch(y) : 'Type the second movement');
   }
-  function suggestions(q: string): Suggestions {
-    const mine = q ? [] : (api.views?.mine() ?? []).map(({ text, sub, run }) => ({ text, sub, run })); // favourites and recently viewed
-    if (!q) return { options: [...mine, ...EXAMPLES.map(x => ({ text: x, sub: 'example', run: () => submit(x) }))], note: 'Type a movement or a muscle' };
-    const vs = splitVersus(q); if (vs) return versusSuggestions(vs);
-    const hits = find(q), missing = hits.length ? null : missingMovement(q, ALIASES);
-    if (missing) return { options: missing.closest.filter(id => byId.has(id)).map(id => hitOption(id, byId.get(id)!.pattern, byId.get(id)!.name)), note: `“${missing.name}” is not in the atlas. Closest:` };
-    return { options: hits.slice(0, SHOWN).map(x => hitOption(x.id, why(x.why[0], byId.get(x.id)!, q), q)), note: hits.length ? '' : noMatch(q) };
+  function missing(q: string) {
+    const m = missingMovement(q, ALIASES); if (!m) return null;
+    return { note: `“${m.name}” is not in the atlas. Closest:`, group: { label: 'Movements', options: m.closest.filter(id => byId.has(id)).map(id => hitOption(id, byId.get(id)!.pattern, byId.get(id)!.name)) } };
   }
-  /** Enter, or an example: the best exercise for what was typed, or what to say when there is none. */
+  /** The best exercise for what was typed, or what to say when there is none. */
   function submit(text: string) {
     const q = text.trim(); if (!q) return;
-    input.value = q; box.shut();
     const vs = splitVersus(q);
     if (vs && vs[1]) {
       const first = find(vs[0])[0]; if (!first) return notFound(vs[0]);
@@ -124,14 +86,6 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     const one = vs ? vs[0] : q, hits = find(one);
     if (hits.length) choose(byId.get(hits[0].id)!, one, hits); else notFound(one);
   }
-  const box = combo(input, listEl, 'mv-opt-', suggestions, submit);
-  document.querySelectorAll<HTMLElement>('.mschips button[data-q]').forEach(b => b.addEventListener('click', () => submit(b.dataset.q!)));
-  document.addEventListener('keydown', e => { // "/" from anywhere
-    const at = e.target as Element | null;
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (at && ['INPUT', 'TEXTAREA', 'SELECT'].includes(at.tagName))) return;
-    e.preventDefault(); input.focus(); input.select?.();
-  });
-
   /** A button that opens a second search box, for the movement to set against a. */
   function picker(a: Exercise, label: string): [HTMLButtonElement, HTMLElement] {
     const field = h('input'); field.type = 'search'; field.id = 'mv-cmp-q'; field.autocomplete = 'off'; field.spellcheck = false; field.placeholder = 'Second movement, e.g. push up';
@@ -145,9 +99,9 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
       wrap.hidden = false; open.setAttribute('aria-expanded', 'true'); field.focus();
     }, label);
     open.classList.add('cmpopen'); open.setAttribute('aria-expanded', 'false');
-    const second = combo(field, list, 'mv-cmp-opt-', q => {
+    const second = combo(field, list, 'mv-cmp-opt-', api.announce, q => {
       const found = seconds(a, q);
-      return { options: found.map(s => ({ text: s.ex.name, sub: s.sub, run: () => compare(a, s.ex) })), note: found.length ? q ? '' : 'Type a movement or a muscle' : q ? noMatch(q) : 'Type a movement or a muscle' };
+      return plain(found.map(s => ({ text: s.ex.name, sub: s.sub, run: () => compare(a, s.ex) })), found.length ? q ? '' : 'Type a movement or a muscle' : q ? noMatch(q) : 'Type a movement or a muscle');
     }, q => {
       const text = q.trim(); if (!text) return;
       const hit = find(text)[0];
@@ -427,7 +381,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   }
   function compare(a: Exercise, b: Exercise) {
     current = a; other = b; query = ''; others = []; result = focus = stepper = null; api.light(null);
-    input.value = `${a.name} vs ${b.name}`; box.shut();
+    input.value = `${a.name} vs ${b.name}`;
     paint(); renderCompare(); reveal(); train.showStage();
     api.announce(`Comparing ${a.name} with ${b.name}. On the figure: only ${a.name}, both, and only ${b.name} each have a colour.`);
   }
@@ -451,7 +405,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   }
   function choose(ex: Exercise, q: string, hits: SearchHit[]) {
     other = null; current = ex; query = q; others = hits; result = analyse(ex); focus = defaultLine(result);
-    input.value = ex.name; box.shut();
+    input.value = ex.name;
     train.light(ex); draw(); render(); reveal(); train.showStage();
   }
   function notFound(q: string) {
@@ -460,7 +414,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     other = current = result = focus = stepper = null; query = q; others = []; api.light(null);
     const title = h('h2', '', missing ? `“${missing.name}” is not in the atlas` : `Nothing matches “${q}”`); title.tabIndex = -1;
     body.replaceChildren(...[title,
-      h('p', 'mvnote', missing ? missing.note : 'Try the name of a movement (row, hinge, plank) or of a muscle (glutes, lats).'),
+      h('p', 'mvnote', missing ? missing.note : 'Try the name of a movement (row, hinge, plank), a muscle (soleus, lats), a nerve or root level (radial, C6), a fascial line (Spiral Line), a fascia (plantar fascia) or a bone (scapula).'),
       h('h3', '', missing ? 'Closest in the atlas' : 'For example'),
       missing ? exButtons(missing.closest) : h('div', 'tbtns', ...EXAMPLES.map(x => btn('', () => submit(x), x))),
     ]);
@@ -469,7 +423,10 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
 
   return {
     open: ex => choose(ex, '', []),
-    compare,
+    compare, missing, submit,
+    hits: q => find(q).map(x => { const ex = byId.get(x.id)!; return { id: x.id, name: ex.name, sub: why(x.why[0], ex, q), score: x.score, typo: !!x.why[0]?.typo }; }),
+    versus(q) { const vs = splitVersus(q); return vs && versusSuggestions(vs); },
+    choose: (id, q) => choose(byId.get(id)!, q, find(q)),
     tab() { if (current) api.views?.seen(other ? { kind: 'compare', id: current.id, b: other.id } : { kind: 'movement', id: current.id }); },
     sync,
     loaded() {
