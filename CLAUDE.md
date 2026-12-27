@@ -32,3 +32,8 @@ Interactive 3D fascial-chain anatomy atlas (three.js r187, TypeScript, no UI fra
 Run `npm run typecheck` and `npm run verify`. After changes that touch `app/`, also run `dotnet build BodyMap.slnx`.
 
 Checking on screen is allowed, but long GPU-heavy runs have put this PC to sleep: one window at a time, short runs, watch the load with `nvidia-smi`, stop when it stays high, and close what you opened. Say plainly what was not checked on screen.
+
+## Git and publishing
+- `main` is the default branch: GitHub shows it and counts activity only from it. Work left on another branch looks as if it was never pushed.
+- When work is finished and pushed to a branch, also fast-forward `main` to it and push `main`. If a fast-forward is not possible, ask before merging.
+- Say which branch was pushed.
