@@ -1,0 +1,26 @@
+/* Area d, place "Lines" (src/ui/lines.ts). */
+.lines{list-style:none;margin:0;padding:0}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 40px;border-bottom:1px solid var(--hair)}
+.lrow .pick{display:grid;grid-template-columns:30px 44px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:42px;text-align:left;line-height:1.2}
+.lrow .pick:hover,.lrow.primary .pick{background:var(--lift)}
+.lrow.primary .nm{font-weight:700}
+.sw{width:30px;height:12px;display:block}
+.ab,.abbr{color:var(--lc);font-weight:700}
+.lrow .add{display:grid;place-items:center}
+.lrow .add:hover{background:var(--lift)}
+.lrow .bx{width:18px;height:18px;border:1px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1;color:transparent}
+.lrow .add[aria-pressed=true] .bx{background:var(--lc);border-color:var(--lc);color:var(--ground)}
+.dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:8px}
+.sum{margin:0 0 10px}
+.evbox{display:flex;gap:12px;align-items:baseline;margin-bottom:12px}
+.steps{list-style:none;margin:0;padding:0}
+.steps button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;width:100%;min-height:40px;padding:6px 0;text-align:left;line-height:1.25}
+.steps button:hover,.steps li.on button{background:var(--lift)}
+.steps .n{color:var(--lc);font-weight:700;text-align:center}
+.steps li.on .n{background:var(--lc);color:var(--ground)}
+.steps .r{display:block;color:var(--quiet);font-size:16px}
+.multi{margin-top:14px;color:var(--quiet);font-size:16px}
+.results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tline b{margin-right:8px;color:var(--lc)}
+.ltrain{border-top:1px solid var(--hair);margin-top:16px;padding-top:14px}
+@media (pointer:coarse),(max-width:699.98px){ .lrow{grid-template-columns:minmax(0,1fr) 46px} .lrow .pick,.steps button{min-height:46px} }

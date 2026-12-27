@@ -1,0 +1,48 @@
+/* Elements, and the few shapes that every place uses: .box (a button with a border), words as buttons, fields, headings. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:calc(var(--top) + var(--fig) + 8px)}
+html,body{margin:0;background:var(--ground);color:var(--text)}
+body{font:400 17px/1.4 var(--font);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5{margin:0;color:var(--bright);font-weight:700;text-wrap:balance}
+p{margin:0 0 8px}
+a{color:var(--bright);text-decoration-color:var(--under);text-underline-offset:4px}
+a:hover{text-decoration-color:currentColor}
+button,input,select{font:inherit;color:inherit;border-radius:0}
+button{border:0;background:transparent;padding:0;color:var(--bright)}
+b{color:var(--bright)}
+a[href],button,select,summary,label[for],label:has(input),[role=option],[role=tab],input[type=checkbox]{cursor:pointer}
+button:disabled,button[aria-disabled=true]{cursor:not-allowed;color:var(--line)}
+:focus-visible{outline:2px solid var(--bright);outline-offset:3px}
+/* the app moved the focus to a heading: an underline, not a box that looks like a field */
+:is(h2,h3)[tabindex="-1"]:focus-visible{outline:none;text-decoration:underline 2px;text-underline-offset:7px}
+:is(h2,h3)[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:8px;top:-60px;z-index:60;padding:10px 14px;background:var(--bright);color:var(--ground)}
+.skip:focus{top:8px}
+kbd{font:inherit;font-weight:700;color:var(--bright)}
+small{font-size:15px}
+
+/* a button with a border */
+.frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip{
+  min-height:38px;padding:4px 12px;border:1px solid var(--line);background:transparent;color:var(--bright);font-size:16px;line-height:1.25;text-align:left}
+:is(.frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip):hover:not(:disabled,[aria-disabled=true]){background:var(--lift);border-color:var(--bright)}
+:is(.frame,.play,.mini button,.tnav button,.tbtns button,.lchoices button,.sesadd,.fav,.acts button,.mvwalk button,.nvdraw button,.sesgap button):active:not(:disabled,[aria-disabled=true]){background:var(--hair)}
+:is(.frame,.play,.mini button,.tbtns button,.sesadd,.fav,.acts button,.nvdraw button)[aria-pressed=true]{border-color:var(--bright);box-shadow:inset 0 -3px var(--bright)}
+:is(.mini button,.tnav button,.mvwalk button):is(:disabled,[aria-disabled=true]){border-color:var(--hair);color:var(--line)}
+.play{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.play svg{width:12px;height:12px}
+
+/* fields */
+input[type=search],select,.sescopy{width:100%;min-height:44px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--bright);font-size:17px;padding:0 2px}
+input[type=search]:hover,select:hover{border-bottom-color:var(--bright)}
+select{background:var(--ground)}
+input::placeholder{color:var(--quiet);opacity:1}
+input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
+.search label{font-weight:700;color:var(--bright)}
+
+.none,.hint,.mnote,.mvnote,.trefs,.tm{color:var(--quiet);font-size:16px}
+@media (pointer:coarse),(max-width:699.98px){
+  .frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip{min-height:44px;min-width:44px}
+}
+@media (prefers-reduced-motion:reduce){ *,::before,::after{transition:none!important} }

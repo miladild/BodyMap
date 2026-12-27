@@ -143,7 +143,7 @@ export async function run() {
     click(all('.lchoices button')[0]); click(button('Show the exercise')); await soon(); eq('its exercise', [$('#tab-train').hidden, !!S.train], [false, true]);
   });
   await step('tab keys and what is announced', async () => {
-    const live = $('#live'); $('#t-train').focus(); click('#t-train'); ui.key('End'); eq('End', document.activeElement.id, 't-learn'); ui.key('Home'); eq('Home', [document.activeElement.id, $('#tab-lines').hidden], ['t-lines', false]);
+    const live = $('#live'); $('#t-train').focus(); click('#t-train'); ui.key('End'); eq('End', document.activeElement.id, 't-learn'); ui.key('Home'); eq('Home', [document.activeElement.id, $('#tab-mus').hidden], ['t-mus', false]);
     click('#t-mus'); await soon(); ui.type('#mfind', 'soleus'); await soon(); eq('not while typing', live.textContent, ''); await settle(700); eq('the count', live.textContent, '1 matching muscle listed');
     const eye = $('#mlist .eye'), side = $('#mlist .mside'); eq('labels', [eye.getAttribute('aria-label'), eye.getAttribute('aria-pressed'), side.getAttribute('aria-label')], ['Show Soleus', 'true', 'L+R: Soleus, both sides']);
     ui.type('#mfind', 'sol'); await soon(); click(eye.isConnected ? eye : $('#mlist .eye')); await soon(); need(!live.textContent.includes('matching'), 'a count is read out after something else was done');

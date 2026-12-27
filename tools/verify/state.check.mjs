@@ -73,7 +73,7 @@ export async function run() {
     need(pose().join() !== before.join(), 'the camera stayed');
     need(all('#card .stack li').length > 1, 'no layer stack'); eq('this muscle in the stack', $('#card .stack [aria-current] .n').textContent, 'Psoas major'); need(all('#card .near .chips button').length > 0, 'nothing is connected'); need(all('#card .cl .flines li').length > 0, 'no fascial line');
     const entry = $('#card .near .chips button'), name = entry.dataset.go; entry.focus(); need(x.preview.size > 0, 'focusing an entry lights nothing up'); $('#card .x').focus(); eq('and leaving it', x.preview.size, 0);
-    click(entry); await settle(); eq('hopping to a connected part', [heading(), $('#card .cback').textContent, active() === $('#card h3')], [name, '‹ Back to Psoas major', true]);
+    click(entry); await settle(); eq('hopping to a connected part', [heading(), $('#card .cback').textContent, active() === $('#card h3')], [name, 'Back to Psoas major', true]);
     click('#card .cback'); await settle(); eq('back', [heading(), $('#card .cback').hidden], ['Psoas major', true]);
     const step = all('#card .depth button').find((b) => !b.hasAttribute('aria-disabled')), dir = step.dataset.d; click(step); await settle(); need(heading() !== 'Psoas major', 'one layer on stays on the same muscle'); eq('the stepper keeps the focus', active().dataset.d, dir);
     click('#card [data-a=fade]'); eq('fading can be switched off', [S.mus.fade, $('#card [data-a=fade]').getAttribute('aria-pressed')], [false, 'false']); click('#card [data-a=fade]');

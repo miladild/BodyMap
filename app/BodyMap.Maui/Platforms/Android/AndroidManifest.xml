@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- No backup: favourites, My session and the log stay on this device. -->
+    <application android:allowBackup="false" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true"></application>
+    <!-- The app loads nothing from the internet, but a WebView without this permission blocks requests, and debugging needs it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The figure needs WebGL 2, which is OpenGL ES 3.0. -->
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+</manifest>

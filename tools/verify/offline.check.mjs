@@ -1,5 +1,5 @@
 // The generated assets of BodyMap.Shared load nothing from another host. Links that a reader clicks are fine.
-import { has, read, report, walk } from './lib.mjs';
+import { has, page, read, report, walk } from './lib.mjs';
 
 export const name = 'offline';
 const ATLAS = 'app/BodyMap.Shared/wwwroot/atlas', HTML = 'app/BodyMap.Shared/Generated/atlas.html';
@@ -49,7 +49,7 @@ export async function run() {
   if (has(ATLAS, 'fonts.css')) for (const m of read(ATLAS, 'fonts.css').matchAll(/url\(\s*["']?([^"')]+)/g)) if (!/^(data:|https?:|\/\/)/.test(m[1]) && !has(ATLAS, m[1])) problems.push(`${ATLAS}/fonts.css: ${m[1]} does not exist`);
   // the static page may use Google Fonts and nothing else
   const google = (u) => /^https:\/\/fonts\.(googleapis|gstatic)\.com(\/|$)/.test(u);
-  problems.push(...html('src/index.html', read('src/index.html'), google));
+  problems.push(...html('src/index.html with src/styles', page(), google));
   report(problems);
   return there.length ? `${there.length} generated files, nothing remote` + (there.length < files.length ? `; not built yet: ${files.filter((f) => !there.includes(f)).join(', ')}` : '') : { skip: 'the shared assets are not built yet (npm run build)' };
 }

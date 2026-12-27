@@ -93,7 +93,7 @@ export async function run() {
     click(all('#mv-body .tbtns button')[0]); eq('a closest one', [title(), !!S.train], [exercises.find((e) => e.id === aliases.missing[absent].closest[0]).name, true]);
     enter('xyzzy'); need(title().includes('Nothing matches'), `title "${title()}"`); clean('nothing', $('#mv-body'));
   });
-  step('example chips', () => { for (const [chip, want] of [['squat', 'Barbell back squat']]) { click(`.mschips [data-q="${chip}"]`); eq(`chip ${chip}`, title(), want); } });
+  step('examples in the empty search', () => { for (const [text, want] of [['chest press', 'Bench press']]) { $('#mv-q').focus(); type('#mv-q', ''); click(all('#mv-list .msopt').find((o) => o.textContent.startsWith(text))); eq(`example ${text}`, title(), want); } });
   step('compare two movements', () => {
     const ex = (id) => exercises.find((x) => x.id === id), a = ex('bench-press'), b = ex('push-up'), bar = () => $('.cmpbar'), both = () => [...S.train.both];
     const all_ = (e) => [...e.primary, ...e.secondary], shared = all_(a).filter((k) => all_(b).includes(k));

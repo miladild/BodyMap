@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as esbuild from 'esbuild';
 import { packBin } from './pack-bin.mjs';
+import { page as assemble } from './page.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...p) => join(ROOT, ...p);
@@ -51,8 +52,7 @@ function only(text, re, what){
   if (m.length !== 1) throw new Error(`src/index.html: expected exactly one ${what}, found ${m.length}`);
   return m[0];
 }
-function splitShell(raw){
-  const page = raw.replace(/\r\n/g, '\n');
+function splitShell(page){
   only(page, /<style\b/gi, '<style> block');
   only(page, /<body\b/gi, '<body> tag');
   const css = only(page, /<style>\n?([\s\S]*?)<\/style>/gi, '<style> block without attributes')[1];
@@ -61,7 +61,7 @@ function splitShell(raw){
   const script = only(body, /<script src="app\.js"><\/script>\n?/g, '<script src="app.js"></script> in <body>')[0];
   const stage = only(body, /<[a-z]+\b[^<>]*\sid="stage"[^<>]*>/g, 'element with id="stage"')[0];
   if (/\sdata-(muscles|bones)=/.test(stage)) throw new Error('src/index.html: #stage already has data-muscles/-bones; the build adds them');
-  if (/url\(|@import/i.test(css)) console.warn('! src/index.html: the inline CSS uses url() or @import; relative paths resolve differently in atlas/app.css');
+  if (/url\(|@import/i.test(css)) console.warn('! src/styles: the CSS uses url() or @import; relative paths resolve differently in atlas/app.css');
   const assets = PACKS.map(k => ` data-${k}="{{asset:${k}.bin}}"`).join('');
   return { css, html: body.replace(script, () => '').replace(stage, () => stage.slice(0, -1) + assets + '>') };
 }
@@ -112,15 +112,17 @@ async function writeBundle(files){
   }
 }
 async function writeShell(){
-  const raw = readFileSync(at('src/index.html')), { css, html } = splitShell(raw.toString('utf8'));
-  if (!opt['shared-only']) await put(join(DIST, 'index.html'), raw);
+  const page = assemble(ROOT), { css, html } = splitShell(page);   // src/index.html with src/styles/ in its style block
+  if (!opt['shared-only']) await put(join(DIST, 'index.html'), page);
   await put(join(ATLAS, 'app.css'), css);
   await put(join(GENERATED, 'atlas.html'), html);
 }
 async function writeFonts(){
   const from = at('assets/fonts');
   await put(join(ATLAS, 'fonts.css'), readFileSync(join(from, 'fonts.css')));
-  for (const f of readdirSync(join(from, 'files'))) if (f.endsWith('.woff2')) await put(join(ATLAS, 'files', f), readFileSync(join(from, 'files', f)));
+  const files = readdirSync(join(from, 'files')).filter(f => f.endsWith('.woff2'));
+  for (const f of files) await put(join(ATLAS, 'files', f), readFileSync(join(from, 'files', f)));
+  for (const f of readdirSync(join(ATLAS, 'files'))) if (f.endsWith('.woff2') && !files.includes(f)) rmSync(join(ATLAS, 'files', f), { force: true });   // of an earlier typeface: everything in this folder is published
 }
 async function writePacks(){
   mkdirSync(ATLAS, { recursive: true });
@@ -156,10 +158,12 @@ async function watch(){
   const ctx = await esbuild.context({ ...bundleOptions, plugins: [workerPlugin, onEnd] });
   await ctx.watch();
   let timer;   // watch the folder, not the file: many editors save by replacing the file
-  watchDir(at('src'), (_, name) => { if (name === 'index.html'){ clearTimeout(timer); timer = setTimeout(() => guarded(writeShell), 100); } });
+  const shellSoon = () => { clearTimeout(timer); timer = setTimeout(() => guarded(writeShell), 100); };
+  watchDir(at('src'), (_, name) => { if (name === 'index.html') shellSoon(); });
+  watchDir(at('src/styles'), (_, name) => { if (name?.endsWith('.css')) shellSoon(); });
   if (!opt['skip-typecheck']) tsc('--watch', '--preserveWatchOutput');
   console.log('watching src/ (Ctrl+C to stop)');
 }
 
 try { await (opt.watch ? watch() : buildOnce()); }
-catch (e){ console.error('✘ ' + (e.stack && !/failed|src\/index\.html/.test(e.message) ? e.stack : e.message)); process.exitCode = 1; }
+catch (e){ console.error('✘ ' + (e.stack && !/failed|src\/(index\.html|styles)/.test(e.message) ? e.stack : e.message)); process.exitCode = 1; }

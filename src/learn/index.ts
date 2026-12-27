@@ -12,6 +12,7 @@ import { figure } from './figure';
 import { clearProgress, loadProgress, noProgress, remembers, saveProgress } from './progress';
 import { depthQuestion, exerciseQuestion, muscleQuestion, ROUND, stationQuestion } from './quiz';
 import { h, type Kid } from '../dom';
+import { isNarrow } from '../ui/layout';
 
 export interface LearnHooks { lines: readonly Line[]; train: TrainUI; muscleText(k: MuscleKey): string } // muscleText: the card sentence of content.json
 export interface LearnUI { tab(on: boolean): void; open(line: LineId, step: number): void } // the tab was opened or left: the figure is the quiz's or the tour's only while it is open
@@ -32,7 +33,7 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
   /* ---- shared ---- */
   // live: a step or question is open (narrow pages then give the figure less room); hide: names on the figure would give the answer away
   function mode(live: boolean, hide = false) { body.classList.toggle('lq-live', live); body.classList.toggle('lq-hide', hide); }
-  function toStage() { if (matchMedia('(max-width:900px)').matches) get('#stage').scrollIntoView({ block: 'start' }); else get('aside.panel').scrollTop = 0; }
+  function toStage() { if (isNarrow()) get('#stage').scrollIntoView({ block: 'start' }); else get('aside.panel').scrollTop = 0; }
   function unlight() { const ours = lit && !hooks.train.lit() && !api.chain() && !api.comparing(); lit = false; if (ours) api.setTrain(null); }
   function take(line: LineId | null) { putBack ??= api.keepFigure(); toured = line; }
   function giveBack() { unlight(); const back = putBack, line = toured; putBack = toured = null; back?.(line); }

@@ -1,0 +1,29 @@
+/* Area d, place "My session" (src/session/panel.ts). */
+#ses-found{margin-top:10px}
+#ses-found:empty,#ses-msg:empty{display:none}
+#ses-msg button{margin-left:8px}
+.seslist,.seslines,.sesgap ul{list-style:none;margin:0;padding:0}
+.seslist{margin-bottom:12px}
+.seslist li{display:flex;border-bottom:1px solid var(--hair)}
+.seslist button{min-height:42px;padding:4px 0}
+.seslist button:hover{background:var(--lift)}
+.seslist .ses-ex{flex:1;min-width:0;text-align:left}
+.seslist .ses-rm{flex:none;min-width:44px;text-align:center}
+.seslist small{margin-left:8px;color:var(--quiet)}
+.seslines{display:grid;gap:10px;margin-bottom:10px}
+.seslines li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;padding-left:10px;border-left:3px solid var(--lc)}
+.seslines li:is(.assist,.stretch){border-left-style:dashed}
+.seslines li.none{border-left-color:var(--hair)}
+.seslines li.none b{color:var(--quiet);font-weight:400}
+.seslines small{flex-basis:100%;color:var(--quiet)}
+.sesline{min-height:34px;text-decoration:underline;text-decoration-color:var(--lc);text-underline-offset:4px}
+.sesline[aria-pressed=true]{font-weight:700;text-decoration-thickness:3px}
+.sesrow{margin:8px 0}
+.sesrow .w{display:block;color:var(--quiet)}
+#ses-body h4{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 0 4px}
+#ses-body h4 span{font-weight:400;color:var(--quiet)}
+.sesgap ul{display:grid;gap:10px}
+.sesgap small{display:block;margin-top:3px;color:var(--quiet)}
+.sesgap .add{margin-right:8px;font-weight:700}
+.sesoffer{margin-bottom:12px;padding:12px;border:1px solid var(--line)}
+@media (pointer:coarse),(max-width:699.98px){ .seslist button,.sesline{min-height:44px} }

@@ -9,39 +9,24 @@ import { createMap } from './map';
 import { axes, azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, zoomAbout, type Pose, type Preset } from './pivot';
 import { regionAt, regionName, regionView } from './regions';
 import { createWheel } from './wheel';
+import { freeArea, isNarrow } from '../ui/layout';
 
-// Getting around the figure: zoom to the pointer, a pivot that follows what is in view, double click, body map, view history, keys, help.
+// Getting around the figure: zoom to the pointer, a pivot that follows what is in view, double click, body map, view history, keys.
 export interface Nav {
   tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void): void; // a click or tap on the figure that was not a drag
   cover(on: boolean): void; // a card or an exercise wants the figure: on a narrow page the body map closes, and opens again after
 }
 
-const svg = (d: string) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
-const BUTTONS: [act: string, label: string, icon: string][][] = [
-  [['in', 'Zoom in (+)', svg('M8 3v10M3 8h10')], ['out', 'Zoom out (−)', svg('M3 8h10')]],
-  [['back', 'Previous view (Backspace)', svg('M7 3.5L2.5 8L7 12.5M2.5 8h11')], ['next', 'Next view', svg('M9 3.5L13.5 8L9 12.5M13.5 8h-11')], ['whole', 'Whole body (0)', svg('M8 1.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM3.5 6.6H12.5M8 6.6v3.6M8 10.2L5.8 14.6M8 10.2l2.2 4.4')]],
-  [['map', 'Body map', svg('M2 3.6l4-1.4 4 1.4 4-1.4v10.2l-4 1.4-4-1.4-4 1.4zM6 2.2v10.2M10 3.6v10.2')], ['help', 'Help with the controls (?)', svg('M5.6 6.1a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.1.8-1.1 1.6M8 12.3v.6')]],
+const BUTTONS: [act: string, word: string, label: string][][] = [
+  [['in', 'Larger', 'Zoom in (+)'], ['out', 'Smaller', 'Zoom out (−)'], ['whole', 'Whole', 'Whole body (0)']],
+  [['back', 'Previous', 'Previous view (Backspace)'], ['next', 'Next', 'Next view']],
+  [['map', 'Body map', 'Body map: pick a region to go to']],
 ];
-const HELP = `<button type="button" class="x" aria-label="Close help">×</button><h3 id="nav-help-h">Getting around</h3>
-<table><thead><tr><td></td><th scope="col">Mouse</th><th scope="col">Touch</th><th scope="col">Keys</th></tr></thead><tbody>
-<tr><th scope="row">Rotate</th><td>drag</td><td>one finger</td><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
-<tr><th scope="row">Move</th><td>right-drag or <kbd>Shift</kbd> + drag</td><td>two fingers</td><td><kbd>Shift</kbd> + arrows</td></tr>
-<tr><th scope="row">Zoom</th><td>scroll; it zooms to the pointer</td><td>pinch</td><td><kbd>+</kbd> <kbd>−</kbd></td></tr>
-<tr><th scope="row">Go to a part</th><td>double-click it</td><td>double-tap it</td><td><kbd>Tab</kbd> to the body map</td></tr>
-<tr><th scope="row">Whole body</th><td>double-click beside it</td><td>double-tap beside it</td><td><kbd>0</kbd> <kbd>Home</kbd></td></tr>
-<tr><th scope="row">Previous view</th><td colspan="2">arrow button</td><td><kbd>Backspace</kbd></td></tr>
-<tr><th scope="row">What you looked at before</th><td>‹ › at the top, or the side buttons</td><td>‹ › at the top</td><td><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></td></tr>
-<tr><th scope="row">Front, back, left, right, ¾</th><td colspan="2">buttons below the figure</td><td><kbd>1</kbd> to <kbd>5</kbd></td></tr>
-<tr><th scope="row">Peel layers</th><td colspan="2">buttons below the figure</td><td><kbd>[</kbd> <kbd>]</kbd></td></tr>
-<tr><th scope="row">Search everything</th><td colspan="2">box at the top: movements, muscles, nerves, lines, fascia, bones</td><td><kbd>/</kbd></td></tr>
-<tr><th scope="row">Fascial connections</th><td colspan="2">“Fascia map” above the figure</td><td></td></tr>
-<tr><th scope="row">Close, clear</th><td colspan="2">× on the card</td><td><kbd>Esc</kbd></td></tr>
-</tbody></table><p>The figure turns around what is in the middle of the view. On a trackpad, scroll with two fingers or pinch to zoom. The arrow keys work after you drag the figure or click beside it.</p>`;
 const PRESET_KEYS: Preset[] = ['front', 'back', 'left', 'right', 'q'], STORE = 'bodymap.map', DOUBLE_MS = 350;
 
 export function createNav(api: AppApi): Nav {
   const { V, canvas } = api, { camera, controls } = V, view = canvas.parentElement!, hist = new ViewHistory();
-  const ready = () => api.parts().length > 0 && !V.paused, narrow = () => window.matchMedia('(max-width:900px)').matches;
+  const ready = () => api.parts().length > 0 && !V.paused, narrow = isNarrow;
   const pose = (): Pose => ({ eye: camera.position.toArray() as Vec3, target: controls.target.toArray() as Vec3 }), lens = () => ({ fov: camera.fov, aspect: camera.aspect });
   function apply(p: Pose) { if (![...p.eye, ...p.target].every(Number.isFinite)) return; camera.position.set(...p.eye); controls.target.set(...p.target); camera.lookAt(controls.target); V.request(); }
 
@@ -178,12 +163,11 @@ export function createNav(api: AppApi): Nav {
 
   /* ---- flights ---- */
   function whole() { if (!ready()) return; api.stopPlay(); api.camPreset(nearestPreset(azimuth(pose())).name); api.announce('Whole body'); }
-  // The info card may lie over the middle of the picture, on a phone over most of it: what was asked for then goes into the middle of what is left
+  // The facts lie over a side of the picture: what was asked for goes into the middle of what they leave
   function clearOfCard(p: Pose): Pose {
-    const k = document.querySelector('.card.on')?.getBoundingClientRect(); if (!k?.width) return p;
-    const r = view.getBoundingClientRect(), W = r.width || 1, H = r.height || 1, sheet = k.width > W * 0.6, left = sheet ? 0 : k.right - r.left, low = sheet ? k.top - r.top : H;
-    if (left < W / 2 - 40 && low > H / 2 + 40) return p; // the middle is free: leave it there, turning then keeps it there
-    const m = map.el.hidden ? null : map.el.getBoundingClientRect(), end = !sheet && m?.width && m.width < W * 0.35 ? m.left - r.left : W, fw = Math.max(0.35, (end - left) / W), fh = Math.max(0.25, low / H);
+    const { W, H, left, right: end, low } = freeArea(canvas);
+    if (left < W / 2 - 40 && end > W / 2 + 40 && low > H / 2 + 40) return p; // the middle is free: leave it there, turning then keeps it there
+    const fw = Math.max(0.35, (end - left) / W), fh = Math.max(0.25, low / H);
     const l = lens(), d = Math.min(controls.maxDistance, distance(p) * Math.max(1, Math.min(1, l.aspect) / Math.min(fh, fw * l.aspect))), [right, up, f] = axes(p); // smaller room: from farther away
     const x = ((left + end) / W - 1) * half(l) * l.aspect * d, y = (1 - low / H) * half(l) * d, target = p.target.map((v, i) => v - right[i] * x - up[i] * y) as Vec3;
     return { target, eye: target.map((v, i) => v - f[i] * d) as Vec3 };
@@ -215,16 +199,14 @@ export function createNav(api: AppApi): Nav {
       last = null; const p = first.part ?? part; if (p) flyToPart(p, first.cam, first.x, first.y); else whole(); return; // the first click may have opened the card, which already moves the camera
     }
     last = { t, x: e.clientX, y: e.clientY, part, cam: pose() }; if (!part) return;
-    // the card would cover this place before a second tap: wait for it first
-    const r = view.getBoundingClientRect(), under = touch || (e.clientX < r.left + 380 && e.clientY > r.top + r.height * 0.2);
-    if (under) opening = window.setTimeout(() => open(part), DOUBLE_MS); else open(part);
+    if (touch) // the page may scroll to the facts and take the figure from under a second tap: wait for it first
+      opening = window.setTimeout(() => open(part), DOUBLE_MS); else open(part);
   }
 
   /* ---- buttons, map, help ---- */
   const el = document.createElement('div'); el.className = 'nav';
-  el.innerHTML = `<div class="nav-btns" role="group" aria-label="Move around the figure">${BUTTONS.map(g => `<div class="nav-seg">${g.map(([a, l, i]) => `<button type="button" data-nav="${a}" aria-label="${l}" title="${l}">${i}</button>`).join('')}</div>`).join('')}</div>`;
-  const map = createMap(goRegion, turn); el.appendChild(map.el); view.appendChild(el);
-  const help = document.createElement('div'); help.className = 'nav-help'; help.id = 'nav-help'; help.hidden = true; help.setAttribute('role', 'dialog'); help.setAttribute('aria-labelledby', 'nav-help-h'); help.innerHTML = HELP; view.appendChild(help);
+  el.innerHTML = `<div class="nav-btns" role="group" aria-label="Move around the figure">${BUTTONS.map(g => `<div class="nav-seg">${g.map(([a, w, l]) => `<button type="button" data-nav="${a}" title="${l}">${w}</button>`).join('')}</div>`).join('')}</div>`;
+  const map = createMap(goRegion, turn); el.appendChild(map.el); (document.querySelector('#nav-here') ?? view).appendChild(el); // in the key (src/index.html)
   const btn = (a: string) => el.querySelector<HTMLElement>(`[data-nav="${a}"]`)!;
   function buttons() { btn('back').setAttribute('aria-disabled', String(!hist.canBack)); btn('next').setAttribute('aria-disabled', String(!hist.canForward)); }
   function openMap(on: boolean) { if (!on && map.el.contains(document.activeElement)) btn('map').focus({ preventScroll: true }); map.el.hidden = !on; view.classList.toggle('mapped', on); btn('map').setAttribute('aria-expanded', String(on)); if (on) lookedAt(); }
@@ -233,14 +215,12 @@ export function createNav(api: AppApi): Nav {
     if (on === covered) return; covered = on;
     if (on) { restore = narrow() && !map.el.hidden; if (restore) openMap(false); } else if (restore) { restore = false; openMap(true); }
   }
-  function openHelp(on: boolean) { if (on === !help.hidden) return; help.hidden = !on; btn('help').setAttribute('aria-expanded', String(on)); (on ? help.querySelector<HTMLElement>('.x')! : btn('help')).focus({ preventScroll: true }); }
-  btn('map').setAttribute('aria-controls', 'nav-map'); btn('help').setAttribute('aria-controls', 'nav-help'); btn('help').setAttribute('aria-expanded', 'false');
+  btn('map').setAttribute('aria-controls', 'nav-map');
   const acts: Record<string, () => void> = {
-    in: () => zoomMiddle(-0.45), out: () => zoomMiddle(0.45), back: () => travel('back'), next: () => travel('forward'), whole, help: () => openHelp(!!help.hidden),
+    in: () => zoomMiddle(-0.45), out: () => zoomMiddle(0.45), back: () => travel('back'), next: () => travel('forward'), whole,
     map: () => { const on = !!map.el.hidden; restore = false; openMap(on); try { localStorage.setItem(STORE, on ? '1' : '0'); } catch { /* storage may be blocked */ } },
   };
   el.addEventListener('click', e => { const a = (e.target as Element).closest<HTMLElement>('[data-nav]')?.dataset.nav; if (a) acts[a](); });
-  help.querySelector('.x')!.addEventListener('click', () => openHelp(false));
 
   let female = false, behind = false, seenAt = 0;
   function lookedAt() { // follow the camera on the map
@@ -249,7 +229,7 @@ export function createNav(api: AppApi): Nav {
   }
   controls.addEventListener('change', () => { controls.rotateSpeed = turnSpeed(controls.getDistance()); if (performance.now() - seenAt > 90) lookedAt(); rest(); });
   let stored: string | null = null; try { stored = localStorage.getItem(STORE); } catch { /* storage may be blocked */ }
-  openMap(!narrow() && stored !== '0'); buttons();
+  openMap(!narrow() && stored === '1'); buttons();
 
   /* ---- keyboard ---- */
   let pressed = 0;
@@ -262,13 +242,12 @@ export function createNav(api: AppApi): Nav {
   window.addEventListener('keydown', e => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return; const on = e.target instanceof Element ? e.target : document.body;
     if (e.key === 'Escape') {
-      if (!help.hidden) openHelp(false); else if (narrow() && !map.el.hidden && (map.el.contains(on) || on === btn('map'))) { openMap(false); btn('map').focus({ preventScroll: true }); } else return;
+      if (narrow() && !map.el.hidden && (map.el.contains(on) || on === btn('map'))) { openMap(false); btn('map').focus({ preventScroll: true }); } else return;
       e.preventDefault(); e.stopPropagation(); return;
     }
     if (on.closest('input, textarea, select')) return;
     const n = PRESET_KEYS[+e.key - 1], a = ARROWS[e.key]; let used = true;
-    if (e.key === '?') openHelp(!!help.hidden);
-    else if (!ready()) used = false;
+    if (!ready()) used = false;
     else if (a) { if (on === canvas || on.closest('.nav-btns')) arrow(a[0], a[1], e.shiftKey, e.repeat); else used = false; }
     else if (e.key === '+' || e.key === '=') zoomMiddle(-0.13); else if (e.key === '-' || e.key === '_') zoomMiddle(0.13);
     else if (e.key === '0' || (e.key === 'Home' && (on === document.body || view.contains(on)))) whole();

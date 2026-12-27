@@ -68,7 +68,7 @@ export async function run() {
   need(list[0]?.includes('★ favourite') && list.some((o) => o.includes('recent') && o.includes('Bench press')) && list.at(-1).includes('example'), `empty search box: ${list}`);
   click(all('.msopt', $('#mv-list')).find((o) => o.textContent.includes('Bench press'))); eq('a recent view from the box', [title(), address.hash], ['Bench press', '#movement=bench-press']);
   eq('a star on the movement', !!$('#mv-body .fav'), true);
-  click('#ses-open'); eq('URL of the session', address.hash, '#session'); click('#t-move'); eq('URL of the movement tab', address.hash, '#movement=bench-press'); click('#t-lines'); click(all('#lines .pick')[1]); back(); back(); eq('Back to the session', [address.hash, $('#tab-session').hidden], ['#session', false]);
+  click('#t-session'); eq('URL of the session', address.hash, '#session'); click('#t-move'); eq('URL of the movement tab', address.hash, '#movement=bench-press'); click('#t-lines'); click(all('#lines .pick')[1]); back(); back(); eq('Back to the session', [address.hash, $('#tab-session').hidden], ['#session', false]);
   const go = (hash) => { address.hash = hash; globalThis.dispatchEvent(ui.fakeEvent('hashchange')); return address.hash; };
   for (const h of ['#movement=nope', '#muscle=constructor', '#line=toString', '#compare=squat,__proto__', '#learn=XYZ&step=2']) { const at = $('#h-back').getAttribute('aria-disabled') + title(); const was = address.hash; go(h); eq(`"${h}" is ignored`, $('#h-back').getAttribute('aria-disabled') + title(), at); eq(`"${h}" leaves the address`, address.hash, was); }
   const was = address.hash; eq('a mistyped hash is taken out', [go('#muscle=<img>'), go('#panel')], [was, '#panel']);

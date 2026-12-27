@@ -1,0 +1,52 @@
+/* The frame of the page: header, the stage with the figure, foot, dialogs. Where things stand on each width: layout.css. */
+.top{display:flex;align-items:center;gap:30px;height:var(--top);padding:0 var(--side);background:var(--ground)}
+.brand{font-size:23px;line-height:1}
+.brand button{font-weight:700;min-height:44px}
+.tablist{display:flex;gap:22px}
+.tabs button{min-height:44px;color:var(--text);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button:hover{color:var(--bright);border-bottom-color:var(--under)}
+.tabs [role=tab][aria-selected=true]{color:var(--bright);border-bottom-color:var(--bright)}
+.morebtn{display:none}
+.hist{display:flex;gap:18px;margin-left:auto}
+.hist button{min-height:44px;min-width:44px}
+.hist button:hover:not([aria-disabled=true]){text-decoration:underline;text-underline-offset:5px}
+
+.stage{background:var(--ground)}
+.viewport{position:absolute;inset:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl.dragging{cursor:grabbing}
+#gl:focus-visible{outline-offset:-3px}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--bright);color:var(--ground);padding:2px 9px;opacity:0;transform:translate(-50%,-140%);white-space:nowrap}
+.tip small{margin-left:8px;color:#3a4456}
+.tip.on{opacity:1}
+
+.loading{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:var(--ground);transition:opacity .5s}
+.loading.done{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s,visibility 0s .5s}
+.ld{width:min(320px,80%);text-align:center}
+.ld .t{font-size:26px;font-weight:300;color:var(--bright)}
+.ld .s{color:var(--quiet);margin:4px 0 12px}
+.bar{height:2px;background:var(--hair)}
+.bar i{display:block;height:100%;width:0;background:var(--bright)}
+.ld .err{color:var(--bad);margin-top:12px}
+.nogl{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:24px;text-align:center;background:var(--ground)}
+.nogl p{max-width:420px}
+
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;color:var(--quiet);font-size:15px}
+.foot button{min-height:32px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.foot button:hover{text-decoration-color:currentColor}
+.foot p{flex-basis:100%;margin:0}
+
+/* dialogs: About (native) and Help */
+.about,.nav-help{width:min(640px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:0;border:1px solid var(--line);background:var(--ground);color:var(--text)}
+.about::backdrop{background:rgba(4,6,10,.72)}
+.about-body,.nav-help{padding:22px 26px}
+.nav-help{position:fixed;z-index:45;left:50%;top:50%;transform:translate(-50%,-50%)}
+.about h2,.nav-help h2{font-size:32px;font-weight:300;line-height:1.1;margin:0 70px 12px 0}
+.about h3{margin:16px 0 4px;font-size:17px}
+.about-body{position:relative}
+.about-x,.nav-help .x{position:absolute;right:22px;top:16px;min-height:44px;min-width:44px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+:is(.about-x,.nav-help .x):hover{text-decoration-color:currentColor}
+.nav-help table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.35}
+.nav-help :is(th,td){text-align:left;vertical-align:top;padding:5px 10px 5px 0;border-bottom:1px solid var(--hair)}
+.nav-help tbody th{font-weight:500;color:var(--bright)}
+.nav-help p{margin:12px 0 0;color:var(--quiet)}

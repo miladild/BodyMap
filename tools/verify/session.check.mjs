@@ -1,6 +1,6 @@
 // "My session": what a set of movements is counted to cover, and adding, removing and undoing it on the real app and an
 // element tree made from src/index.html. Shows that the flow works, not how it looks.
-import { bundle, read, report } from './lib.mjs';
+import { bundle, read, report, styles } from './lib.mjs';
 import { startApp } from './fake-app.mjs';
 import { useTree } from './fake-tree.mjs';
 
@@ -40,8 +40,7 @@ export async function run() {
   eq('a link', [linkHash(['row', 'press']), readLink('row%2Cpress,row,,nope,<img>', data.exercises)], ['#session=row,press', { ids: ['row', 'press'], unknown: 2 }]);
   eq('a broken link', readLink('%', data.exercises), { ids: [], unknown: 1 });
   eq('station marks', stationMarks(asExercise(c), [['x', ['triceps']], ['y', ['deltoid', 'triceps']], ['z', ['lat']]]), ['assist', 'main', 'passes']);
-  const css = read('src/index.html');
-  if (!/@media \(max-width:560px\),\(pointer:coarse\)\{ \.stage \.controls \.seg button,\.stage \.peel \.seg button\{min-height:44px\} \}/.test(css)) bad.push('form, depth and peel buttons are not 44 px high on narrow and touch screens');
+  if (!/@media \(pointer:coarse\),\(max-width:699\.98px\)\{ :is\(\.seg,\.nav-seg\) button[^{}]*\{min-height:44px/.test(styles())) bad.push('form, depth and peel buttons are not 44 px high on narrow and touch screens');
 
   /* ---- as a reader uses it ---- */
   let ui; const address = { pathname: '/', search: '', hash: '' };
@@ -56,10 +55,10 @@ export async function run() {
   await settle(100);
   step('add from a movement result', () => {
     $('#mv-q').focus(); type('#mv-q', 'squat'); key('Enter', $('#mv-q')); click('#mv-body [data-ses]');
-    eq('saved', saved().length, 1); eq('the buttons say so', [$('#mv-body [data-ses]').textContent, $('#ses-open').textContent], ['✓ My session', 'My session (1)']);
+    eq('saved', saved().length, 1); eq('the buttons say so', [$('#mv-body [data-ses]').textContent, $('#t-session').textContent], ['✓ My session', 'My session (1)']);
   });
   step('add by search', () => {
-    click('#ses-open'); eq('open', [$('#tab-session').hidden, $('#t-session').hidden], [false, false]);
+    click('#t-session'); eq('open', [$('#tab-session').hidden, $('#t-session').hidden], [false, false]);
     $('#ses-find').focus(); type('#ses-find', 'push up'); key('Enter', $('#ses-find')); eq('two', saved().length, 2);
     for (const s of ['Not listed', 'Fascial lines', 'Listed for', 'Movement patterns not in the set', 'Hinge']) if (!$('#ses-body').textContent.includes(s)) bad.push(`the session does not show "${s}"`);
   });
@@ -77,7 +76,7 @@ export async function run() {
     click('#t-session'); if (!$('#ses-body').textContent.includes('Biceps curl')) bad.push('the panel is not up to date when its tab is opened');
   });
   step('a line over the session', () => {
-    click('#ses-open'); const line = () => $('#ses-body button[data-line=SBL]');
+    click('#t-session'); const line = () => $('#ses-body button[data-line=SBL]');
     click(line()); eq('drawn', [S.train?.chain?.draw, S.train?.chain?.focus, line().getAttribute('aria-pressed')], [['SBL'], 'SBL', 'true']);
     eq('over the session', $('.trainbar b').textContent, 'My session');
     click(line()); eq('taken off, the session stays', [S.train?.chain ?? null, !!S.train, line().getAttribute('aria-pressed')], [null, true, 'false']);

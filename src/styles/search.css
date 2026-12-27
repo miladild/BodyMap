@@ -1,0 +1,15 @@
+/* Area c: the search in the header (src/search/) and the lists of other search fields (.mvpick). */
+.msearch{display:flex;align-items:center;gap:10px}
+.msearch label{color:var(--bright)}
+.msearch input{width:230px}
+.mslist{background:var(--ground);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain}
+.msearch .mslist{position:fixed;z-index:40;right:var(--side);top:calc(var(--top) - 2px);width:min(560px,calc(100% - 2*var(--side)));max-height:min(620px,76vh)}
+.msgrp{position:sticky;top:0;padding:12px 14px 4px;background:var(--ground);color:var(--bright);font-weight:700}
+.msnote{padding:10px 14px;color:var(--quiet)}
+.msopt{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:44px;padding:4px 14px;color:var(--bright)}
+.msopt small{color:var(--quiet);text-align:right}
+.msopt:hover,.msopt.on{background:var(--lift)}
+.msopt.on{box-shadow:inset 3px 0 var(--bright)}
+.msopt.more span{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.mvpick{margin:8px 0}
+.mvpick .mslist{margin-top:4px;max-height:280px}

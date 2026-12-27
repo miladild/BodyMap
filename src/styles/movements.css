@@ -1,0 +1,99 @@
+/* Area d, places "Movements" (src/train/) and "Last movement" (src/movement/), and the bar over the figure that names what is shown. */
+.tfil{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 8px}
+.tfil select{min-width:0}
+.tlist{list-style:none;margin:0;padding:0}
+.trow{display:grid;width:100%;min-height:48px;padding:6px 0;text-align:left;border-bottom:1px solid var(--hair)}
+.trow:hover,.trow[aria-pressed=true]{background:var(--lift)}
+.trow[aria-pressed=true] .tn{text-decoration:underline;text-underline-offset:4px}
+.tn{font-weight:500;line-height:1.25}
+.tm,.tw{margin:0;color:var(--quiet);font-size:15px}
+.thow{margin:0;padding-left:20px}
+
+.trainbar{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:4px 16px;width:max-content;max-width:calc(100% - 24px);padding:0 4px 0 14px;background:var(--veil);border:1px solid var(--hair)}
+.trainbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trainbar .x{flex:none;width:44px;height:44px;font-size:20px;text-align:center}
+.trainbar .x:hover{background:var(--lift)}
+.trainbar .walk{display:flex;align-items:center;flex:none}
+.trainbar .walk button{width:40px;height:44px;text-align:center;font-size:20px}
+.trainbar .walk button:hover:not([aria-disabled=true]){background:var(--lift)}
+.trainbar .walk .n{min-width:48px;text-align:center}
+.trainbar:has(.walk:not([hidden])) .tkeys{display:none}
+/* the facts of a part have colours of their own: the key of the exercise goes */
+body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
+.viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:62px}
+
+.mvfor{color:var(--quiet);font-size:16px}
+.mvalso{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;color:var(--quiet)}
+.mvalso .tbtns{display:contents}
+.mv .playrow:has(>[hidden]:only-child){display:none}
+.mvms{display:flex;flex-wrap:wrap;gap:4px}
+.mv span.mvms{display:inline-flex}
+.mvms button,.mvtouch>li>button,.mvoff li button{min-height:34px;padding:3px 10px;text-align:left;line-height:1.25;background:var(--ground);border-top:1px solid var(--hair);border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+:is(.mvms button,.mvtouch>li>button,.mvoff li button):hover{background:var(--lift)}
+.mvms button.passes{border-left:1px solid var(--hair);color:var(--quiet)}
+:is(.mvms,.mvtouch) button small{margin-left:8px;color:var(--quiet)}
+.mvtouch,.mvoff ul,.mvjoints{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mvtouch>li{display:grid;grid-template-columns:minmax(0,130px) auto minmax(0,1fr);align-items:start;gap:4px 8px}
+.mvtouch .w,.mvrole .w,.mvat{color:var(--quiet)}
+.mvall{min-height:36px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.mvjoints>li{padding:8px 0;border-bottom:1px solid var(--hair)}
+.mvjoints>li:is(:hover,:focus-within){background:var(--lift)}
+.mvjoints p{margin:0 0 6px}
+.mvjoints p small{margin-left:8px;color:var(--quiet)}
+.mvjoints>li.holds{border-bottom-style:dashed}
+.mvrole{margin:6px 0}
+.mvrole .w{display:block}
+.mvkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:10px;color:var(--quiet);font-size:16px}
+.mvkey i{width:0;height:14px;margin-left:8px;border-left:3px solid var(--main)}
+.mvkey i:first-child{margin-left:0}
+.mvkey i.assist{border-left:3px dashed var(--assist)}
+.mvkey i.passes{width:10px;height:10px;border:1px solid var(--line)}
+.mvlines{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.mvlines button{min-height:38px;padding:2px 10px;border:1px solid var(--hair);border-bottom:3px solid var(--lc)}
+.mvlines button:hover,.mvlines button[aria-pressed=true]{background:var(--lift)}
+.mvlines button[aria-pressed=true]{border-color:var(--lc);font-weight:700}
+.mvlines span{color:var(--quiet)}
+.mvhead,.mvwalk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.mvhead b{font-size:20px;border-bottom:2px solid var(--lc)}
+.mvline{margin-left:auto}
+.mvwalk button.go{border-color:var(--bright);font-weight:700}
+.mvchain{list-style:none;margin:0;padding:0}
+.mvst{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:40px;padding:3px 0;text-align:left;line-height:1.25}
+.mvst:hover,.mvchain li.on>.mvst{background:var(--lift)}
+.mvchain li.on>.mvst .t{text-decoration:underline;text-underline-offset:4px}
+.mvst .dot{line-height:26px;text-align:center;font-weight:700;background:var(--main);color:var(--ground)}
+.mvst .t{font-weight:700}
+.mvst small{color:var(--quiet)}
+.mvchain li.assist .dot{background:var(--assist)}
+.mvchain li.passes .dot{background:transparent;color:var(--quiet)}
+.mvchain li.passes .t{font-weight:400;color:var(--quiet)}
+.mvchain li.passes small,.mvchain>li.passes:not(.on)>.mvms{display:none}
+.mvchain>li>.mvms{padding:2px 0 6px 40px}
+.mvjoin{padding-left:40px;color:var(--quiet);font-size:16px}
+.mvoff{margin-top:10px;color:var(--quiet)}
+.mvmore summary{min-height:38px;padding-top:7px;color:var(--bright)}
+/* two movements beside each other: A only, both, B only, in the colours of the figure (main.ts CMP_COLORS) */
+.mv{container-type:inline-size}
+.mvcmpkey{display:grid;gap:4px;margin-top:10px}
+.mvcmpkey .tk{white-space:normal}
+.mvcmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+.mvcmp>div{min-width:0;padding-top:4px;border-top:3px solid var(--main)}
+.mvcmp>div.cab{border-top-color:var(--both)}
+.mvcmp>div.cb{border-top-color:var(--other)}
+.mvcmp h4{font-size:16px}
+.mvcmp .mvms{flex-direction:column;align-items:stretch}
+.mv .mvcmp span.mvms{display:flex}
+.mvcmp .mvms button{padding:4px;font-size:15px;overflow-wrap:anywhere;hyphens:auto}
+.mvcmp .mvms button.cab{border-left-color:var(--both)}
+.mvcmp .mvms button.cb{border-left-color:var(--other)}
+.mvcmp .mvms button small{display:block;margin:0}
+.mvcmpl{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:16px}
+.mvcmpl li{border-left:3px solid var(--lc);padding-left:7px}
+.mvdiff>li{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;align-items:start}
+.mvdiff>li>p{grid-column:1/-1}
+.mvdiff>li>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 6px;align-content:start}
+.mvdiff>li>div>p{grid-column:2;margin:0}
+.mvdiff i{grid-row:1;font-style:normal;font-weight:700;color:var(--main)}
+.mvdiff .cb i{color:var(--other)}
+@container (max-width:330px){ .mvcmp,.mvdiff>li{grid-template-columns:minmax(0,1fr)} }
+@media (pointer:coarse),(max-width:699.98px){ .mvms button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvst,.mvall{min-height:44px} .trainbar .walk button{width:44px} }

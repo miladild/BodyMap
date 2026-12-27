@@ -181,7 +181,7 @@ async function inTheApp({ N, eq, step, clean, named, bad, files }) {
     key('Escape', $('#gl')); eq('first the nerves', [S.nerve, !!S.train], [null, true]); key('Escape', $('#gl')); eq('then the exercise', S.train, null);
     click('#mv-body .nvdraw button'); eq('brings the exercise back', [S.nerve?.over, !!S.train], [true, true]); click('.trainbar .x'); eq('both gone', [S.nerve, S.train], [null, null]);
   });
-  step('the session', () => { click('#mv-body [data-ses]'); click('#ses-open'); eq('its nerves', $('#ses-body').textContent.includes('Nerves at work'), true); clean('session', $('#ses-body')); });
+  step('the session', () => { click('#mv-body [data-ses]'); click('#t-session'); eq('its nerves', $('#ses-body').textContent.includes('Nerves at work'), true); clean('session', $('#ses-body')); });
   step('all nerves, and back', () => {
     const tick = $('#ly-nerve'); tick.checked = true; tick.dispatchEvent(ui.fakeEvent('change')); eq('all, over what is there', [S.nerve.ids, S.nerve.over, bar().hidden], [null, true, false]); click('#t-lines'); click(all('#lines .pick')[1]); eq('a line keeps them', S.nerve?.ids, null);
     tick.checked = false; tick.dispatchEvent(ui.fakeEvent('change')); eq('off', S.nerve, null); click('#t-nerves'); type('#nv-find', ''); click('#nv-body .trow[data-nerve=ulnar]'); click('#nv-body .fav'); click('#t-lines'); click(all('#lines .pick')[2]); click('#h-back'); eq('Back', [title(), address.hash, S.nerve?.key], ['Ulnar nerve', '#nerve=ulnar', 'nerve ulnar']);

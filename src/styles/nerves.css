@@ -1,0 +1,17 @@
+/* Area d, place "Nerves" (src/nerve/panel.ts): yellow for a nerve, violet for the muscles it supplies, as on the figure (main.ts NERVE_MUSCLE). */
+.nvschem{margin:12px 0 0;padding-left:10px;border-left:3px dashed var(--nerve);color:var(--quiet);font-size:16px}
+.nvrows,.nvchain{list-style:none;margin:0;padding:0}
+.nvrows>li{display:grid;gap:6px;justify-items:start;padding:8px 0;border-bottom:1px solid var(--hair)}
+.nvn{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-height:34px;padding:5px 0 5px 10px;border-left:3px solid var(--nerve);color:var(--bright);font-weight:700;line-height:1.25;text-align:left}
+button.nvn{padding-right:10px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+button.nvn:hover{background:var(--lift);text-decoration-color:currentColor}
+.nvn small,.mvms button.nvm small{font-weight:400;color:var(--quiet)}
+.mvms button.nvm{border-left-color:var(--nmus)}
+.nvchain>li+li::before{content:"";display:block;width:0;height:10px;border-left:3px solid var(--nerve)}
+.nvchain .here .nvn{background:var(--lift);padding-right:10px}
+.nvbranches,.nvlevels{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.nvl{min-width:44px;text-align:center}
+.nvdraw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0}
+.nvdraw small{color:var(--quiet)}
+.nvs{flex:none;color:var(--nerve);white-space:nowrap}
+@media (pointer:coarse),(max-width:699.98px){ .nvn{min-height:44px;align-items:center} }

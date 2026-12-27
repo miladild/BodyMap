@@ -1,0 +1,26 @@
+/* Area d: what the pages of all places share. One file per place follows. */
+.panel section{padding:0 0 18px}
+.panel section+section{border-top:1px solid var(--hair);padding-top:16px}
+.panel h2{font-size:32px;font-weight:300;line-height:1.05}
+.panel :is(.kv,.mv,.nv) h3,.tfoot h3{font-size:17px;margin:18px 0 4px}
+.panel h4{font-size:17px}
+.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.mini,.tbtns,.playrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.playrow{margin:10px 0}
+.tbtns small{margin-left:8px;color:var(--quiet)}
+.tnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
+.solochip{position:sticky;top:0;z-index:2;margin-bottom:10px;background:var(--ground)}
+.tfoot{color:var(--quiet);font-size:15px}
+.tfoot summary{min-height:36px;padding-top:6px;color:var(--bright)}
+.tfoot ul{margin:0 0 10px;padding-left:18px}
+.vw{margin-left:8px;color:var(--quiet);font-size:15px;font-weight:400}
+.ev{font-size:15px;white-space:nowrap}
+.ev.strong{color:var(--good)}.ev.partial{color:var(--mid)}.ev.none{color:var(--bad)}.ev.na{color:var(--quiet)}
+.tk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tk i{min-width:20px;padding:0 4px;font-style:normal;font-weight:700;font-size:15px;line-height:20px;text-align:center;color:var(--ground);background:var(--main)}
+.tk i.a{background:var(--assist)}.tk i.cab{background:var(--both)}.tk i.cb{background:var(--other)}
+.tkeys{display:flex;flex-wrap:wrap;gap:4px 14px}
+/* muscles worked: a solid bar for the main ones, a dashed one for those that assist */
+.tbtns.m button,.mvms button,.mvtouch>li>button,.mvoff li button{border-left:3px solid var(--main)}
+.tbtns.a button,:is(.mvms,.mvtouch,.mvoff) button.assist{border-left:3px dashed var(--assist)}
+.tstud{margin:6px 0 0;padding-left:18px;color:var(--quiet);font-size:16px}

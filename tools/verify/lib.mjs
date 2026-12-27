@@ -3,6 +3,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { page as assemble, styles as allStyles } from '../page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const home = resolve(here, '..', '..');                                     // the repo these checks belong to (git, node_modules)
@@ -11,6 +12,9 @@ export const root = process.env.BODYMAP_ROOT ? resolve(process.env.BODYMAP_ROOT)
 export const src = (...p) => join(root, 'src', ...p);
 export const read = (...p) => readFileSync(join(root, ...p), 'utf8');
 export const has = (...p) => existsSync(join(root, ...p));
+/** The page as it is published, with src/styles/ in its style block; and those styles alone. */
+export const page = () => assemble(root);
+export const styles = () => allStyles(root);
 
 /** Throw this (or use `need`) for a finding: only its message is shown, without a stack. */
 export class CheckError extends Error { constructor(m) { super(m); this.name = 'CheckError'; } }

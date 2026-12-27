@@ -10,7 +10,10 @@ export interface SearchHooks {
   lines: readonly Line[]; movement: MoveUI;
   open(t: Exclude<Target, { kind: 'movement' }>): void; // its view, and the thing on the figure
 }
-export interface SearchUI { loaded(): void } // the model has arrived: muscles, fascia and bones can be found now
+export interface SearchUI {
+  loaded(): void;   // the model has arrived: muscles, fascia and bones can be found now
+  shut(): boolean;  // closes the list. False when it was not open
+}
 
 const FIRST = 6, OTHERS = 3; // suggestions of the best kind and of each other one, before "Show all"
 const EXAMPLES: [text: string, kind: string][] = [['chest press', 'movement'], ['soleus', 'muscle'], ['sciatic nerve', 'nerve'], ['C6', 'root level'], ['Spiral Line', 'fascial line'], ['plantar fascia', 'fascia'], ['scapula', 'bone']];
@@ -65,11 +68,10 @@ export function initSearch(api: AppApi, hooks: SearchHooks): SearchUI {
   }
   const box = combo(input, list, 'mv-opt-', api.announce, suggestions, submit);
   input.addEventListener('input', () => { waiting = ''; });
-  document.querySelectorAll<HTMLElement>('.mschips button[data-q]').forEach(b => b.addEventListener('click', () => submit(b.dataset.q!)));
   document.addEventListener('keydown', e => { // "/" from anywhere
     const at = e.target as Element | null;
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (at && ['INPUT', 'TEXTAREA', 'SELECT'].includes(at.tagName))) return;
     e.preventDefault(); input.focus(); input.select?.();
   });
-  return { loaded() { const q = waiting; if (q && input.value.trim() === q) submit(q); else if (input.value.trim()) box.refresh(); } };
+  return { shut() { const on = !list.hidden; if (on) { box.shut(); input.blur(); } return on; }, loaded() { const q = waiting; if (q && input.value.trim() === q) submit(q); else if (input.value.trim()) box.refresh(); } };
 }

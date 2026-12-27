@@ -15,7 +15,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 
 ![Opening view of the first version](docs/screenshots/opening-v2.png)
 
-*Screenshot of the first version. The navigation buttons, the body map and the Train tab are newer.*
+*Screenshot of the first version. The page looks different now: the figure fills it, and the facts stand beside it.*
 
 ## Getting around
 
@@ -26,10 +26,10 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 | Zoom | scroll, to the pointer | pinch | `+` `-` |
 | Go to a part | double-click it | double-tap it | body map |
 | Whole body | double-click beside it | double-tap beside it | `0` or Home |
-| Previous view | arrow button | arrow button | Backspace |
-| What you looked at before | `‹` `›` at the top, side buttons | `‹` `›` at the top | Alt + `←` `→` |
-| Front, back, left, right, ¾ | buttons | buttons | `1` to `5` |
-| Peel layers | buttons | buttons | `[` `]` |
+| Previous view | “Previous” in the key | “Previous” in the key | Backspace |
+| What you looked at before | Back and Forward at the top, side buttons | Back and Forward at the top | Alt + `←` `→` |
+| Front, back, left, right, three-quarter | words under the feet | words under the feet | `1` to `5` |
+| Peel layers | “Taken off” in the key | “Taken off” in the key | `[` `]` |
 
 The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app. **Smooth motion** below the figure decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
 
@@ -44,6 +44,7 @@ You need Node.js for every version, and the .NET 10 SDK for the two .NET apps. R
 | Static site | `npm run dev` | builds `dist/` and serves http://localhost:8765 |
 | Web app | `dotnet run --project app/BodyMap.Web` | http://localhost:5080 |
 | Desktop app | `dotnet run --project app/BodyMap.Maui -f net10.0-windows10.0.19041.0` | needs `dotnet workload install maui-windows` |
+| Android and iOS app | see [Phones and tablets](#phones-and-tablets) | not yet tried on a device |
 
 The .NET builds bundle `src/` themselves, so there is no separate npm step after `npm install`. Serve the static site over HTTP: opened with `file://`, it cannot load the model.
 
@@ -59,6 +60,37 @@ The desktop folder needs no .NET installation on the target PC, but it does need
 - **Desktop app:** one window per user; starting it again brings the open window to the front. It remembers its size and position, and stops drawing while it is minimised or covered. If something fails, it says so in the window and in a log that stays on the PC: `%LocalAppData%\BodyMap\bodymap.log`.
 - **Web app:** `/health` answers a load balancer. Behind a proxy that ends HTTPS, switch on `ForwardedHeaders` in `appsettings.json`.
 
+### Phones and tablets
+
+The desktop project also has Android and iOS targets. They are off by default, so that the desktop app builds without their workloads; `-p:BodyMapMobile=android` or `=ios` switches to one of them. So far their code has only been type-checked: no package has been built and nothing has run on a device.
+
+**Android**, on Windows. The first build downloads the AndroidX packages from NuGet. It also needs the Android SDK (platform 36) and a JDK 21, which Visual Studio installs with its MAUI option.
+
+```bash
+dotnet workload install maui-android      # once, in a terminal run as administrator
+
+# build, install and start on a phone with USB debugging, or on a running emulator
+dotnet build app/BodyMap.Maui -f net10.0-android -p:BodyMapMobile=android -t:Run
+
+# a package to hand out, and installing it (adb is in platform-tools of the Android SDK)
+dotnet publish app/BodyMap.Maui -c Release -f net10.0-android -p:BodyMapMobile=android -o out/android
+adb install -r out/android/io.github.miladild.bodymap-Signed.apk
+```
+
+If the build does not find the SDK or the JDK, add `-p:AndroidSdkDirectory="C:\Program Files (x86)\Android\android-sdk" -p:JavaSdkDirectory="C:\Program Files\Android\openjdk\jdk-21.0.8"`. The package is signed with a debug key; the Play Store needs your own (`-p:AndroidKeyStore=true`, `AndroidSigningKeyStore`, `AndroidSigningKeyAlias`, `AndroidSigningKeyPass`, `AndroidSigningStorePass`).
+
+**iOS** can only be linked, signed and started with a Mac that has Xcode; run this there, after `npm install`:
+
+```bash
+sudo dotnet workload install maui-ios
+dotnet build app/BodyMap.Maui -f net10.0-ios -p:BodyMapMobile=ios -t:Run      # simulator
+dotnet build app/BodyMap.Maui -f net10.0-ios -p:BodyMapMobile=ios -t:Run -r ios-arm64 -p:CodesignKey="Apple Development: …"      # iPhone or iPad
+```
+
+They need Android 7 with Android System WebView 111 or later, or iOS 16.2. The page stays clear of the system bars, stops drawing while the app is in the background, and opens web links in the browser. Android's back button closes a dialog or goes back through what you looked at; with nothing left, it sends the app to the background.
+
+In Visual Studio, set the environment variable `BodyMapMobile=true` before starting it to get the desktop, Android and iOS targets together; this needs all three workloads. After switching between targets, the next build has to restore again, so don't use `--no-restore`.
+
 | Script | What it does |
 |---|---|
 | `npm run build` | Type-checks, then writes `dist/` and the assets of the .NET apps |
@@ -71,7 +103,10 @@ The desktop folder needs no .NET installation on the target PC, but it does need
 
 ```
 src/                 the app (TypeScript, edit here)
-  index.html         page shell, CSS, panel markup, credits: the single source for all three versions
+  index.html         page shell, markup of all places, credits: the single source for all three versions
+  styles/            the CSS, one file per area of the page; index.html lists the files and the build puts them into its one style block
+  state.ts           the shape of what the app holds
+  ui/                the page around the figure: names with leader lines, facts, places, key and views, layouts, help
   main.ts            app: scene, lines, picking, UI, peel layers, muscle browser
   dom.ts             small element and text helpers shared by the panels
   viewer.ts          renderer, camera, on-demand frame loop
@@ -93,7 +128,7 @@ src/                 the app (TypeScript, edit here)
   lines3d.json       3D routes and station anchors for each line (generated)
 app/
   BodyMap.Shared/    Razor class library: the page as one component, assets generated at build time
-  BodyMap.Maui/      desktop app (Windows; Mac Catalyst when built on a Mac)
+  BodyMap.Maui/      desktop app (Windows; Mac Catalyst when built on a Mac), opt-in Android and iOS targets
   BodyMap.Web/       Blazor web app, static server rendering only
 assets/fonts/        fonts for the .NET apps, with their licences
 tools/               build, mesh packing, checks
@@ -158,6 +193,7 @@ These scripts were written during an iterative build, not as a polished tool: ex
 ## Known limitations
 
 - Tried on screen only on one Windows 11 PC, with a mouse, in Edge and in the desktop app. Trackpad, touch, screen readers, other browsers and slower graphics cards have not been tried.
+- The Android and iOS targets have not been built into a package or run yet; see [Phones and tablets](#phones-and-tablets).
 - The female form is the male dataset smoothly reshaped, not separate female anatomy.
 - Line routes are approximate surface paths over the muscles, not dissection-exact.
 - Nerve courses are schematic, not traced from a body. Three muscles have a nerve in the lists but no branch drawn to them: geniohyoid, thyrohyoid and extensor carpi radialis brevis.

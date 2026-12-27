@@ -1,0 +1,14 @@
+/* Area d, place "Learn" (src/learn/). */
+#learn-body .tacts{margin:4px 0 8px;padding-left:20px}
+#learn-body .lcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px}
+#learn-body .lcol button{display:flex;align-items:baseline;border:0;border-bottom:1px solid var(--hair);padding:6px 0}
+#learn-body .lcol small{margin-left:auto;padding-left:8px;flex:none}
+#learn-body h2.lq{margin-bottom:12px}
+.lchoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.lchoices button{min-height:48px;overflow-wrap:anywhere}
+.lchoices button[aria-disabled=true]{color:var(--text)}
+.lchoices button.ok{border:2px solid var(--good)}
+.lchoices button.no{border:2px dashed var(--bad)}
+.lchoices small{display:block;color:var(--quiet)}
+/* a question asks for a name: none may show on the figure */
+body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){visibility:hidden}

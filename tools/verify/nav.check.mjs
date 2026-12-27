@@ -4,7 +4,7 @@
 // keeps clear of the neighbouring limbs, trackpad gestures have a sane speed, interrupted flights leave a good pivot and history, and nothing polls.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bundle, need, read, report, root } from './lib.mjs';
+import { bundle, need, report, root, styles } from './lib.mjs';
 import { fakeGL, fakePage } from './fake-page.mjs';
 
 export const name = 'nav';
@@ -130,26 +130,23 @@ function gestures(N, bad) {
   return `a notch zooms ${times(R.notch).toFixed(2)}x, a hard flick ${times(R.hard).toFixed(1)}x, a pinch to double ${times(R.pinch).toFixed(1)}x`;
 }
 
-/** The viewport things that can meet, from the numbers in the CSS. The toolbar and the bottom bar are outside the viewport, so they cannot. */
+/** What lies over the figure, from the numbers in the CSS: on a wide page the facts, the key and the words under the feet leave it room; on a narrow one it keeps a third of the page. */
 function layout(bad) {
-  const css = read('src/index.html').match(/\/\* navigation \*\/([\s\S]*?)<\/style>/)[1], num = (re, text = css) => { const m = text.match(re); need(m, `navigation CSS: nothing matches ${re}`); return +m[1]; };
-  const at = css.indexOf('@media (max-width:900px),(pointer:coarse){'); need(at > 0, 'navigation CSS: the block for narrow screens is gone'); const wide = css.slice(0, at), slim = css.slice(at);
-  const groups = [2, 3, 2], buttons = 7, out = [];
-  // viewport sizes: stage minus toolbar and bottom bar, both at their tallest (every group on its own row where the width forces a wrap)
-  for (const [w, h, vw, vh] of [[1440, 900, 1440 - 32 - 16 - 410 - 2, 772 - 2 - 104 - 84], [1024, 768, 1024 - 32 - 16 - 410 - 2, 640 - 2 - 84 - 136], [390, 844, 390 - 20 - 2, 742 - 2 - 126 - 190]]) {
-    const row = w <= 900, top = num(/\.nav\{[^}]*top:(\d+)px/, row ? slim : wide), b = row ? Math.max(38, Math.min(44, w * 0.114)) : num(/\.nav-seg button\{width:(\d+)px/), gap = num(/\.nav-btns\{[^}]*?gap:(\d+)px/, row ? slim : wide);
-    const long = buttons * b + (groups.length - 1) * gap + groups.length * 2, mapW = num(/\.nav-map\{[^}]*width:(\d+)px/, row ? slim : wide), figure = num(row ? /flex-basis:(\d+)px/ : /\.nav-fig\{[^}]*flex:0 1 (\d+)px/, row ? slim : wide), mapH = figure + (row ? 44 : 32) + 34 + 10;
-    const R = {}; // [x0, y0, x1, y1]
-    R.buttons = row ? [vw - top - long, top, vw - top, top + 46] : [vw - top - b - 2, top, vw - top, top + long];
-    R.map = row ? [vw - top - mapW, top + 46 + 8, vw - top, Math.min(vh - top, top + 54 + mapH)] : [vw - top - b - 2 - 8 - mapW, top, vw - top - b - 2 - 8, Math.min(vh - top, top + mapH)];
-    R.card = w <= 560 ? [8, vh - 8 - 0.7 * vh, vw - 8, vh - 8] : [12, row ? 64 : 12, 352, vh - 12];
-    const cw = Math.min(680, row ? vw * 0.92 : vw - num(/\.caption\{max-width:min\(680px,calc\(100% - (\d+)px\)\)/)); R.caption = [(vw - cw) / 2, vh - 14 - 62, (vw + cw) / 2, vh - 14];
-    const slack = num(/mapped \.trainbar\{[^}]*calc\(100% - (\d+)px\)/), bar = Math.min(440, vw - (row ? 24 : w <= 1300 ? slack : 112)), x = !row && w <= 1300 ? 12 : (vw - bar) / 2; R.training = [x, row ? num(/\.trainbar\{top:(\d+)px/, slim) : 10, x + bar, (row ? num(/\.trainbar\{top:(\d+)px/, slim) : 10) + 46];
-    const meet = (a, c) => a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3], size = `${w}x${h}`;
-    for (const [k, r] of Object.entries(R)) if (r[0] < 0 || r[2] > vw || r[1] < 0 || r[3] > vh) bad.push(`${size}: ${k} sticks out of the viewport: ${r.map(Math.round)} in ${vw}x${vh}`);
-    // on a narrow screen the open map is a popover above everything, closed again by its own button or by choosing a region
-    for (const [p, q] of [['buttons', 'map'], ['buttons', 'card'], ['buttons', 'caption'], ['buttons', 'training'], ...(row ? [] : [['map', 'card'], ['map', 'caption'], ['map', 'training']])]) if (meet(R[p], R[q])) bad.push(`${size}: ${p} ${R[p].map(Math.round)} and ${q} ${R[q].map(Math.round)} overlap`);
-    out.push(size);
+  const css = styles(), num = (re, text = css) => { const m = text.match(re); need(m, `layout CSS: nothing matches ${re}`); return +m[1]; }, out = [];
+  const root = (at) => { const m = css.match(at); need(m, `layout CSS: nothing matches ${at}`); return m[0]; };
+  const wide = root(/@media \(min-width:1080px\)\{[\s\S]*?\n\}/), top = num(/--top:(\d+)px/), views = 400; // views: the five words under the feet, at their widest
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1320, 760], [1200, 800], [1080, 700]]) {
+    const small = w < 1320 ? root(/@media \(min-width:1080px\) and \(max-width:1319\.98px\)[^\n]*/) : css, side = num(/--side:(\d+)px/, small), col = num(/--col:(\d+)px/, small);
+    const key = w >= 1320 && h >= 760 ? num(/\.key\{position:absolute;right:(\d+)px/, wide) + num(/\.key\{[^}]*width:(\d+)px/, wide) : 0, free = w - side - col - key, low = h - top;
+    if (free < 480) bad.push(`${w}x${h}: the facts and the key leave ${free} px for the figure`);
+    const shift = w < 1320 ? num(/\.camrow\{margin-left:(\d+)px/, small) : 0; // clear of the foot at the left and of "Key and layers" at the right
+    if ((w - views) / 2 + shift < side + col || (w + views) / 2 + shift > w - (key || 180 + side)) bad.push(`${w}x${h}: the words under the feet meet the facts or the key`);
+    if (low - num(/\.facts\{[^}]*bottom:(\d+)px/, wide) - num(/\.facts\{[^}]*top:(\d+)px/, wide) < 480) bad.push(`${w}x${h}: the facts are too low to read`);
+    out.push(`${w}x${h}`);
+  }
+  for (const [w, h, at] of [[1024, 768, /@media \(max-width:1079\.98px\)\{ :root\{[^\n]*/], [390, 844, /@media \(max-width:699\.98px\)\{ :root\{[^\n]*/], [360, 640, /@media \(max-width:699\.98px\)\{ :root\{[^\n]*/]]) {
+    const text = root(at), vh = num(/,(\d+)vh/, text), min = num(/--fig:[a-z]+\((\d+)px/, text), fig = Math.max(min, vh * h / 100), rest = h - num(/--top:(\d+)px/, text) - fig - (w < 700 ? 58 : 0);
+    if (fig < h / 3 || rest < 200) bad.push(`${w}x${h}: ${Math.round(fig)} px for the figure and ${Math.round(rest)} px for the facts`); out.push(`${w}x${h}`);
   }
   return out.join(', ');
 }
@@ -218,7 +215,7 @@ async function driven(bad, parts) {
   }
   if (!same(...ends, 0.005)) bad.push(`a double click lands ${len(sub(ends[0][1], ends[1][1])).toFixed(3)} m elsewhere when the first click moves the camera`);
   // with the card over the picture, a double tap and the body map put the place into the part that is left
-  const card = (r) => { const q = document.querySelector; document.querySelector = (s) => (s === '.card.on' ? { getBoundingClientRect: () => r } : null); return () => { document.querySelector = q; }; };
+  const card = (r) => { const q = document.querySelector; document.querySelector = (s) => (s === '#facts' ? { getBoundingClientRect: () => r } : null); return () => { document.querySelector = q; }; };
   for (const [what, r, free] of [['a card over the bottom', { left: 8, top: 210, right: 892, bottom: 692, width: 884, height: 482 }, (x, y) => y > 0 && y < 210], ['a card over the left', { left: 12, top: 12, right: 520, bottom: 688, width: 508, height: 676 }, (x, y) => x > 520 && x < 900 && y > 0 && y < 700]]) {
     key('1'); await rest('key 1'); const [x, y] = screen(finger.c), undo = card(r); tap(finger, x, y, 'touch'); await run(0.1); tap(finger, x, y, 'touch'); await rest(what); const at = screen(finger.c); undo(); opened.length = 0;
     if (!free(...at)) bad.push(`${what}: the double-tapped part ends behind it, at ${at.map(Math.round)}`);
@@ -297,5 +294,5 @@ export async function run() {
   const packs = {}; for (const [k, base] of [['muscles', 0], ['bones', 512]]) packs[k] = N.attachViews(N.mergePack(await N.fetchPack(k + '.json', () => {}), base));
   const parts = [...packs.muscles.parts, ...packs.bones.parts], bad = [], note = [pure(N, packs, parts, bad), clearance(N, parts, bad), gestures(N, bad)].join('; '), sizes = layout(bad);
   await driven(bad, parts); const more = await rough(bad, parts); report([...new Set(bad)]);
-  return `${note}; no overlap at ${sizes}; ${more}; mouse, touch and keys drive the real controls`;
+  return `${note}; room for the figure at ${sizes}; ${more}; mouse, touch and keys drive the real controls`;
 }

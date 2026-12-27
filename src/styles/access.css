@@ -1,0 +1,19 @@
+/* Last, so that it wins: more contrast, and the forced colours of Windows contrast themes. */
+@media (prefers-contrast:more){
+  :root{--veil:#0a0e17;--text:#e3e6ea;--quiet:#d3d8df;--line:#b9c0cb;--hair:#7d8694;--under:#b9c0cb}
+  .lb.back{opacity:.8}
+  .lb.dim:not(.hide){opacity:.9}
+}
+@media (forced-colors:active){
+  /* chosen: drawn with fills and shadows, which are taken away here */
+  :is(.seg,.nav-seg,.mini,.tbtns,.acts,.nvdraw) button[aria-pressed=true],.mi.solo[aria-pressed=true],.lrow .add[aria-pressed=true] .bx,.sesadd[aria-pressed=true],.fav[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .lrow .add[aria-pressed=false] .bx{forced-color-adjust:none;color:transparent;border-color:CanvasText} /* else its tick shows */
+  .tabs button,:is(.seg,.nav-seg) button{border-bottom-color:Canvas}
+  .tabs [role=tab][aria-selected=true]{border-bottom-color:Highlight}
+  :is(.msopt.on,.trow[aria-pressed=true],.mvlines button[aria-pressed=true],.mvchain li.on>.mvst,.steps li.on button,.lrow.primary .pick,.stack li.here,.nvchain .here .nvn){outline:2px solid Highlight;outline-offset:-2px}
+  .nav-r{fill:Canvas;stroke:CanvasText}
+  .nav-r[aria-current]{fill:Highlight}
+  .nav-r:focus-visible{fill:CanvasText;stroke:Highlight}
+  .bar i{background:Highlight}
+  .tk i{border:1px solid CanvasText}
+}

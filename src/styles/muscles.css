@@ -1,0 +1,23 @@
+/* Area d, place "Muscles" (src/muscle/list.ts). */
+.mkey{margin:8px 0;color:var(--quiet);font-size:15px}
+.mreg{display:flex;justify-content:space-between;margin:18px 0 2px;font-size:17px}
+.mreg span{font-weight:400;color:var(--quiet)}
+.mrows,.nim{list-style:none;margin:0;padding:0}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 26px 40px 34px 34px 34px;align-items:center;border-bottom:1px solid var(--hair)}
+.mrow:hover{background:var(--lift)}
+.mname{min-height:38px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mname:hover{text-decoration:underline;text-underline-offset:4px}
+.mrow.peeled .mname{color:var(--quiet)}
+.lv{font-size:15px;text-align:center;color:var(--quiet)}
+.mside{min-height:34px;font-size:15px;text-align:center;color:var(--text)}
+.mside.na{display:grid;place-items:center;color:var(--quiet)}
+button.mside:hover{color:var(--bright);text-decoration:underline}
+.mi{display:grid;place-items:center;min-height:34px;color:var(--quiet)}
+.mi svg{width:17px;height:17px}
+.mi:hover{color:var(--bright)}
+.mi.solo[aria-pressed=true]{color:var(--ground);background:var(--bright)}
+/* hidden: the eye is struck through */
+.mi.eye[aria-pressed=false]{position:relative;color:var(--bad)}
+.mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:2px solid;transform:rotate(-45deg)}
+.nim li{padding:3px 0;color:var(--quiet)}
+@media (pointer:coarse),(max-width:699.98px){ .mrow{grid-template-columns:minmax(0,1fr) 24px 44px 44px 44px 44px} .mname,.mside,.mi{min-height:46px} }

@@ -30,7 +30,7 @@ export async function run() {
   fail.seen = new Set(); problem = fail;
 
   /* ---------------- acting like a reader ---------------- */
-  const shown = (e) => e.isConnected && !e.closest('[hidden]') && !e.disabled && !(e.closest('#card') && !e.closest('#card').classList.contains('on')) && !(e.closest('#lpop') && !e.closest('#lpop').classList.contains('on')) && !e.closest('#loading');
+  const shown = (e) => e.isConnected && !e.closest('[hidden]') && !e.disabled && !(e.closest('#card') && !e.closest('#card').classList.contains('on')) && !(narrow && e.closest('#lpop') && !e.closest('#lpop').classList.contains('on')) && !e.closest('#loading');
   const name = (e) => { const at = e.closest('[id]'), tag = [...e.attrs].find(([k]) => k.startsWith('data-')); return `${at && at !== e ? '#' + at.id + ' ' : ''}${e.id ? '#' + e.id : e.localName}${tag ? `[${tag[0]}=${tag[1]}]` : ''} "${e.textContent.trim().slice(0, 20)}"`; };
   let manual = false, allowManual = true, gids = [];
   const fire = (on, type, more) => on.dispatchEvent(ui.fakeEvent(type, more));
@@ -44,7 +44,7 @@ export async function run() {
     const groups = new Map();
     for (const e of ui.document.querySelectorAll(CONTROLS)) {
       if (!shown(e) || (!allowManual && e.closest(BY_HAND))) continue;
-      const g = e.closest('#card, #detail, #lines, #mlist, #tr-list, #tr-detail, #mv-body, #mv-list, #tab-session, #tab-learn, .nav-map, .nav, .trainbar, .tablist, #peel, .camrow, .controls, .search, .mschips, .msec') ?? ui.document.body;
+      const g = e.closest('#card, #detail, #lines, #mlist, #tr-list, #tr-detail, #mv-body, #mv-list, #tab-session, #tab-learn, .nav-map, .nav, .trainbar, .tablist, #peel, .camrow, .controls, .search, .msec') ?? ui.document.body;
       (groups.get(g) ?? groups.set(g, []).get(g)).push(e);
     }
     return pick(pick([...groups.values()]));

@@ -1,0 +1,102 @@
+// Area d: the place "Lines": the list of the eleven lines, the page of the one that is chosen, and the field that lights up muscles by name.
+import type { AppState } from '../state';
+import type { Evidence, Line, LineId, Row } from '../types';
+
+export interface LinesHooks {
+  S: AppState; lines: readonly Line[];
+  deep(id: LineId): boolean;                              // runs under the superficial muscles, which are taken off for it
+  select(id: LineId): void; toggle(id: LineId): void;     // alone; or added to the others and taken away again
+  all(): void; clear(): void;                             // "Show all", "Clear"
+  play(): void; stop(): void; frame(id: LineId): void; station(i: number): void;
+  facing(id: LineId, i: number): string;                  // 'front', 'back', 'side'; '' without the model
+  sections(line: Line): (HTMLElement | null)[];           // training and nerves, under the page of a line
+  loaded(): boolean;
+  find(q: string): { hits: Row[]; fuzzy: boolean };
+  light(hits: Row[], look: boolean): void;                // the muscles found; look: the camera goes to the first one
+  open(r: Row, from: HTMLElement): void;
+  sayHits(hits: Row[], fuzzy: boolean): void;
+}
+export interface LinesPlace {
+  list(): void;                       // which lines are shown, and which is in front
+  page(): void;                       // the page of the line in front, drawn anew; the keyboard focus stays
+  step(): void;                       // S.step has changed
+  playing(): void;                    // S.playing has changed
+  refind(): void;                     // the model has arrived: what was typed before counts now
+  title(): HTMLElement;               // the heading of the page, to move the focus to
+}
+
+export const EVIDENCE: Record<Evidence, string> = { strong: 'Strong', partial: 'Partial', moderate: 'Moderate', none: 'Not supported', na: 'Not assessed' };
+const EV_CLASS: Record<Evidence, string> = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' };
+
+function swatch(line: Line) { // the dash and the station mark of the line, as on the figure: not told by colour alone
+  const shape = { circle: '<circle cx="24" cy="6" r="4.2"/>', square: '<rect x="20" y="2" width="8" height="8"/>', diamond: '<path d="M24 1L29 6L24 11L19 6Z"/>', hex: '<path d="M21.5 1.5H26.5L29 6L26.5 10.5H21.5L19 6Z"/>' }[line.node];
+  return `<svg class="sw" viewBox="0 0 30 12" aria-hidden="true"><line x1="1" y1="6" x2="19" y2="6" stroke="${line.color}" stroke-width="2.4" stroke-dasharray="${(line.dash || '').split(' ').map(n => +n / 2.2).join(' ')}"/><g fill="#0a0e17" stroke="${line.color}" stroke-width="1.6">${shape}</g></svg>`;
+}
+
+export function createLinesPlace(hooks: LinesHooks): LinesPlace {
+  const { S, lines } = hooks, $ = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E, byId = new Map(lines.map(l => [l.id, l]));
+
+  /* ---- the list ---- */
+  const listEl = $('#lines');
+  lines.forEach(line => {
+    const li = document.createElement('li'); li.className = 'lrow'; li.style.setProperty('--lc', line.color); li.dataset.id = line.id;
+    li.innerHTML = `<button type="button" class="pick" aria-pressed="false">${swatch(line)}<span class="ab">${line.id}</span><span class="nm">${line.name}</span><span class="ev ${EV_CLASS[line.ev]}">${EVIDENCE[line.ev]}</span></button><button type="button" class="add" aria-pressed="false" aria-label="Compare: add ${line.name}"><span class="bx">✓</span></button>`;
+    li.querySelector<HTMLElement>('.pick')!.addEventListener('click', e => { if (e.shiftKey) hooks.toggle(line.id); else hooks.select(line.id); });
+    li.querySelector<HTMLElement>('.add')!.addEventListener('click', () => hooks.toggle(line.id));
+    listEl.appendChild(li);
+  });
+  function list() {
+    listEl.querySelectorAll<HTMLElement>('.lrow').forEach(li => {
+      const id = li.dataset.id as LineId, on = S.sel.includes(id);
+      li.classList.toggle('sel', on); li.classList.toggle('primary', id === S.primary && on);
+      li.querySelector<HTMLElement>('.pick')!.setAttribute('aria-pressed', String(id === S.primary && on));
+      li.querySelector<HTMLElement>('.add')!.setAttribute('aria-pressed', String(on));
+    });
+  }
+  $('#all').addEventListener('click', () => hooks.all()); $('#clear').addEventListener('click', () => hooks.clear());
+
+  /* ---- the page of a line ---- */
+  const detail = $('#detail');
+  function page() { // keeps the keyboard focus, which would be lost with the old buttons
+    const old = document.activeElement, i = detail.contains(old) ? [...detail.querySelectorAll('button')].indexOf(old as HTMLButtonElement) : -2; draw();
+    if (i > -2) (detail.querySelectorAll('button')[i] || listEl.querySelector('.lrow.primary .pick') || listEl.querySelector<HTMLElement>('.pick')!).focus({ preventScroll: true });
+  }
+  function draw() {
+    const line = byId.get(S.primary!);
+    if (!line) {
+      detail.style.removeProperty('--lc');
+      detail.innerHTML = S.sel.length ? `<h2>Fascia connection map</h2><p class="sum">${S.sel.length === lines.length ? 'All eleven lines' : `${S.sel.length} of the eleven lines`} of the Anatomy Trains model, over the muscles and fascia. A dot is a station, where one structure passes on to the next. A line turns faint where it runs under a muscle.</p><p class="sum">It is a model, not settled anatomy: the words beside the lines say how well studies support each of them. Pick a line, or its name on the figure, to follow it alone.</p>`
+        : `<h2>Choose a line</h2><p class="sum">Each line is a chain of muscles joined end to end through connective tissue. Pick one above to trace it through the body, or click any muscle on the figure to see which lines pass through it.</p>`;
+      return;
+    }
+    detail.style.setProperty('--lc', line.color); const others = S.sel.filter(x => x !== line.id);
+    detail.innerHTML = `
+    <div class="dh"><h2>${line.name}</h2><span class="abbr">${line.id}</span></div>
+    <p class="sum">${line.sum}</p>
+    <div class="evbox"><span class="ev ${EV_CLASS[line.ev]}">${EVIDENCE[line.ev]}</span><span>${line.evText}</span></div>
+    <div class="playrow"><button type="button" class="play" id="play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg><span>Play the line</span></button><button type="button" class="frame" id="frameln">Frame line</button><span class="vw">${line.st.length} stations</span></div>
+    <ol class="steps">${line.st.map((s, i) => `<li class="${i === S.step ? 'on' : ''}"><button type="button" data-st="${i}"${i === S.step ? ' aria-current="step"' : ''}><span class="n">${i + 1}</span><span class="t">${s[0]}<span class="vw">${hooks.facing(line.id, i)}</span><span class="r">${s[1]}</span></span></button></li>`).join('')}</ol>
+    <div class="kv"><h3>What it does</h3><p>${line.does}</p><h3>When this line is tight, look along it</h3><p>${line.tight}</p><h3>Movement cue</h3><p>${line.cue}</p></div>
+    <p class="multi">${hooks.deep(line.id) ? 'This line runs in the deep layer, so the superficial muscles are hidden while it is shown. ' : ''}${line.id === 'SPL' || line.id === 'BFL' || line.id === 'FFL' ? 'This line crosses the midline; both mirror-image chains are drawn, and the numbered one is traced in the stations. ' : 'Drawn on both sides; stations are numbered on the left side of the body. '}${others.length ? `Also shown: ${others.map(o => `<span style="color:${byId.get(o)!.color}">${o}</span>`).join(', ')}.` : ''}</p>`;
+    detail.querySelector<HTMLElement>('#play')!.addEventListener('click', () => S.playing ? hooks.stop() : hooks.play());
+    detail.querySelector<HTMLElement>('#frameln')!.addEventListener('click', () => hooks.frame(line.id));
+    detail.querySelectorAll<HTMLElement>('[data-st]').forEach(b => b.addEventListener('click', () => hooks.station(+b.dataset.st!)));
+    detail.append(...hooks.sections(line).filter((x): x is HTMLElement => !!x)); playing();
+  }
+  function step() { detail.querySelectorAll<HTMLElement>('.steps li').forEach((li, i) => { const on = i === S.step, b = li.querySelector('button')!; li.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); }
+  function playing() { const s = detail.querySelector<HTMLElement>('#play span'); if (s) s.textContent = S.playing ? 'Stop' : 'Play the line'; }
+
+  /* ---- muscles by name: all hits light up at once ---- */
+  const field = $<HTMLInputElement>('#find'), results = $('#results');
+  field.addEventListener('input', () => {
+    const q = field.value.trim().toLowerCase();
+    if (!q || !hooks.loaded()) { results.innerHTML = ''; hooks.light([], false); return; }
+    const { hits, fuzzy } = hooks.find(q);
+    results.innerHTML = hits.length ? hits.slice(0, 14).map(r => `<button type="button" data-r="${r.id}">${r.name}</button>`).join('') + (fuzzy ? '<span class="none">Closest names</span>' : '') : '<span class="none">No match in this model.</span>';
+    results.querySelectorAll<HTMLElement>('[data-r]').forEach(b => b.addEventListener('click', () => { hooks.open(hits.find(r => r.id === b.dataset.r)!, b); }));
+    hooks.light(hits, !!hits.length && !fuzzy && q.length >= 3); hooks.sayHits(hits, fuzzy);
+  });
+  field.addEventListener('keydown', e => { if (e.key === 'Enter') results.querySelector<HTMLElement>('[data-r]')?.click(); });
+
+  return { list, page, step, playing, refind() { if (field.value) field.dispatchEvent(new Event('input')); }, title: () => detail.querySelector<HTMLElement>('h2')! };
+}

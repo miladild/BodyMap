@@ -1,0 +1,72 @@
+/* Area f: where things stand on a wide page, a middle one and a phone. The widths are those of src/ui/layout.ts: change both.
+   The page needs no safe areas: the mobile app pads it. The bar of places on a phone, "More" and the sizes of the shell for a finger are here too. */
+
+/* wide: the figure fills the page under the header; the facts, the key and the foot lie over it */
+@media (min-width:1080px){
+  html,body{height:100%;overflow:hidden}
+  main{position:absolute;inset:var(--top) 0 0 0}
+  .stage{position:absolute;inset:0}
+  .facts{position:absolute;z-index:6;left:var(--side);top:20px;bottom:76px;width:var(--col);pointer-events:none}
+  .facts>*{position:absolute;left:-12px;right:0;top:0;max-height:100%;overflow:auto;padding:0 12px 12px;background:var(--veil);pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
+  .card.on~.panel{visibility:hidden} /* it keeps its place in the list */
+  .chead{position:sticky;top:0;z-index:2;background:var(--ground)}
+  .foot{position:fixed;z-index:6;left:var(--side);bottom:12px;width:330px}
+  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 24px);padding:12px}
+  .keyopen{position:absolute;right:var(--side);bottom:12px}
+}
+@media (min-width:1320px) and (min-height:760px){ .keyopen{display:none} }
+@media (max-width:1319.98px),(max-height:759.98px){
+  .key{display:none;border:1px solid var(--line);background:var(--ground)}
+  .key.on{display:block}
+  .key.on{bottom:62px;max-height:calc(100% - 74px)}
+}
+@media (min-width:1080px) and (max-width:1319.98px){ :root{--col:340px;--side:28px} .top{gap:22px} .tablist{gap:16px} .msearch input{width:170px} .camrow{margin-left:40px} }
+
+/* middle and phone: the figure stays at the top, the facts scroll under it */
+@media (max-width:1079.98px){
+  .top{position:sticky;top:0;z-index:20}
+  .stage{position:sticky;top:var(--top);z-index:10;height:var(--fig);border-bottom:1px solid var(--hair)}
+  .facts{padding:20px var(--side) 32px;scroll-margin-top:calc(var(--top) + var(--fig))}
+  .panel{scroll-margin-top:calc(var(--top) + var(--fig) + 20px)}
+  .card.on~.panel{display:none}
+  .keyopen{position:absolute;right:var(--side);bottom:8px}
+  .key{position:fixed;z-index:30;right:var(--side);width:min(400px,calc(100% - 2*var(--side)));padding:14px 16px;overscroll-behavior:contain}
+  .key.on{top:calc(var(--top) + 8px);bottom:auto;max-height:calc(100dvh - var(--top) - 76px)}
+  .camrow{left:var(--side);transform:none;bottom:8px;padding:0}
+  .caption,.welcome{bottom:60px}
+  .foot{padding:16px var(--side) 28px;border-top:1px solid var(--hair)}
+}
+@media (min-width:700px) and (max-width:1079.98px){
+  .top{flex-wrap:wrap;gap:0 24px;align-content:center}
+  .tabs{order:4;flex-basis:100%}
+  .card.on{max-width:760px}
+}
+
+/* phone: the places are a bar at the bottom */
+@media (max-width:699.98px){
+  body{font-size:18px;padding-bottom:58px}
+  .top{gap:12px;padding:0 var(--side)}
+  .hist{gap:4px}
+  #h-fwd[aria-disabled=true]{display:none}
+  .msearch{flex:1;min-width:0;order:1}
+  .hist{order:2;margin-left:0}
+  .msearch input{width:100%;min-width:0}
+  .msearch .mslist{left:0;right:0;top:var(--top);width:auto;border-width:1px 0;max-height:calc(100dvh - var(--top))}
+  .tabs{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;align-items:flex-end;padding:0 4px;background:var(--ground);border-top:1px solid var(--line)}
+  .tablist{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:0 2px}
+  .tabs button{min-height:56px;padding:0 6px;font-size:16px}
+  .morebtn{display:block}
+  .tabs:not(.more) [data-more]{display:none}
+  .tabs.more .tablist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs.more button{text-align:left}
+  .tabs:has([data-more][aria-selected=true]) .morebtn{color:var(--bright);border-bottom-color:var(--bright)}
+  .camrow{right:var(--side);overflow-x:auto;scrollbar-width:none}
+  .camrow .seg{gap:14px}
+  .camrow button{flex:none}
+  .keyopen{bottom:auto;top:8px} /* the views need the whole width under the feet */
+  .welcome{flex-direction:column;align-items:flex-start;gap:8px;bottom:8px;width:calc(100% - 24px);max-width:none}
+  .caption{width:calc(100% - 24px);max-width:none;padding:6px 10px;font-size:16px;line-height:1.3}
+  .foot button{min-height:44px}
+}
+/* a question and the figure on one screen */
+@media (max-width:1079.98px){ body:has(#tab-learn:not([hidden]) .lq-live) :is(.camrow,.keyopen){display:none} }

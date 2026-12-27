@@ -1,0 +1,25 @@
+/* Colours, type and sizes of the labelled plate: a dark ground, plain words, thin rules. Square corners, no shadows, no gradients.
+   Every pair of text and ground here is checked by tools/verify/contrast.check.mjs. */
+:root{
+  --ground:#0a0e17;      /* the page and the figure's surroundings */
+  --veil:rgba(10,14,23,.9); /* the ground behind text that lies over the figure */
+  --lift:#1a2130;        /* pointed at, or chosen, in a list */
+  --bright:#ece8df;      /* names, titles, what is chosen */
+  --text:#bcc3cd;        /* sentences */
+  --quiet:#a7afbb;       /* labels and remarks */
+  --line:#7d8694;        /* borders of fields and buttons: 3:1 at least (WCAG 1.4.11) */
+  --hair:#3a4456;        /* rules between things: decoration only */
+  --under:#5d6675;       /* underline of a link at rest */
+  /* what the colours of the figure mean, in the text beside it */
+  --chosen:#f0a02c;--touches:#3f97b4;--bone:#cfe0ea;--nerve:#f2c94c;--nmus:#b9a0ff;
+  --main:#ff6a55;--assist:#f0dfc0;--both:#ffd23f;--other:#4db0ff; /* movements; both, other: a comparison of two */
+  --good:#7fe0a8;--mid:#e8c46a;--bad:#f08a7a;                      /* evidence, answers */
+  --font:'Alegreya Sans','Gill Sans','Trebuchet MS',sans-serif;
+  --top:64px;            /* height of the header */
+  --col:372px;           /* width of the facts column */
+  --side:48px;           /* margin left and right */
+  --fig:0px;             /* height of the figure where the facts stand under it (layout.css) */
+  color-scheme:dark;
+}
+@media (max-width:1079.98px){ :root{--top:104px;--side:28px;--fig:max(300px,48vh)} }
+@media (max-width:699.98px){ :root{--top:56px;--side:16px;--fig:clamp(260px,43vh,400px)} }

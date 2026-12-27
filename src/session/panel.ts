@@ -12,6 +12,7 @@ import type { Exercise, MuscleKey } from '../info/schema';
 import type { Line, LineId } from '../types';
 import { asExercise, cleanIds, coverage, linkHash, readLink, SESSION_ID, stationMarks, type Coverage, type CoverageData, type LineCover, type MuscleStatus, type Suggestion } from './coverage';
 import { h, type Kid } from '../dom';
+import { isWide } from '../ui/layout';
 
 export interface SessionHooks { lines: readonly Line[]; train: TrainUI; selectTab(id: string): void; nerves?(ex: Exercise, before: () => void): HTMLElement[] }
 export interface SessionUI {
@@ -30,7 +31,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
   const { train } = hooks;
   const data: CoverageData = { exercises: DATA.exercises, lines: hooks.lines, stations: STATIONS as unknown as CoverageData['stations'], aside: k => REGION[k] === 'Head & neck' };
   const byId = new Map(DATA.exercises.map(e => [e.id, e]));
-  const tab = get('#t-session'), sheet = get('#tab-session'), panel = get('aside.panel'), open = get<HTMLButtonElement>('#ses-open');
+  const tab = get('#t-session'), sheet = get('#tab-session'), panel = get('aside.panel');
   const input = get<HTMLInputElement>('#ses-find'), found = get('#ses-found'), msg = get('#ses-msg'), body = get('#ses-body');
 
   let ids: string[] = [], before: string[] | null = null, due = ''; // before: the set as it was until the last removal; due: what to say when the hidden panel is drawn
@@ -177,7 +178,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
   }
 
   function render(said = '') {
-    open.textContent = ids.length ? `My session (${ids.length})` : 'My session';
+    tab.textContent = ids.length ? `My session (${ids.length})` : 'My session';
     document.querySelectorAll<HTMLElement>('button[data-ses]').forEach(label);
     if (sheet.hidden) { due = said || ' '; return; } // drawn when it is opened
     due = ''; const c = coverage(ids, data), ex = asExercise(c);
@@ -209,11 +210,10 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
   }
 
   function openPanel() {
-    tab.hidden = false; hooks.selectTab('session'); panel.scrollTop = 0;
-    if (panel.getBoundingClientRect().top < 0 || !matchMedia('(min-width:901px)').matches) panel.scrollIntoView({ block: 'start' });
+    hooks.selectTab('session'); panel.scrollTop = 0;
+    if (panel.getBoundingClientRect().top < 0 || !isWide()) panel.scrollIntoView({ block: 'start' });
     get('#tab-session h2').focus({ preventScroll: true });
   }
-  open.addEventListener('click', () => openPanel());
   render();
   return {
     button(ex) {

@@ -8,6 +8,7 @@ import { DATA } from './data';
 import { PARTS_NOTE, partsBasis, withParts } from '../info/parts';
 import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed, studied, STUDIES_NOTE } from './index-data';
 import { h, type Kid } from '../dom';
+import { isWide } from '../ui/layout';
 
 export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; connect(ex: Exercise): void }
 export interface TrainUI {
@@ -30,7 +31,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   const ix = buildIndex(DATA, { name: api.nameOf, region: k => REGION[k] || '' });
   const panel = get('aside.panel'), browse = get('#tr-browse'), detail = get('#tr-detail'), list = get('#tr-list'), count = get('#tr-count'), clearB = get<HTMLButtonElement>('#tr-clear');
   const find = get<HTMLInputElement>('#tr-find'), pat = get<HTMLSelectElement>('#tr-pat'), eq = get<HTMLSelectElement>('#tr-eq');
-  const wide = () => matchMedia('(min-width:901px)').matches; // figure and panel side by side
+  const wide = isWide; // figure and facts side by side
   let shown: Exercise | null = null, lit: Exercise | null = null, listTop = 0;
 
   /* ---- on the figure ---- */
