@@ -44,7 +44,7 @@ You need Node.js for every version, and the .NET 10 SDK for the two .NET apps. R
 | Static site | `npm run dev` | builds `dist/` and serves http://localhost:8765 |
 | Web app | `dotnet run --project app/BodyMap.Web` | http://localhost:5080 |
 | Desktop app | `dotnet run --project app/BodyMap.Maui -f net10.0-windows10.0.19041.0` | needs `dotnet workload install maui-windows` |
-| Android and iOS app | see [Phones and tablets](#phones-and-tablets) | not yet tried on a device |
+| Android and iOS app | see [Phones and tablets](#phones-and-tablets) | the Android package builds; not yet run on a device |
 
 The .NET builds bundle `src/` themselves, so there is no separate npm step after `npm install`. Serve the static site over HTTP: opened with `file://`, it cannot load the model.
 
@@ -62,7 +62,7 @@ The desktop folder needs no .NET installation on the target PC, but it does need
 
 ### Phones and tablets
 
-The desktop project also has Android and iOS targets. They are off by default, so that the desktop app builds without their workloads; `-p:BodyMapMobile=android` or `=ios` switches to one of them. So far their code has only been type-checked: no package has been built and nothing has run on a device.
+The desktop project also has Android and iOS targets. They are off by default, so that the desktop app builds without their workloads; `-p:BodyMapMobile=android` or `=ios` switches to one of them. A signed Android package has been built on Windows; it has not been run on a phone or an emulator. The iOS target has only been type-checked.
 
 **Android**, on Windows. The first build downloads the AndroidX packages from NuGet. It also needs the Android SDK (platform 36) and a JDK 21, which Visual Studio installs with its MAUI option.
 
@@ -193,7 +193,7 @@ These scripts were written during an iterative build, not as a polished tool: ex
 ## Known limitations
 
 - Tried on screen only on one Windows 11 PC, with a mouse, in Edge and in the desktop app. Trackpad, touch, screen readers, other browsers and slower graphics cards have not been tried.
-- The Android and iOS targets have not been built into a package or run yet; see [Phones and tablets](#phones-and-tablets).
+- The Android package has not been run on a device yet, and the iOS app has not been built; see [Phones and tablets](#phones-and-tablets).
 - The female form is the male dataset smoothly reshaped, not separate female anatomy.
 - Line routes are approximate surface paths over the muscles, not dissection-exact.
 - Nerve courses are schematic, not traced from a body. Three muscles have a nerve in the lists but no branch drawn to them: geniohyoid, thyrohyoid and extensor carpi radialis brevis.
