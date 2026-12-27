@@ -12,7 +12,7 @@ public partial class MainPage
 {
     private const int OldestVersion = 111;    // for color-mix() in the page's styles, as in Platforms/Windows/WebViewSetup.cs
     private const string StorePage = "https://play.google.com/store/apps/details?id=com.google.android.webview";
-    private static readonly TimeSpan AnswerTime = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan AnswerTime = TimeSpan.FromSeconds(3);
 
     private static partial bool CanShowLog => false;
     private static partial void ShowLog() { }
