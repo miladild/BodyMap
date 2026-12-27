@@ -1,4 +1,4 @@
-/* Colours, type and sizes of the labelled plate: a dark ground, plain words, thin rules. Square corners, no shadows, no gradients.
+/* Colours, type and sizes of the labelled plate: a dark ground, plain words, thin rules. Square corners, no shadows; the only gradients fade the figure out where it ends (layout.css).
    Every pair of text and ground here is checked by tools/verify/contrast.check.mjs. */
 :root{
   --ground:#0a0e17;      /* the page and the figure's surroundings */

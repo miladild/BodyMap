@@ -1,25 +1,28 @@
 // Area a: the names on the figure with their leader lines. main.ts says what is named (NameSet), this file draws and places it.
 // The names of all muscles in view ("Names" in the key) are placed by render/muscle-labels.ts, the columns by render/line-map.ts.
 import * as THREE from 'three';
-import { placeNames, type Dot, type MapChip } from '../render/line-map';
+import { placeNames, type Dot, type MapChip, type PlaceOptions, type Seen } from '../render/line-map';
 import type { LineId, Part, Viewer } from '../types';
-import type { Covers, Rect } from './layout';
+import { isTight, mode, type Covers, type Rect } from './layout';
 
-/** What a name stands for: a station of the line in front, a line, or a muscle. */
-export type Hit = { station: number } | { line: LineId } | { part: Part };
+/** What a name stands for: a station of the line in front, a line, a muscle or bone, or a nerve. */
+export type Hit = { station: number } | { line: LineId } | { part: Part } | { nerve: string };
 export interface NameSpec {
-  mark: string; text: string; color: string; // mark: number, letter or short name, readable without the text
-  dots: readonly Dot[];                       // where it may point; more than one: the one that is seen best (column only)
-  faint?: boolean;                            // a station the movement only passes through
+  mark: string; text: string; color: string; // mark: number, letter or short name, readable without the text; '' = the text is always written. color: of the mark and the line, a token of src/styles/tokens.css or a colour of content.json
+  note?: string;                              // a few words under the name; not on a phone
+  dots: readonly Dot[];                       // where it may point; more than one: the one that is seen best
+  faint?: boolean;                            // a station the movement only passes through: named while it is gone to
+  own?: boolean;                              // the selected part itself: left out while a line leads to it from the title of its facts
   hit: Hit;
 }
 export interface NameSet {
   key: string;                                // the same key: the same names, nothing is drawn anew
-  place: 'near' | 'column';                   // beside its dot, or in a column left and right of the figure
+  place: 'column' | 'beside';                 // left and right of the figure, or of the parts in front; the first names are the last to go
   names: NameSpec[];
 }
 export interface NamesHooks {
   V: Viewer; canvas: HTMLCanvasElement;
+  parts(): readonly Part[];
   set(): NameSet;                             // what is named now
   step(): number;                             // the station that is gone to, -1 = none
   morph(): number;                            // 0 male .. 1 female
@@ -31,27 +34,36 @@ export interface Names {
   update(): void;                             // after every drawn frame: moves the names along
   stale(resized?: boolean): void;             // place them again although the camera has not moved; resized: measure them too
 }
-interface Label { spec: NameSpec; el: HTMLElement; ln: SVGLineElement; w: number; h: number; at: number; side: -1 | 1 } // at, side: see MapChip
+interface Label { spec: NameSpec; el: HTMLElement; ln: SVGElement; ways: SVGElement[]; dot: SVGElement | null; w: number; h: number; at: number; side: -1 | 1 } // ln: the leader line, drawn along `ways`; at, side: see MapChip
 
 const SVG = 'http://www.w3.org/2000/svg', OFFSTAGE = 'translate(-999px,0)'; // until the first update()
+const FIRST = 12; // px from the top of a name to the middle of its first line, where its leader line ends
+const BESIDE: Record<ReturnType<typeof mode>, PlaceOptions> = { // wide: the title and its line come from the left
+  wide: { first: 1, gap: 44, most: 12 }, mid: { gap: 30, most: 9 }, phone: { gap: 14, most: 6 },
+};
+const COLUMN: Record<ReturnType<typeof mode>, PlaceOptions> = { wide: { first: 1, gap: 34 }, mid: {}, phone: { gap: 14 } }; // the stations of a line
+const room = () => isTight() ? 'phone' : mode();
+const inside = (x: number, y: number, r: Rect) => x > r[0] && x < r[2] && y > r[1] && y < r[3];
+function svg(tag: string, cls: string, ...kids: SVGElement[]) { const e = document.createElementNS(SVG, tag); e.setAttribute('class', cls); kids.forEach(k => e.appendChild(k)); return e; }
 
 export function createNames(hooks: NamesHooks): Names {
   const { V, canvas } = hooks, layer = document.querySelector<HTMLElement>('#labels')!;
   layer.addEventListener('wheel', e => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
-  const leads = document.createElementNS(SVG, 'svg'); leads.setAttribute('class', 'leads');
-  let labels: Label[] = [], key = '', place: NameSet['place'] = 'near', dirty = true;
+  const leads = svg('svg', 'leads');
+  let labels: Label[] = [], key = '', place: NameSet['place'] = 'column', dirty = true, away = false; // away: names beside a part are out of sight while the camera flies to it
   const seenFrom = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(); let seenMorph = -1;
 
   function refresh() {
-    dirty = true; const set = hooks.set(); if (set.key === key) return; key = set.key; place = set.place;
-    layer.innerHTML = ''; leads.innerHTML = ''; layer.appendChild(leads);
+    dirty = true; titleAt = undefined; const set = hooks.set(); if (set.key === key) return; key = set.key; place = set.place; ownAt = -1;
+    layer.innerHTML = ''; leads.innerHTML = ''; layer.appendChild(leads); if (place !== 'beside' || !set.names.length) { hide(false); drawTitle(null); }
     labels = set.names.map(spec => {
-      const el = document.createElement('div'); el.className = 'lb' + (place === 'column' ? ' map' : '') + (spec.faint ? ' dim' : ''); el.style.transform = OFFSTAGE; el.style.setProperty('--lc', spec.color);
-      el.innerHTML = `<span class="k">${spec.mark}</span><span class="t">${spec.text}</span>`;
+      const el = document.createElement('div'), text = `<span class="t"><span class="n">${spec.text}</span>${spec.note ? `<small>${spec.note}</small>` : ''}</span>`; el.className = 'lb' + (place === 'beside' ? ' by' : 'line' in spec.hit ? ' map' : ''); el.style.transform = OFFSTAGE; el.style.setProperty('--lc', spec.color);
+      el.dataset.name = spec.text; el.innerHTML = spec.mark ? `<span class="k">${spec.mark}</span>${text}` : text;
       el.addEventListener('pointerdown', e => { canvas.dispatchEvent(new PointerEvent('pointerdown', e)); hooks.pressed(spec.hit); });
       layer.appendChild(el);
-      const ln = document.createElementNS(SVG, 'line'); ln.setAttribute('stroke', spec.color); ln.setAttribute('stroke-width', '1.2'); leads.appendChild(ln);
-      return { spec, el, ln, w: 0, h: 0, at: -1, side: 1 };
+      const ways = [svg('path', 'hl'), svg('path', 'ld')], dot = 'part' in spec.hit || 'nerve' in spec.hit ? svg('circle', 'dt') : null, ln = svg('g', '', ...ways, ...(dot ? [dot] : [])); ln.style.setProperty('--lc', spec.color); leads.appendChild(ln); // stations have a dot of their own on the figure
+      for (const on of ['pointerenter', 'pointerleave']) el.addEventListener(on, () => ln.classList.toggle('lit', on === 'pointerenter'));
+      return { spec, el, ln, ways, dot, w: 0, h: 0, at: -1, side: 1 };
     });
   }
 
@@ -61,56 +73,89 @@ export function createNames(hooks: NamesHooks): Names {
     _v.copy(d.pm).lerp(d.pf, m); const facing = _n.copy(d.nm).lerp(d.nf, m).normalize().dot(_c.copy(cam.position).sub(_v).normalize()), dist = cam.position.distanceTo(_v);
     _v.project(cam); return { x: (_v.x * 0.5 + 0.5) * W, y: (-_v.y * 0.5 + 0.5) * H, z: _v.z, facing, dist };
   }
+  /** The same for a name in a column: what is out of the picture or under the facts cannot be pointed at. */
+  function seen(d: Dot, W: number, H: number, rects: Rect[]): Seen {
+    const p = look(d, W, H); return { x: p.x, y: p.y, facing: p.facing, end: d.end, off: p.z > 1 || p.x < 0 || p.x > W || p.y < 0 || p.y > H || rects.some(r => inside(p.x, p.y, r)) };
+  }
   function measure(L: Label, w: number) { if (!L.w) { const b = L.el.getBoundingClientRect(); L.w = b.width || w; L.h = b.height || 22; } }
-  function lead(L: Label, on: boolean, x1 = 0, y1 = 0, x2 = 0, y2 = 0, opacity = 0.7) {
+  function lead(L: Label, on: boolean, x1 = 0, y1 = 0, x2 = 0, y2 = 0, opacity = 0.9) {
     L.ln.setAttribute('visibility', on ? 'inherit' : 'hidden'); if (!on) return;
-    for (const [k, v] of Object.entries({ x1, y1, x2, y2 })) L.ln.setAttribute(k, v.toFixed(1)); L.ln.setAttribute('stroke-opacity', String(opacity));
+    const d = `M${x2.toFixed(1)} ${y2.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}`; L.ways.forEach(p => p.setAttribute('d', d)); L.ln.setAttribute('opacity', String(opacity));
+    if (L.dot) { L.dot.setAttribute('cx', x1.toFixed(1)); L.dot.setAttribute('cy', y1.toFixed(1)); L.dot.setAttribute('r', '3'); }
   }
 
   function update() {
     if (!labels.length) return; const cam = V.camera; _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    if (place === 'beside') {
+      if (V.flying()) { if (!away) { hide(true); drawTitle(null); } return; }
+      if (away) { hide(false); dirty = true; ownAt = -1; labels.forEach(L => { L.at = -1; }); } // chosen anew for the view it has arrived at
+    }
     if (!dirty && seenMorph === hooks.morph() && _m.equals(seenFrom)) return; seenFrom.copy(_m); seenMorph = hooks.morph(); dirty = false; // the flowing dashes redraw the figure without moving it
-    const { W, H, rects } = hooks.covers(); if (place === 'column') inColumns(W, H, rects); else nearDots(W, H, rects);
+    const { W, H, rects } = hooks.covers();
+    if (place === 'column') { if ('station' in labels[0].spec.hit) stations(W, H, rects); else inColumns(labels, W, H, rects); return; }
+    const own = labels.find(L => L.spec.own), line = own ? titleLine(own, W, H, rects) : null; drawTitle(line, own?.spec.color);
+    if (own && line) { own.el.classList.add('hide'); lead(own, false); }
+    inColumns(line ? labels.filter(L => L !== own) : labels, W, H, line ? [...rects, ...along(line)] : rects, { ...BESIDE[room()], through: true });
+  }
+  function hide(on: boolean) { if (away !== on) { away = on; layer.classList.toggle('moving', on); } }
+
+  /** The figure from its left to its right edge, as far as it is in the picture. */
+  function figure(W: number, H: number): [x0: number, x1: number] | undefined {
+    const m = hooks.morph(); let x0 = Infinity, x1 = -Infinity;
+    for (const p of hooks.parts()) { _v.set(p.c[0] + (p.cf[0] - p.c[0]) * m, p.c[1] + (p.cf[1] - p.c[1]) * m, p.c[2] + (p.cf[2] - p.c[2]) * m).applyMatrix4(_m); const x = (_v.x * 0.5 + 0.5) * W; if (_v.z < 1 && Math.abs(_v.y) < 1) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+    return x0 < x1 ? [x0, x1] : undefined;
+  }
+  /** The stations of a line. The one that is gone to comes first; of a movement only those that work are named, and that one. */
+  function stations(W: number, H: number, rects: Rect[]) {
+    const step = hooks.step(), on = (L: Label) => 'station' in L.spec.hit && L.spec.hit.station === step;
+    labels.forEach(L => { if (L.el.classList.contains('on') !== on(L)) { L.el.classList.toggle('on', on(L)); L.w = 0; } }); // it may show more text now: measured again
+    const some = labels.filter(L => !L.spec.faint || on(L)).sort((a, b) => +on(b) - +on(a));
+    labels.forEach(L => { if (!some.includes(L)) { L.at = -1; L.el.classList.add('hide'); lead(L, false); } });
+    inColumns(some, W, H, rects, { ...COLUMN[room()], through: true, figure: figure(W, H) });
   }
 
-  function nearDots(W: number, H: number, rects: Rect[]) {
-    const items = labels.map(L => { measure(L, 90); const p = look(L.spec.dots[0], W, H); return { L, ...p, off: p.z > 1 || p.x < -40 || p.x > W + 40 || p.y < -20 || p.y > H + 20 }; });
-    const step = hooks.step(), marked = labels.some(L => L.spec.faint), at = (L: Label) => 'station' in L.spec.hit ? L.spec.hit.station : -2;
-    const rank = (L: Label) => at(L) === step ? 2 : marked && !L.spec.faint ? 1 : 0; // the station walked to and the worked ones are placed first, then what faces the reader
-    items.sort((a, b) => rank(b.L) - rank(a.L) || +(b.facing > 0) - +(a.facing > 0) || a.dist - b.dist);
-    const placed = [...rects], middle = V.controls.target.clone().project(V.camera), midX = (middle.x * 0.5 + 0.5) * W;
-    items.forEach(it => {
-      const { L } = it, { el, w, h } = L; lead(L, false);
-      if (it.off) { el.classList.add('hide'); return; }
-      const sd = it.x < midX ? -1 : 1, cands: [dx: number, dy: number][] = [];
-      if (sd > 0) cands.push([w / 2 - 11, 0]);
-      for (const gap of [10, 28, 56, 90]) for (const dy of [0, -1.15, 1.15, -2.3, 2.3]) for (const side of [sd, -sd]) cands.push([side * (w / 2 + gap), dy * h]);
-      let ok: [x: number, y: number, rect: Rect] | null = null;
-      for (const [dx, dy] of cands) {
-        const bx = it.x + dx, by = it.y + dy, r: Rect = [bx - w / 2, by - h / 2, bx + w / 2, by + h / 2];
-        if (r[1] < 4 || r[3] > H - 4) continue;
-        if (!placed.some(q => !(r[2] < q[0] || r[0] > q[2] || r[3] < q[1] || r[1] > q[3]))) { ok = [bx, by, r]; break; }
-      }
-      if (!ok) { el.classList.add('hide'); return; }
-      placed.push(ok[2]);
-      el.classList.remove('hide'); el.classList.toggle('back', it.facing < -0.05);
-      const on = at(L) === step; if (el.classList.contains('on') !== on) { el.classList.toggle('on', on); if (marked) { L.w = 0; if (on) { dirty = true; V.request(); } } } // a faint one gets its text while it is on: measure again
-      el.style.transform = `translate(${(ok[0] - w / 2).toFixed(1)}px,${(ok[1] - h / 2).toFixed(1)}px)`;
-      const r = ok[2], bx = Math.max(r[0], Math.min(it.x, r[2])), by = Math.max(r[1], Math.min(it.y, r[3]));
-      const inside = it.x > r[0] && it.x < r[0] + 22 && it.y > r[1] && it.y < r[3];
-      if (!inside && Math.hypot(bx - it.x, by - it.y) > 5) lead(L, true, it.x, it.y, bx, by, it.facing < -0.05 ? 0.3 : 0.7);
-    });
-  }
-
-  function inColumns(W: number, H: number, rects: Rect[]) {
-    const chips = labels.map((L): MapChip => { measure(L, 40); return { w: L.w, h: L.h, at: L.at, side: L.side, dots: L.spec.dots.map(d => { const p = look(d, W, H); return { x: p.x, y: p.y, facing: p.facing, off: p.z > 1 || p.x < 0 || p.x > W || p.y < 0 || p.y > H }; }) }; });
-    placeNames(chips, W, H, rects).forEach((at, i) => {
-      const L = labels[i], c = chips[i], dot = c.dots[c.at]; L.at = c.at; L.side = c.side;
+  function inColumns(some: Label[], W: number, H: number, rects: Rect[], o?: PlaceOptions) {
+    const chips = some.map((L): MapChip => { measure(L, 40); return { w: L.w, h: L.h, at: L.at, side: L.side, dots: L.spec.dots.map(d => seen(d, W, H, rects)) }; });
+    placeNames(chips, W, H, rects, o).forEach((at, i) => {
+      const L = some[i], c = chips[i], dot = c.dots[c.at]; L.at = c.at; L.side = c.side;
       L.el.classList.toggle('hide', !at); if (!at) { lead(L, false); return; }
-      L.el.style.transform = `translate(${(at.x - c.w / 2).toFixed(1)}px,${(at.y - c.h / 2).toFixed(1)}px)`;
-      lead(L, true, dot.x, dot.y, at.x - c.side * (c.w / 2 + 2), at.y);
+      const top = at.y - c.h / 2; L.el.classList.toggle('left', c.side < 0); L.el.style.transform = `translate(${(at.x - c.w / 2).toFixed(1)}px,${top.toFixed(1)}px)`;
+      lead(L, true, dot.x, dot.y, at.x - c.side * (c.w / 2 + 2), top + Math.min(FIRST, c.h / 2), 'station' in L.spec.hit && dot.facing < -0.05 ? 0.5 : 0.9); // fainter to a station on the far side
     });
   }
 
-  return { refresh, update, stale(resized) { dirty = true; if (resized) labels.forEach(L => { L.w = 0; }); } };
+  /* ---- the line that leaves the title of the facts (#card-h) for the selected part ---- */
+  type Line = [x: number, y: number][]; // a rule at the title, its bend, the part
+  const stage = document.querySelector<HTMLElement>('#stage')!, card = document.querySelector<HTMLElement>('#card')!, title = document.querySelector<HTMLElement>('#card-h')!;
+  const halo = svg('path', 'hl'), rule = svg('path', 'ld'), end = svg('circle', 'dt'), tlead = svg('svg', 'tlead', halo, rule, end); tlead.setAttribute('aria-hidden', 'true'); tlead.setAttribute('visibility', 'hidden'); canvas.parentElement!.appendChild(tlead);
+  let titleAt: { x: number; end: number; top: number; low: number; right: number; foot: number } | null | undefined, ownAt = -1, drawn = false; // titleAt: the title, the right edge of the facts and the lower edge of the stage, in pixels of the canvas; undefined = not measured, null = the facts are closed. ownAt: the dot the line goes to
+  function drawTitle(line: Line | null, color = '') {
+    if (!line && !drawn) return; drawn = !!line; tlead.setAttribute('visibility', line ? 'visible' : 'hidden'); if (!line) return;
+    const d = 'M' + line.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L'), [x, y] = line[line.length - 1]; tlead.style.setProperty('--lc', color);
+    halo.setAttribute('d', d); rule.setAttribute('d', d); end.setAttribute('cx', x.toFixed(1)); end.setAttribute('cy', y.toFixed(1)); end.setAttribute('r', '5');
+  }
+  function measureTitle() {
+    if (!card.classList.contains('on')) return null; const c = canvas.getBoundingClientRect(), t = title.getBoundingClientRect(); if (!t.width) return null;
+    return { x: t.left - c.left, end: t.right - c.left, top: t.top - c.top, low: t.bottom - c.top, right: card.getBoundingClientRect().right - c.left, foot: stage.getBoundingClientRect().bottom - c.top };
+  }
+  /** Null where no line can go: the title is out of sight, or the part is. On a phone the views stand between the two. */
+  function titleLine(own: Label, W: number, H: number, rects: Rect[]): Line | null {
+    const m = mode(); if (m === 'phone') return null; if (titleAt === undefined) titleAt = measureTitle(); if (!titleAt) return null;
+    const { x, end, top, low, right, foot } = titleAt, across = x >= W; let from = x, bend: number, y = low - 1; // across: the facts stand at the right of the figure
+    if (m === 'wide' || across) { bend = across ? x - 14 : right + 14; if (across) from = end; if (top < 0 || y > foot) return null; }
+    else { // the title stands right under the figure: the rule is the lower edge of the stage, past the views that stand there
+      if (top < foot - 2 || top > foot + 60) return null;
+      y = foot - 1; bend = rects.filter(r => r[3] > H - 4 && r[0] < x + 200).reduce((far, r) => Math.max(far, r[2] + 8), x + 200); if (bend > W * 0.7) return null;
+    }
+    const dots = own.spec.dots.map(d => seen(d, W, H, rects)), ok = (d?: Seen) => !!d && !d.off && (m !== 'wide' || d.x > bend);
+    if (!ok(dots[ownAt]) || dots[ownAt].facing < 0) { let i = dots.findIndex(d => ok(d) && d.facing > 0.3); if (i < 0) i = dots.findIndex(ok); ownAt = i; }
+    return ownAt < 0 ? null : [[from, y], [bend, y], [dots[ownAt].x, dots[ownAt].y]];
+  }
+  /** What the free part of the line covers: no name goes there. */
+  function along([, a, b]: Line): Rect[] {
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 16)); return Array.from({ length: n + 1 }, (_, i): Rect => { const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n; return [x - 6, y - 6, x + 6, y + 6]; });
+  }
+  window.addEventListener('scroll', () => { if (place === 'beside' && labels.length && mode() === 'mid') { titleAt = undefined; dirty = true; update(); } }, { passive: true }); // the facts scroll under the figure; nothing of it is drawn anew
+
+  return { refresh, update, stale(resized) { dirty = true; titleAt = undefined; if (resized) labels.forEach(L => { L.w = 0; }); } };
 }

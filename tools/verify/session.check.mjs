@@ -40,7 +40,8 @@ export async function run() {
   eq('a link', [linkHash(['row', 'press']), readLink('row%2Cpress,row,,nope,<img>', data.exercises)], ['#session=row,press', { ids: ['row', 'press'], unknown: 2 }]);
   eq('a broken link', readLink('%', data.exercises), { ids: [], unknown: 1 });
   eq('station marks', stationMarks(asExercise(c), [['x', ['triceps']], ['y', ['deltoid', 'triceps']], ['z', ['lat']]]), ['assist', 'main', 'passes']);
-  if (!/@media \(pointer:coarse\),\(max-width:699\.98px\)\{ :is\(\.seg,\.nav-seg\) button[^{}]*\{min-height:44px/.test(styles())) bad.push('form, depth and peel buttons are not 44 px high on narrow and touch screens');
+  const finger = [...styles().matchAll(/@media \(pointer:coarse\),\(max-width:699\.98px\)\{([^{}]*\{[^{}]*\})+\s*\}/g)].flatMap((m) => [...m[0].slice(m[0].indexOf('{') + 1).matchAll(/([^{}]*)\{([^{}]*)\}/g)]).filter(([, , set]) => /min-height:(4[4-9]|[5-9]\d)px/.test(set)).flatMap(([, on]) => on.split(/,(?![^(]*\))/).map((s) => s.trim()));
+  if (![':is(.seg,.nav-seg) button', '.key :is(.seg,.nav-seg) button', '.key #peel button', '.ticks label'].every((s) => finger.includes(s))) bad.push('form, depth and peel buttons are not 44 px high on narrow and touch screens');
 
   /* ---- as a reader uses it ---- */
   let ui; const address = { pathname: '/', search: '', hash: '' };

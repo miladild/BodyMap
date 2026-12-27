@@ -14,7 +14,6 @@ import { freeArea, isNarrow } from '../ui/layout';
 // Getting around the figure: zoom to the pointer, a pivot that follows what is in view, double click, body map, view history, keys.
 export interface Nav {
   tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void): void; // a click or tap on the figure that was not a drag
-  cover(on: boolean): void; // a card or an exercise wants the figure: on a narrow page the body map closes, and opens again after
 }
 
 const BUTTONS: [act: string, word: string, label: string][][] = [
@@ -182,7 +181,7 @@ export function createNav(api: AppApi): Nav {
   }
   function goRegion(s: Spot, back: boolean) {
     if (!ready()) return; api.stopPlay(); flyPose(clearOfCard(regionView(s, back, api.morph(), lens())), 900);
-    api.announce(regionName(s) + (back ? ', from behind' : ', from the front')); if (narrow()) { restore = false; openMap(false); }
+    api.announce(regionName(s) + (back ? ', from behind' : ', from the front'));
   }
   function turn() {
     if (!ready()) return; if (V.flying()) takeOver(); if (dirty) repivot(); const v = look(), az = Math.atan2(v.dir[0], v.dir[2]), side = Math.cos(az) * v.target[0] < 0 ? -1 : 1; // around the outside of a limb, not through the trunk
@@ -209,16 +208,11 @@ export function createNav(api: AppApi): Nav {
   const map = createMap(goRegion, turn); el.appendChild(map.el); (document.querySelector('#nav-here') ?? view).appendChild(el); // in the key (src/index.html)
   const btn = (a: string) => el.querySelector<HTMLElement>(`[data-nav="${a}"]`)!;
   function buttons() { btn('back').setAttribute('aria-disabled', String(!hist.canBack)); btn('next').setAttribute('aria-disabled', String(!hist.canForward)); }
-  function openMap(on: boolean) { if (!on && map.el.contains(document.activeElement)) btn('map').focus({ preventScroll: true }); map.el.hidden = !on; view.classList.toggle('mapped', on); btn('map').setAttribute('aria-expanded', String(on)); if (on) lookedAt(); }
-  let covered = false, restore = false; // restore: the map was closed to make room
-  function cover(on: boolean) {
-    if (on === covered) return; covered = on;
-    if (on) { restore = narrow() && !map.el.hidden; if (restore) openMap(false); } else if (restore) { restore = false; openMap(true); }
-  }
+  function openMap(on: boolean) { if (!on && map.el.contains(document.activeElement)) btn('map').focus({ preventScroll: true }); map.el.hidden = !on; btn('map').setAttribute('aria-expanded', String(on)); if (on) lookedAt(); }
   btn('map').setAttribute('aria-controls', 'nav-map');
   const acts: Record<string, () => void> = {
     in: () => zoomMiddle(-0.45), out: () => zoomMiddle(0.45), back: () => travel('back'), next: () => travel('forward'), whole,
-    map: () => { const on = !!map.el.hidden; restore = false; openMap(on); try { localStorage.setItem(STORE, on ? '1' : '0'); } catch { /* storage may be blocked */ } },
+    map: () => { const on = !!map.el.hidden; openMap(on); if (on) map.el.scrollIntoView?.({ block: 'nearest' }); try { localStorage.setItem(STORE, on ? '1' : '0'); } catch { /* storage may be blocked */ } },
   };
   el.addEventListener('click', e => { const a = (e.target as Element).closest<HTMLElement>('[data-nav]')?.dataset.nav; if (a) acts[a](); });
 
@@ -229,7 +223,7 @@ export function createNav(api: AppApi): Nav {
   }
   controls.addEventListener('change', () => { controls.rotateSpeed = turnSpeed(controls.getDistance()); if (performance.now() - seenAt > 90) lookedAt(); rest(); });
   let stored: string | null = null; try { stored = localStorage.getItem(STORE); } catch { /* storage may be blocked */ }
-  openMap(!narrow() && stored === '1'); buttons();
+  openMap(stored === '1'); buttons();
 
   /* ---- keyboard ---- */
   let pressed = 0;
@@ -256,5 +250,5 @@ export function createNav(api: AppApi): Nav {
     else used = false;
     if (used) { e.preventDefault(); e.stopPropagation(); }
   }, true);
-  return { tap, cover };
+  return { tap };
 }

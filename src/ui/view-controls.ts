@@ -1,5 +1,6 @@
 // Area e: how the figure is seen and drawn. The controls are the words under the feet (.camrow) and the key (#lpop); zoom, the body map and
 // the views of the camera are in src/nav. This file reads and shows the state, main.ts changes the figure.
+import { h } from '../dom';
 import { reduceMotion } from '../viewer';
 import type { AppState, CamName, DepthKey, Sex } from '../state';
 
@@ -21,15 +22,42 @@ export interface ViewControls {
   shut(): boolean;                    // closes the key where it opens over the figure. False when it was not open
 }
 
+const STORE = 'bodymap.key', DRAG = 12; // px
+/** The key stands at the side of the figure and is not opened over it: as in src/styles/layout.css. */
+const stands = () => window.matchMedia('(min-width:1320px) and (min-height:760px)').matches;
+
 export function createViewControls(hooks: ViewHooks): ViewControls {
   const { S } = hooks, $ = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E, all = (s: string) => document.querySelectorAll<HTMLElement>(s);
   const press = (b: HTMLElement, on: boolean) => b.setAttribute('aria-pressed', String(on));
 
-  /* ---- the key: always there on a wide page, else behind "Key and layers" ---- */
+  /* ---- the key: on a wide page it stands there until it is closed, else it opens with "Key and layers" ---- */
   const key = $('#lpop'), opener = $('#layers-btn'), isOpen = () => key.classList.contains('on');
   function openKey(on: boolean) { key.classList.toggle('on', on); opener.setAttribute('aria-expanded', String(on)); }
-  opener.addEventListener('click', () => openKey(!isOpen()));
-  document.addEventListener('click', e => { if (isOpen() && !key.contains(e.target as Node) && e.target !== opener) openKey(false); });
+  function putAway(on: boolean) { key.classList.toggle('away', on); try { localStorage.setItem(STORE, on ? '0' : '1'); } catch { /* storage may be blocked */ } }
+  function shut() { if (!isOpen()) return false; if (key.contains(document.activeElement)) opener.focus(); openKey(false); return true; }
+  const close = h('button', 'keyx', 'Close'); close.type = 'button'; close.setAttribute('aria-label', 'Close the key'); key.prepend(h('div', 'keyhead', $('#key-h'), close));
+  close.addEventListener('click', () => { if (!stands()) { shut(); return; } openKey(false); putAway(true); opener.focus(); });
+  opener.addEventListener('click', () => { if (stands() && key.classList.contains('away')) { putAway(false); close.focus(); } else openKey(!isOpen()); });
+  try { key.classList.toggle('away', localStorage.getItem(STORE) === '0'); } catch { /* storage may be blocked */ }
+
+  // A click elsewhere closes an open key. Turning the figure does not: under it (narrow page) or beside it, the key shows what changes
+  let down = [0, 0]; document.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }, { capture: true, passive: true });
+  document.addEventListener('click', e => {
+    const on = e.target as Element; if (!isOpen() || key.contains(on) || on === opener || on.closest?.('.camrow')) return;
+    if (on.id === 'gl' && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > DRAG) return;
+    openKey(false);
+  });
+  // On a low screen the key has to cover the figure: a region picked on the body map is then shown, not hidden behind the key
+  const uncover = (e: Event) => {
+    if (!isOpen() || !(e.target as Element).closest('.nav-fig')) return;
+    const k = key.getBoundingClientRect(), g = $('#gl').getBoundingClientRect(), x = g.left + g.width / 2, y = g.top + g.height / 2; if (k.left < x && k.right > x && k.top < y && k.bottom > y) shut();
+  };
+  $('#nav-here').addEventListener('click', uncover); $('#nav-here').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') uncover(e); });
+
+  // Settings that are chosen once stand behind "More settings"
+  const rare = h('div', 'keyrare', ...['#ghostrm', '[data-sex]', '#smooth'].map(s => $(s).closest('.krow'))), more = h('button', 'keymore', 'More settings'); rare.id = 'key-rare'; more.type = 'button';
+  more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', 'key-rare'); key.querySelector('.controls')!.append(more, rare);
+  more.addEventListener('click', () => { const on = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(on)); if (on) rare.scrollIntoView({ block: 'nearest' }); }); // view.css shows them
 
   /* ---- what is drawn ---- */
   all('[data-depth]').forEach(b => b.addEventListener('click', () => hooks.depth(b.dataset.depth as DepthKey)));
@@ -60,6 +88,6 @@ export function createViewControls(hooks: ViewHooks): ViewControls {
     mapped(on) { press(map, on); },
     nerved(on) { nerve.checked = on; },
     side(c) { all('[data-cam]').forEach(b => press(b, b.dataset.cam === c)); },
-    shut() { if (!isOpen()) return false; if (key.contains(document.activeElement)) opener.focus(); openKey(false); return true; },
+    shut,
   };
 }

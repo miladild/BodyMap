@@ -1,14 +1,30 @@
 /* Area d, place "Learn" (src/learn/). */
+#learn-body .say{color:var(--bright);font-size:19px;line-height:1.36}
 #learn-body .tacts{margin:4px 0 8px;padding-left:20px}
-#learn-body .lcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px}
-#learn-body .lcol button{display:flex;align-items:baseline;border:0;border-bottom:1px solid var(--hair);padding:6px 0}
-#learn-body .lcol small{margin-left:auto;padding-left:8px;flex:none}
-#learn-body h2.lq{margin-bottom:12px}
-.lchoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
-.lchoices button{min-height:48px;overflow-wrap:anywhere}
-.lchoices button[aria-disabled=true]{color:var(--text)}
-.lchoices button.ok{border:2px solid var(--good)}
-.lchoices button.no{border:2px dashed var(--bad)}
-.lchoices small{display:block;color:var(--quiet)}
+#learn-body .mvall{margin-top:12px}
+/* the kinds of question, one under the other */
+#learn-body .lkinds{display:grid;gap:8px;max-width:340px;margin-bottom:10px}
+#learn-body .lkinds button{min-height:44px;font-size:17px}
+/* the lines, as rows; the letters in the line's colour */
+#learn-body .lcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 32px}
+#learn-body .lcol button{display:grid;grid-template-columns:44px minmax(0,1fr) fit-content(120px);align-items:baseline;gap:8px;min-height:42px;padding:9px 0;border:0;border-bottom:1px solid var(--hair);font-size:17px}
+#learn-body .lcol :is(b,small){margin:0}
+#learn-body .lcol small{text-align:right}
+/* the name of the line that is lit on the figure */
+.lname{align-self:center;text-align:right;color:var(--lc);font-weight:700}
+#learn-body h2.lq{margin-bottom:14px;font-size:26px;line-height:1.15}
+.lchoices{display:grid;gap:8px;max-width:340px;margin:0 0 12px}
+#learn-body .tbtns+.trefs{margin-top:12px}
+.lchoices button{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;min-height:44px;padding:9px 12px;font-size:18px;overflow-wrap:anywhere}
+.lchoices button[aria-disabled=true]{color:var(--text);border-color:var(--hair)}
+/* a bar under the right one, dashes around a wrong one; the words beside them say the same */
+.lchoices button.ok{color:var(--bright);border-color:var(--good);box-shadow:inset 0 -3px var(--good)}
+.lchoices button.no{border:1px dashed var(--bad)}
+.lchoices .ok small{color:var(--good)}
+.lchoices .no small{color:var(--bad)}
+/* the figure stands over the question: two in a row, so that both fit on one screen */
+@media (max-width:1079.98px){ .lchoices{grid-template-columns:repeat(2,minmax(0,1fr));max-width:640px} #learn-body h2.lq{font-size:23px} }
+@media (max-width:699.98px){ .lchoices button{padding:6px 10px;font-size:17px} }
+@media (pointer:coarse),(max-width:699.98px){ #learn-body .lcol button,#learn-body .mvall{min-height:44px} }
 /* a question asks for a name: none may show on the figure */
 body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){visibility:hidden}

@@ -168,8 +168,8 @@
     <div role="tabpanel" id="tab-mus" aria-labelledby="t-mus" hidden>
       <section class="msec">
         <div class="ph"><h2>Muscles</h2><div class="mini"><button type="button" id="m-all">Show all</button><button type="button" id="m-reset">Reset</button></div></div>
-        <input id="mfind" type="search" placeholder="Search, e.g. sartorius, serratus" autocomplete="off" aria-label="Search muscles">
-        <p class="mkey"><span class="lv l1">L1</span> superficial … <span class="lv l4">L4</span> deepest · eye: show/hide · isolate · focus · L+R switches side</p>
+        <label class="flabel" for="mfind">Find in this list</label>
+        <input id="mfind" type="search" placeholder="e.g. sartorius, serratus" autocomplete="off">
         <div id="mlist" class="mlist"></div>
       </section>
     </div>
@@ -180,10 +180,13 @@
     <div role="tabpanel" id="tab-train" aria-labelledby="t-train" hidden>
       <section class="msec" id="tr-browse">
         <div class="ph"><h2>Movements</h2><div class="mini"><button type="button" id="tr-clear" disabled>Clear</button></div></div>
-        <input id="tr-find" type="search" placeholder="Exercise, muscle or area, e.g. glutes, row" autocomplete="off" aria-label="Search exercises by name, muscle or area">
+        <label class="flabel" for="tr-find">Find a movement</label>
+        <input id="tr-find" type="search" placeholder="Exercise, muscle or area, e.g. glutes, row" autocomplete="off">
         <div class="tfil">
-          <select id="tr-pat" aria-label="Movement pattern"><option value="">All movements</option></select>
-          <select id="tr-eq" aria-label="Equipment"><option value="">All equipment</option></select>
+          <label class="flabel" for="tr-pat">Kind of movement</label>
+          <select id="tr-pat"><option value="">All movements</option></select>
+          <label class="flabel" for="tr-eq">Equipment</label>
+          <select id="tr-eq"><option value="">All equipment</option></select>
         </div>
         <p class="mkey" id="tr-count" role="status"></p>
         <div id="tr-list"></div>
@@ -202,7 +205,8 @@
       <section class="msec mv">
         <h2 tabindex="-1">My session</h2>
         <p class="mvnote">Put movements together and see which muscles and lines they cover. This counts the lists of the atlas’s exercises. It is not a training prescription and does not measure volume or effort.</p>
-        <input id="ses-find" type="search" placeholder="Add a movement, e.g. row" autocomplete="off" aria-label="Search movements to add to the session">
+        <label class="flabel" for="ses-find">Add a movement</label>
+        <input id="ses-find" type="search" placeholder="e.g. row, squat or glutes" autocomplete="off">
         <div class="tbtns" id="ses-found"></div>
         <p id="ses-msg" class="mvnote"></p>
         <div id="ses-body"></div>
@@ -228,7 +232,7 @@
   <p>Muscles, fascia and nerves of the body, how they connect, and what trains them. The 11 fascial lines follow the Anatomy Trains model.</p>
   <div>
     <h3>Read with care</h3>
-    <p>This plate draws the <a href="https://www.anatomytrains.com/" target="_blank" rel="noopener">Anatomy Trains</a> model of myofascial meridians (T. Myers). It is a model, not settled anatomy: some links are well supported by dissection studies and others are not. Evidence badges follow Wilke J, Krause F, Vogt L, Banzer W. <em>What is evidence-based about myofascial chains: a systematic review.</em> Arch Phys Med Rehabil 2016;97(3):454–461 (<a href="https://pubmed.ncbi.nlm.nih.gov/26281953/" target="_blank" rel="noopener">PubMed</a>, <a href="https://doi.org/10.1016/j.apmr.2015.07.023" target="_blank" rel="noopener">doi:10.1016/j.apmr.2015.07.023</a>). The review assessed six lines; the arm lines and the Deep Front Line were not assessed.</p>
+    <p>This plate draws the <a href="https://www.anatomytrains.com/" target="_blank" rel="noopener">Anatomy Trains</a> model of myofascial meridians (T. Myers). It is a model, not settled anatomy: some links are well supported by dissection studies and others are not. The evidence words beside the lines follow Wilke J, Krause F, Vogt L, Banzer W. <em>What is evidence-based about myofascial chains: a systematic review.</em> Arch Phys Med Rehabil 2016;97(3):454–461 (<a href="https://pubmed.ncbi.nlm.nih.gov/26281953/" target="_blank" rel="noopener">PubMed</a>, <a href="https://doi.org/10.1016/j.apmr.2015.07.023" target="_blank" rel="noopener">doi:10.1016/j.apmr.2015.07.023</a>). The review assessed six lines; the arm lines and the Deep Front Line were not assessed.</p>
     <p>The model has no nerves. The nerves shown are <b>schematic</b>: their courses are placed by landmarks on its bones and muscles and drawn thicker than real ones. Which nerve supplies which muscle follows anatomy sources, listed with each nerve; root levels vary between people and between books.</p>
     <p>Educational illustration only, not medical advice. Line paths are drawn over the muscle surfaces and are simplified; fibre direction, tendon ends and tissue colours are estimated by the program, not scanned; the female figure is an anatomically motivated reshaping of the same male dataset, not a separate scan.</p>
   </div>

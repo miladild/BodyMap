@@ -38,11 +38,12 @@ export function createMuscleLabels(hooks: MuscleLabelHooks) {
       a.n += labSum[i]; a.sx += labSum[i + 1]; a.sy += labSum[i + 2];
     }
     const items = [...acc.values()].filter(a => a.n > 6).sort((a, b) => b.n - a.n);
-    const placed = [...rects], r = canvas.getBoundingClientRect(); lineLabels.querySelectorAll<HTMLElement>('.lb:not(.hide)').forEach(e => { const b = e.getBoundingClientRect(); if (b.width) placed.push([b.left - r.left, b.top - r.top, b.right - r.left, b.bottom - r.top]); });
+    const placed = [...rects], named = new Set<string>(), r = canvas.getBoundingClientRect(); lineLabels.querySelectorAll<HTMLElement>('.lb:not(.hide)').forEach(e => { if (e.dataset.name) named.add(e.dataset.name); const b = e.getBoundingClientRect(); if (b.width) placed.push([b.left - r.left, b.top - r.top, b.right - r.left, b.bottom - r.top]); });
     const seen = new Set<string>(); const out: { x: number; y: number; ax: number; ay: number; name: string; lead: boolean }[] = [];
     for (const a of items) {
       if (out.length >= MLMAX) break;
-      const x = a.sx / a.n * sc, y = a.sy / a.n * sc; const tw = a.name.length * 6.4 + 14, th = 18;
+      const x = a.sx / a.n * sc, y = a.sy / a.n * sc; const tw = a.name.length * 7 + 14, th = 20;
+      if (named.has(a.name)) continue; // a selected part and what it touches have their names already
       if (seen.has(a.name) && out.some(o => o.name === a.name && Math.abs(o.ax - x) < 120)) continue;
       let ok: { cx: number; cy: number; rect: Rect } | null = null;
       for (const [dx, dy] of [[0, 0], [0, -22], [0, 22], [tw / 2 + 14, 0], [-tw / 2 - 14, 0], [0, -44], [0, 44], [tw / 2 + 14, -22], [-tw / 2 - 14, 22]]) {
@@ -54,7 +55,7 @@ export function createMuscleLabels(hooks: MuscleLabelHooks) {
       if (!ok) continue;
       placed.push(ok.rect); seen.add(a.name); out.push({ x: ok.cx, y: ok.cy, ax: x, ay: y, name: a.name, lead: ok.cx !== x || ok.cy !== y });
     }
-    mlab.innerHTML = `<svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${out.filter(o => o.lead).map(o => `<line x1="${o.ax.toFixed(0)}" y1="${o.ay.toFixed(0)}" x2="${o.x.toFixed(0)}" y2="${o.y.toFixed(0)}" stroke="#efe6d6" stroke-opacity=".35"/><circle cx="${o.ax.toFixed(0)}" cy="${o.ay.toFixed(0)}" r="1.8" fill="#efe6d6" fill-opacity=".6"/>`).join('')}</svg>` +
+    mlab.innerHTML = `<svg>${out.filter(o => o.lead).map(o => `<line x1="${o.ax.toFixed(0)}" y1="${o.ay.toFixed(0)}" x2="${o.x.toFixed(0)}" y2="${o.y.toFixed(0)}"/><circle cx="${o.ax.toFixed(0)}" cy="${o.ay.toFixed(0)}" r="2"/>`).join('')}</svg>` +
       out.map(o => `<span class="ml" style="transform:translate(${(o.x).toFixed(0)}px,${(o.y).toFixed(0)}px) translate(-50%,-50%)">${o.name}</span>`).join('');
     mlab.classList.remove('moving');
   }

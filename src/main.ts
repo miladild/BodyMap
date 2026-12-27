@@ -13,7 +13,7 @@ import L3D from './lines3d.json';
 import { depthOf, REGION, rowName } from './dissect-data';
 import { createPartState } from './render/part-state';
 import { createMuscleLabels } from './render/muscle-labels';
-import { stationDots, type Dot } from './render/line-map';
+import { partDots, stationDots, vertexDot, type Dot } from './render/line-map';
 import { createMuscleList } from './muscle/list';
 import { findRows as searchRows, leftPart, rowParts, sideTxt } from './muscle/rows';
 import { createNav } from './nav';
@@ -28,7 +28,7 @@ import NERVES_UPPER from './nerve/nerves-upper.json';
 import NERVES_LOWER from './nerve/nerves-lower.json';
 import COURSES_UPPER from './nerve/courses-upper.json';
 import COURSES_LOWER from './nerve/courses-lower.json';
-import { isCord, nerveOf, pathToCord, useNerves, type NerveFile } from './nerve/model';
+import { isCord, nerveOf, pathToCord, rootsText, supplyOf, useNerves, type NerveFile } from './nerve/model';
 import { createNerveLayer, type CourseFile, type NerveLayer } from './nerve/render';
 import { ALL_NERVES, initNerves, type NerveUI, type NerveView } from './nerve/panel';
 import { labelParts, labelVertex, peelFor, viewFor } from './train/view';
@@ -40,9 +40,9 @@ import { initAbout } from './ui/about';
 import { createCaption } from './ui/caption';
 import { createFacts, partName, rowPart, sideOf, sideWord, type FigureHooks } from './ui/facts';
 import { initHelp } from './ui/help';
-import { createCovers, freeArea, initLayout, onBack, showFacts } from './ui/layout';
+import { createCovers, freeArea, initLayout, onBack, showFacts, toHeading } from './ui/layout';
 import { createLinesPlace, EVIDENCE } from './ui/lines';
-import { createNames, type Hit, type NameSet } from './ui/names';
+import { createNames, type Hit, type NameSet, type NameSpec } from './ui/names';
 import { createPlaces } from './ui/places';
 import { createViewControls } from './ui/view-controls';
 import { createWelcome } from './ui/welcome';
@@ -294,34 +294,66 @@ function applyAll(instant?: boolean) {
       n.mesh.material.opacity = mark === 'passes' ? 0.55 : 1;
     });
   });
-  figNames.refresh(); queueMuscleLabels(); fitMap();
+  figNames.refresh(); queueMuscleLabels();
   lastInteract = performance.now(); V.request();
 }
 /* ---------------- what is named on the figure (src/ui/names.ts draws it) ---------------- */
 function shortName(n: string) { const s = n.replace(/ \(.*?\)/, ''); return s.startsWith('Wrist & ') ? s : s.split(/ & | \/ |, /)[0]; } // "Wrist" alone would name the joint
 const covers = createCovers(canvas, () => { figNames.stale(true); V.request(); queueMuscleLabels(); });
 let nameDown: Hit | null = null; // the name the pointer went down on
-const figNames = createNames({ V, canvas, set: nameSet, step: () => chainOn()?.step ?? S.step, morph: () => S.m, covers: covers.get, pressed: hit => { nameDown = hit; } });
+const figNames = createNames({ V, canvas, parts: () => ALLP, set: nameSet, step: () => chainOn()?.step ?? S.step, morph: () => S.m, covers: covers.get, pressed: hit => { nameDown = hit; } });
 function nameSet(): NameSet {
   const chain = chainOn(), id = chain ? chain.focus : S.primary;
   if (!chain && mapOn() && linesOn()) return { key: 'map ' + S.sel.join(), place: 'column', names: S.sel.map(l => ({ mark: l, text: LBY[l].name, color: LBY[l].color, dots: lineObjs[l].dots, hit: { line: l } })) }; // the name of every line, at one of its stations
-  if (S.mus || nerveAlone()) return { key: '', place: 'near', names: [] };
+  if (S.mus) return beside(exploredNames(S.mus)); if (nerveAlone()) return beside(suppliedNames(S.nerve!));
   if (S.train && !chain) return workedNames();
-  if (!id || !chain && !S.sel.includes(id)) return { key: '', place: 'near', names: [] };
+  if (!id || !chain && !S.sel.includes(id)) return { key: '', place: 'column', names: [] };
   const line = LBY[id];
-  return { key: chain ? 'chain ' + id + chain.marks.join() : id, place: 'near', names: lineObjs[id].nodes.map(n => {
+  return { key: chain ? 'chain ' + id + chain.marks.join() : id, place: 'column', names: lineObjs[id].nodes.map(n => {
     const mark = chain?.marks[n.si], text = line.st[n.si][0]; // of a movement in full: the second muscle may be the one that works
-    return { mark: String(n.si + 1), text: chain ? text.replace(/ \(.*?\)/, '') : shortName(text), color: mark === 'main' ? '#ff6a55' : mark === 'assist' ? '#f0dfc0' : line.color, dots: [n], faint: mark === 'passes', hit: { station: n.si } };
+    return { mark: String(n.si + 1), text: chain ? text.replace(/ \(.*?\)/, '') : shortName(text), color: mark === 'main' ? 'var(--main)' : mark === 'assist' ? 'var(--assist)' : line.color, dots: [n], faint: mark === 'passes', hit: { station: n.si } };
   }) };
 }
-/** The muscles an exercise works, or a comparison: with the letter of their role. */
+/** The muscles an exercise works, or a comparison, each with its role. */
 function workedNames(): NameSet {
   const worked = labelParts(MUSP.filter(p => trainRole(p.k) && !resting(p) && p._st !== 'hidden')), cmp = !!S.train!.both;
-  return { key: 'train ' + worked.map(p => p.gid + roleWord(p.k)).join(), place: 'near', names: worked.map(p => {
-    const r = trainRole(p.k), ref: AnchorRef = [1, p.gid, labelVertex(p)];
-    return { mark: cmp ? CMP_LETTERS[r - 1] : roleWord(p.k)[0].toUpperCase(), text: withParts(shortName(nameOf(p.k)), p.k, S.train!.parts), color: cmp ? CMP_CHIPS[r - 1] : r === 1 ? '#ff6a55' : '#f0dfc0',
-      dots: [{ pm: anchorPos(ref, false), pf: anchorPos(ref, true), nm: anchorNormal(ref, false), nf: anchorNormal(ref, true) }], hit: { part: p } };
-  }) };
+  return beside(worked.sort((a, b) => trainRole(a.k) - trainRole(b.k)).map(p => {
+    const r = trainRole(p.k), word = roleWord(p.k);
+    return { mark: '', text: withParts(shortName(nameOf(p.k)), p.k, S.train!.parts), note: word[0].toUpperCase() + word.slice(1), color: cmp ? CMP_CHIPS[r - 1] : r === 1 ? 'var(--main)' : 'var(--assist)', dots: [vertexDot(p, labelVertex(p)), ...partDots(p)], hit: { part: p } };
+  }));
+}
+function beside(names: NameSpec[]): NameSet { return { key: names.length ? 'beside ' + names.map(n => n.text + (n.note ?? '')).join('|') : '', place: 'beside', names }; }
+/** The selected part, what it touches and the bones it is fixed to, the nearest first; and its nerve while that is drawn. */
+function exploredNames(x: Explore): NameSpec[] {
+  const main = x.main[0], out: NameSpec[] = S.hidden.has(main.gid) || main._st === 'hidden' ? [] : [{ mark: '', text: partName(main), color: 'var(--chosen)', dots: x.main.flatMap(partDots), own: true, hit: { part: main } }], d = x.data;
+  if (S.nerve?.ids && nerveCard === x) out.push(...nerveSpecs(S.nerve.ids.slice(0, 2)));
+  if (!d) return out;
+  // with the rest faded everything can be pointed at; with it solid only what lies open
+  const open = (p: Part) => x.fade ? p._st === 'solid' || p._st === 'ghost' : p._st === 'solid' && (S.solo.size > 0 || (p.grp === 'b' ? S.peel === 4 : p.depth === S.peel + 1));
+  const among = (l: Near[], p: Part) => l.some(n => partName(n.part) === partName(p)), near = d.near.slice(0, TOUCHING).map((n): NameSpec => ({ mark: '', text: partName(n.part), note: among(d.layers.over, n.part) ? 'Over it' : among(d.layers.under, n.part) ? 'Under it' : 'Touches it', color: 'var(--touches)', dots: partDots(n.part), hit: { part: n.part } }));
+  const ends = [d.attach?.start, d.attach?.end].map(gs => (gs ?? []).flatMap(g => g.bones.map(b => b.part))), words = main.d === 1 ? ['Fixed here', 'Fixed here'] : ['It starts here', 'It ends here'], bones = new Map<Part, string>();
+  ends.forEach((ps, i) => (ps.length > 3 ? ps.slice(0, 1) : ps).forEach(p => bones.set(p, bones.has(p) ? main.d === 1 ? 'Fixed here' : 'It starts and ends here' : words[i] + (ps.length > 3 ? ` and on ${ps.length - 1} others` : ''))));
+  const held = [...bones].map(([p, note]): NameSpec => ({ mark: '', text: p.n, note, color: 'var(--bone)', dots: partDots(p), hit: { part: p } }));
+  return [...out, ...[...near.slice(0, 2), ...held.slice(0, 2), ...near.slice(2), ...held.slice(2)].filter(n => 'part' in n.hit && open(n.hit.part))];
+}
+/** A nerve, or those of a root level, with the muscles they supply. */
+function suppliedNames(v: NerveView): NameSpec[] {
+  const ids = v.ids ?? [], one = v.key.startsWith('nerve ');
+  return [...nerveSpecs(one ? ids.slice(0, 1) : ids.slice(0, 4)), ...v.muscles.flatMap((m): NameSpec[] => {
+    const ps = MUSP.filter(p => p.row === m && p._st === 'solid').sort((a, b) => b.r - a.r), sides = [ps.find(p => p.s !== 'R'), ps.find(p => p.s === 'R')].filter(p => !!p); if (!sides.length) return [];
+    return [{ mark: '', text: m, note: rootsText(supplyOf(m)?.roots ?? []) || undefined, color: 'var(--nmus)', dots: sides.flatMap(partDots), hit: { part: sides[0] } }];
+  }).slice(0, 24)];
+}
+function nerveSpecs(ids: readonly string[]): NameSpec[] { return ids.map((id): NameSpec => ({ mark: '', text: nerveOf(id)?.name ?? id, note: 'Schematic course', color: 'var(--nerve)', dots: nerveDots(id), hit: { nerve: id } })).filter(n => n.dots.length); }
+const nerveDotsOf = new Map<string, Dot[]>();
+/** Places along a drawn nerve, from its middle outwards, on both sides of the body. They are read from what is drawn, so they fit both figures. */
+function nerveDots(id: string): Dot[] {
+  const had = nerveDotsOf.get(id), g = (nerveLayer?.object as THREE.Mesh | undefined)?.geometry; if (had || !g) return had ?? [];
+  const { position, aPosF, normal, aNormF, aPart } = g.attributes, runs: [from: number, to: number][] = []; let was = -1, mine = false;
+  for (let i = 0; i < aPart.count; i++) { const gid = aPart.getX(i); if (gid !== was) { was = gid; mine = nerveLayer!.nerveAt(gid)?.id === id; if (mine) runs.push([i, i]); } if (mine) runs[runs.length - 1][1] = i; }
+  const at = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number) => new THREE.Vector3().fromBufferAttribute(a, i);
+  const dots = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9].flatMap(k => runs.map(([a, b]): Dot => { const i = Math.round(a + (b - a) * k); return { pm: at(position, i), pf: at(aPosF, i), nm: at(normal, i), nf: at(aNormF, i), end: k < 0.3 || k > 0.7 }; }));
+  nerveDotsOf.set(id, dots); return dots;
 }
 
 /* ---------------- animation tick ---------------- */
@@ -575,11 +607,11 @@ if (V) {
   V.controls.addEventListener('change', () => { lastInteract = performance.now(); });
   canvas.addEventListener('pointerdown', e => {
     lastInteract = performance.now(); downAt = e.isPrimary ? [e.clientX, e.clientY] : null; nameDown = null; // a second finger: not a tap
-    if (S.playing) stopPlay(); V.cancelFlight(); canvas.classList.add('dragging');
+    if (S.playing) stopPlay(); endFlight(); canvas.classList.add('dragging');
   });
   window.addEventListener('pointercancel', () => { downAt = nameDown = null; canvas.classList.remove('dragging'); });
   window.addEventListener('pointerup', () => { canvas.classList.remove('dragging'); });
-  canvas.addEventListener('wheel', () => { lastInteract = performance.now(); if (S.playing) stopPlay(); V.cancelFlight(); }, { passive: true });
+  canvas.addEventListener('wheel', () => { lastInteract = performance.now(); if (S.playing) stopPlay(); endFlight(); }, { passive: true });
   canvas.addEventListener('pointermove', e => {
     if (downAt && e.pointerType === 'touch') { // a finger slips: up to TAP it is still a tap, and OrbitControls (listening on the document) must not turn the figure
       if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) <= TAP) { e.stopPropagation(); return; }
@@ -594,11 +626,12 @@ if (V) {
     const hit = nameDown; nameDown = null;
     if (moved || e.button !== 0) return;
     if (quizzing()) { announce('Answer the question first: names on the figure are hidden until then.'); return; }
-    if (hit) { if ('part' in hit) openCard(hit.part); else if ('line' in hit) { selectOnly(hit.line); openPlace('lines'); } else if (chainOn()) walkChain(hit.station); else focusStation(hit.station); return; }
+    if (hit) { if ('part' in hit) openCard(hit.part); else if ('nerve' in hit) nerveUI?.open(hit.nerve); else if ('line' in hit) { selectOnly(hit.line); openPlace('lines'); } else if (chainOn()) walkChain(hit.station); else focusStation(hit.station); return; }
     const gid = doPick(e), n = nerveLayer?.nerveAt(gid); if (n) { nerveUI?.open(n.id); return; }
     nav!.tap(partByGid.get(gid), e, openCard); // a second tap at the same place flies there
   });
 }
+function endFlight() { if (V.flying()) { V.cancelFlight(); V.request(); } } // the names wait for the end of a flight: one more frame brings them back
 let flightsSeen = 0;
 /** The quiz asks for a muscle on the figure: neither its name nor its card may show before the answer. */
 function quizzing() { return !!document.querySelector('#tab-learn:not([hidden]) .lq-hide'); }
@@ -634,7 +667,7 @@ const facts = createFacts({
   text: p => p.grp === 'b' ? (MUS[boneKey(p.n)] || ['', ''])[1] || 'Part of the skeleton; muscles and fascial lines anchor here.' : (MUS[p.k] || ['', ''])[1], group: p => nameOf(p.k),
   stationPart(l, i) { const ref = lineObjs[l.id].nodes[i]?.ref; return ref?.[0] ? PACKS()[ref[0]][ref[1]] : null; },
   nerves: p => p.grp === 'm' && nerveUI?.cardSection(p.row) || [], guide: (p, acts) => { trainUI?.cardGuide(p, acts); },
-  selectLine(l) { cardPicks++; selectOnly(l.id); }, opens() { welcome.dismiss(); caption.hide(); }, changed: fitMap, // the caption spoke of a station
+  selectLine(l) { cardPicks++; selectOnly(l.id); openPlace('lines'); toHeading(linesUI.title()); }, opens() { welcome.dismiss(); caption.hide(); }, // the caption spoke of a station
   scrollBack: to => to.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }),
 });
 const openCard = facts.open, closeCard = facts.close;
@@ -799,7 +832,7 @@ function whatsBeneath(p: Part, side: SideChoice) {
 /* ---- exercise shown on the figure (src/train) ---- */
 const TRAIN_MAIN = new THREE.Color('#ff4b38'), TRAIN_ASSIST = new THREE.Color('#f3e3c3');
 // a comparison of two exercises (both set): primary = only in A, secondary = only in B, both = in the two
-const CMP_COLORS = [TRAIN_MAIN, new THREE.Color('#3fa0ff'), new THREE.Color('#ffd23f')], CMP_WORDS = ['A only', 'B only', 'both A and B'], CMP_LETTERS = ['A', 'B', 'AB'], CMP_CHIPS = ['#ff6a55', '#4db0ff', '#ffd23f'];
+const CMP_COLORS = [TRAIN_MAIN, new THREE.Color('#3fa0ff'), new THREE.Color('#ffd23f')], CMP_WORDS = ['A only', 'B only', 'both A and B'], CMP_CHIPS = ['var(--main)', 'var(--other)', 'var(--both)'];
 function trainRole(k: string) { return !S.train ? 0 : S.train.primary.has(k) ? 1 : S.train.secondary.has(k) ? 2 : S.train.both?.has(k) ? 3 : 0; }
 /** The side of a comparison this mesh belongs to: a part that only one exercise names is that one's, though the muscle is in both. */
 function partSide(p: Part) { const id = partOf(p), o = S.train?.partsOf; return id && o?.a.includes(id) ? 1 : id && o?.b.includes(id) ? 2 : trainRole(p.k); }
@@ -862,8 +895,6 @@ function endNerves() {
   const v = S.nerve; if (!v?.ids) return;
   S.nerve = nerveCard = null; mapBack(); drawNerves(); if (!v.over) applyAll(); nerveUI?.sync();
 }
-/** On a narrow page the open body map covers the figure: it makes room while a card or an exercise is shown. */
-function fitMap() { nav?.cover(facts.isOpen() || !!S.train || nerveAlone()); }
 /** What the muscle has to do with what is on the figure; on a phone the figure shows only letters, so this is where the name meets them. */
 function roleNote(p: Part) {
   const t = S.train; if (!t || p.grp !== 'm') return '';
@@ -879,12 +910,11 @@ const openFound: SearchHooks['open'] = t => {
   if (!$('#tab-learn').hidden) openPlace('lines'); // the quiz hides names
   if (t.kind === 'nerve' || t.kind === 'level') { if (t.kind === 'nerve') nerveUI?.open(t.id); else nerveUI?.level(t.id); }
   else if (t.kind === 'muscle' || t.kind === 'bone') {
-    const r = t.kind === 'muscle' ? ROWS.get(t.id) : null, p = t.kind === 'bone' ? t.part : r && leftPart(r.parts); if (p) openCard(p, null, { side: r ? 'B' : undefined });
+    const r = t.kind === 'muscle' ? ROWS.get(t.id) : null, p = t.kind === 'bone' ? t.part : r && leftPart(r.parts); if (r) openPlace('mus'); if (p) openCard(p, null, { side: r ? 'B' : undefined });
   } else {
     if (t.kind === 'map') { if (!allShown() || !mapOn()) showLines(); wholeFigure(false); atStart(); announce('Fascia map shown: all eleven lines of the Anatomy Trains model'); } else selectOnly(t.id);
-    openPlace('lines'); $('aside.panel').scrollTop = 0;
-    if (t.kind === 'station') focusStation(t.at);
-    const head = linesUI.title(); head.tabIndex = -1; head.focus({ preventScroll: true });
+    openPlace('lines'); if (t.kind === 'station') focusStation(t.at);
+    toHeading(linesUI.title()); return;
   }
   showFacts();
 };

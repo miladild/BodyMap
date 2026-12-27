@@ -1,19 +1,20 @@
 // Area d: the help on getting around, opened from the foot of the page or with "?".
+// m, t, k: mouse, touch, keys. A narrow page shows only what fits the device (src/styles/shell.css).
 const HELP = `<button type="button" class="x">Close</button><h2 id="nav-help-h" tabindex="-1">Getting around</h2>
-<table><thead><tr><td></td><th scope="col">Mouse</th><th scope="col">Touch</th><th scope="col">Keys</th></tr></thead><tbody>
-<tr><th scope="row">Rotate</th><td>drag</td><td>one finger</td><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
-<tr><th scope="row">Move</th><td>right-drag or <kbd>Shift</kbd> + drag</td><td>two fingers</td><td><kbd>Shift</kbd> + arrows</td></tr>
-<tr><th scope="row">Zoom</th><td>scroll; it zooms to the pointer</td><td>pinch</td><td><kbd>+</kbd> <kbd>−</kbd></td></tr>
-<tr><th scope="row">Go to a part</th><td>double-click it</td><td>double-tap it</td><td><kbd>Tab</kbd> to the body map</td></tr>
-<tr><th scope="row">Whole body</th><td>double-click beside it</td><td>double-tap beside it</td><td><kbd>0</kbd> <kbd>Home</kbd></td></tr>
-<tr><th scope="row">Previous view of the figure</th><td colspan="2">arrow button at the figure</td><td><kbd>Backspace</kbd></td></tr>
-<tr><th scope="row">What you looked at before</th><td>Back and Forward at the top, or the side buttons</td><td>Back at the top</td><td><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></td></tr>
-<tr><th scope="row">Front, back, left, right, three-quarter</th><td colspan="2">words under the feet</td><td><kbd>1</kbd> to <kbd>5</kbd></td></tr>
-<tr><th scope="row">Take layers off</th><td colspan="2">“Taken off” in the key</td><td><kbd>[</kbd> <kbd>]</kbd></td></tr>
-<tr><th scope="row">Find anything</th><td colspan="2">“Find” at the top: muscles, nerves, root levels, lines, fascia, movements, bones</td><td><kbd>/</kbd></td></tr>
-<tr><th scope="row">Fascial connections</th><td colspan="2">“Fascia map” in the key</td><td></td></tr>
-<tr><th scope="row">Close, clear</th><td colspan="2">“Close” at the facts</td><td><kbd>Esc</kbd></td></tr>
-</tbody></table><p>The figure turns around what is in the middle of the view. On a trackpad, scroll with two fingers or pinch to zoom. The arrow keys work after you drag the figure or click beside it.</p>`;
+<table><thead><tr><td></td><th class="m" scope="col">Mouse</th><th class="t" scope="col">Touch</th><th class="k" scope="col">Keys</th></tr></thead><tbody>
+<tr><th scope="row">Rotate</th><td class="m">drag</td><td class="t">one finger</td><td class="k"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
+<tr><th scope="row">Move</th><td class="m">right-drag or <kbd>Shift</kbd> + drag</td><td class="t">two fingers</td><td class="k"><kbd>Shift</kbd> + arrows</td></tr>
+<tr><th scope="row">Zoom</th><td class="m">scroll; it zooms to the pointer</td><td class="t">pinch</td><td class="k"><kbd>+</kbd> <kbd>−</kbd></td></tr>
+<tr><th scope="row">Go to a part</th><td class="m">double-click it</td><td class="t">double-tap it</td><td class="k">“Body map” in the key</td></tr>
+<tr><th scope="row">Whole body</th><td class="m">double-click beside it</td><td class="t">double-tap beside it</td><td class="k"><kbd>0</kbd> <kbd>Home</kbd></td></tr>
+<tr><th scope="row">Previous view of the figure</th><td colspan="2">“Previous” in the key</td><td class="k"><kbd>Backspace</kbd></td></tr>
+<tr><th scope="row">What you looked at before</th><td class="m">Back and Forward at the top, or the side buttons</td><td class="t">Back at the top</td><td class="k"><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></td></tr>
+<tr><th scope="row">Front, back, left, right, three-quarter</th><td colspan="2">words under the feet</td><td class="k"><kbd>1</kbd> to <kbd>5</kbd></td></tr>
+<tr><th scope="row">Take layers off</th><td colspan="2">“Taken off” in the key</td><td class="k"><kbd>[</kbd> <kbd>]</kbd></td></tr>
+<tr><th scope="row">Find anything</th><td colspan="2">“Find” at the top: muscles, nerves, root levels, lines, fascia, movements, bones</td><td class="k"><kbd>/</kbd></td></tr>
+<tr><th scope="row">Fascial connections</th><td colspan="2">“Fascia map” in the key</td><td class="k"></td></tr>
+<tr><th scope="row">Close, clear</th><td colspan="2">“Close” at the facts</td><td class="k"><kbd>Esc</kbd></td></tr>
+</tbody></table><p>The figure turns around what is in the middle of the view.<span class="m"> On a trackpad, scroll with two fingers or pinch to zoom.</span><span class="k"> The arrow keys work after you drag the figure or click beside it.</span></p>`;
 
 /** Call it right after initAbout(): Escape closes the help before anything behind it. */
 export function initHelp() {

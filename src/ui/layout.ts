@@ -2,6 +2,7 @@
 //   wide   the figure fills the page, the facts column and the key lie over it
 //   mid    the figure on top, the facts under it
 //   phone  the same, narrower, with the places in a bar at the bottom
+// A phone on its side and a tablet held across have the figure at the left and the facts at the right; the page still scrolls, as on the narrow ones.
 // The widths stand in src/styles/layout.css as well: change both.
 import { reduceMotion } from '../viewer';
 
@@ -12,22 +13,26 @@ export type Mode = 'wide' | 'mid' | 'phone';
 const is = (q: string) => window.matchMedia(q).matches;
 /** Figure and facts beside each other. */
 export const isWide = () => is('(min-width:1080px)');
-/** The facts are under the figure. */
+/** The facts are under the figure, or at its right on a page that is lying; the page scrolls. */
 export const isNarrow = () => is('(max-width:1079.98px)');
-export const isPhone = () => is('(max-width:699.98px)');
+/** Upright or on its side: the places are a bar at the bottom. */
+export const isPhone = () => is('(max-width:699.98px),(max-width:1079.98px) and (max-height:500px)');
+/** The picture is so narrow that only short names fit beside the figure: a phone, and a tablet held across (names.css). */
+export const isTight = () => isPhone() || is('(min-width:900px) and (max-width:1079.98px) and (orientation:landscape)');
 export const mode = (): Mode => isPhone() ? 'phone' : isNarrow() ? 'mid' : 'wide';
 
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
 
-/** What may lie over the figure. Names keep clear of it. */
-const COVERS = '.card, .panel, .key, .keyopen, .camrow, .foot, .trainbar, .welcome';
+/** What may lie over the figure. Names keep clear of it. On a narrow page the facts and the foot scroll away behind the stage and cover nothing. */
+const COVERS = '.card, .panel, .key, .keyopen, .camrow, .foot, .trainbar, .welcome, .caption';
 
 /** Reads the covers once, and again when one of them changes its size: reading in every frame would lay out the page. */
 export function createCovers(canvas: HTMLElement, changed: () => void) {
   let now: Covers | null = null;
   function get(): Covers {
-    if (now) return now; const r = canvas.getBoundingClientRect(), rects: Rect[] = [];
-    document.querySelectorAll<HTMLElement>(COVERS).forEach(e => { const b = e.getBoundingClientRect(); if (b.width) rects.push([b.left - r.left - 4, b.top - r.top - 4, b.right - r.left + 4, b.bottom - r.top + 4]); });
+    if (now) return now; const r = canvas.getBoundingClientRect(), rects: Rect[] = [], narrow = isNarrow();
+    if (!narrow) { const b = $('#facts').getBoundingClientRect(); if (b.width) rects.push([0, 0, b.right - r.left + 4, r.height]); } // the ground of the column, from top to bottom (layout.css)
+    document.querySelectorAll<HTMLElement>(COVERS).forEach(e => { if (narrow && !e.closest('.stage')) return; const b = e.getBoundingClientRect(); if (b.width) rects.push([b.left - r.left - 4, b.top - r.top - 4, b.right - r.left + 4, b.bottom - r.top + 4]); });
     return now = { W: r.width, H: r.height, rects };
   }
   return { get, watch() { const ro = new ResizeObserver(() => { now = null; changed(); }); [canvas, ...document.querySelectorAll(COVERS)].forEach(e => ro.observe(e)); } };
@@ -38,18 +43,21 @@ export function freeArea(canvas: HTMLElement): { W: number; H: number; left: num
   const v = canvas.getBoundingClientRect(), W = v.width || 1, H = v.height || 1, facts = document.querySelector('#facts')?.getBoundingClientRect(), key = document.querySelector('.key');
   let left = 0, right = W, low = H;
   const k = key && isWide() && !key.classList.contains('on') ? key.getBoundingClientRect() : null; if (k?.width && k.width < W * 0.35) right = k.left - v.left; // opened by hand it is closed again soon
-  if (facts?.width && facts.top < v.bottom - 1 && facts.bottom > v.top) { if (facts.width < W * 0.6) left = facts.right - v.left; else low = Math.min(H, Math.max(H * 0.4, facts.top - v.top)); }
+  if (!isNarrow() && facts?.width && facts.top < v.bottom - 1 && facts.bottom > v.top) { if (facts.width < W * 0.6) left = facts.right - v.left; else low = Math.min(H, Math.max(H * 0.4, facts.top - v.top)); }
   if (right - left < W * 0.25) { left = 0; right = W; }
   return { W, H, left, right, low };
 }
 
-/** On a narrow page: scrolls so far up that the facts begin right under the figure. True when it had to. */
+/** On a narrow page: scrolls so far that the facts begin right under the figure, or level with it when they stand beside it. True when it had to. */
 export function showFacts(): boolean {
   if (isWide()) return false;
-  const facts = $('#facts');
-  if (facts.getBoundingClientRect().top >= $('#stage').getBoundingClientRect().bottom - 8) return false;
-  facts.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' }); return true;
+  const el = $('#facts'), facts = el.getBoundingClientRect(), stage = $('#stage').getBoundingClientRect(), start = facts.left >= stage.right - 1 ? stage.top : stage.bottom;
+  if (facts.top >= Math.max(0, start - 8) && facts.top < innerHeight - 60) return false; // below the edge: a page zoomed in so far that the figure fills it
+  el.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' }); return true;
 }
+
+/** To a page that begins further down in its place, such as that of a line under the list of all lines: its heading comes to the top and gets the focus. */
+export function toHeading(h: HTMLElement) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start' }); }
 
 /** The back button of a phone. The Android app sends a cancelable `bodymap:back`: the first of these that had something to close uses it up.
     Not cancelled, it becomes Alt + Left, a step back in what was looked at (src/history). Each returns whether it closed something. */
@@ -57,11 +65,27 @@ export function onBack(...shut: (() => boolean)[]) {
   document.addEventListener('bodymap:back', e => { if (shut.some(f => f())) e.preventDefault(); });
 }
 
-/** "More" in the bar at the bottom of a phone: the places that have no room of their own there. */
+/** The bar at the bottom of a phone: "More" adds the places that have no room in it, in rows above it. */
 export function initLayout() {
-  const bar = $('.tabs'), more = $('#more-btn');
-  const set = (on: boolean) => { bar.classList.toggle('more', on); more.setAttribute('aria-expanded', String(on)); };
-  more.addEventListener('click', () => set(!bar.classList.contains('more')));
+  const bar = $('.tabs'), more = $('#more-btn'), extras = () => [...bar.querySelectorAll<HTMLElement>('[data-more]')].filter(b => !b.hidden);
+  const isOpen = () => bar.classList.contains('more');
+  function set(on: boolean) {
+    if (on === isOpen()) return;
+    const leaves = !on && isPhone() && extras().some(b => b === document.activeElement); // the focused one goes out of sight
+    bar.classList.toggle('more', on); more.setAttribute('aria-expanded', String(on)); if (leaves) more.focus({ preventScroll: true });
+  }
+  more.addEventListener('click', e => {
+    set(!isOpen()); if (!isOpen() || e.detail) return; // detail 0: pressed with a key, which goes on in the rows
+    const rows = extras(); (rows.find(b => b.getAttribute('aria-selected') === 'true') ?? rows[0])?.focus();
+  });
   document.addEventListener('click', e => { if (e.target !== more) set(false); });
-  return { /** Closes "More". False when it was not open. */ shutMore() { const on = bar.classList.contains('more'); if (on) { set(false); more.focus(); } return on; } };
+  bar.addEventListener('focusout', e => { const to = e.relatedTarget as Node | null; if (to && !bar.contains(to)) set(false); });
+  // before src/ui/places.ts moves to the next place: it may be one that only "More" shows, and what is not shown cannot take the focus
+  bar.addEventListener('keydown', e => {
+    if (!isPhone() || e.target === more) return;
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { set(true); return; }
+    const rows = extras(), i = rows.indexOf(e.target as HTMLElement), by = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (i < 0 || !by) return;
+    e.preventDefault(); rows[(i + by + rows.length) % rows.length].focus();
+  }, true);
+  return { /** Closes "More". False when it was not open. */ shutMore() { const on = isOpen(); set(false); if (on) more.focus({ preventScroll: true }); return on; } };
 }

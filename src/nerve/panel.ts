@@ -8,6 +8,7 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line } from '../types';
 import { h, type Kid } from '../dom';
+import { toHeading } from '../ui/layout';
 
 /** What is drawn of the nerves. ids: these bright, null = all alike; the layer (render.ts) lights their way to the spinal cord by itself. over: over what is on the figure now; otherwise on their own, with the muscles lit and the rest faded. */
 export interface NerveView { key: string; title: string; ids: readonly string[] | null; muscles: readonly string[]; over: boolean }
@@ -61,8 +62,8 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
 
   /* ---------------- on the figure ---------------- */
   const barName = h('b'), bar = h('div', 'trainbar nvbar', barName, h('span', 'nvs', 'schematic course'),
-    btn('x', () => { figure.show(null); api.canvas.focus({ preventScroll: true }); api.announce('Nerves taken off the figure'); }, '×'));
-  bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Nerves shown on the figure'); bar.querySelector('.x')!.setAttribute('aria-label', 'Take the nerves off the figure'); bar.hidden = true;
+    btn('x', () => { figure.show(null); api.canvas.focus({ preventScroll: true }); api.announce('Nerves taken off the figure'); }, 'Take off'));
+  bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Nerves shown on the figure'); bar.querySelector('.x')!.setAttribute('aria-label', 'Take off the nerves'); bar.hidden = true;
   get('#viewport').append(bar);
 
   /** Each nerve with its way to the spinal cord. */
@@ -114,9 +115,10 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
 
   /* ---------------- the list and the search ---------------- */
   const title = h('h2', '', 'Nerves'), input = h('input'), results = h('div', 'nvlist'); title.tabIndex = -1;
-  input.type = 'search'; input.id = 'nv-find'; input.placeholder = 'Nerve, root or muscle: radial, C6, hamstrings'; input.autocomplete = 'off'; input.setAttribute('aria-label', 'Search by nerve, root level or muscle');
+  input.type = 'search'; input.id = 'nv-find'; input.placeholder = 'Radial, C6, hamstrings'; input.autocomplete = 'off';
+  const FIND = 'Find by nerve, root level or muscle', findLabel = h('label', 'flabel', FIND); findLabel.htmlFor = input.id; input.setAttribute('aria-label', FIND);
   const browse = h('div', '', h('div', 'ph', title, h('div', 'mini', drawButton('', 'Show all', ALL_NERVES))),
-    h('p', 'mvnote', 'Which nerve supplies which muscle, and its way to the spinal cord. The courses on the figure are schematic: the model has no nerves.'), input, results);
+    h('p', 'mvnote', 'Which nerve supplies which muscle, and its way to the spinal cord. The courses on the figure are schematic: the model has no nerves.'), findLabel, input, results);
   const page = h('div', 'nvpage'); page.hidden = true;
   hooks.body.replaceChildren(browse, page);
 
@@ -188,12 +190,12 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   function movements(muscles: string[]): Kid[] {
     const mine = new Set(muscles), keys = new Set(rows().filter(r => mine.has(r.name)).map(r => r.key)), share = (ex: Exercise) => ex.primary.filter(k => keys.has(k)).length / ex.primary.length;
     const list = DATA.exercises.filter(ex => ex.pattern !== 'Mobility' && share(ex) > 0).sort((a, b) => share(b) - share(a) || a.level - b.level).slice(0, MOVES);
-    return part('Movements with these as main muscles', list.length > 0 && h('div', 'tbtns', ...list.map(ex => btn('', () => hooks.openMovement(ex), ex.name))));
+    return part('Movements with these as main muscles', list.length > 0 && h('div', 'tbtns words', ...list.map(ex => btn('', () => hooks.openMovement(ex), ex.name))));
   }
   function lines(id: string, muscles: string[]): Kid[] {
     const all = [...new Map(muscles.flatMap(hooks.linesOf).map(l => [l.id, l])).values()]; if (!all.length) return [];
-    return part('Fascial lines through these muscles', h('div', 'tbtns', ...all.map(l => {
-      const b = btn('tline', () => { api.selectLine(l.id); figure.show({ ...viewOf(id), title: `${nameOf(id)} with the ${l.name}`, muscles: [], over: true }); hooks.selectTab('lines'); panel.scrollTop = 0; const t = get('#detail h2'); t.tabIndex = -1; t.focus({ preventScroll: true }); }, h('b', '', l.id), l.name); b.style.setProperty('--lc', l.color); return b;
+    return part('Fascial lines through these muscles', h('div', 'tbtns words', ...all.map(l => {
+      const b = btn('tline', () => { api.selectLine(l.id); figure.show({ ...viewOf(id), title: `${nameOf(id)} with the ${l.name}`, muscles: [], over: true }); hooks.selectTab('lines'); toHeading(get('#detail h2')); }, h('b', '', l.id), l.name); b.style.setProperty('--lc', l.color); return b;
     })), h('p', 'mvnote', `Opens the line with the nerve drawn over it. ${APART}`));
   }
   function sources(id: string): Kid[] {
@@ -206,9 +208,9 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
     page.replaceChildren(...[
       h('div', 'tnav', btn('', back, '‹ All nerves'), btn('', () => { figure.show(null); api.announce('Nerves taken off the figure'); }, 'Clear')), head,
       ALSO[id] && h('p', 'tm', 'Also called: ' + ALSO[id]),
+      n.summary && h('p', 'nvsay', n.summary),
       h('div', 'playrow', play, hooks.star?.(id)),
       h('p', 'nvschem', SCHEMATIC),
-      ...part('Course', n.summary && h('p', '', n.summary)),
       ...part('Root levels', n.roots.length > 0 && h('div', 'nvlevels', ...n.roots.map(r => isLevel(r) ? levelButton(r) : h('span', '', r)))),
       ...chain(id),
       ...part('Branches', branches.length > 0 && h('div', 'nvbranches', ...branches.map(b => nerveButton(b)))),

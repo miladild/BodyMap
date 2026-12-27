@@ -10,6 +10,8 @@
 .tbtns small{margin-left:8px;color:var(--quiet)}
 .tnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
 .solochip{position:sticky;top:0;z-index:2;margin-bottom:10px;background:var(--ground)}
+@media (max-width:1079.98px){ .solochip{top:calc(var(--top) + var(--fig))} }
+@media (max-width:539.98px) and (max-height:300px){ .solochip{top:0} } /* the header and the figure scroll away there (layout.css) */
 .tfoot{color:var(--quiet);font-size:15px}
 .tfoot summary{min-height:36px;padding-top:6px;color:var(--bright)}
 .tfoot ul{margin:0 0 10px;padding-left:18px}
@@ -20,7 +22,15 @@
 .tk i{min-width:20px;padding:0 4px;font-style:normal;font-weight:700;font-size:15px;line-height:20px;text-align:center;color:var(--ground);background:var(--main)}
 .tk i.a{background:var(--assist)}.tk i.cab{background:var(--both)}.tk i.cb{background:var(--other)}
 .tkeys{display:flex;flex-wrap:wrap;gap:4px 14px}
-/* muscles worked: a solid bar for the main ones, a dashed one for those that assist */
-.tbtns.m button,.mvms button,.mvtouch>li>button,.mvoff li button{border-left:3px solid var(--main)}
-.tbtns.a button,:is(.mvms,.mvtouch,.mvoff) button.assist{border-left:3px dashed var(--assist)}
 .tstud{margin:6px 0 0;padding-left:18px;color:var(--quiet);font-size:16px}
+
+/* the note for a first visit (src/ui/welcome.ts): in the right margin over the key, away from the figure; on a narrow page above the list */
+.welcome{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.welcome p{margin:0}
+body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
+.viewport>.welcome{position:absolute;z-index:4;right:40px;top:12px;width:352px;padding:12px;background:var(--veil)}
+.stage:has(:is(.keymore,[data-nav=map])[aria-expanded=true]) .welcome{display:none} /* the body map or more settings make the key too high for both */
+@media (max-width:1319.98px){ .viewport>.welcome{right:calc(var(--side) - 12px);width:250px} }
+.panel>.welcome{margin-bottom:18px;padding:0 0 18px;border-bottom:1px solid var(--hair)}
+.panel>.welcome p{max-width:560px}
+

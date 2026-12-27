@@ -1,8 +1,6 @@
 /* Last, so that it wins: more contrast, and the forced colours of Windows contrast themes. */
 @media (prefers-contrast:more){
   :root{--veil:#0a0e17;--text:#e3e6ea;--quiet:#d3d8df;--line:#b9c0cb;--hair:#7d8694;--under:#b9c0cb}
-  .lb.back{opacity:.8}
-  .lb.dim:not(.hide){opacity:.9}
 }
 @media (forced-colors:active){
   /* chosen: drawn with fills and shadows, which are taken away here */

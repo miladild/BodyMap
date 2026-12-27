@@ -8,7 +8,7 @@ import { DATA } from './data';
 import { PARTS_NOTE, partsBasis, withParts } from '../info/parts';
 import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed, studied, STUDIES_NOTE } from './index-data';
 import { h, type Kid } from '../dom';
-import { isWide } from '../ui/layout';
+import { isWide, toHeading } from '../ui/layout';
 
 export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; connect(ex: Exercise): void }
 export interface TrainUI {
@@ -35,7 +35,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   let shown: Exercise | null = null, lit: Exercise | null = null, listTop = 0;
 
   /* ---- on the figure ---- */
-  const barName = h('b'), bar = h('div', 'trainbar', barName, h('span', 'tkeys'), btn('x', () => { api.setTrain(null); api.canvas.focus({ preventScroll: true }); api.announce('Exercise highlight cleared'); }, '×'));
+  const barName = h('b'), bar = h('div', 'trainbar', barName, h('span', 'tkeys'), btn('x', () => { api.setTrain(null); api.canvas.focus({ preventScroll: true }); api.announce('Exercise highlight cleared'); }, 'Clear'));
   bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Exercise shown on the figure'); bar.querySelector('.x')!.setAttribute('aria-label', 'Clear the exercise highlight'); bar.hidden = true;
   get('#viewport').append(bar);
   const keys = (ex: Exercise) => roles(ex).map((w, i) => h('span', 'tk', h('i', i ? 'a' : 'm', w[0].toUpperCase()), w));
@@ -59,7 +59,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   /* ---- shared pieces ---- */
   const exBtn = (ex: Exercise, from: 'card' | 'line', role?: string) => btn('', () => open(ex, from), ex.name, role && h('small', '', role));
   const named = (ex: Exercise, k: MuscleKey) => withParts(api.nameOf(k), k, new Set(ex.parts));
-  const muscleBtns = (ex: Exercise, ks: MuscleKey[], cls: string) => h('div', 'tbtns ' + cls, ...ks.map(k => btn('', b => showMuscle(k, b), named(ex, k))));
+  const muscleBtns = (ex: Exercise, ks: MuscleKey[], cls: string) => h('div', 'tbtns words ' + cls, ...ks.map(k => btn('', b => showMuscle(k, b), named(ex, k))));
   const link = (s: Source, text: string) => { const a = h('a', '', text); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
   const studies = (ids: string[]) => { const ss = sourcesOf(DATA, ids); return h('ul', 'tstud', ...ss.map((s, i) => h('li', '', link(s, citations(ss)[i]), studied(s)))); };
   const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
@@ -109,16 +109,16 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   }
   function renderDetail(ex: Exercise) {
     const title = h('h2', '', ex.name); title.tabIndex = -1;
-    const lineBtns = ex.lines.map(id => { const l = hooks.lines[id]; if (!l) return null; const b = btn('tline', () => { api.selectLine(id); hooks.selectTab('lines'); panel.scrollTop = 0; const t = get('#detail h2'); t.tabIndex = -1; t.focus({ preventScroll: true }); }, h('b', '', id), l.name); b.style.setProperty('--lc', l.color); return b; }).filter(Boolean);
+    const lineBtns = ex.lines.map(id => { const l = hooks.lines[id]; if (!l) return null; const b = btn('tline', () => { api.selectLine(id); hooks.selectTab('lines'); toHeading(get('#detail h2')); }, h('b', '', id), l.name); b.style.setProperty('--lc', l.color); return b; }).filter(Boolean);
     detail.replaceChildren(
-      h('div', 'tnav', btn('', back, '‹ All exercises'), btn('', clear, 'Clear')), title,
+      h('div', 'tnav', btn('', back, '‹ All movements'), btn('', clear, 'Clear')), title,
       h('p', 'tm', [ex.pattern, LEVELS[ex.level], ex.equipment.join(', ')].join(' · ')),
       h('div', 'playrow', btn('play', () => { light(ex); showStage(); }, 'Show on figure'), btn('frame', () => hooks.connect(ex), 'How it connects'), ...keys(ex)),
       h('div', 'kv',
         ...block('How to do it', h('ol', 'thow', ...ex.how.map(s => h('li', '', s)))), ...block('Where to feel it', para(ex.feel)), ...block('Common mistake', para(ex.avoid)),
         ...block(isStretch(ex) ? 'Stretches' : 'Main muscles', muscleBtns(ex, ex.primary, 'm')), ...block(isStretch(ex) ? 'Also stretches' : 'Assisting muscles', ex.secondary.length ? muscleBtns(ex, ex.secondary, 'a') : null),
         ex.parts?.length ? h('p', 'trefs', `${PARTS_NOTE} ${partsBasis(ex, api.nameOf)}`) : null,
-        ...block('Runs along these lines', lineBtns.length ? h('div', 'tbtns', ...lineBtns) : null, lineBtns.length ? h('p', 'trefs', 'After the Anatomy Trains model. Each line shows how well it is supported.') : null),
+        ...block('Runs along these lines', lineBtns.length ? h('div', 'tbtns words', ...lineBtns) : null, lineBtns.length ? h('p', 'trefs', 'After the Anatomy Trains model. Each line shows how well it is supported.') : null),
         ...(ex.sources?.length ? block('Related studies', h('p', 'trefs', STUDIES_NOTE), studies(ex.sources)) : [])));
     sync();
   }
@@ -136,14 +136,14 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   }
   function guideFor(k: MuscleKey, title: string): Node[] {
     const m = DATA.muscles[k], t = exercisesFor(ix, k), group = api.nameOf(k), n = t.primary.length + t.secondary.length + t.stretch.length + t.alsoStretch.length;
-    const pick = (main: Exercise[], other: Exercise[], max: number) => { const l = [...main, ...other].slice(0, max); return l.length ? h('div', 'tbtns', ...l.map(ex => exBtn(ex, 'card', roles(ex)[main.includes(ex) ? 0 : 1]))) : null; };
+    const pick = (main: Exercise[], other: Exercise[], max: number) => { const l = [...main, ...other].slice(0, max); return l.length ? h('div', 'tbtns words', ...l.map(ex => exBtn(ex, 'card', roles(ex)[main.includes(ex) ? 0 : 1]))) : null; };
     const out: Node[] = m ? [
       ...block('Attachments', m.origin && h('p', '', h('b', '', 'From '), m.origin), m.insertion && h('p', '', h('b', '', 'To '), m.insertion)),
       ...block('Nerve', para(m.nerve)), ...block('What it does', m.actions?.length ? h('ul', 'tacts', ...m.actions.map(a => h('li', '', a))) : null),
       ...block('In daily life', para(m.daily)), ...block('Feel it', para(m.feel)), ...block('Train it', para(m.train || (t.primary.length ? '' : 'Not trained directly.'))), ...block('Stretch it', para(m.stretch)), ...block('Fascial neighbours', para(m.fascia)),
     ] : [];
     out.push(...block('Trained by', pick(t.primary, t.secondary, MAX_TRAIN)), ...block('Stretched by', pick(t.stretch, t.alsoStretch, MAX_STRETCH)));
-    if (n > Math.min(MAX_TRAIN, t.primary.length + t.secondary.length) + Math.min(MAX_STRETCH, t.stretch.length + t.alsoStretch.length)) out.push(h('div', 'tbtns', btn('more', () => browseFor(group), `All ${n} exercises and stretches`)));
+    if (n > Math.min(MAX_TRAIN, t.primary.length + t.secondary.length) + Math.min(MAX_STRETCH, t.stretch.length + t.alsoStretch.length)) out.push(h('div', 'tbtns words', btn('more', () => browseFor(group), `All ${n} exercises and stretches`)));
     if (m) out.push(...refs(m.sources));
     if (out.length && group.toLowerCase() !== title.toLowerCase()) out.unshift(h('p', 'trefs', 'About the group: ' + group));
     return out;
@@ -158,7 +158,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
     const t = DATA.lines[id], pick = (ids: string[]) => ids.map(x => ix.byId.get(x)).filter((e): e is Exercise => !!e);
     const load = t ? pick(t.load) : exercisesOnLine(ix, id).filter(e => !isStretch(e)), lengthen = t ? pick(t.lengthen) : exercisesOnLine(ix, id).filter(isStretch);
     if (!t && !load.length && !lengthen.length) return null;
-    const btns = (es: Exercise[]) => es.length ? h('div', 'tbtns', ...es.map(e => exBtn(e, 'line'))) : null;
+    const btns = (es: Exercise[]) => es.length ? h('div', 'tbtns words', ...es.map(e => exBtn(e, 'line'))) : null;
     return h('div', 'kv ltrain', h('h2', '', 'Training this line'), t && para(t.idea), ...block('Load it', btns(load)), ...block('Lengthen it', btns(lengthen)), ...(t ? block('What research shows', para(t.evidence), ...refs(t.sources)) : []));
   }
 

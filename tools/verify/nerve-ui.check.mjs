@@ -40,7 +40,7 @@ export async function run() {
   const named = (what, e, all) => { for (const b of all('button, input, a', e)) if (!(b.getAttribute('aria-label') || b.textContent.trim())) bad.push(`${what}: a ${b.localName} without a name`); };
 
   /* ---- lookups and search ---- */
-  const N = await bundle(`export * from './nerve/model'; export * from './nerve/panel';`);
+  const N = await bundle(`export * from './nerve/model'; export * from './nerve/panel';`, { stub: { '../viewer': 'export const reduceMotion = false' } });
   N.useNerves(UPPER, LOWER);
   eq('supply', [N.supplyOf('Deltoid').nerves, N.supplyOf('Achilles tendon')], [['axillary'], undefined]);
   eq('muscles, own and through branches', [N.suppliedBy('radial'), N.musclesOf('radial'), N.musclesOf('sciatic'), N.musclesOf('sural')], [['Triceps brachii', 'Extensor carpi radialis longus'], ['Triceps brachii', 'Extensor carpi radialis longus', 'Extensor carpi ulnaris'], ['Biceps femoris', 'Semitendinosus'], []]);

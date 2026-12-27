@@ -4,12 +4,17 @@ import { h } from '../dom';
 export interface Option { text: string; sub: string; stay?: boolean; run(): void } // stay: the list is drawn again instead of closed (a "Show all")
 export interface Group { label: string; options: Option[] }     // label '' : no heading
 export interface Suggestions { groups: Group[]; note: string }
-export interface Combo { shut(): void; refresh(): void }        // refresh: new suggestions while the list is open
+export interface Combo {
+  shut(): void;
+  refresh(): void; // new suggestions while the list is open
+  rest(): void;    // closes the list and puts the focus in the field, without opening it again
+}
 
-/** submit: Enter without a marked suggestion. leave: Escape when the list is closed and the field empty. */
-export function combo(input: HTMLInputElement, listEl: HTMLElement, id: string, announce: (text: string, wait?: number) => void, suggestions: (q: string) => Suggestions, submit: (q: string) => void, leave?: () => void): Combo {
-  let options: Option[] = [], active = -1;
-  const shut = () => { listEl.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+/** submit: Enter without a marked suggestion. leave: Escape when the list is closed and the field empty.
+    panel: what is shown and hidden with the list, when there is more in it than the list. The focus may move into it. */
+export function combo(input: HTMLInputElement, listEl: HTMLElement, id: string, announce: (text: string, wait?: number) => void, suggestions: (q: string) => Suggestions, submit: (q: string) => void, leave?: () => void, panel: HTMLElement = listEl): Combo {
+  let options: Option[] = [], active = -1, resting = false;
+  const shut = () => { listEl.hidden = panel.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
   function pick(o: Option) {
     if (!o.stay) { shut(); o.run(); return; }
     const at = options.indexOf(o), top = listEl.scrollTop; o.run(); suggest(); listEl.scrollTop = top; if (options.length) mark(Math.min(at, options.length - 1)); // where the button was, the first of the rest is now
@@ -28,19 +33,26 @@ export function combo(input: HTMLInputElement, listEl: HTMLElement, id: string, 
       const head = h('div', 'msgrp', g.label), box = h('div', '', head, ...g.options.map(row)); head.id = `${id}g${n}`; head.setAttribute('role', 'presentation');
       box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', head.id); return [box];
     }));
-    listEl.scrollTop = 0; listEl.hidden = false; input.setAttribute('aria-expanded', 'true');
+    listEl.hidden = panel.hidden = false; listEl.scrollTop = 0; input.setAttribute('aria-expanded', 'true');
     if (q) announce([options.length && `${options.length} suggestion${options.length === 1 ? '' : 's'}${groups.length > 1 ? ': ' + groups.map(g => g.label).join(', ') : ''}`, note].filter(Boolean).join('. '), 600);
   }
   function mark(i: number) {
     active = i;
-    listEl.querySelectorAll<HTMLElement>('.msopt').forEach((o, n) => { o.setAttribute('aria-selected', String(n === i)); o.classList.toggle('on', n === i); if (n === i) (n ? o : listEl.firstElementChild ?? o).scrollIntoView({ block: 'nearest' }); }); // the first with its heading
+    listEl.querySelectorAll<HTMLElement>('.msopt').forEach((o, n) => { o.setAttribute('aria-selected', String(n === i)); o.classList.toggle('on', n === i); if (n === i && n) o.scrollIntoView({ block: 'nearest' }); });
+    if (!i) listEl.scrollTop = 0; // the first with its heading and the note
     if (i >= 0) input.setAttribute('aria-activedescendant', id + i); else input.removeAttribute('aria-activedescendant');
   }
+  function rest() { shut(); resting = true; input.focus(); resting = false; }
+  const stays = (e: FocusEvent) => { const to = e.relatedTarget as Node | null; return !!to && (to === input || panel.contains(to)); };
   input.addEventListener('input', suggest);
-  input.addEventListener('focus', suggest);
+  input.addEventListener('focus', () => { if (!resting) suggest(); });
   input.addEventListener('click', () => { if (listEl.hidden) suggest(); });
-  input.addEventListener('blur', shut);
-  listEl.addEventListener('mousedown', e => e.preventDefault()); // also on its scrollbar: the field keeps the focus
+  input.addEventListener('blur', e => { if (!stays(e)) shut(); });
+  panel.addEventListener('mousedown', e => e.preventDefault()); // also on its scrollbar: the field keeps the focus
+  if (panel !== listEl) {
+    panel.addEventListener('focusout', e => { if (!stays(e)) shut(); });
+    panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); rest(); } });
+  }
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault(); if (listEl.hidden) suggest();
@@ -51,5 +63,5 @@ export function combo(input: HTMLInputElement, listEl: HTMLElement, id: string, 
       e.preventDefault(); e.stopPropagation(); if (!listEl.hidden) shut(); else if (input.value) input.value = ''; else leave!();
     }
   });
-  return { shut, refresh() { if (listEl.hidden) return; const at = active, top = listEl.scrollTop; suggest(); if (at >= 0 && at < options.length) mark(at); listEl.scrollTop = top; } };
+  return { shut, rest, refresh() { if (listEl.hidden) return; const at = active, top = listEl.scrollTop; suggest(); if (at >= 0 && at < options.length) mark(at); listEl.scrollTop = top; } };
 }

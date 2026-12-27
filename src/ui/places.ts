@@ -2,6 +2,8 @@
 // A page is a [role=tabpanel] with the id "tab-" + place; what stands in it is drawn by the module of that place:
 //   lines src/ui/lines.ts · mus src/muscle/list.ts · nerves src/nerve/panel.ts · train src/train/index.ts · move src/movement/panel.ts ·
 //   session src/session/panel.ts · learn src/learn/index.ts
+import { isNarrow } from './layout';
+
 export type Place = 'lines' | 'mus' | 'nerves' | 'train' | 'move' | 'session' | 'learn';
 export interface PlacesHooks {
   asked(place: Place): void;               // the reader pressed the name of a place, before its page opens: what covers the page makes room
@@ -11,13 +13,14 @@ export interface Places { open(place: string): void; now(): Place }
 
 export function createPlaces(hooks: PlacesHooks): Places {
   const panel = document.querySelector<HTMLElement>('aside.panel')!, tabs = [...document.querySelectorAll<HTMLElement>('[role=tab]')], pages = [...document.querySelectorAll<HTMLElement>('[role=tabpanel]')];
-  const top: Partial<Record<Place, number>> = {}; // the pages share one scroller: each keeps its own place in it
+  const top: Partial<Record<Place, number>> = {}; // the pages share one scroller, on a narrow page the document: each keeps its own place in it
+  const scroller = (): Element => (isNarrow() && document.scrollingElement) || panel;
   const now = () => (tabs.find(t => t.getAttribute('aria-selected') === 'true') ?? tabs[0]).dataset.tab as Place;
   function open(id: string) {
-    const place = id as Place, was = now(), at = panel.scrollTop;
+    const place = id as Place, was = now(), box = scroller(), at = box.scrollTop;
     tabs.forEach(t => { const on = t.dataset.tab === place; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
     pages.forEach(p => { p.hidden = p.id !== 'tab-' + place; });
-    if (place !== was) { top[was] = at; panel.scrollTop = top[place] ?? 0; }
+    if (place !== was) { top[was] = at; box.scrollTop = top[place] ?? 0; }
     hooks.opened(place, was);
   }
   const ask = (t: HTMLElement) => { hooks.asked(t.dataset.tab as Place); open(t.dataset.tab!); };

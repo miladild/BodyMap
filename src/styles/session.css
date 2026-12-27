@@ -1,29 +1,40 @@
-/* Area d, place "My session" (src/session/panel.ts). */
-#ses-found{margin-top:10px}
+/* Area d, place "My session" (src/session/panel.ts). Rows with a rule under them; a border only around the buttons that act on the whole set. */
+label[for=ses-find]{margin-top:12px}
+#tab-session h2{margin-bottom:8px}
+#ses-body{margin-top:12px}
 #ses-found:empty,#ses-msg:empty{display:none}
+#ses-found{display:grid;gap:0}
+#ses-found button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:42px;padding:9px 0;border:0;border-bottom:1px solid var(--hair);font-size:17px}
+#ses-found button[aria-pressed=true]{background:var(--lift);box-shadow:none}
+#ses-msg{margin:10px 0 0}
 #ses-msg button{margin-left:8px}
 .seslist,.seslines,.sesgap ul{list-style:none;margin:0;padding:0}
-.seslist{margin-bottom:12px}
-.seslist li{display:flex;border-bottom:1px solid var(--hair)}
-.seslist button{min-height:42px;padding:4px 0}
-.seslist button:hover{background:var(--lift)}
-.seslist .ses-ex{flex:1;min-width:0;text-align:left}
-.seslist .ses-rm{flex:none;min-width:44px;text-align:center}
-.seslist small{margin-left:8px;color:var(--quiet)}
-.seslines{display:grid;gap:10px;margin-bottom:10px}
-.seslines li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;padding-left:10px;border-left:3px solid var(--lc)}
-.seslines li:is(.assist,.stretch){border-left-style:dashed}
-.seslines li.none{border-left-color:var(--hair)}
-.seslines li.none b{color:var(--quiet);font-weight:400}
-.seslines small{flex-basis:100%;color:var(--quiet)}
-.sesline{min-height:34px;text-decoration:underline;text-decoration-color:var(--lc);text-underline-offset:4px}
-.sesline[aria-pressed=true]{font-weight:700;text-decoration-thickness:3px}
+.seslist li{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--hair)}
+.seslist li:hover{background:var(--lift)}
+.seslist button{min-height:42px;padding:4px 0;line-height:1.25}
+.seslist button:hover{text-decoration:underline;text-underline-offset:4px}
+.seslist .ses-ex{flex:1;min-width:0;text-align:left;font-weight:500}
+.seslist .ses-rm{flex:none;color:var(--text);font-size:16px}
+.seslist small{margin-left:8px;font-weight:400;color:var(--quiet)}
+/* a line: its letters in its colour, as in the place "Lines" */
+.seslines li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 10px;padding:4px 0 8px;border-bottom:1px solid var(--hair);font-size:1em}
+.seslines small{grid-column:1/-1;padding-left:52px;color:var(--quiet)}
+.sesline{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;min-height:34px;align-items:baseline;text-align:left;line-height:1.25}
+.sesline b{color:var(--lc)}
+.sesline span{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.sesline:hover span{text-decoration-color:currentColor}
+.seslines li.none .sesline span{color:var(--quiet)}
+.seslines li .sesline[aria-pressed=true] span{color:var(--bright);font-weight:700;text-decoration:underline 3px var(--lc)}
 .sesrow{margin:8px 0}
 .sesrow .w{display:block;color:var(--quiet)}
 #ses-body h4{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 0 4px}
 #ses-body h4 span{font-weight:400;color:var(--quiet)}
-.sesgap ul{display:grid;gap:10px}
-.sesgap small{display:block;margin-top:3px;color:var(--quiet)}
-.sesgap .add{margin-right:8px;font-weight:700}
-.sesoffer{margin-bottom:12px;padding:12px;border:1px solid var(--line)}
-@media (pointer:coarse),(max-width:699.98px){ .seslist button,.sesline{min-height:44px} }
+/* what could be added: words, not boxes */
+.sesgap ul{display:grid;gap:6px}
+.sesgap button{min-height:32px;padding:4px 0;border:0;font-size:17px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.sesgap button:hover{text-decoration-color:currentColor}
+.sesgap small{display:block;color:var(--quiet)}
+.sesoffer{margin:12px 0;padding:12px 0 2px;border:solid var(--line);border-width:1px 0}
+.seslink{display:block;margin:10px 0;font-weight:700;color:var(--bright)}
+.seslink input{font-weight:400}
+@media (pointer:coarse),(max-width:699.98px){ #ses-found button,.seslist button,.sesline,.sesgap button,#ses-msg button{min-height:44px} .seslist .ses-rm{min-width:60px;text-align:right} }

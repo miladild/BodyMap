@@ -12,7 +12,7 @@ import { figure } from './figure';
 import { clearProgress, loadProgress, noProgress, remembers, saveProgress } from './progress';
 import { depthQuestion, exerciseQuestion, muscleQuestion, ROUND, stationQuestion } from './quiz';
 import { h, type Kid } from '../dom';
-import { isNarrow } from '../ui/layout';
+import { showFacts } from '../ui/layout';
 
 export interface LearnHooks { lines: readonly Line[]; train: TrainUI; muscleText(k: MuscleKey): string } // muscleText: the card sentence of content.json
 export interface LearnUI { tab(on: boolean): void; open(line: LineId, step: number): void } // the tab was opened or left: the figure is the quiz's or the tour's only while it is open
@@ -33,7 +33,7 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
   /* ---- shared ---- */
   // live: a step or question is open (narrow pages then give the figure less room); hide: names on the figure would give the answer away
   function mode(live: boolean, hide = false) { body.classList.toggle('lq-live', live); body.classList.toggle('lq-hide', hide); }
-  function toStage() { if (isNarrow()) get('#stage').scrollIntoView({ block: 'start' }); else get('aside.panel').scrollTop = 0; }
+  function toStage() { showFacts(); get('aside.panel').scrollTop = 0; } // narrow: the figure stays, the step or question begins right under it
   function unlight() { const ours = lit && !hooks.train.lit() && !api.chain() && !api.comparing(); lit = false; if (ours) api.setTrain(null); }
   function take(line: LineId | null) { putBack ??= api.keepFigure(); toured = line; }
   function giveBack() { unlight(); const back = putBack, line = toured; putBack = toured = null; back?.(line); }
@@ -51,9 +51,9 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
     const kept = saved.best || done || saved.toured.length || Object.keys(saved.at).length;
     body.replaceChildren(
       h('div', 'ph', h('h2', '', 'Learn')),
-      h('div', 'kv', ...block('Quiz', h('div', 'tbtns', ...KINDS.map(([id, label, start]) => { const b = btn('', start, label); b.dataset.quiz = id; return b; })), score()),
+      h('div', 'kv', ...block('Quiz', h('div', 'tbtns lkinds', ...KINDS.map(([id, label, start]) => { const b = btn('', start, label); b.dataset.quiz = id; return b; })), score()),
         ...block('Tour a fascial line', h('p', '', 'Step along a line, one station at a time. At the right: how far a 2016 review of dissection studies supports the line.'), h('div', 'tbtns lcol', ...lines)),
-        ...(kept ? [h('div', 'tbtns', btn('', reset, 'Reset score and tour places'))] : [])));
+        ...(kept ? [btn('mvall', reset, 'Reset score and tour places')] : [])));
     if (focus) body.querySelector<HTMLElement>(`[data-line="${focus}"], [data-quiz="${focus}"]`)?.focus();
   }
   function reset() {
@@ -63,9 +63,9 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
   /* ---- tour ---- */
   function tour(line: Line, start: number, look = false) { // look: only to see a station, after a question; the place in the tour stays until the reader steps on
     let i = start; const n = line.st.length;
-    const where = h('p', 'tm'), title = h('h2'), text = h('div', 'kv'); title.tabIndex = -1;
+    const where = h('p', 'tm'), lineName = h('span', 'lname', line.name), title = h('h2'), text = h('div', 'kv'); title.tabIndex = -1; lineName.style.setProperty('--lc', line.color);
     const prev = btn('', () => { if (i) { i--; look = false; show(); } }, '‹ Previous'), next = btn('', () => { if (i < n - 1) { i++; look = false; show(); } else { delete saved.at[line.id]; if (!saved.toured.includes(line.id)) saved.toured.push(line.id); saveProgress(saved); home(line.id); } });
-    body.replaceChildren(h('div', 'tnav', btn('', () => home(line.id), '‹ All lines'), h('span', 'tm', line.name)), h('div', 'tnav', prev, next), where, title, text);
+    body.replaceChildren(h('div', 'tnav', btn('', () => home(line.id), '‹ All lines'), lineName), h('div', 'tnav', prev, next), where, title, text);
     unlight(); mode(true);
     resume = () => { if (away()) return; take(line.id); api.tourStation(line.id, i); };
     function show() {
@@ -74,7 +74,7 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
       const [name, note] = line.st[i], keys = STATION_KEYS[line.id]?.[i]?.[1] ?? [];
       api.views?.seen({ kind: 'learn', id: line.id, step: i });
       where.textContent = `Station ${i + 1} of ${n}`; title.textContent = name;
-      text.replaceChildren(h('p', '', note), ...block('Muscles and tissue here', ...(keys.length ? keys.map(tissue) : [h('p', '', 'No muscle is named for this station; it is a landmark on the line.')])),
+      text.replaceChildren(h('p', 'say', note), ...block('Muscles and tissue here', ...(keys.length ? keys.map(tissue) : [h('p', '', 'No muscle is named for this station; it is a landmark on the line.')])),
         ...(keys.length ? exercises(line.id, keys) : []), ...block('How sure is this?', evidence(line), h('p', 'trefs', CAVEATS.model)));
       toStage(); setTimeout(() => resume?.()); // after the figure has its new size
     }
@@ -151,7 +151,7 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
       after.append(h('p', '', h('b', '', ok ? 'Right: ' : 'Not this one. The answer: '), `${q.choices[q.answer]}.`), ...told.filter(e => !press(e)), ...(done === ROUND ? [h('p', '', h('b', '', `Round finished: ${right} of ${ROUND}.`))] : []));
       then.append(...told.filter(press).flatMap(e => [...e.children]), btn('frame', q.again, done === ROUND ? 'New round' : 'Next question'));
     }, label));
-    body.replaceChildren(h('div', 'tnav', btn('', () => home(q.kind), '‹ Back'), h('span', 'tm', 'Quiz')), title, h('div', 'lchoices', ...choices), ...(q.extra ? [q.extra] : []), after, then, tally);
+    body.replaceChildren(h('div', 'tnav', btn('', () => home(q.kind), '‹ Back'), h('span', 'tm', `Question ${done + 1} of ${ROUND}`)), title, h('div', 'lchoices', ...choices), ...(q.extra ? [q.extra] : []), after, then, tally);
     mode(!!q.figure, !!q.figure); if (q.figure) toStage(); else get('aside.panel').scrollTop = 0;
     title.focus({ preventScroll: true });
   }

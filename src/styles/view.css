@@ -1,40 +1,86 @@
-/* Area e: how the figure is seen and drawn. The words under the feet, the key, zoom and body map (src/ui/view-controls.ts, src/nav/), messages over the figure. */
+/* Area e: how the figure is seen and drawn. The words under the feet, the key, zoom and body map (src/ui/view-controls.ts, src/nav/), the caption over the figure. */
 .seg,.nav-seg,.ticks{display:flex;flex-wrap:wrap;gap:0 14px}
 :is(.seg,.nav-seg) button{min-height:30px;color:var(--text);border-bottom:2px solid transparent}
 :is(.seg,.nav-seg) button:hover:not(:disabled,[aria-disabled=true]){color:var(--bright);border-bottom-color:var(--under)}
 :is(.seg button[aria-pressed=true],.nav-seg button[aria-expanded=true]){color:var(--bright);border-bottom-color:var(--bright)}
-.camrow{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);max-width:100%;padding:0 10px}
-.camrow .seg{flex-wrap:nowrap;gap:22px}
-.camrow button{min-height:44px;white-space:nowrap;text-shadow:0 0 3px var(--ground),0 0 6px var(--ground)}
+/* they stand under the picture, not over the feet */
+.camrow{position:absolute;z-index:4;left:50%;bottom:8px;transform:translateX(-50%);max-width:100%;padding:0 10px}
+.camrow .seg{flex-wrap:nowrap;gap:22px;width:max-content;padding:0 12px}
+.camrow button{min-height:44px;white-space:nowrap}
 
-.key{z-index:5;overflow:auto;background:var(--veil)}
-.key h2{font-size:17px;margin-bottom:6px}
-.krow{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 12px;align-items:baseline}
+/* the key: short lines, because it lies over the figure too. What is chosen once stands behind "More settings" */
+.key{z-index:5;overflow:auto;background:var(--veil);font-size:16px}
+.keyhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ground)}
+.key h2{font-size:17px}
+.keyx,.keymore{min-height:28px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+:is(.keyx,.keymore):hover{text-decoration-color:currentColor}
+:is(.keyx,.keymore):active,.key :is(.seg,.nav-seg) button:active:not(:disabled,[aria-disabled=true]){background:var(--hair)}
+.controls{display:flex;flex-direction:column}
+.krow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:0 12px;align-items:baseline}
 .ctl-label{color:var(--quiet)}
-.ticks{display:grid}
-.ticks label{display:flex;align-items:center;gap:9px;min-height:30px;color:var(--bright)}
-#peel{gap:0 5px}
-#peel :is(#peel-prev,#peel-next){min-width:20px;font-size:20px}
+.key :is(.seg,.nav-seg) button{min-height:28px;text-align:left}
+.ticks label{display:flex;align-items:center;gap:8px;min-height:28px;color:var(--bright)}
+.key #peel{gap:0 4px}
+.key #peel button{min-width:24px;text-align:center}
+#peel :is(#peel-prev,#peel-next){font-size:20px;line-height:1}
+.keymore{align-self:flex-start;text-align:left}
+.keymore::before{content:"+";display:inline-block;width:14px}
+.keymore[aria-expanded=true]::before{content:"−"}
+.keymore[aria-expanded=false]+.keyrare{display:none}
 .keyopen{z-index:5;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--ground)}
 .keyopen:hover,.keyopen[aria-expanded=true]{background:var(--lift);border-color:var(--bright)}
 
-.nav-map{display:grid;grid-template-columns:120px minmax(0,1fr);gap:0 12px;align-items:start}
-.nav-turn{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:36px}
-.nav-turn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.4}
-.nav-fig{display:block;width:120px;height:210px}
+/* zoom, views and the body map, at the end of the key */
+.nav{display:flex;flex-direction:column}
+.nav-btns{display:flex;flex-wrap:wrap;gap:0 14px}
+.nav-map{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:4px 12px;padding:6px 0;scroll-margin:48px 0 8px}
+.nav-fig{grid-area:1/1/3/2;display:block;width:120px;height:210px}
+.nav-turn{grid-area:1/2;justify-self:start;min-height:28px;text-align:left;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.nav-turn:hover{text-decoration-color:currentColor}
+.nav-turn:active{background:var(--hair)}
+.nav-name{grid-area:2/2;color:var(--quiet)}
+.nav-name.hint{color:var(--bright)}
 .nav-r{fill:var(--under);stroke:var(--ground);stroke-width:2.4;cursor:pointer;outline:none}
 .nav-r:hover{fill:var(--quiet)}
 .nav-r[aria-current]{fill:var(--chosen)}
 .nav-r:focus-visible{fill:var(--bright);stroke:var(--chosen);stroke-width:4}
-.nav-name{color:var(--quiet)}
-.nav-name.hint{color:var(--bright)}
 
-.caption{position:absolute;z-index:4;left:50%;bottom:64px;transform:translateX(-50%);width:max-content;max-width:min(560px,92%);padding:8px 14px;background:var(--veil);border:1px solid var(--hair);opacity:0;pointer-events:none;transition:opacity .2s}
-.caption.on{opacity:1}
+/* the key grows upwards on a wide page: what opens goes above its button, which stays under the pointer */
+.nav-map{order:-1}
+.keyrare{order:1}
+.keymore{order:2}
+.krow:has(#nav-here)>.ctl-label{align-self:end}
+/* the wide page on which the key stands by itself (layout.css): closed, its button comes back */
+@media (min-width:1320px) and (min-height:760px){
+  .key.away{display:none}
+  .stage:has(.key.away) .keyopen{display:block}
+}
+/* tablet and phone: the key opens under the figure, over the facts, so that the figure shows what changes. On a low screen it covers part of it */
+@media (max-width:1079.98px){
+  .stage .key.on{--bar:0px;left:0;right:0;width:auto;top:min(var(--top) + var(--fig),100dvh - var(--bar) - 260px);bottom:var(--bar);max-height:none;padding:0 var(--side) 16px;border-width:1px 0 0}
+  .key{font-size:17px}
+  :is(.nav-map,.keyrare,.keymore){order:0}
+  .krow:has(#nav-here)>.ctl-label{align-self:baseline}
+  .krow{grid-template-columns:86px minmax(0,1fr)}
+}
+@media (min-width:700px) and (max-width:1079.98px){ /* the settings at the left, getting around at the right */
+  .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(7,auto) 1fr;gap:0 40px}
+  .controls>*{grid-column:1}
+  .controls>.krow:has(#nav-here){grid-area:1/2/-1/3}
+  .keymore{justify-self:start}
+}
+@media (max-width:699.98px){
+  .stage .key.on{--bar:58px} /* the places */
+  .stage .camrow .seg{gap:6px;padding:0 6px}
+}
+
+.caption{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:min(560px,92%);padding:8px 14px;background:var(--veil);border:1px solid var(--hair);display:none;pointer-events:none}
+.caption.on{display:block}
 .caption b{margin-right:6px;color:var(--lc)}
 .caption em{margin-left:6px;font-style:normal;color:var(--bright)}
-.welcome{position:absolute;z-index:4;left:50%;bottom:64px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;width:max-content;max-width:min(560px,92%);padding:12px 14px;background:var(--ground);border:1px solid var(--line)}
-.welcome p{margin:0}
-.welcome button{flex:none}
-body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
-@media (pointer:coarse),(max-width:699.98px){ :is(.seg,.nav-seg) button,.ticks label,.nav-turn{min-height:44px;min-width:32px} .nav-fig{width:150px;height:264px} .nav-map{grid-template-columns:150px minmax(0,1fr)} }
+@media (pointer:coarse),(max-width:699.98px){
+  :is(.seg,.nav-seg) button,.key :is(.seg,.nav-seg) button,.key #peel button,.ticks label,.nav-turn,.keyx,.keymore{min-width:44px;min-height:44px}
+  .krow:has(#peel){grid-template-columns:minmax(0,1fr)} /* seven buttons for a finger need the whole line */
+  .key #peel{gap:0 2px}
+  .nav-fig{width:150px;height:264px}
+}

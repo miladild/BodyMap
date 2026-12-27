@@ -137,9 +137,9 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
   }
   function linkBox() {
     if (!linkText) return null;
-    const box = keyed(h('input', 'sescopy'), 'link'); box.type = 'text'; box.readOnly = true; box.value = linkText; box.setAttribute('aria-label', 'Link to this session');
+    const box = keyed(h('input', 'sescopy'), 'link'); box.type = 'text'; box.readOnly = true; box.value = linkText;
     box.addEventListener('focus', () => box.select?.());
-    return box;
+    return h('label', 'seslink', 'Link to this session', box);
   }
 
   /* ---------------- what is covered ---------------- */
@@ -167,14 +167,13 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
     return muscles.length ? `One worked muscle lies on it: ${on}` : 'No worked muscle lies on it';
   }
   const lineList = (c: Coverage) => h('ul', 'seslines', ...hooks.lines.map(l => {
-    const s = c.lines.get(l.id)!, name = keyed(btn('sesline', () => tapLine(l), h('b', '', l.name)), 'line-' + l.id);
+    const s = c.lines.get(l.id)!, name = keyed(btn('sesline', () => tapLine(l), h('b', '', l.id), h('span', '', l.name)), 'line-' + l.id);
     name.dataset.line = l.id; name.setAttribute('aria-pressed', String(drawnLine() === l.id));
     const li = h('li', s.status, name, h('span', 'ev ' + (l.ev === 'moderate' ? 'partial' : l.ev), EVIDENCE_LABEL[l.ev]), h('small', '', lineWords(s))); li.style.setProperty('--lc', l.color); return li;
   }));
   function suggestion(s: Suggestion, key: string) {
     const list = (ks: MuscleKey[]) => ks.map(api.nameOf).join(', ');
-    const b = keyed(btn('', () => add(s.ex), h('span', 'add', '+'), s.ex.name), key); b.setAttribute('aria-label', `Add ${s.ex.name}`);
-    return h('li', '', b, h('small', '', [s.main.length && `New as main: ${list(s.main)}`, s.assist.length && `New as assisting: ${list(s.assist)}`].filter(Boolean).join('. ') || 'Adds no new muscle'));
+    return h('li', '', keyed(btn('', () => add(s.ex), `Add ${s.ex.name}`), key), h('small', '', [s.main.length && `New as main: ${list(s.main)}`, s.assist.length && `New as assisting: ${list(s.assist)}`].filter(Boolean).join('. ') || 'Adds no new muscle'));
   }
 
   function render(said = '') {
@@ -183,7 +182,8 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
     if (sheet.hidden) { due = said || ' '; return; } // drawn when it is opened
     due = ''; const c = coverage(ids, data), ex = asExercise(c);
     msg.replaceChildren(...(said.trim() ? [h('span', '', said)] : []), ...(before ? [keyed(btn('mvall', () => change(before!, 'Restored.', false), 'Undo'), 'undo')] : []));
-    if (!ids.length) { body.replaceChildren(...[offerBox(), h('p', 'mvnote', 'Nothing added yet. Search above, or use “+ My session” in a movement result.')].filter((k): k is NonNullable<typeof k> => !!k)); return; }
+    if (!ids.length) { body.replaceChildren(...[offerBox(), h('p', '', 'Nothing added yet. Search above, use “+ My session” in a movement result, or start with one of these.'),
+      h('div', 'sesgap', h('ul', '', ...c.missing.map(m => h('li', '', keyed(btn('', () => add(m.suggestions[0].ex), `Add ${m.suggestions[0].ex.name}`), 'gap-' + m.suggestions[0].ex.id), h('small', '', m.pattern)))))].filter((k): k is NonNullable<typeof k> => !!k)); return; }
     const of = (s: MuscleStatus) => [...c.muscles.values()].filter(x => x === s).length;
     const stretches = c.chosen.filter(e => e.pattern === 'Mobility').length;
     body.replaceChildren(...[
@@ -191,7 +191,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
       h('h3', '', `Movements (${ids.length})`),
       h('ul', 'seslist', ...c.chosen.map(ex => h('li', '',
         keyed(btn('ses-ex', () => train.open(ex), ex.name, h('small', '', ex.pattern)), 'ex-' + ex.id),
-        (() => { const b = keyed(btn('ses-rm', () => remove(ex), '×'), 'rm-' + ex.id); b.setAttribute('aria-label', `Remove ${ex.name}`); return b; })()))),
+        (() => { const b = keyed(btn('ses-rm', () => remove(ex), 'Remove'), 'rm-' + ex.id); b.setAttribute('aria-label', `Remove ${ex.name}`); return b; })()))),
       h('div', 'playrow', keyed(btn('frame', () => { show(); train.showStage(); }, 'Show on figure'), 'show'), keyed(btn('frame', () => change([], 'Cleared.', true), 'Clear all'), 'clear'), shareable() && keyed(btn('frame', () => void copyLink(), 'Copy link'), 'copy')),
       linkBox(),
       stretches > 0 && h('p', 'mvnote', stretches === ids.length ? 'Only mobility exercises: the figure shows what they stretch.' : 'Mobility exercises stretch their muscles; on the figure and in the counts below those are not worked.'),
@@ -200,7 +200,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
       c.parts.length > 0 && h('p', 'mvnote', PARTS_NOTE),
       ...areas(c),
       ...(ex && hooks.nerves?.(ex, show) || []),
-      h('h3', '', 'Fascial lines'), h('p', 'mvnote', 'Tap a line to draw it over your session on the figure.'), lineList(c), h('p', 'mvnote', 'The badge is the evidence for the line itself. The lines are the Anatomy Trains model, not settled anatomy, and which exercise is listed for which line is this atlas’s own judgement.'),
+      h('h3', '', 'Fascial lines'), h('p', 'mvnote', 'Tap a line to draw it over your session on the figure.'), lineList(c), h('p', 'mvnote', 'The words beside a line say how well studies support the line itself. The lines are the Anatomy Trains model, not settled anatomy, and which exercise is listed for which line is this atlas’s own judgement.'),
       h('h3', '', 'Movement patterns not in the set'),
       h('p', 'mvnote', 'Each exercise counts under one pattern. Suggestions go by the muscles that an exercise would add, not counting the head and neck.'),
       ...(c.missing.length ? c.missing.map(m => h('div', 'sesgap', h('h4', '', m.pattern), h('ul', '', ...m.suggestions.map(s => suggestion(s, `gap-${s.ex.id}`)))))

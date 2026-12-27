@@ -13,6 +13,7 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 import { h, type Kid } from '../dom';
+import { toHeading } from '../ui/layout';
 import { combo, type Group, type Option, type Suggestions } from '../search/combo';
 import type { MovementHit } from '../search/find';
 
@@ -91,7 +92,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     const field = h('input'); field.type = 'search'; field.id = 'mv-cmp-q'; field.autocomplete = 'off'; field.spellcheck = false; field.placeholder = 'Second movement, e.g. push up';
     for (const [k, v] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-expanded', 'false'], ['aria-controls', 'mv-cmp-list']]) field.setAttribute(k, v);
     const list = h('div', 'mslist'); list.id = 'mv-cmp-list'; list.hidden = true; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Movements to compare with');
-    const name = h('label', 'sr', `Compare ${a.name} with`); name.htmlFor = field.id;
+    const name = h('label', 'flabel', `Compare ${a.name} with`); name.htmlFor = field.id;
     const wrap = h('div', 'mvpick', name, h('div', 'msfield', field), list); wrap.hidden = true;
     const close = () => { wrap.hidden = true; open.setAttribute('aria-expanded', 'false'); field.value = ''; };
     const open = btn('frame', () => {
@@ -135,7 +136,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
 
   const key = (cls: string, letter: string, ...text: Kid[]) => h('span', 'tk', h('i', cls, letter), ...text);
   const cmpBar = h('div', 'trainbar cmpbar', h('span', 'tkeys', key('ca', 'A', 'only'), key('cab', 'AB', 'both'), key('cb', 'B', 'only')),
-    btn('x', () => { if (current) choose(current, query, others); api.canvas.focus({ preventScroll: true }); }, '×'));
+    btn('x', () => { if (current) choose(current, query, others); api.canvas.focus({ preventScroll: true }); }, 'Leave'));
   cmpBar.setAttribute('role', 'group'); cmpBar.querySelector('.x')!.setAttribute('aria-label', 'Leave the comparison'); cmpBar.hidden = true;
   get('#viewport').append(cmpBar);
 
@@ -171,7 +172,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   };
   const tagParts = (b: HTMLElement, parts: readonly string[]) => { const mine = parts.filter(x => x.startsWith(b.dataset.k + '.')); if (mine.length) b.dataset.parts = mine.join(' '); };
   const muscles = (ws: WorkedMuscle[]) => h('span', 'mvms', ...ws.map(w => muscle(w.key, w.role)));
-  const exButtons = (ids: string[]) => h('div', 'tbtns', ...ids.filter(id => byId.has(id)).map(id => btn('', () => choose(byId.get(id)!, query, others), byId.get(id)!.name)));
+  const exButtons = (ids: string[]) => h('div', 'tbtns words',...ids.filter(id => byId.has(id)).map(id => btn('', () => choose(byId.get(id)!, query, others), byId.get(id)!.name)));
 
   let pointed = false; // a click or tap also moves the focus; only the keyboard's focus lights, or a muscle would stay green after "Show all"
   document.addEventListener('pointerdown', () => { pointed = true; }, true); document.addEventListener('keydown', () => { pointed = false; }, true);
@@ -247,8 +248,8 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
         const g = h('div', 'mvlines', word && h('span', '', word), ...tabs); g.setAttribute('role', 'group'); g.setAttribute('aria-label', word || 'Fascial line'); out.push(g);
       }
     }
-    const full = btn('mvline', () => { api.selectLine(l.id); hooks.selectTab('lines'); panel.scrollTop = 0; const t = get('#detail h2'); t.tabIndex = -1; t.focus({ preventScroll: true }); }, 'Open line');
-    full.title = 'Open it in the Lines tab'; full.setAttribute('aria-label', `Open the ${l.name}`);
+    const full = btn('mvline', () => { api.selectLine(l.id); hooks.selectTab('lines'); toHeading(get('#detail h2')); }, 'Open the line');
+    full.title = 'Its own page, under Lines'; full.setAttribute('aria-label', `Open the line: ${l.name}`);
     const head = h('div', 'mvhead', h('b', '', l.name), h('span', 'ev ' + EV_CLASS[l.evidence], l.evidenceLabel)); head.style.setProperty('--lc', l.color);
     const chain = h('ol', 'mvchain', ...l.stations.map(s => station(l, s, r.stretch))); chain.style.setProperty('--lc', l.color);
     const at = stepper = { go: btn('go', () => walk(firstWorked(l)), 'Walk the chain'), prev: btn('', () => stepBy(-1), '‹ Previous'), next: btn('', () => stepBy(1), 'Next ›'), at: h('span', 'mvat') };
@@ -286,14 +287,14 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
       workedBlock(r?.mainLabel || (stretch ? 'Mainly stretched' : 'Main muscles'), ex.primary, 'main'),
       workedBlock(r?.assistLabel || (stretch ? 'Also stretched' : 'Assisting muscles'), ex.secondary, 'assist'),
       ex.parts?.length ? h('p', 'mvnote', `${PARTS_NOTE} ${partsBasis(ex, api.nameOf)}`) : null,
-      ...movesSection(ex),
-      ...(hooks.nerves?.(ex, show) ?? []),
-      ...(r ? [...touchSection(ex), ...chainSection(r)] : [h('h3', '', 'How they connect'), h('p', 'mvnote', api.V ? 'This is worked out from the 3D model. It appears once the figure has loaded.' : 'This is worked out from the 3D model, which is not available here.')]),
       h('h3', '', 'How to do it'), h('ol', 'thow', ...ex.how.map(s => h('li', '', s))),
       h('h3', '', stretch ? 'Where to feel the stretch' : 'Where to feel it'), h('p', '', ex.feel),
       h('h3', '', 'Avoid'), h('p', '', ex.avoid),
+      ...movesSection(ex),
+      ...(hooks.nerves?.(ex, show) ?? []),
+      ...(r ? [...touchSection(ex), ...chainSection(r)] : [h('h3', '', 'How they connect'), h('p', 'mvnote', api.V ? 'This is worked out from the 3D model. It appears once the figure has loaded.' : 'This is worked out from the 3D model, which is not available here.')]),
       ...(ex.sources?.length ? [h('h3', '', 'Related studies'), h('p', 'trefs', STUDIES_NOTE), studies(ex.sources)] : []),
-      h('div', 'playrow', btn('frame', () => train.open(ex), 'Open in the Train tab')),
+      h('div', 'playrow', btn('frame', () => train.open(ex), 'Open in Movements')),
     ].filter((k): k is HTMLElement => !!k));
     sync();
   }
@@ -362,7 +363,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   }
   function renderCompare() {
     const a = current!, b = other!, c = comparison();
-    const title = h('h2', '', `${a.name} vs ${b.name}`); title.tabIndex = -1;
+    const title = h('h2', 'two', `${a.name} vs ${b.name}`); title.tabIndex = -1;
     const [again, pickB] = picker(a, 'Change B');
     const stretched = [a, b].filter(ex => ex.pattern === 'Mobility');
     body.replaceChildren(...[
@@ -412,11 +413,11 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     const missing = missingMovement(q, ALIASES);
     if (shownHere() || api.comparing()) api.setTrain(null); // the figure must not look like an answer
     other = current = result = focus = stepper = null; query = q; others = []; api.light(null);
-    const title = h('h2', '', missing ? `“${missing.name}” is not in the atlas` : `Nothing matches “${q}”`); title.tabIndex = -1;
+    const title = h('h2', 'two', missing ? `“${missing.name}” is not in the atlas` : `Nothing matches “${q}”`); title.tabIndex = -1;
     body.replaceChildren(...[title,
       h('p', 'mvnote', missing ? missing.note : 'Try the name of a movement (row, hinge, plank), a muscle (soleus, lats), a nerve or root level (radial, C6), a fascial line (Spiral Line), a fascia (plantar fascia) or a bone (scapula).'),
       h('h3', '', missing ? 'Closest in the atlas' : 'For example'),
-      missing ? exButtons(missing.closest) : h('div', 'tbtns', ...EXAMPLES.map(x => btn('', () => submit(x), x))),
+      missing ? exButtons(missing.closest) : h('div', 'tbtns words',...EXAMPLES.map(x => btn('', () => submit(x), x))),
     ]);
     sync(); reveal(); api.announce(title.textContent!);
   }

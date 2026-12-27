@@ -2,8 +2,8 @@
 
 An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers' *Anatomy Trains* model. It runs as a Windows desktop app (.NET MAUI), a Blazor web app and a plain static site. All three show the same three.js page from `src/`.
 
-- **Fascia connection map:** the figure opens with all 11 myofascial lines drawn over the muscles, each in its own colour, with a dot at every station and its name beside the figure. **Fascia map** above the figure hides it, and brings it back from any muscle, nerve or movement.
-- **Fascial lines:** select one line and watch it glow through its muscles, with stations, evidence badges and a play-through.
+- **Fascia connection map:** the figure opens with all 11 myofascial lines drawn over the muscles, each in its own colour, with a dot at every station and its name beside the figure. **Fascia map** in the key hides it, and brings it back from any muscle, nerve or movement.
+- **Fascial lines:** select one line and watch it glow through its muscles, with stations, how well studies support it and a play-through.
 - **Muscles:** browse, isolate or focus any of 207 muscles. Each card has a guide with attachments, nerve, actions, training, stretching and fascial neighbours.
 - **Nerves:** 54 nerves, plexuses and parts of the cord, drawn through the muscles and fascia they belong to. From a nerve you see its muscles, its way to the spinal cord and the fascial lines of those muscles; from a muscle, a line or a movement you see its nerves, lit together on the figure. The courses are schematic: the model has no nerves.
 - **Training:** 113 exercises and stretches. Opening one lights up the muscles it targets; every line lists what loads it, what lengthens it and what research shows.
@@ -31,7 +31,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 | Front, back, left, right, three-quarter | words under the feet | words under the feet | `1` to `5` |
 | Peel layers | “Taken off” in the key | “Taken off” in the key | `[` `]` |
 
-The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app. **Smooth motion** below the figure decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
+The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app. **Smooth** (“Motion” in the key, under “More settings”) decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
 
 **Back and Forward** go through the muscles, movements, lines, tour stations and the session you opened. **☆ Favourite** on a muscle or movement keeps it in the browser; an empty search box lists favourites and recent views. **Links:** the address names what is shown, for example `#muscle=soleus&side=L`, `#movement=bench-press`, `#line=SBL`, `#nerve=radial` or `#session`, so a bookmark or a reload opens it again. `#session` alone opens the reader’s own set; **Copy link** in My session makes a link that carries your movements (`#session=back-squat,deadlift`). Opening one never overwrites a saved set: the reader chooses to add, replace or ignore.
 

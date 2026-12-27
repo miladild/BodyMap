@@ -43,10 +43,15 @@
 .nav-help{position:fixed;z-index:45;left:50%;top:50%;transform:translate(-50%,-50%)}
 .about h2,.nav-help h2{font-size:32px;font-weight:300;line-height:1.1;margin:0 70px 12px 0}
 .about h3{margin:16px 0 4px;font-size:17px}
-.about-body{position:relative}
-.about-x,.nav-help .x{position:absolute;right:22px;top:16px;min-height:44px;min-width:44px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+/* "Close" stays in reach while the text scrolls */
+.about-x,.nav-help .x{position:sticky;top:8px;z-index:1;float:right;background:var(--ground);min-height:44px;min-width:44px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.nav-help .x{top:-14px} /* its own padding counts here */
 :is(.about-x,.nav-help .x):hover{text-decoration-color:currentColor}
 .nav-help table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.35}
 .nav-help :is(th,td){text-align:left;vertical-align:top;padding:5px 10px 5px 0;border-bottom:1px solid var(--hair)}
 .nav-help tbody th{font-weight:500;color:var(--bright)}
+.nav-help thead th{color:var(--quiet);font-weight:400}
 .nav-help p{margin:12px 0 0;color:var(--quiet)}
+@media (max-width:699.98px){ .about-body,.nav-help{padding:16px 18px} .nav-help{inset:0;transform:none;width:auto;max-height:none;border:0} } /* the help is longer than what is free between header and bar: it takes the whole page */
+@media (max-width:699.98px) and (pointer:coarse){ .nav-help :is(.m,.k){display:none} }
+@media (max-width:699.98px) and (pointer:fine){ .nav-help .t{display:none} }

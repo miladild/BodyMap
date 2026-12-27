@@ -1,23 +1,33 @@
-/* Area d, place "Muscles" (src/muscle/list.ts). */
+/* Area d, place "Muscles" (src/muscle/list.ts). .mkey, .mreg and .lv are used by other places too. */
 .mkey{margin:8px 0;color:var(--quiet);font-size:15px}
+.mlist{max-width:560px}
 .mreg{display:flex;justify-content:space-between;margin:18px 0 2px;font-size:17px}
 .mreg span{font-weight:400;color:var(--quiet)}
+.mlist .mreg{justify-content:flex-start;gap:8px;margin-top:20px;padding-bottom:4px;border-bottom:1px solid var(--hair)}
+.mlist .mcols+.mreg{margin-top:0}
 .mrows,.nim{list-style:none;margin:0;padding:0}
-.mrow{display:grid;grid-template-columns:minmax(0,1fr) 26px 40px 34px 34px 34px;align-items:center;border-bottom:1px solid var(--hair)}
+/* name, layer, side, shown, isolated: the words over the columns stay in view */
+.mrow,.mcols{display:grid;grid-template-columns:minmax(0,1fr) 42px 40px 48px 52px;align-items:center}
+.mcols{position:sticky;top:0;z-index:1;margin:8px 0 0;padding:4px 0;background:var(--ground);color:var(--quiet);font-size:15px;text-align:center}
+.mcols span:first-child{grid-column:2}
 .mrow:hover{background:var(--lift)}
-.mname{min-height:38px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mname:hover{text-decoration:underline;text-underline-offset:4px}
-.mrow.peeled .mname{color:var(--quiet)}
+.mname{min-height:36px;padding:4px 0;text-align:left;line-height:1.2;overflow-wrap:break-word;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.mname:hover{text-decoration-color:currentColor}
 .lv{font-size:15px;text-align:center;color:var(--quiet)}
-.mside{min-height:34px;font-size:15px;text-align:center;color:var(--text)}
+/* its layer is taken off */
+.mrow.peeled .mname{color:var(--quiet)}
+.mrow.peeled .lv{text-decoration:line-through}
+.mside{min-height:36px;font-size:15px;text-align:center;color:var(--text)}
 .mside.na{display:grid;place-items:center;color:var(--quiet)}
-button.mside:hover{color:var(--bright);text-decoration:underline}
-.mi{display:grid;place-items:center;min-height:34px;color:var(--quiet)}
+button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-offset:4px}
+.mi{display:grid;place-items:center;min-height:36px;color:var(--quiet)}
 .mi svg{width:17px;height:17px}
 .mi:hover{color:var(--bright)}
 .mi.solo[aria-pressed=true]{color:var(--ground);background:var(--bright)}
 /* hidden: the eye is struck through */
 .mi.eye[aria-pressed=false]{position:relative;color:var(--bad)}
-.mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:2px solid;transform:rotate(-45deg)}
+.mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:13px;right:13px;top:50%;border-top:2px solid;transform:rotate(-45deg)}
 .nim li{padding:3px 0;color:var(--quiet)}
-@media (pointer:coarse),(max-width:699.98px){ .mrow{grid-template-columns:minmax(0,1fr) 24px 44px 44px 44px 44px} .mname,.mside,.mi{min-height:46px} }
+@media (max-width:1079.98px){ .mcols{top:calc(var(--top) + var(--fig))} }
+@media (max-width:539.98px) and (max-height:300px){ .mcols{top:0} }
+@media (pointer:coarse),(max-width:699.98px){ .mrow,.mcols{grid-template-columns:minmax(0,1fr) 38px 44px 46px 48px} .mname,.mside,.mi{min-height:46px} }

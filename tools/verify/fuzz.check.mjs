@@ -146,7 +146,7 @@ export async function run() {
     say(all('[data-peel]').every((b) => (b.getAttribute('aria-pressed') === 'true') === (+b.dataset.peel === S.peel)), 'the peel buttons do not match the level');
     say(all('[role=tab]').filter((t) => t.getAttribute('aria-selected') === 'true').length === 1 && all('[role=tabpanel]').filter((p) => !p.hidden).length === 1, 'not exactly one tab is open');
     const at = document.activeElement; say(at === document.body || at.isConnected && !at.closest('[hidden]') && !(at.closest('#card') && !card), `the keyboard focus is on something that is gone: ${name(at)}`);
-    say(!all('#labels .lb').length || S.sel.length || S.train, 'labels of a line or exercise stay on the figure');
+    say(!all('#labels .lb').length || S.sel.length || S.train || S.mus || S.nerve, 'names stay on the figure although nothing is selected');
     const pressed = all('#tr-list [data-ex][aria-pressed=true]').length, c = S.train?.chain;
     say(!pressed || !!S.train && !S.train.both, 'an exercise stays marked as shown in the Train list');
     say($('#tr-clear').disabled || !!S.train && !S.train.both, 'the Clear button of the Train tab is on although no exercise is shown');
@@ -223,8 +223,11 @@ export async function run() {
     go('[data-sex="f"]'); await settle(100); go('#smooth'); go('[data-sex="m"]'); await settle(1500); say(S.m === 0, `the figure ends at ${S.m} although Male was chosen last`); go('#smooth');
   });
   await scripted('body map on a narrow page', async () => {
-    narrow = true; if ($('.nav-map').hidden) go('[data-nav=map]'); const r = $('#nav-map [data-region]'); r.focus(); press('Enter', r); await settle(1500);
-    say($('.nav-map').hidden && !document.activeElement.closest('[hidden]'), 'the focus stays in the map that closed'); go('[data-nav=map]'); narrow = false;
+    narrow = true; const map = $('[data-nav=map]'), shut = () => $('.nav-map').hidden, inMap = () => $('.nav-map').contains(document.activeElement);
+    if (shut()) go('[data-nav=map]'); const r = $('#nav-map [data-region]'), from = V.controls.target.clone(); r.focus(); press('Enter', r); await settle(1500);
+    say(V.controls.target.distanceTo(from) > 0.01, 'a region picked on the body map does not move the view'); say(!shut() && inMap(), 'the body map or its focus is gone after a pick: the next region cannot be picked');
+    press('Escape', document.activeElement); say(shut() && document.activeElement === map, 'Escape in the body map does not close it and go to its button');
+    go('[data-nav=map]'); $('#nav-map [data-region]').focus(); map.click(); say(shut() && !inMap() && !document.activeElement.closest('[hidden]'), 'the focus stays in the map that closed'); narrow = false;
   });
   await scripted('an exercise from the muscle guide on a narrow page', async () => {
     search('squat'); await settle(1500); narrow = true; go('#mv-body button[data-k]'); await settle(1500); go('#card .acts [aria-controls=card-guide]'); go('#card-guide .tbtns button:not(.more)'); await settle(1500);

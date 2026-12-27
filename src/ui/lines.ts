@@ -26,11 +26,12 @@ export interface LinesPlace {
 }
 
 export const EVIDENCE: Record<Evidence, string> = { strong: 'Strong', partial: 'Partial', moderate: 'Moderate', none: 'Not supported', na: 'Not assessed' };
+const EV_WORDS: Record<Evidence, string> = { strong: 'Strong evidence', partial: 'Partial evidence', moderate: 'Moderate evidence', none: EVIDENCE.none, na: EVIDENCE.na }; // under a name, without a heading
 const EV_CLASS: Record<Evidence, string> = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' };
 
 function swatch(line: Line) { // the dash and the station mark of the line, as on the figure: not told by colour alone
   const shape = { circle: '<circle cx="24" cy="6" r="4.2"/>', square: '<rect x="20" y="2" width="8" height="8"/>', diamond: '<path d="M24 1L29 6L24 11L19 6Z"/>', hex: '<path d="M21.5 1.5H26.5L29 6L26.5 10.5H21.5L19 6Z"/>' }[line.node];
-  return `<svg class="sw" viewBox="0 0 30 12" aria-hidden="true"><line x1="1" y1="6" x2="19" y2="6" stroke="${line.color}" stroke-width="2.4" stroke-dasharray="${(line.dash || '').split(' ').map(n => +n / 2.2).join(' ')}"/><g fill="#0a0e17" stroke="${line.color}" stroke-width="1.6">${shape}</g></svg>`;
+  return `<svg class="sw" viewBox="0 0 30 12" aria-hidden="true"><line x1="1" y1="6" x2="19" y2="6" stroke-width="2.4" stroke-dasharray="${(line.dash || '').split(' ').map(n => +n / 2.2).join(' ')}"/><g stroke-width="1.6">${shape}</g></svg>`;
 }
 
 export function createLinesPlace(hooks: LinesHooks): LinesPlace {
@@ -40,7 +41,7 @@ export function createLinesPlace(hooks: LinesHooks): LinesPlace {
   const listEl = $('#lines');
   lines.forEach(line => {
     const li = document.createElement('li'); li.className = 'lrow'; li.style.setProperty('--lc', line.color); li.dataset.id = line.id;
-    li.innerHTML = `<button type="button" class="pick" aria-pressed="false">${swatch(line)}<span class="ab">${line.id}</span><span class="nm">${line.name}</span><span class="ev ${EV_CLASS[line.ev]}">${EVIDENCE[line.ev]}</span></button><button type="button" class="add" aria-pressed="false" aria-label="Compare: add ${line.name}"><span class="bx">✓</span></button>`;
+    li.innerHTML = `<button type="button" class="pick" aria-pressed="false">${swatch(line)}<span class="nm">${line.name}</span> <small><span class="ab">${line.id}</span>${EV_WORDS[line.ev]}</small></button><button type="button" class="add" aria-pressed="false" aria-label="Compare: add ${line.name}"><span class="bx">✓</span></button>`;
     li.querySelector<HTMLElement>('.pick')!.addEventListener('click', e => { if (e.shiftKey) hooks.toggle(line.id); else hooks.select(line.id); });
     li.querySelector<HTMLElement>('.add')!.addEventListener('click', () => hooks.toggle(line.id));
     listEl.appendChild(li);
@@ -73,7 +74,7 @@ export function createLinesPlace(hooks: LinesHooks): LinesPlace {
     detail.innerHTML = `
     <div class="dh"><h2>${line.name}</h2><span class="abbr">${line.id}</span></div>
     <p class="sum">${line.sum}</p>
-    <div class="evbox"><span class="ev ${EV_CLASS[line.ev]}">${EVIDENCE[line.ev]}</span><span>${line.evText}</span></div>
+    <div class="kv"><h3>Evidence: <span class="ev ${EV_CLASS[line.ev]}">${EVIDENCE[line.ev].toLowerCase()}</span></h3><p>${line.evText}</p></div>
     <div class="playrow"><button type="button" class="play" id="play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg><span>Play the line</span></button><button type="button" class="frame" id="frameln">Frame line</button><span class="vw">${line.st.length} stations</span></div>
     <ol class="steps">${line.st.map((s, i) => `<li class="${i === S.step ? 'on' : ''}"><button type="button" data-st="${i}"${i === S.step ? ' aria-current="step"' : ''}><span class="n">${i + 1}</span><span class="t">${s[0]}<span class="vw">${hooks.facing(line.id, i)}</span><span class="r">${s[1]}</span></span></button></li>`).join('')}</ol>
     <div class="kv"><h3>What it does</h3><p>${line.does}</p><h3>When this line is tight, look along it</h3><p>${line.tight}</p><h3>Movement cue</h3><p>${line.cue}</p></div>

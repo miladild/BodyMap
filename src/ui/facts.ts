@@ -30,7 +30,6 @@ export interface FactsHooks {
   guide(p: Part, acts: HTMLElement): void;          // how to train it: adds a button to acts
   selectLine(l: Line): void;
   opens(): void;                                    // before it opens: what it takes the place of goes
-  changed(): void;                                  // open or closed now
   showFacts(): boolean;                             // on a narrow page: scroll to it. True when it had to
   scrollBack(to: HTMLElement): void;
   announce(text: string): void;
@@ -52,6 +51,8 @@ export const sideWord = (p: Part) => p.s === 'R' ? 'right' : p.s === 'L' ? 'left
 export function createFacts(hooks: FactsHooks): Facts {
   const { S, canvas, figure } = hooks, el = document.querySelector<HTMLElement>('#card')!, $ = <E extends HTMLElement = HTMLElement>(s: string) => el.querySelector(s) as E;
   const title = $('h3'), backB = $<HTMLButtonElement>('.cback'), acts = $('.acts');
+  el.append(backB, ...['.act', '.side', '.role', '.cl'].map(s => $(s)), acts, $('.near')); // read in this order: what it is, its nerves and lines, what can be done with it, its layers and neighbours
+  acts.setAttribute('role', 'group'); acts.setAttribute('aria-label', 'Actions');
   let from: HTMLElement | null = null, part: Part | null = null, side: SideChoice = 'B', scrolled = false; // scrolled: the page was, to show the facts
   let stepping = false;               // the focus is given back after a step: no preview for that
   const trail: { p: Part; side: SideChoice }[] = [];
@@ -67,14 +68,14 @@ export function createFacts(hooks: FactsHooks): Facts {
     const x = figure.explore(bone ? [p] : rowParts(p.rowRef, s), bone ? [p] : rowParts(p.rowRef, sideOf(p))), data = x.data;
     title.textContent = partName(p);
     const own = p.n.toLowerCase() !== p.row.toLowerCase(), group = bone ? '' : hooks.group(p);
-    $('.side').textContent = [s === 'B' && p.s !== 'C' ? 'both sides' : sideWord(p) && sideWord(p) + ' side', bone ? 'bone' : (p.d === 1 ? 'fascia / tendon' : 'muscle') + ' · layer ' + p.depth + ' of 4', !bone && own && s !== 'B' && x.main.length === 1 && p.n.includes('(') ? p.n : '', group && group.toLowerCase() !== p.row.toLowerCase() ? 'group: ' + group : ''].filter(Boolean).join(' · ');
+    $('.side').textContent = where(p, s, group.toLowerCase() === p.row.toLowerCase() ? '' : group, own && s !== 'B' && x.main.length === 1 && p.n.includes('(') ? p.n : '');
     $('.act').textContent = hooks.text(p);
     const prev = trail[trail.length - 1]; backB.hidden = !prev; backB.textContent = prev ? `Back to ${partName(prev.p)}` : '';
     const says = hooks.role(p); role(says); buttons(p);
     const views = hooks.views();
     if (views) { const view = bone ? { kind: 'bone' as const, id: slug(p.n) } : { kind: 'muscle' as const, id: p.rowRef.id, side: s }; if (!bone) acts.append(views.star(view)); views.seen(view); }
     const lines = bone ? [] : hooks.linesOf(p); body(p, data, lines);
-    el.classList.add('on'); hooks.changed();
+    el.classList.add('on');
     if (!o.keep) el.scrollTop = 0;
     const to = o.keep ? el.querySelector<HTMLElement>(o.keep) : null;
     stepping = true; (to || (o.hop ? title : $('.x'))).focus({ preventScroll: true }); stepping = false;
@@ -84,10 +85,17 @@ export function createFacts(hooks: FactsHooks): Facts {
     const names = (ps: { part: Part }[]) => ps.slice(0, 3).map(n => partName(n.part)).join(', ');
     hooks.announce([partName(p), says, data && `Layer ${p.depth} of 4`, data && data.layers.over.length && `Over it: ${names(data.layers.over.slice(-3))}`, data && data.layers.under.length && `Under it: ${names(data.layers.under)}`, lines.length && 'Lines: ' + lines.map(l => l.name).join(', ')].filter(Boolean).join('. '));
   }
+  /** "Thigh, layer 2 of 4: muscle, both sides. Group: Hamstrings." name: its full name, when the title is that of its row. */
+  function where(p: Part, side: SideChoice, group: string, name: string) {
+    const sides = side === 'B' && p.s !== 'C' ? ', both sides' : sideWord(p) && `, ${sideWord(p)} side`;
+    if (p.grp === 'b') return `Bone${sides}.`;
+    return [`${p.region}, layer ${p.depth} of 4: ${p.d === 1 ? 'fascia / tendon' : 'muscle'}${sides}.`, name && name + '.', group && `Group: ${group}.`].filter(Boolean).join(' ');
+  }
   function body(p: Part, data: CardData | null, lines: Line[]) {
-    $('.near').replaceChildren(...(data ? [...layerStack(data, lists), ...connections(data, lists), ...hooks.nerves(p)] : []));
-    if (lines.length) { $('.cl').replaceChildren(...lineList(p, lines.map(l => lineRow(l, p)), lists)); return; }
-    const none = document.createElement('p'); none.className = 'none'; none.textContent = p.grp === 'b' ? 'Bones are the anchor points the lines attach to.' : 'No Anatomy Trains line is drawn through this structure here.'; $('.cl').replaceChildren(none);
+    $('.near').replaceChildren(...(data ? [...layerStack(data, lists), ...connections(data, lists)] : []));
+    const nerves = data ? hooks.nerves(p) : [];
+    if (lines.length) { $('.cl').replaceChildren(...nerves, ...lineList(p, lines.map(l => lineRow(l, p)), lists)); return; }
+    const none = document.createElement('p'); none.className = 'none'; none.textContent = p.grp === 'b' ? 'Bones are the anchor points the lines attach to.' : 'No Anatomy Trains line is drawn through this structure here.'; $('.cl').replaceChildren(...nerves, none);
   }
   function lineRow(l: Line, p: Part): LineRow {
     const at = hooks.station(l, p), near = (i: number): Station | undefined => l.st[i] ? { name: hooks.shortName(l.st[i][0]), part: hooks.stationPart(l, i) } : undefined;
@@ -103,7 +111,7 @@ export function createFacts(hooks: FactsHooks): Facts {
   function buttons(p: Part) {
     const at = side, on = (a: string, f: () => void) => acts.querySelector<HTMLElement>(`[data-a=${a}]`)!.addEventListener('click', f);
     if (p.grp === 'b') { acts.innerHTML = '<button type="button" data-a="focus">Focus</button>'; on('focus', () => figure.focus(p, at)); hooks.guide(p, acts); return; }
-    acts.innerHTML = `<button type="button" data-a="hide"><span></span></button><button type="button" data-a="solo"><span></span></button><button type="button" data-a="focus">Focus</button><button type="button" data-a="peel">Peel to here</button><button type="button" data-a="beneath">What’s beneath</button><button type="button" data-a="fade" title="Fade everything that is not this muscle or connected to it">Fade others</button>`;
+    acts.innerHTML = `<button type="button" data-a="focus">Focus</button><button type="button" data-a="solo"><span></span></button><button type="button" data-a="fade" title="Fade everything that is not this muscle or connected to it">Fade others</button><button type="button" data-a="hide"><span></span></button><button type="button" data-a="peel">Peel to here</button><button type="button" data-a="beneath">What’s beneath</button>`;
     on('hide', () => figure.hide(p.rowRef, at)); on('solo', () => figure.isolate(p.rowRef, at)); on('focus', () => figure.focus(p, at));
     on('peel', () => figure.peelTo(p, at)); on('beneath', () => figure.beneath(p, at)); on('fade', () => figure.fade());
     sync(); hooks.guide(p, acts);
@@ -118,7 +126,7 @@ export function createFacts(hooks: FactsHooks): Facts {
   function role(text: string) { const r = $('.role'); r.textContent = text; r.hidden = !text; }
 
   function close() {
-    el.classList.remove('on'); part = null; trail.length = 0; figure.leave(true); hooks.changed();
+    el.classList.remove('on'); part = null; trail.length = 0; figure.leave(true);
     const to = from?.isConnected && !from.closest('[hidden]') ? from : canvas; to.focus({ preventScroll: true });
     if (scrolled && to !== canvas) hooks.scrollBack(to); scrolled = false;
   }

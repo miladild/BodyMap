@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* ==== src/styles/tokens.css ==== */
-/* Colours, type and sizes of the labelled plate: a dark ground, plain words, thin rules. Square corners, no shadows, no gradients.
+/* Colours, type and sizes of the labelled plate: a dark ground, plain words, thin rules. Square corners, no shadows; the only gradients fade the figure out where it ends (layout.css).
    Every pair of text and ground here is checked by tools/verify/contrast.check.mjs. */
 :root{
   --ground:#0a0e17;      /* the page and the figure's surroundings */
@@ -79,7 +79,7 @@ input[type=search]:hover,select:hover{border-bottom-color:var(--bright)}
 select{background:var(--ground)}
 input::placeholder{color:var(--quiet);opacity:1}
 input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
-.search label{font-weight:700;color:var(--bright)}
+.flabel,.search label{display:block;font-weight:700;color:var(--bright)}
 
 .none,.hint,.mnote,.mvnote,.trefs,.tm{color:var(--quiet);font-size:16px}
 @media (pointer:coarse),(max-width:699.98px){
@@ -133,66 +133,110 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .nav-help{position:fixed;z-index:45;left:50%;top:50%;transform:translate(-50%,-50%)}
 .about h2,.nav-help h2{font-size:32px;font-weight:300;line-height:1.1;margin:0 70px 12px 0}
 .about h3{margin:16px 0 4px;font-size:17px}
-.about-body{position:relative}
-.about-x,.nav-help .x{position:absolute;right:22px;top:16px;min-height:44px;min-width:44px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+/* "Close" stays in reach while the text scrolls */
+.about-x,.nav-help .x{position:sticky;top:8px;z-index:1;float:right;background:var(--ground);min-height:44px;min-width:44px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.nav-help .x{top:-14px} /* its own padding counts here */
 :is(.about-x,.nav-help .x):hover{text-decoration-color:currentColor}
 .nav-help table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.35}
 .nav-help :is(th,td){text-align:left;vertical-align:top;padding:5px 10px 5px 0;border-bottom:1px solid var(--hair)}
 .nav-help tbody th{font-weight:500;color:var(--bright)}
+.nav-help thead th{color:var(--quiet);font-weight:400}
 .nav-help p{margin:12px 0 0;color:var(--quiet)}
+@media (max-width:699.98px){ .about-body,.nav-help{padding:16px 18px} .nav-help{inset:0;transform:none;width:auto;max-height:none;border:0} } /* the help is longer than what is free between header and bar: it takes the whole page */
+@media (max-width:699.98px) and (pointer:coarse){ .nav-help :is(.m,.k){display:none} }
+@media (max-width:699.98px) and (pointer:fine){ .nav-help .t{display:none} }
 
 /* ==== src/styles/names.css ==== */
 /* Area a: names on the figure with their leader lines (src/ui/names.ts), and the names of all muscles in view (src/render/muscle-labels.ts). */
 .labels,.mlabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .labels{z-index:3}
-.mlabels{z-index:2;transition:opacity .2s}
-.mlabels.moving{opacity:0}
-.leads{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.leads line{paint-order:stroke}
+.mlabels{z-index:2}
+.labels,.mlabels{transition:opacity .2s}
+:is(.labels,.mlabels).moving{opacity:0;transition:none}
+.labels.moving .lb{pointer-events:none}
+/* leader lines: thin, in the colour of what they lead to, with an edge in the colour of the ground */
+.leads,.tlead,.mlabels svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+:is(.leads,.tlead) path{fill:none}
+.leads .hl{stroke:var(--ground);stroke-width:3.5;stroke-opacity:.55}
+.leads .ld{stroke:var(--lc);stroke-width:1.2}
+.leads .lit .ld{stroke-width:2.6}
+:is(.leads,.tlead) .dt{fill:var(--bright);stroke:var(--ground);stroke-width:1.5}
+/* from the title of the facts to the part: it begins over the facts */
+.tlead{z-index:7}
+.tlead .hl{stroke:var(--ground);stroke-width:6;stroke-opacity:.6}
+.tlead .ld{stroke:var(--lc);stroke-width:2}
+.mlabels line{stroke:var(--bright);stroke-opacity:.5}
+.mlabels circle{fill:var(--bright)}
 /* the halo in the colour of the ground keeps a name readable over the figure */
 .lb,.ml{position:absolute;left:0;top:0;white-space:nowrap;color:var(--bright);font-weight:500;font-size:17px;line-height:24px;text-shadow:0 0 2px var(--ground),0 0 3px var(--ground),0 0 4px var(--ground),0 0 6px var(--ground)}
 .lb{display:flex;align-items:baseline;gap:7px;padding:0 4px;pointer-events:auto;cursor:pointer;touch-action:none;transition:opacity .2s}
 .lb .k{color:var(--lc);font-weight:700;min-width:12px;text-align:center}
 .lb .t{max-width:240px;overflow:hidden;text-overflow:ellipsis}
-.lb:hover .t,.lb.on .t{text-decoration:underline;text-underline-offset:4px}
+.lb:is(:hover,.on) .n{text-decoration:underline;text-underline-offset:4px}
 .lb.on .k{background:var(--lc);color:var(--ground);text-shadow:none;padding:0 5px}
-.lb.back{opacity:.5}
-.lb.dim:not(.hide,.on){opacity:.7}
-.lb.dim:not(.on) .t{display:none}
+/* around a selected part: the name, and under it what it has to do with that part */
+.lb.by{font-size:19px}
+.lb.by.left{text-align:right}
+.lb small{display:block;margin-bottom:3px;font-size:15px;font-weight:400;line-height:18px;color:var(--quiet);overflow:hidden;text-overflow:ellipsis}
 .lb.hide{opacity:0;pointer-events:none}
 .ml{font-size:15px;line-height:20px}
-@media (max-width:699.98px){ .lb{font-size:15px;line-height:24px} .lb .t{display:none} .lb.on .t{display:block} }
+/* little room beside the figure (isTight in ui/layout.ts) */
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px),(min-width:900px) and (max-width:1079.98px) and (orientation:landscape){
+  .lb{font-size:15px}
+  .lb:not(.by) .t{display:none}
+  .lb.on .t{display:block}
+  .lb.by{font-size:16px}
+  .lb.by .t{max-width:124px}
+  .lb small{display:none}
+}
 
 /* ==== src/styles/facts.css ==== */
-/* Area b: the facts of the selected part (#card; src/ui/facts.ts, src/muscle/panel.ts, the nerves by src/nerve/panel.ts, the guide by src/train). */
+/* Area b: the facts of the selected part (#card; src/ui/facts.ts, src/muscle/panel.ts, the nerves by src/nerve/panel.ts, the guide by src/train).
+   Order: name, what it does, where it is, nerves and lines, what can be done with it, then the layers and what it touches. */
 .card{display:none}
 .card.on{display:block}
 .chead{display:flex;align-items:flex-start;gap:12px}
 .chead h3{flex:1;min-width:0;font-size:42px;font-weight:300;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word;padding-bottom:4px}
 .card .x{flex:none;min-height:44px;min-width:44px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.card .x:focus-visible{outline-offset:-2px} /* the edge of the column cuts off what stands out */
 .card .x:hover{text-decoration-color:currentColor}
-.card .side{color:var(--quiet)}
-.card .cback{margin:8px 0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card .role{margin:10px 0;color:var(--bright);font-weight:700}
-.card .act{margin:10px 0 12px}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.card .act{margin:10px 0 8px;color:var(--bright);font-size:19px;line-height:1.36;text-wrap:pretty}
+.card .side{margin-bottom:14px;color:var(--quiet)}
+.card .role{margin:0 0 14px;color:var(--bright);font-weight:700}
+/* words that do something: underlined, without a border. The negative margin keeps them in line with the text */
+.acts{display:flex;flex-wrap:wrap;gap:0 4px;padding:8px 0 10px;margin:0 -6px}
+.card .cback,.acts button{min-height:32px;padding:4px 6px;border:0;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.card .cback{display:block;max-width:calc(100% + 12px);margin:0 -6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts button{color:var(--text)}
+.card .cback:hover,.acts button:hover{color:var(--bright);text-decoration-color:currentColor}
+.acts button[aria-pressed=true]{color:var(--bright);text-decoration-line:none;box-shadow:inset 0 -2px var(--bright)}
 .card ul{list-style:none;margin:0;padding:0}
-.card h4{font-size:17px}
-.card h5{font-size:16px;font-weight:500;margin:10px 0 2px}
+.card h4{font-size:17px;color:var(--text)}
+.card h5{font-size:16px;font-weight:500;color:var(--text);margin:10px 0 2px}
 .card .end,.card .fine{color:var(--quiet);font-size:16px}
-.sec{border-top:1px solid var(--hair);padding:2px 0 8px}
+.sec,.cl>p,.cl+.acts{border-top:1px solid var(--hair)}
+.sec{padding:2px 0 8px}
+.cl>p{margin:0;padding:9px 0}
 .sec>summary{display:flex;align-items:baseline;gap:10px;min-height:40px;padding-top:9px}
+.sec>summary h4{flex:none}
 .sec>summary small{margin-left:auto;color:var(--quiet);text-align:right}
-.depth{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
-.depth button{display:grid;min-width:0;min-height:48px;padding:4px 10px;border:1px solid var(--line);text-align:left;line-height:1.2}
-.depth button small{color:var(--quiet);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.depth button[aria-disabled=true]{border-color:var(--hair)}
-.depth button:hover:not([aria-disabled=true]){background:var(--lift);border-color:var(--bright)}
+.sec>summary::after{flex:none;width:12px;text-align:center;color:var(--quiet);content:"+";content:"+" / ""}
+.sec[open]>summary::after{content:"\2212";content:"\2212" / ""}
+.sec>summary:hover::after{color:var(--bright)}
+.depth{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 -8px 6px}
+.depth button{display:grid;align-content:center;min-width:0;min-height:48px;padding:4px 8px;text-align:left;line-height:1.25}
+.depth button span{font-size:16px;color:var(--quiet)}
+.depth button small{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.depth button[aria-disabled=true] small{color:var(--quiet);text-decoration:none}
+.depth button:hover:not([aria-disabled=true]){background:var(--lift)}
+.depth button:hover small{text-decoration-color:currentColor}
 /* entries: a name that can be followed. The colour bar is the colour the part has on the figure */
-.card li button.go,.stack li.here{display:flex;align-items:baseline;gap:8px;min-height:32px;padding:4px 8px;text-align:left;line-height:1.25;color:var(--bright);text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.card li button.go,.stack li.here{display:flex;align-items:baseline;gap:8px;min-height:32px;padding:4px 8px;text-align:left;line-height:1.25;color:var(--bright)}
+.card li button.go .n,.card li button.nerve,.card .ln{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 .card li button.go:is(:hover,:focus-visible){background:var(--lift);text-decoration-color:currentColor}
+.card li button.go:is(:hover,:focus-visible) .n,.card .ln:hover{text-decoration-color:currentColor}
 .stack button.go{width:100%}
-.stack li.here{text-decoration:none;font-weight:700;border-left:3px solid var(--chosen)}
+.stack li.here{font-weight:700;border-left:3px solid var(--chosen)}
 .card :is(.here,.go) small{margin-left:auto;font-weight:400;color:var(--quiet)}
 .card .lv{flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:2px 6px}
@@ -200,35 +244,58 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .card li button.go.lit.bone{border-left-color:var(--bone)}
 .card li button.go.lit.nerve{border-left-color:var(--nerve)}
 .card li button.more{min-height:36px;color:var(--quiet);text-decoration:underline;text-underline-offset:4px}
-.flines li{padding:4px 0}
-.flines li>button:not(.go){font-weight:700;color:var(--bright)}
-.flines li b{display:block}
+/* a line: its colour on the figure, its name, the station the part stands at */
+.flines>li{padding:2px 0 8px}
+.card .ln{display:flex;align-items:center;gap:8px;min-height:32px;text-align:left;line-height:1.25;font-weight:500}
+.ln i{flex:none;width:16px;height:4px}
+.flines .t{display:block;color:var(--quiet);font-size:16px}
 .run,.st{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
-.st .w{flex:none;width:70px;color:var(--quiet)}
+.st .w{flex:none;width:70px;color:var(--quiet);font-size:16px}
 /* how to train it, opened from a button in .acts */
-.guide{border:solid var(--hair);border-width:1px 0;padding:10px 0;margin-bottom:12px}
-.guide h3{font-size:17px;margin:10px 0 2px}
+.guide{padding:0 0 12px}
+.guide h3{font-size:17px;color:var(--text);margin:10px 0 2px}
 .guide h3:first-child{margin-top:0}
 .card .guide .tacts{list-style:disc;padding-left:18px}
 @media (max-width:1079.98px){ .chead h3{font-size:36px} }
-@media (pointer:coarse),(max-width:699.98px){ .card li button.go,.card li button.more,.stack li.here,.sec>summary{min-height:44px;align-items:center} }
+@media (pointer:coarse),(max-width:699.98px){
+  .card li button.go,.card li button.more,.card .ln,.card .cback,.acts button,.stack li.here,.sec>summary{min-height:44px;align-items:center}
+}
 
 /* ==== src/styles/search.css ==== */
 /* Area c: the search in the header (src/search/) and the lists of other search fields (.mvpick). */
 .msearch{display:flex;align-items:center;gap:10px}
 .msearch label{color:var(--bright)}
 .msearch input{width:230px}
-.mslist{background:var(--ground);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain}
-.msearch .mslist{position:fixed;z-index:40;right:var(--side);top:calc(var(--top) - 2px);width:min(560px,calc(100% - 2*var(--side)));max-height:min(620px,76vh)}
-.msgrp{position:sticky;top:0;padding:12px 14px 4px;background:var(--ground);color:var(--bright);font-weight:700}
-.msnote{padding:10px 14px;color:var(--quiet)}
-.msopt{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:44px;padding:4px 14px;color:var(--bright)}
-.msopt small{color:var(--quiet);text-align:right}
+/* the panel: "Close search" stays in view, the list under it scrolls. --seen: how far down the page can be seen, above the keyboard of a phone */
+.mspanel{position:fixed;z-index:40;right:var(--side);top:calc(var(--top) - 2px);display:flex;flex-direction:column;width:min(560px,calc(100% - 2*var(--side)));max-height:min(620px,calc(var(--seen,100dvh) - var(--top) - 10px));background:var(--ground);border:1px solid var(--line)}
+.mshead{flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--hair)}
+.mscount{color:var(--quiet);font-size:16px}
+.msclose{min-height:44px;margin-left:auto;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.msclose:hover{text-decoration-color:currentColor}
+.msclose:active{background:var(--hair)}
+.mslist{background:var(--ground);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
+.msearch .mspanel .mslist{flex:0 1 auto;min-height:0;max-height:none;border:0;padding-bottom:8px}
+.msgrp{position:sticky;top:0;padding:10px 14px 2px;background:var(--ground);color:var(--quiet);font-size:16px}
+.mslist [role=group]+[role=group]{margin-top:6px;border-top:1px solid var(--hair)}
+.msnote{padding:10px 14px;color:var(--text)}
+/* a hit: its name, and at the right what it is */
+.msopt{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding:4px 14px;color:var(--bright);line-height:1.25;scroll-margin-top:36px}
+.msopt span{min-width:0;font-weight:500;overflow-wrap:break-word}
+.msopt small{flex:0 1 46%;color:var(--quiet);text-align:right}
 .msopt:hover,.msopt.on{background:var(--lift)}
 .msopt.on{box-shadow:inset 3px 0 var(--bright)}
-.msopt.more span{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.msopt:active{background:var(--hair)}
+.msopt:active small{color:var(--bright)}
+.msopt.more span{font-weight:400;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 .mvpick{margin:8px 0}
 .mvpick .mslist{margin-top:4px;max-height:280px}
+/* phone: all of the page under the field, down to the keyboard, also over the bar of places */
+@media (max-width:699.98px){
+  .mspanel{left:0;right:0;top:var(--top);width:auto;height:calc(var(--seen,100dvh) - var(--top));max-height:none;border-width:1px 0 0}
+  .mshead,.msgrp,.msnote,.msopt{padding-left:var(--side);padding-right:var(--side)}
+  .msopt{min-height:48px}
+  .msearch .mspanel .mslist{flex:1}
+}
 
 /* ==== src/styles/places.css ==== */
 /* Area d: what the pages of all places share. One file per place follows. */
@@ -243,6 +310,8 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .tbtns small{margin-left:8px;color:var(--quiet)}
 .tnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
 .solochip{position:sticky;top:0;z-index:2;margin-bottom:10px;background:var(--ground)}
+@media (max-width:1079.98px){ .solochip{top:calc(var(--top) + var(--fig))} }
+@media (max-width:539.98px) and (max-height:300px){ .solochip{top:0} } /* the header and the figure scroll away there (layout.css) */
 .tfoot{color:var(--quiet);font-size:15px}
 .tfoot summary{min-height:36px;padding-top:6px;color:var(--bright)}
 .tfoot ul{margin:0 0 10px;padding-left:18px}
@@ -253,156 +322,213 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .tk i{min-width:20px;padding:0 4px;font-style:normal;font-weight:700;font-size:15px;line-height:20px;text-align:center;color:var(--ground);background:var(--main)}
 .tk i.a{background:var(--assist)}.tk i.cab{background:var(--both)}.tk i.cb{background:var(--other)}
 .tkeys{display:flex;flex-wrap:wrap;gap:4px 14px}
-/* muscles worked: a solid bar for the main ones, a dashed one for those that assist */
-.tbtns.m button,.mvms button,.mvtouch>li>button,.mvoff li button{border-left:3px solid var(--main)}
-.tbtns.a button,:is(.mvms,.mvtouch,.mvoff) button.assist{border-left:3px dashed var(--assist)}
 .tstud{margin:6px 0 0;padding-left:18px;color:var(--quiet);font-size:16px}
+
+/* the note for a first visit (src/ui/welcome.ts): in the right margin over the key, away from the figure; on a narrow page above the list */
+.welcome{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.welcome p{margin:0}
+body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
+.viewport>.welcome{position:absolute;z-index:4;right:40px;top:12px;width:352px;padding:12px;background:var(--veil)}
+.stage:has(:is(.keymore,[data-nav=map])[aria-expanded=true]) .welcome{display:none} /* the body map or more settings make the key too high for both */
+@media (max-width:1319.98px){ .viewport>.welcome{right:calc(var(--side) - 12px);width:250px} }
+.panel>.welcome{margin-bottom:18px;padding:0 0 18px;border-bottom:1px solid var(--hair)}
+.panel>.welcome p{max-width:560px}
 
 /* ==== src/styles/lines.css ==== */
 /* Area d, place "Lines" (src/ui/lines.ts). */
-.lines{list-style:none;margin:0;padding:0}
-.lrow{display:grid;grid-template-columns:minmax(0,1fr) 40px;border-bottom:1px solid var(--hair)}
-.lrow .pick{display:grid;grid-template-columns:30px 44px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:42px;text-align:left;line-height:1.2}
+.lines{list-style:none;margin:0 0 8px;padding:0;max-width:560px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 44px}
+/* the dash and mark of the figure, the name, under it how well studies support the line */
+.lrow .pick{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;align-content:center;gap:0 12px;min-height:46px;padding:3px 0;text-align:left;line-height:1.2}
+.lrow .pick small{grid-column:2;color:var(--quiet)}
+.lrow .nm{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.lrow .pick:hover .nm{text-decoration-color:currentColor}
 .lrow .pick:hover,.lrow.primary .pick{background:var(--lift)}
-.lrow.primary .nm{font-weight:700}
-.sw{width:30px;height:12px;display:block}
+.lrow.primary .nm{font-weight:700;text-decoration-color:currentColor}
+.sw{grid-row:1/3;width:30px;height:12px;display:block;stroke:var(--lc);fill:var(--ground)}
 .ab,.abbr{color:var(--lc);font-weight:700}
+.lrow .ab{margin-right:6px}
 .lrow .add{display:grid;place-items:center}
 .lrow .add:hover{background:var(--lift)}
 .lrow .bx{width:18px;height:18px;border:1px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1;color:transparent}
+.lrow .add:hover .bx{border-color:var(--bright)}
 .lrow .add[aria-pressed=true] .bx{background:var(--lc);border-color:var(--lc);color:var(--ground)}
 .dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:8px}
 .sum{margin:0 0 10px}
+.dh+.sum{color:var(--bright);font-size:19px;line-height:1.36}
+.kv h3 .ev{font-size:inherit}
 .evbox{display:flex;gap:12px;align-items:baseline;margin-bottom:12px}
-.steps{list-style:none;margin:0;padding:0}
+.steps{list-style:none;margin:0;padding:0;max-width:560px}
 .steps button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;width:100%;min-height:40px;padding:6px 0;text-align:left;line-height:1.25}
 .steps button:hover,.steps li.on button{background:var(--lift)}
 .steps .n{color:var(--lc);font-weight:700;text-align:center}
 .steps li.on .n{background:var(--lc);color:var(--ground)}
-.steps .r{display:block;color:var(--quiet);font-size:16px}
+.steps li.on .t{font-weight:700}
+.steps .r{display:block;color:var(--quiet);font-size:16px;font-weight:400}
 .multi{margin-top:14px;color:var(--quiet);font-size:16px}
 .results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tline b{margin-right:8px;color:var(--lc)}
 .ltrain{border-top:1px solid var(--hair);margin-top:16px;padding-top:14px}
-@media (pointer:coarse),(max-width:699.98px){ .lrow{grid-template-columns:minmax(0,1fr) 46px} .lrow .pick,.steps button{min-height:46px} }
+@media (pointer:coarse),(max-width:699.98px){ .lrow{grid-template-columns:minmax(0,1fr) 46px} .lrow .pick{min-height:50px} .steps button{min-height:46px} }
 
 /* ==== src/styles/muscles.css ==== */
-/* Area d, place "Muscles" (src/muscle/list.ts). */
+/* Area d, place "Muscles" (src/muscle/list.ts). .mkey, .mreg and .lv are used by other places too. */
 .mkey{margin:8px 0;color:var(--quiet);font-size:15px}
+.mlist{max-width:560px}
 .mreg{display:flex;justify-content:space-between;margin:18px 0 2px;font-size:17px}
 .mreg span{font-weight:400;color:var(--quiet)}
+.mlist .mreg{justify-content:flex-start;gap:8px;margin-top:20px;padding-bottom:4px;border-bottom:1px solid var(--hair)}
+.mlist .mcols+.mreg{margin-top:0}
 .mrows,.nim{list-style:none;margin:0;padding:0}
-.mrow{display:grid;grid-template-columns:minmax(0,1fr) 26px 40px 34px 34px 34px;align-items:center;border-bottom:1px solid var(--hair)}
+/* name, layer, side, shown, isolated: the words over the columns stay in view */
+.mrow,.mcols{display:grid;grid-template-columns:minmax(0,1fr) 42px 40px 48px 52px;align-items:center}
+.mcols{position:sticky;top:0;z-index:1;margin:8px 0 0;padding:4px 0;background:var(--ground);color:var(--quiet);font-size:15px;text-align:center}
+.mcols span:first-child{grid-column:2}
 .mrow:hover{background:var(--lift)}
-.mname{min-height:38px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mname:hover{text-decoration:underline;text-underline-offset:4px}
-.mrow.peeled .mname{color:var(--quiet)}
+.mname{min-height:36px;padding:4px 0;text-align:left;line-height:1.2;overflow-wrap:break-word;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.mname:hover{text-decoration-color:currentColor}
 .lv{font-size:15px;text-align:center;color:var(--quiet)}
-.mside{min-height:34px;font-size:15px;text-align:center;color:var(--text)}
+/* its layer is taken off */
+.mrow.peeled .mname{color:var(--quiet)}
+.mrow.peeled .lv{text-decoration:line-through}
+.mside{min-height:36px;font-size:15px;text-align:center;color:var(--text)}
 .mside.na{display:grid;place-items:center;color:var(--quiet)}
-button.mside:hover{color:var(--bright);text-decoration:underline}
-.mi{display:grid;place-items:center;min-height:34px;color:var(--quiet)}
+button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-offset:4px}
+.mi{display:grid;place-items:center;min-height:36px;color:var(--quiet)}
 .mi svg{width:17px;height:17px}
 .mi:hover{color:var(--bright)}
 .mi.solo[aria-pressed=true]{color:var(--ground);background:var(--bright)}
 /* hidden: the eye is struck through */
 .mi.eye[aria-pressed=false]{position:relative;color:var(--bad)}
-.mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:2px solid;transform:rotate(-45deg)}
+.mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:13px;right:13px;top:50%;border-top:2px solid;transform:rotate(-45deg)}
 .nim li{padding:3px 0;color:var(--quiet)}
-@media (pointer:coarse),(max-width:699.98px){ .mrow{grid-template-columns:minmax(0,1fr) 24px 44px 44px 44px 44px} .mname,.mside,.mi{min-height:46px} }
+@media (max-width:1079.98px){ .mcols{top:calc(var(--top) + var(--fig))} }
+@media (max-width:539.98px) and (max-height:300px){ .mcols{top:0} }
+@media (pointer:coarse),(max-width:699.98px){ .mrow,.mcols{grid-template-columns:minmax(0,1fr) 38px 44px 46px 48px} .mname,.mside,.mi{min-height:46px} }
 
 /* ==== src/styles/movements.css ==== */
-/* Area d, places "Movements" (src/train/) and "Last movement" (src/movement/), and the bar over the figure that names what is shown. */
-.tfil{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 8px}
+/* Area d, places "Movements" (src/train/) and "Last movement" (src/movement/), and the bar over the figure that names what is shown.
+   A name that can be followed is an underlined word, not a box. The underline has the colour of the part on the figure:
+   solid for the main muscles, dashed for those that assist, thin and grey for what is only passed. */
+:is(#tr-detail,#mv-body) h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
+#mv-body h2.two{font-size:32px;line-height:1.05}
+:is(#tr-detail,#mv-body) h2+.tm{margin-top:8px}
+
+/* the fields over the list, each under its label */
+.tfil{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 16px;margin:14px 0 8px}
 .tfil select{min-width:0}
 .tlist{list-style:none;margin:0;padding:0}
 .trow{display:grid;width:100%;min-height:48px;padding:6px 0;text-align:left;border-bottom:1px solid var(--hair)}
 .trow:hover,.trow[aria-pressed=true]{background:var(--lift)}
-.trow[aria-pressed=true] .tn{text-decoration:underline;text-underline-offset:4px}
-.tn{font-weight:500;line-height:1.25}
+.trow:active{background:var(--hair)}
+.trow[aria-pressed=true] .tn{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.tn{font-size:18px;font-weight:500;line-height:1.25}
 .tm,.tw{margin:0;color:var(--quiet);font-size:15px}
-.thow{margin:0;padding-left:20px}
+.thow{margin:0;padding-left:22px}
+.thow li{padding:0 0 5px 2px}
+.thow li::marker{color:var(--bright);font-weight:700}
 
-.trainbar{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:4px 16px;width:max-content;max-width:calc(100% - 24px);padding:0 4px 0 14px;background:var(--veil);border:1px solid var(--hair)}
+/* names in running text */
+.tbtns.words,.mvms{display:flex;flex-wrap:wrap;gap:0 10px;margin-left:-4px}
+.mv span.mvms{display:flex}
+.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button{min-height:32px;padding:3px 4px;border:0;color:var(--bright);font-size:17px;line-height:1.25;text-align:left;text-decoration:underline 1px var(--under);text-underline-offset:5px}
+:is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):hover{background:var(--lift)}
+:is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):active{background:var(--hair)}
+.tbtns.words.m button,:is(.mvms,.mvtouch,.mvoff) button:is(.main,.ca){border:0;text-decoration:underline 2px var(--main)}
+.tbtns.words.a button,:is(.mvms,.mvtouch,.mvoff) button.assist{border:0;text-decoration:underline 2px dashed var(--assist)}
+:is(.mvms,.mvtouch,.mvoff) button.cab{text-decoration:underline 2px var(--both)}
+:is(.mvms,.mvtouch,.mvoff) button.cb{text-decoration:underline 2px var(--other)}
+:is(.mvms,.mvtouch,.mvoff) button.passes{color:var(--quiet)}
+.tbtns.words .tline{text-decoration:underline 2px var(--lc)}
+/* a remark beside a name is not part of the link: inline-block keeps the underline off it */
+:is(.tbtns.words,.mvms,.mvtouch) button small{display:inline-block;margin-left:6px;color:var(--quiet)}
+
+/* what is shown, over the figure */
+.trainbar{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:4px 16px;width:max-content;max-width:calc(100% - 24px);padding:0 8px 0 14px;background:var(--veil)}
 .trainbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trainbar .x{flex:none;width:44px;height:44px;font-size:20px;text-align:center}
-.trainbar .x:hover{background:var(--lift)}
+.trainbar .x{flex:none;min-width:44px;height:44px;padding:0 4px;text-align:center;text-decoration:underline 1px var(--under);text-underline-offset:4px}
+.trainbar .x:hover{text-decoration-color:currentColor}
 .trainbar .walk{display:flex;align-items:center;flex:none}
 .trainbar .walk button{width:40px;height:44px;text-align:center;font-size:20px}
 .trainbar .walk button:hover:not([aria-disabled=true]){background:var(--lift)}
+.trainbar :is(.x,.walk button):active:not([aria-disabled=true]){background:var(--hair)}
 .trainbar .walk .n{min-width:48px;text-align:center}
 .trainbar:has(.walk:not([hidden])) .tkeys{display:none}
 /* the facts of a part have colours of their own: the key of the exercise goes */
 body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
-.viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:62px}
+.viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:58px}
 
-.mvfor{color:var(--quiet);font-size:16px}
-.mvalso{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;color:var(--quiet)}
+.mvalso{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--quiet)}
 .mvalso .tbtns{display:contents}
 .mv .playrow:has(>[hidden]:only-child){display:none}
-.mvms{display:flex;flex-wrap:wrap;gap:4px}
-.mv span.mvms{display:inline-flex}
-.mvms button,.mvtouch>li>button,.mvoff li button{min-height:34px;padding:3px 10px;text-align:left;line-height:1.25;background:var(--ground);border-top:1px solid var(--hair);border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}
-:is(.mvms button,.mvtouch>li>button,.mvoff li button):hover{background:var(--lift)}
-.mvms button.passes{border-left:1px solid var(--hair);color:var(--quiet)}
-:is(.mvms,.mvtouch) button small{margin-left:8px;color:var(--quiet)}
-.mvtouch,.mvoff ul,.mvjoints{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.mvtouch>li{display:grid;grid-template-columns:minmax(0,130px) auto minmax(0,1fr);align-items:start;gap:4px 8px}
-.mvtouch .w,.mvrole .w,.mvat{color:var(--quiet)}
-.mvall{min-height:36px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.mvjoints>li{padding:8px 0;border-bottom:1px solid var(--hair)}
-.mvjoints>li:is(:hover,:focus-within){background:var(--lift)}
-.mvjoints p{margin:0 0 6px}
-.mvjoints p small{margin-left:8px;color:var(--quiet)}
-.mvjoints>li.holds{border-bottom-style:dashed}
-.mvrole{margin:6px 0}
+.mvrole{margin:4px 0}
 .mvrole .w{display:block}
+.mvtouch .w,.mvrole .w,.mvat{color:var(--quiet)}
+.mvtouch,.mvoff ul,.mvjoints{list-style:none;margin:0;padding:0;display:grid}
+.mvtouch>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin-left:-4px;padding:2px 0}
+.mvtouch .mvms{margin:0}
+.mvall{min-height:36px;text-decoration:underline 1px var(--under);text-underline-offset:4px}
+.mvall:hover{text-decoration-color:currentColor}
+.mvjoints>li{padding:8px 0;border-bottom:1px solid var(--hair)}
+.mvjoints>li:last-child{border-bottom:0}
+.mvjoints>li:is(:hover,:focus-within){background:var(--lift)}
+.mvjoints p{margin:0}
+.mvjoints p small{margin-left:8px;color:var(--quiet)}
+.mvjoints .mvms{margin-left:0}
+.mvjoints .mvms button{padding-left:0}
+
+/* along the lines: which one, how well it is supported, its stations */
 .mvkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:10px;color:var(--quiet);font-size:16px}
-.mvkey i{width:0;height:14px;margin-left:8px;border-left:3px solid var(--main)}
+.mvkey i{width:22px;margin-left:8px;border-top:2px solid var(--main)}
 .mvkey i:first-child{margin-left:0}
-.mvkey i.assist{border-left:3px dashed var(--assist)}
-.mvkey i.passes{width:10px;height:10px;border:1px solid var(--line)}
-.mvlines{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
-.mvlines button{min-height:38px;padding:2px 10px;border:1px solid var(--hair);border-bottom:3px solid var(--lc)}
-.mvlines button:hover,.mvlines button[aria-pressed=true]{background:var(--lift)}
-.mvlines button[aria-pressed=true]{border-color:var(--lc);font-weight:700}
+.mvkey i.assist{border-top:2px dashed var(--assist)}
+.mvkey i.passes{border-top:1px solid var(--under)}
+.mvlines{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-bottom:10px}
+.mvlines button{min-height:34px;padding:2px 0;text-align:left;border-bottom:1px solid var(--lc)}
+.mvlines button:hover{background:var(--lift)}
+.mvlines button:active{background:var(--hair)}
+.mvlines button[aria-pressed=true]{border-bottom-width:3px;font-weight:700}
 .mvlines span{color:var(--quiet)}
-.mvhead,.mvwalk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
-.mvhead b{font-size:20px;border-bottom:2px solid var(--lc)}
-.mvline{margin-left:auto}
+.mvhead,.mvwalk{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:8px 0}
+.mvhead b{font-size:20px}
 .mvwalk button.go{border-color:var(--bright);font-weight:700}
-.mvchain{list-style:none;margin:0;padding:0}
-.mvst{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:40px;padding:3px 0;text-align:left;line-height:1.25}
+.mvat{flex-basis:100%}
+.mvat:empty{display:none}
+.mvchain{list-style:none;margin:6px 0 0;padding:0}
+.mvst{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:38px;padding:3px 0;text-align:left;line-height:1.25}
 .mvst:hover,.mvchain li.on>.mvst{background:var(--lift)}
-.mvchain li.on>.mvst .t{text-decoration:underline;text-underline-offset:4px}
-.mvst .dot{line-height:26px;text-align:center;font-weight:700;background:var(--main);color:var(--ground)}
+.mvst:active{background:var(--hair)}
 .mvst .t{font-weight:700}
 .mvst small{color:var(--quiet)}
-.mvchain li.assist .dot{background:var(--assist)}
-.mvchain li.passes .dot{background:transparent;color:var(--quiet)}
-.mvchain li.passes .t{font-weight:400;color:var(--quiet)}
+.mvst .dot{line-height:26px;text-align:center;font-weight:700;color:var(--main)}
+.mvchain li.assist .dot{color:var(--assist)}
+.mvchain li.passes .dot{color:var(--quiet)}
+/* the station that is walked to: its number is filled, as on the figure */
+.mvchain li.on .dot{background:var(--main);color:var(--ground)}
+.mvchain li.on.assist .dot{background:var(--assist);color:var(--ground)}
+.mvchain li.on.passes .dot{background:var(--bright);color:var(--ground)}
+.mvchain li.passes:not(.on) .t{font-weight:400;color:var(--quiet)}
 .mvchain li.passes small,.mvchain>li.passes:not(.on)>.mvms{display:none}
-.mvchain>li>.mvms{padding:2px 0 6px 40px}
-.mvjoin{padding-left:40px;color:var(--quiet);font-size:16px}
+.mvchain>li>.mvms{margin-left:0;padding:0 0 4px 32px}
+.mvjoin{padding-left:36px;color:var(--quiet);font-size:16px}
 .mvoff{margin-top:10px;color:var(--quiet)}
 .mvmore summary{min-height:38px;padding-top:7px;color:var(--bright)}
+.mvmore summary:hover{text-decoration:underline;text-underline-offset:4px}
+
 /* two movements beside each other: A only, both, B only, in the colours of the figure (main.ts CMP_COLORS) */
 .mv{container-type:inline-size}
 .mvcmpkey{display:grid;gap:4px;margin-top:10px}
 .mvcmpkey .tk{white-space:normal}
-.mvcmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+.mvcmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
 .mvcmp>div{min-width:0;padding-top:4px;border-top:3px solid var(--main)}
 .mvcmp>div.cab{border-top-color:var(--both)}
 .mvcmp>div.cb{border-top-color:var(--other)}
 .mvcmp h4{font-size:16px}
-.mvcmp .mvms{flex-direction:column;align-items:stretch}
-.mv .mvcmp span.mvms{display:flex}
-.mvcmp .mvms button{padding:4px;font-size:15px;overflow-wrap:anywhere;hyphens:auto}
-.mvcmp .mvms button.cab{border-left-color:var(--both)}
-.mvcmp .mvms button.cb{border-left-color:var(--other)}
-.mvcmp .mvms button small{display:block;margin:0}
-.mvcmpl{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:16px}
-.mvcmpl li{border-left:3px solid var(--lc);padding-left:7px}
+.mvcmp .mvms{flex-direction:column;align-items:flex-start;margin-left:0}
+.mvcmp .mvms button{padding:3px 0;font-size:16px;overflow-wrap:anywhere;hyphens:auto}
+.mvcmp .mvms button small{display:inline-block;margin:0 0 0 6px}
+.mvcmpl{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:16px}
+.mvcmpl li{text-decoration:underline 2px var(--lc);text-underline-offset:4px}
 .mvdiff>li{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;align-items:start}
 .mvdiff>li>p{grid-column:1/-1}
 .mvdiff>li>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 6px;align-content:start}
@@ -410,127 +536,239 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvdiff i{grid-row:1;font-style:normal;font-weight:700;color:var(--main)}
 .mvdiff .cb i{color:var(--other)}
 @container (max-width:330px){ .mvcmp,.mvdiff>li{grid-template-columns:minmax(0,1fr)} }
-@media (pointer:coarse),(max-width:699.98px){ .mvms button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvst,.mvall{min-height:44px} .trainbar .walk button{width:44px} }
+
+/* wide: the bar keeps clear of the column with the facts, and of the same width on the other side */
+@media (min-width:1080px){ .trainbar{max-width:calc(100% - 2*(var(--side) + var(--col) + 12px))} }
+@media (max-width:1079.98px){ :is(#tr-detail,#mv-body) h2{font-size:36px} #mv-body h2.two{font-size:30px} }
+/* where "Key and layers" has the right corner at the top (layout.css: a phone, and what lies on its side) the bar stands left of it,
+   its key in a second row; while a chain is walked the caption names the station, and the steps take the place of the name */
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px),(min-width:900px) and (max-width:1079.98px) and (orientation:landscape){
+  .trainbar{left:8px;top:8px;transform:none;flex-wrap:wrap;gap:0 12px;max-width:calc(100% - 5.4em - 40px);padding:0 4px 0 10px}
+  .trainbar b{flex:1 1 0}
+  .trainbar :is(.tkeys,.nvs){order:3;flex-basis:100%;padding-bottom:4px;font-size:16px}
+  .cmpbar .tkeys{order:0;flex:1 1 0;padding:4px 0}
+  .trainbar:has(.walk:not([hidden])) b{display:none}
+  .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:88px}
+}
+@media (pointer:coarse),(max-width:699.98px){
+  .tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvst,.mvall,.mvmore summary{min-height:44px}
+  .tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button{min-width:44px;font-size:18px}
+  .trainbar .walk button{width:44px}
+}
 
 /* ==== src/styles/nerves.css ==== */
-/* Area d, place "Nerves" (src/nerve/panel.ts): yellow for a nerve, violet for the muscles it supplies, as on the figure (main.ts NERVE_MUSCLE). */
-.nvschem{margin:12px 0 0;padding-left:10px;border-left:3px dashed var(--nerve);color:var(--quiet);font-size:16px}
+/* Area d, place "Nerves" (src/nerve/panel.ts): yellow for a nerve, violet for the muscles it supplies, as on the figure (main.ts NERVE_MUSCLE).
+   Names are underlined words, as in movements.css. */
+.nvpage h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
+.nvsay{margin:10px 0 12px;color:var(--bright);font-size:19px;line-height:1.36}
+.nvschem{margin:12px 0 0;color:var(--quiet);font-size:16px}
 .nvrows,.nvchain{list-style:none;margin:0;padding:0}
-.nvrows>li{display:grid;gap:6px;justify-items:start;padding:8px 0;border-bottom:1px solid var(--hair)}
-.nvn{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-height:34px;padding:5px 0 5px 10px;border-left:3px solid var(--nerve);color:var(--bright);font-weight:700;line-height:1.25;text-align:left}
-button.nvn{padding-right:10px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-button.nvn:hover{background:var(--lift);text-decoration-color:currentColor}
-.nvn small,.mvms button.nvm small{font-weight:400;color:var(--quiet)}
-.mvms button.nvm{border-left-color:var(--nmus)}
-.nvchain>li+li::before{content:"";display:block;width:0;height:10px;border-left:3px solid var(--nerve)}
-.nvchain .here .nvn{background:var(--lift);padding-right:10px}
-.nvbranches,.nvlevels{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.nvl{min-width:44px;text-align:center}
+.nvrows>li{padding:6px 0;border-bottom:1px solid var(--hair)}
+.nvrows>li:last-child{border-bottom:0}
+.nvrows .mvms{margin-left:0;gap:0 14px}
+.nvrows .mvms button{padding-left:0;padding-right:0}
+.nvn{display:inline-block;min-height:32px;padding:4px 0;color:var(--bright);font-weight:700;line-height:1.25;text-align:left}
+button.nvn{text-decoration:underline 2px var(--nerve);text-underline-offset:5px}
+button.nvn:hover{background:var(--lift)}
+button.nvn:active{background:var(--hair)}
+.nvn small{display:inline-block;margin-left:8px;font-weight:400;color:var(--quiet)}
+.mvms button.nvm{text-decoration:underline 2px var(--nmus)}
+.mvms button.nvm small{font-weight:400}
+
+/* its way to the spinal cord: one line with a point for every nerve on it */
+.nvchain>li{position:relative;padding-left:22px}
+.nvchain>li::before{content:"";position:absolute;left:5px;top:0;bottom:0;border-left:2px solid var(--nerve)}
+.nvchain>li:first-child::before{top:50%}
+.nvchain>li:last-child::before{bottom:50%}
+.nvchain>li::after{content:"";position:absolute;left:2px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--nerve)}
+
+.nvbranches,.nvlevels{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px}
+.nvl{min-width:30px;min-height:32px;padding:3px 0;border:0;font-size:17px;text-align:left;text-decoration:underline 1px var(--under);text-underline-offset:5px}
 .nvdraw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0}
 .nvdraw small{color:var(--quiet)}
 .nvs{flex:none;color:var(--nerve);white-space:nowrap}
-@media (pointer:coarse),(max-width:699.98px){ .nvn{min-height:44px;align-items:center} }
+@media (max-width:1079.98px){ .nvpage h2{font-size:36px} }
+@media (pointer:coarse),(max-width:699.98px){ .nvn,.nvl{min-height:44px;min-width:44px} span.nvn{padding-top:11px} .nvn,.nvl{font-size:18px} }
 
 /* ==== src/styles/session.css ==== */
-/* Area d, place "My session" (src/session/panel.ts). */
-#ses-found{margin-top:10px}
+/* Area d, place "My session" (src/session/panel.ts). Rows with a rule under them; a border only around the buttons that act on the whole set. */
+label[for=ses-find]{margin-top:12px}
+#tab-session h2{margin-bottom:8px}
+#ses-body{margin-top:12px}
 #ses-found:empty,#ses-msg:empty{display:none}
+#ses-found{display:grid;gap:0}
+#ses-found button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:42px;padding:9px 0;border:0;border-bottom:1px solid var(--hair);font-size:17px}
+#ses-found button[aria-pressed=true]{background:var(--lift);box-shadow:none}
+#ses-msg{margin:10px 0 0}
 #ses-msg button{margin-left:8px}
 .seslist,.seslines,.sesgap ul{list-style:none;margin:0;padding:0}
-.seslist{margin-bottom:12px}
-.seslist li{display:flex;border-bottom:1px solid var(--hair)}
-.seslist button{min-height:42px;padding:4px 0}
-.seslist button:hover{background:var(--lift)}
-.seslist .ses-ex{flex:1;min-width:0;text-align:left}
-.seslist .ses-rm{flex:none;min-width:44px;text-align:center}
-.seslist small{margin-left:8px;color:var(--quiet)}
-.seslines{display:grid;gap:10px;margin-bottom:10px}
-.seslines li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;padding-left:10px;border-left:3px solid var(--lc)}
-.seslines li:is(.assist,.stretch){border-left-style:dashed}
-.seslines li.none{border-left-color:var(--hair)}
-.seslines li.none b{color:var(--quiet);font-weight:400}
-.seslines small{flex-basis:100%;color:var(--quiet)}
-.sesline{min-height:34px;text-decoration:underline;text-decoration-color:var(--lc);text-underline-offset:4px}
-.sesline[aria-pressed=true]{font-weight:700;text-decoration-thickness:3px}
+.seslist li{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--hair)}
+.seslist li:hover{background:var(--lift)}
+.seslist button{min-height:42px;padding:4px 0;line-height:1.25}
+.seslist button:hover{text-decoration:underline;text-underline-offset:4px}
+.seslist .ses-ex{flex:1;min-width:0;text-align:left;font-weight:500}
+.seslist .ses-rm{flex:none;color:var(--text);font-size:16px}
+.seslist small{margin-left:8px;font-weight:400;color:var(--quiet)}
+/* a line: its letters in its colour, as in the place "Lines" */
+.seslines li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 10px;padding:4px 0 8px;border-bottom:1px solid var(--hair);font-size:1em}
+.seslines small{grid-column:1/-1;padding-left:52px;color:var(--quiet)}
+.sesline{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;min-height:34px;align-items:baseline;text-align:left;line-height:1.25}
+.sesline b{color:var(--lc)}
+.sesline span{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.sesline:hover span{text-decoration-color:currentColor}
+.seslines li.none .sesline span{color:var(--quiet)}
+.seslines li .sesline[aria-pressed=true] span{color:var(--bright);font-weight:700;text-decoration:underline 3px var(--lc)}
 .sesrow{margin:8px 0}
 .sesrow .w{display:block;color:var(--quiet)}
 #ses-body h4{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 0 4px}
 #ses-body h4 span{font-weight:400;color:var(--quiet)}
-.sesgap ul{display:grid;gap:10px}
-.sesgap small{display:block;margin-top:3px;color:var(--quiet)}
-.sesgap .add{margin-right:8px;font-weight:700}
-.sesoffer{margin-bottom:12px;padding:12px;border:1px solid var(--line)}
-@media (pointer:coarse),(max-width:699.98px){ .seslist button,.sesline{min-height:44px} }
+/* what could be added: words, not boxes */
+.sesgap ul{display:grid;gap:6px}
+.sesgap button{min-height:32px;padding:4px 0;border:0;font-size:17px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.sesgap button:hover{text-decoration-color:currentColor}
+.sesgap small{display:block;color:var(--quiet)}
+.sesoffer{margin:12px 0;padding:12px 0 2px;border:solid var(--line);border-width:1px 0}
+.seslink{display:block;margin:10px 0;font-weight:700;color:var(--bright)}
+.seslink input{font-weight:400}
+@media (pointer:coarse),(max-width:699.98px){ #ses-found button,.seslist button,.sesline,.sesgap button,#ses-msg button{min-height:44px} .seslist .ses-rm{min-width:60px;text-align:right} }
 
 /* ==== src/styles/learn.css ==== */
 /* Area d, place "Learn" (src/learn/). */
+#learn-body .say{color:var(--bright);font-size:19px;line-height:1.36}
 #learn-body .tacts{margin:4px 0 8px;padding-left:20px}
-#learn-body .lcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px}
-#learn-body .lcol button{display:flex;align-items:baseline;border:0;border-bottom:1px solid var(--hair);padding:6px 0}
-#learn-body .lcol small{margin-left:auto;padding-left:8px;flex:none}
-#learn-body h2.lq{margin-bottom:12px}
-.lchoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
-.lchoices button{min-height:48px;overflow-wrap:anywhere}
-.lchoices button[aria-disabled=true]{color:var(--text)}
-.lchoices button.ok{border:2px solid var(--good)}
-.lchoices button.no{border:2px dashed var(--bad)}
-.lchoices small{display:block;color:var(--quiet)}
+#learn-body .mvall{margin-top:12px}
+/* the kinds of question, one under the other */
+#learn-body .lkinds{display:grid;gap:8px;max-width:340px;margin-bottom:10px}
+#learn-body .lkinds button{min-height:44px;font-size:17px}
+/* the lines, as rows; the letters in the line's colour */
+#learn-body .lcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 32px}
+#learn-body .lcol button{display:grid;grid-template-columns:44px minmax(0,1fr) fit-content(120px);align-items:baseline;gap:8px;min-height:42px;padding:9px 0;border:0;border-bottom:1px solid var(--hair);font-size:17px}
+#learn-body .lcol :is(b,small){margin:0}
+#learn-body .lcol small{text-align:right}
+/* the name of the line that is lit on the figure */
+.lname{align-self:center;text-align:right;color:var(--lc);font-weight:700}
+#learn-body h2.lq{margin-bottom:14px;font-size:26px;line-height:1.15}
+.lchoices{display:grid;gap:8px;max-width:340px;margin:0 0 12px}
+#learn-body .tbtns+.trefs{margin-top:12px}
+.lchoices button{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;min-height:44px;padding:9px 12px;font-size:18px;overflow-wrap:anywhere}
+.lchoices button[aria-disabled=true]{color:var(--text);border-color:var(--hair)}
+/* a bar under the right one, dashes around a wrong one; the words beside them say the same */
+.lchoices button.ok{color:var(--bright);border-color:var(--good);box-shadow:inset 0 -3px var(--good)}
+.lchoices button.no{border:1px dashed var(--bad)}
+.lchoices .ok small{color:var(--good)}
+.lchoices .no small{color:var(--bad)}
+/* the figure stands over the question: two in a row, so that both fit on one screen */
+@media (max-width:1079.98px){ .lchoices{grid-template-columns:repeat(2,minmax(0,1fr));max-width:640px} #learn-body h2.lq{font-size:23px} }
+@media (max-width:699.98px){ .lchoices button{padding:6px 10px;font-size:17px} }
+@media (pointer:coarse),(max-width:699.98px){ #learn-body .lcol button,#learn-body .mvall{min-height:44px} }
 /* a question asks for a name: none may show on the figure */
 body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){visibility:hidden}
 
 /* ==== src/styles/view.css ==== */
-/* Area e: how the figure is seen and drawn. The words under the feet, the key, zoom and body map (src/ui/view-controls.ts, src/nav/), messages over the figure. */
+/* Area e: how the figure is seen and drawn. The words under the feet, the key, zoom and body map (src/ui/view-controls.ts, src/nav/), the caption over the figure. */
 .seg,.nav-seg,.ticks{display:flex;flex-wrap:wrap;gap:0 14px}
 :is(.seg,.nav-seg) button{min-height:30px;color:var(--text);border-bottom:2px solid transparent}
 :is(.seg,.nav-seg) button:hover:not(:disabled,[aria-disabled=true]){color:var(--bright);border-bottom-color:var(--under)}
 :is(.seg button[aria-pressed=true],.nav-seg button[aria-expanded=true]){color:var(--bright);border-bottom-color:var(--bright)}
-.camrow{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);max-width:100%;padding:0 10px}
-.camrow .seg{flex-wrap:nowrap;gap:22px}
-.camrow button{min-height:44px;white-space:nowrap;text-shadow:0 0 3px var(--ground),0 0 6px var(--ground)}
+/* they stand under the picture, not over the feet */
+.camrow{position:absolute;z-index:4;left:50%;bottom:8px;transform:translateX(-50%);max-width:100%;padding:0 10px}
+.camrow .seg{flex-wrap:nowrap;gap:22px;width:max-content;padding:0 12px}
+.camrow button{min-height:44px;white-space:nowrap}
 
-.key{z-index:5;overflow:auto;background:var(--veil)}
-.key h2{font-size:17px;margin-bottom:6px}
-.krow{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 12px;align-items:baseline}
+/* the key: short lines, because it lies over the figure too. What is chosen once stands behind "More settings" */
+.key{z-index:5;overflow:auto;background:var(--veil);font-size:16px}
+.keyhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ground)}
+.key h2{font-size:17px}
+.keyx,.keymore{min-height:28px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+:is(.keyx,.keymore):hover{text-decoration-color:currentColor}
+:is(.keyx,.keymore):active,.key :is(.seg,.nav-seg) button:active:not(:disabled,[aria-disabled=true]){background:var(--hair)}
+.controls{display:flex;flex-direction:column}
+.krow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:0 12px;align-items:baseline}
 .ctl-label{color:var(--quiet)}
-.ticks{display:grid}
-.ticks label{display:flex;align-items:center;gap:9px;min-height:30px;color:var(--bright)}
-#peel{gap:0 5px}
-#peel :is(#peel-prev,#peel-next){min-width:20px;font-size:20px}
+.key :is(.seg,.nav-seg) button{min-height:28px;text-align:left}
+.ticks label{display:flex;align-items:center;gap:8px;min-height:28px;color:var(--bright)}
+.key #peel{gap:0 4px}
+.key #peel button{min-width:24px;text-align:center}
+#peel :is(#peel-prev,#peel-next){font-size:20px;line-height:1}
+.keymore{align-self:flex-start;text-align:left}
+.keymore::before{content:"+";display:inline-block;width:14px}
+.keymore[aria-expanded=true]::before{content:"−"}
+.keymore[aria-expanded=false]+.keyrare{display:none}
 .keyopen{z-index:5;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--ground)}
 .keyopen:hover,.keyopen[aria-expanded=true]{background:var(--lift);border-color:var(--bright)}
 
-.nav-map{display:grid;grid-template-columns:120px minmax(0,1fr);gap:0 12px;align-items:start}
-.nav-turn{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:36px}
-.nav-turn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.4}
-.nav-fig{display:block;width:120px;height:210px}
+/* zoom, views and the body map, at the end of the key */
+.nav{display:flex;flex-direction:column}
+.nav-btns{display:flex;flex-wrap:wrap;gap:0 14px}
+.nav-map{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:4px 12px;padding:6px 0;scroll-margin:48px 0 8px}
+.nav-fig{grid-area:1/1/3/2;display:block;width:120px;height:210px}
+.nav-turn{grid-area:1/2;justify-self:start;min-height:28px;text-align:left;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.nav-turn:hover{text-decoration-color:currentColor}
+.nav-turn:active{background:var(--hair)}
+.nav-name{grid-area:2/2;color:var(--quiet)}
+.nav-name.hint{color:var(--bright)}
 .nav-r{fill:var(--under);stroke:var(--ground);stroke-width:2.4;cursor:pointer;outline:none}
 .nav-r:hover{fill:var(--quiet)}
 .nav-r[aria-current]{fill:var(--chosen)}
 .nav-r:focus-visible{fill:var(--bright);stroke:var(--chosen);stroke-width:4}
-.nav-name{color:var(--quiet)}
-.nav-name.hint{color:var(--bright)}
 
-.caption{position:absolute;z-index:4;left:50%;bottom:64px;transform:translateX(-50%);width:max-content;max-width:min(560px,92%);padding:8px 14px;background:var(--veil);border:1px solid var(--hair);opacity:0;pointer-events:none;transition:opacity .2s}
-.caption.on{opacity:1}
+/* the key grows upwards on a wide page: what opens goes above its button, which stays under the pointer */
+.nav-map{order:-1}
+.keyrare{order:1}
+.keymore{order:2}
+.krow:has(#nav-here)>.ctl-label{align-self:end}
+/* the wide page on which the key stands by itself (layout.css): closed, its button comes back */
+@media (min-width:1320px) and (min-height:760px){
+  .key.away{display:none}
+  .stage:has(.key.away) .keyopen{display:block}
+}
+/* tablet and phone: the key opens under the figure, over the facts, so that the figure shows what changes. On a low screen it covers part of it */
+@media (max-width:1079.98px){
+  .stage .key.on{--bar:0px;left:0;right:0;width:auto;top:min(var(--top) + var(--fig),100dvh - var(--bar) - 260px);bottom:var(--bar);max-height:none;padding:0 var(--side) 16px;border-width:1px 0 0}
+  .key{font-size:17px}
+  :is(.nav-map,.keyrare,.keymore){order:0}
+  .krow:has(#nav-here)>.ctl-label{align-self:baseline}
+  .krow{grid-template-columns:86px minmax(0,1fr)}
+}
+@media (min-width:700px) and (max-width:1079.98px){ /* the settings at the left, getting around at the right */
+  .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(7,auto) 1fr;gap:0 40px}
+  .controls>*{grid-column:1}
+  .controls>.krow:has(#nav-here){grid-area:1/2/-1/3}
+  .keymore{justify-self:start}
+}
+@media (max-width:699.98px){
+  .stage .key.on{--bar:58px} /* the places */
+  .stage .camrow .seg{gap:6px;padding:0 6px}
+}
+
+.caption{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:min(560px,92%);padding:8px 14px;background:var(--veil);border:1px solid var(--hair);display:none;pointer-events:none}
+.caption.on{display:block}
 .caption b{margin-right:6px;color:var(--lc)}
 .caption em{margin-left:6px;font-style:normal;color:var(--bright)}
-.welcome{position:absolute;z-index:4;left:50%;bottom:64px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;width:max-content;max-width:min(560px,92%);padding:12px 14px;background:var(--ground);border:1px solid var(--line)}
-.welcome p{margin:0}
-.welcome button{flex:none}
-body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
-@media (pointer:coarse),(max-width:699.98px){ :is(.seg,.nav-seg) button,.ticks label,.nav-turn{min-height:44px;min-width:32px} .nav-fig{width:150px;height:264px} .nav-map{grid-template-columns:150px minmax(0,1fr)} }
+@media (pointer:coarse),(max-width:699.98px){
+  :is(.seg,.nav-seg) button,.key :is(.seg,.nav-seg) button,.key #peel button,.ticks label,.nav-turn,.keyx,.keymore{min-width:44px;min-height:44px}
+  .krow:has(#peel){grid-template-columns:minmax(0,1fr)} /* seven buttons for a finger need the whole line */
+  .key #peel{gap:0 2px}
+  .nav-fig{width:150px;height:264px}
+}
 
 /* ==== src/styles/layout.css ==== */
 /* Area f: where things stand on a wide page, a middle one and a phone. The widths are those of src/ui/layout.ts: change both.
-   The page needs no safe areas: the mobile app pads it. The bar of places on a phone, "More" and the sizes of the shell for a finger are here too. */
+   The page needs no safe areas: the mobile app pads it. The bar of places on a phone, "More" and the sizes of the shell for a finger are here too.
+   Two arrangements depend on the height as well: a phone on its side, and a tablet held across. */
 
 /* wide: the figure fills the page under the header; the facts, the key and the foot lie over it */
 @media (min-width:1080px){
   html,body{height:100%;overflow:hidden}
   main{position:absolute;inset:var(--top) 0 0 0}
   .stage{position:absolute;inset:0}
+  .viewport{bottom:58px} /* the words for the views stand under the feet */
+  /* the text stands on the ground, not on the figure: close up the figure ends beside the column and above the views, faded so that it does not look cut off */
+  .viewport::before,.viewport::after{content:"";position:absolute;z-index:1}
+  .viewport::before{inset:0 auto 0 0;width:calc(var(--side) + var(--col) + 52px);background:linear-gradient(to right,var(--ground) calc(100% - 40px),transparent)}
+  .viewport::after{inset:auto 0 0;height:36px;background:linear-gradient(transparent,var(--ground));pointer-events:none}
   .facts{position:absolute;z-index:6;left:var(--side);top:20px;bottom:76px;width:var(--col);pointer-events:none}
-  .facts>*{position:absolute;left:-12px;right:0;top:0;max-height:100%;overflow:auto;padding:0 12px 12px;background:var(--veil);pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
+  .facts>*{position:absolute;left:-12px;right:0;top:0;max-height:100%;overflow:auto;padding:0 12px 12px;pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
   .card.on~.panel{visibility:hidden} /* it keeps its place in the list */
   .chead{position:sticky;top:0;z-index:2;background:var(--ground)}
   .foot{position:fixed;z-index:6;left:var(--side);bottom:12px;width:330px}
@@ -545,28 +783,29 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 }
 @media (min-width:1080px) and (max-width:1319.98px){ :root{--col:340px;--side:28px} .top{gap:22px} .tablist{gap:16px} .msearch input{width:170px} .camrow{margin-left:40px} }
 
-/* middle and phone: the figure stays at the top, the facts scroll under it */
+/* middle and phone: the figure stays at the top, the facts scroll under it. The words for the views stand below the picture, not over the feet */
 @media (max-width:1079.98px){
   .top{position:sticky;top:0;z-index:20}
   .stage{position:sticky;top:var(--top);z-index:10;height:var(--fig);border-bottom:1px solid var(--hair)}
+  .viewport{bottom:48px}
+  .camrow{left:var(--side);transform:none;bottom:2px;padding:0}
+  .camrow .seg{padding:0}
   .facts{padding:20px var(--side) 32px;scroll-margin-top:calc(var(--top) + var(--fig))}
   .panel{scroll-margin-top:calc(var(--top) + var(--fig) + 20px)}
   .card.on~.panel{display:none}
-  .keyopen{position:absolute;right:var(--side);bottom:8px}
+  .keyopen{position:absolute;right:var(--side);bottom:2px}
   .key{position:fixed;z-index:30;right:var(--side);width:min(400px,calc(100% - 2*var(--side)));padding:14px 16px;overscroll-behavior:contain}
-  .key.on{top:calc(var(--top) + 8px);bottom:auto;max-height:calc(100dvh - var(--top) - 76px)}
-  .camrow{left:var(--side);transform:none;bottom:8px;padding:0}
-  .caption,.welcome{bottom:60px}
+  .caption{bottom:8px}
   .foot{padding:16px var(--side) 28px;border-top:1px solid var(--hair)}
 }
-@media (min-width:700px) and (max-width:1079.98px){
+@media (min-width:700px) and (max-width:1079.98px) and (min-height:500.02px){
   .top{flex-wrap:wrap;gap:0 24px;align-content:center}
   .tabs{order:4;flex-basis:100%}
   .card.on{max-width:760px}
 }
 
-/* phone: the places are a bar at the bottom */
-@media (max-width:699.98px){
+/* phone, upright or on its side: the places are a bar at the bottom */
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){
   body{font-size:18px;padding-bottom:58px}
   .top{gap:12px;padding:0 var(--side)}
   .hist{gap:4px}
@@ -574,32 +813,64 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
   .msearch{flex:1;min-width:0;order:1}
   .hist{order:2;margin-left:0}
   .msearch input{width:100%;min-width:0}
-  .msearch .mslist{left:0;right:0;top:var(--top);width:auto;border-width:1px 0;max-height:calc(100dvh - var(--top))}
   .tabs{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;align-items:flex-end;padding:0 4px;background:var(--ground);border-top:1px solid var(--line)}
-  .tablist{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:0 2px}
+  .tablist{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:0 2px}
   .tabs button{min-height:56px;padding:0 6px;font-size:16px}
-  .morebtn{display:block}
+  .tabs .morebtn{display:block;flex:none;width:3em;padding:0}
+  /* "More": the places that are missing in the bar, one in a row above it; the bar itself stays as it is */
   .tabs:not(.more) [data-more]{display:none}
-  .tabs.more .tablist{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tabs.more button{text-align:left}
-  .tabs:has([data-more][aria-selected=true]) .morebtn{color:var(--bright);border-bottom-color:var(--bright)}
+  .tabs.more [data-more]{order:-1;grid-column:1/-1;margin-right:-3em;padding:0 12px;text-align:left}
+  .tabs.more [data-more]:not([aria-selected=true]){border-bottom-color:var(--hair)}
+  .tabs.more .morebtn,.tabs:has([data-more][aria-selected=true]) .morebtn{color:var(--bright);border-bottom-color:var(--bright)}
   .camrow{right:var(--side);overflow-x:auto;scrollbar-width:none}
-  .camrow .seg{gap:14px}
-  .camrow button{flex:none}
-  .keyopen{bottom:auto;top:8px} /* the views need the whole width under the feet */
-  .welcome{flex-direction:column;align-items:flex-start;gap:8px;bottom:8px;width:calc(100% - 24px);max-width:none}
+  .stage .camrow .seg{justify-content:space-between;gap:0 2px;width:auto;padding:0}
+  .camrow button{flex:none;min-width:44px}
+  .camrow button:focus-visible{outline-offset:-2px} /* the row cuts off what stands out */
+  .keyopen{bottom:auto;top:8px;width:5.4em;padding:3px 10px;line-height:1.1;text-align:left} /* two lines: clear of the head */
   .caption{width:calc(100% - 24px);max-width:none;padding:6px 10px;font-size:16px;line-height:1.3}
   .foot button{min-height:44px}
 }
+@media (max-width:379.98px){ .top{gap:8px} .brand{font-size:20px} }
+/* typing on a phone: the search gets the whole header */
+@media (max-width:699.98px) and (pointer:coarse){ .top:has(.msearch input:focus) :is(.brand,.hist){display:none} }
+
+/* lying: a phone on its side, a tablet held across. The figure stays at the left, the page scrolls beside it */
+@media (min-width:540px) and (max-width:1079.98px) and (max-height:500px),(min-width:900px) and (max-width:1079.98px) and (orientation:landscape){
+  :root{--fig:0px;--half:50%}
+  .stage{position:fixed;left:0;bottom:0;width:var(--half);height:auto;border-bottom:0;border-right:1px solid var(--hair)}
+  .facts,.foot{margin-left:var(--half)}
+  .keyopen{top:8px;bottom:auto;right:8px}
+  .stage .key.on{left:var(--half);top:var(--top);bottom:0;border-width:0} /* over the facts, beside the figure that it changes */
+  .controls{display:flex}
+}
+@media (min-width:540px) and (max-width:1079.98px) and (max-height:500px){
+  :root{--top:48px;--side:16px;--half:45%}
+  body{padding-bottom:46px}
+  .tabs{left:var(--half)}
+  .tabs button{min-height:44px}
+  .camrow{left:8px;right:8px}
+  .camrow button{min-width:32px;font-size:16px}
+  .stage .key.on{bottom:46px}
+  .mspanel{left:0;right:0;top:var(--top);width:auto;height:calc(var(--seen,100dvh) - var(--top));max-height:none;border-width:1px 0 0}
+}
+/* little height: the keyboard of the phone is open, or the page is zoomed in a lot */
+@media (max-width:1079.98px) and (max-height:500px){ body:has(input:is([type=search],[type=text]):focus) .tabs{display:none} }
+@media (min-width:540px) and (max-width:639.98px) and (max-height:500px){ .trainbar{top:58px;max-width:calc(100% - 16px)} .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:138px} } /* no room beside "Key and layers" */
+@media (max-width:539.98px) and (max-height:500px){ :root{--fig:max(130px,36vh)} }
+@media (max-width:539.98px) and (max-height:300px){ /* nothing but the bar stays in place */
+  html{scroll-padding-top:8px}
+  .top,.stage{position:relative;top:auto}
+  .facts,.panel{scroll-margin-top:0}
+  .tabs button{min-height:44px}
+  .stage .key.on{top:0;bottom:46px}
+}
 /* a question and the figure on one screen */
-@media (max-width:1079.98px){ body:has(#tab-learn:not([hidden]) .lq-live) :is(.camrow,.keyopen){display:none} }
+@media (max-width:1079.98px){ body:has(#tab-learn:not([hidden]) .lq-live) :is(.camrow,.keyopen){display:none} body:has(#tab-learn:not([hidden]) .lq-live) .viewport{bottom:0} }
 
 /* ==== src/styles/access.css ==== */
 /* Last, so that it wins: more contrast, and the forced colours of Windows contrast themes. */
 @media (prefers-contrast:more){
   :root{--veil:#0a0e17;--text:#e3e6ea;--quiet:#d3d8df;--line:#b9c0cb;--hair:#7d8694;--under:#b9c0cb}
-  .lb.back{opacity:.8}
-  .lb.dim:not(.hide){opacity:.9}
 }
 @media (forced-colors:active){
   /* chosen: drawn with fills and shadows, which are taken away here */
@@ -756,8 +1027,8 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
     <div role="tabpanel" id="tab-mus" aria-labelledby="t-mus" hidden>
       <section class="msec">
         <div class="ph"><h2>Muscles</h2><div class="mini"><button type="button" id="m-all">Show all</button><button type="button" id="m-reset">Reset</button></div></div>
-        <input id="mfind" type="search" placeholder="Search, e.g. sartorius, serratus" autocomplete="off" aria-label="Search muscles">
-        <p class="mkey"><span class="lv l1">L1</span> superficial … <span class="lv l4">L4</span> deepest · eye: show/hide · isolate · focus · L+R switches side</p>
+        <label class="flabel" for="mfind">Find in this list</label>
+        <input id="mfind" type="search" placeholder="e.g. sartorius, serratus" autocomplete="off">
         <div id="mlist" class="mlist"></div>
       </section>
     </div>
@@ -768,10 +1039,13 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
     <div role="tabpanel" id="tab-train" aria-labelledby="t-train" hidden>
       <section class="msec" id="tr-browse">
         <div class="ph"><h2>Movements</h2><div class="mini"><button type="button" id="tr-clear" disabled>Clear</button></div></div>
-        <input id="tr-find" type="search" placeholder="Exercise, muscle or area, e.g. glutes, row" autocomplete="off" aria-label="Search exercises by name, muscle or area">
+        <label class="flabel" for="tr-find">Find a movement</label>
+        <input id="tr-find" type="search" placeholder="Exercise, muscle or area, e.g. glutes, row" autocomplete="off">
         <div class="tfil">
-          <select id="tr-pat" aria-label="Movement pattern"><option value="">All movements</option></select>
-          <select id="tr-eq" aria-label="Equipment"><option value="">All equipment</option></select>
+          <label class="flabel" for="tr-pat">Kind of movement</label>
+          <select id="tr-pat"><option value="">All movements</option></select>
+          <label class="flabel" for="tr-eq">Equipment</label>
+          <select id="tr-eq"><option value="">All equipment</option></select>
         </div>
         <p class="mkey" id="tr-count" role="status"></p>
         <div id="tr-list"></div>
@@ -790,7 +1064,8 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
       <section class="msec mv">
         <h2 tabindex="-1">My session</h2>
         <p class="mvnote">Put movements together and see which muscles and lines they cover. This counts the lists of the atlas’s exercises. It is not a training prescription and does not measure volume or effort.</p>
-        <input id="ses-find" type="search" placeholder="Add a movement, e.g. row" autocomplete="off" aria-label="Search movements to add to the session">
+        <label class="flabel" for="ses-find">Add a movement</label>
+        <input id="ses-find" type="search" placeholder="e.g. row, squat or glutes" autocomplete="off">
         <div class="tbtns" id="ses-found"></div>
         <p id="ses-msg" class="mvnote"></p>
         <div id="ses-body"></div>
@@ -816,7 +1091,7 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
   <p>Muscles, fascia and nerves of the body, how they connect, and what trains them. The 11 fascial lines follow the Anatomy Trains model.</p>
   <div>
     <h3>Read with care</h3>
-    <p>This plate draws the <a href="https://www.anatomytrains.com/" target="_blank" rel="noopener">Anatomy Trains</a> model of myofascial meridians (T. Myers). It is a model, not settled anatomy: some links are well supported by dissection studies and others are not. Evidence badges follow Wilke J, Krause F, Vogt L, Banzer W. <em>What is evidence-based about myofascial chains: a systematic review.</em> Arch Phys Med Rehabil 2016;97(3):454–461 (<a href="https://pubmed.ncbi.nlm.nih.gov/26281953/" target="_blank" rel="noopener">PubMed</a>, <a href="https://doi.org/10.1016/j.apmr.2015.07.023" target="_blank" rel="noopener">doi:10.1016/j.apmr.2015.07.023</a>). The review assessed six lines; the arm lines and the Deep Front Line were not assessed.</p>
+    <p>This plate draws the <a href="https://www.anatomytrains.com/" target="_blank" rel="noopener">Anatomy Trains</a> model of myofascial meridians (T. Myers). It is a model, not settled anatomy: some links are well supported by dissection studies and others are not. The evidence words beside the lines follow Wilke J, Krause F, Vogt L, Banzer W. <em>What is evidence-based about myofascial chains: a systematic review.</em> Arch Phys Med Rehabil 2016;97(3):454–461 (<a href="https://pubmed.ncbi.nlm.nih.gov/26281953/" target="_blank" rel="noopener">PubMed</a>, <a href="https://doi.org/10.1016/j.apmr.2015.07.023" target="_blank" rel="noopener">doi:10.1016/j.apmr.2015.07.023</a>). The review assessed six lines; the arm lines and the Deep Front Line were not assessed.</p>
     <p>The model has no nerves. The nerves shown are <b>schematic</b>: their courses are placed by landmarks on its bones and muscles and drawn thicker than real ones. Which nerve supplies which muscle follows anatomy sources, listed with each nerve; root levels vary between people and between books.</p>
     <p>Educational illustration only, not medical advice. Line paths are drawn over the muscle surfaces and are simplified; fibre direction, tendon ends and tissue colours are estimated by the program, not scanned; the female figure is an anatomically motivated reshaping of the same male dataset, not a separate scan.</p>
   </div>

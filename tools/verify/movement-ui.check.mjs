@@ -23,7 +23,7 @@ export async function run() {
   step('suggestions and keyboard', () => {
     eq('the Movement tab before a search', $('#t-move').hidden, true);
     key('/', document.body); eq('"/" goes to the search field', document.activeElement === q(), true);
-    eq('an example of every kind for an empty field', [list().hidden, options().map((o) => o.textContent.split('example · ')[1])], [false, ['movement', 'muscle', 'nerve', 'root level', 'fascial line', 'fascia', 'bone']]);
+    eq('an example of every kind for an empty field', [list().hidden, all('.msgrp', list()).map((g) => g.textContent), options().map((o) => all('small', o)[0].textContent)], [false, ['Examples'], ['movement', 'muscle', 'nerve', 'root level', 'fascial line', 'fascia', 'bone']]);
     search('chest press'); eq('expanded', q().getAttribute('aria-expanded'), 'true'); need(options()[0].textContent.startsWith('Bench press'), `first suggestion "${options()[0].textContent}"`);
     key('ArrowDown', q()); key('ArrowDown', q()); key('ArrowUp', q()); eq('arrows', [q().getAttribute('aria-activedescendant'), options().map((o) => o.getAttribute('aria-selected')).indexOf('true')], ['mv-opt-0', 0]);
     key('ArrowUp', q()); eq('up from the first goes to the last', q().getAttribute('aria-activedescendant'), 'mv-opt-' + (options().length - 1)); key('ArrowDown', q());

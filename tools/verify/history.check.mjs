@@ -64,8 +64,8 @@ export async function run() {
 
   const q = $('#mv-q'), options = () => all('.msopt', $('#mv-list')).map((o) => o.textContent);
   q.focus(); q.value = ''; type('#mv-q', '');
-  const list = options();
-  need(list[0]?.includes('★ favourite') && list.some((o) => o.includes('recent') && o.includes('Bench press')) && list.at(-1).includes('example'), `empty search box: ${list}`);
+  const under = (label) => { const g = all('[role=group]', $('#mv-list')).find((x) => all('.msgrp', x)[0].textContent === label); return g ? all('.msopt', g).map((o) => o.textContent) : []; };
+  need(under('Favourites').some((o) => o.startsWith(muscle)) && under('Opened before').some((o) => o.startsWith('Bench press')) && under('Examples').length > 0 && options()[0] === under('Favourites')[0] && options().at(-1) === under('Examples').at(-1), `empty search box: ${options()}`);
   click(all('.msopt', $('#mv-list')).find((o) => o.textContent.includes('Bench press'))); eq('a recent view from the box', [title(), address.hash], ['Bench press', '#movement=bench-press']);
   eq('a star on the movement', !!$('#mv-body .fav'), true);
   click('#t-session'); eq('URL of the session', address.hash, '#session'); click('#t-move'); eq('URL of the movement tab', address.hash, '#movement=bench-press'); click('#t-lines'); click(all('#lines .pick')[1]); back(); back(); eq('Back to the session', [address.hash, $('#tab-session').hidden], ['#session', false]);
