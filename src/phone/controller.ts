@@ -4,10 +4,22 @@
 // Phone view only. The look is in index.ts; the cards in cards/*.ts; the view objects in views.ts.
 import { isPhone, PHONE, useSheet } from '../ui/layout';
 import { reduceMotion } from '../viewer';
-import type { Viewer, SideChoice } from '../types';
+import type { Viewer, SideChoice, Part, SharedUniforms } from '../types';
+import type { AppState } from '../state';
 import type { Atlas } from '../search/find';
 import { createPhoneCamera, type PhoneCamera } from './camera';
 import { createShell } from './shell';
+import { createPhoneScene, type PhoneScene } from './scene';
+import { applyGlass } from './glass';
+import { setLookSource } from './index';
+import { boxOf, lineCopies, LINE_IDS, nervePaths, NERVE_IDS } from './geometry';
+import { muscleMode } from './modes/muscle';
+import { fasciaMode } from './modes/fascia';
+import { nerveMode } from './modes/nerve';
+import { searchMode } from './modes/search';
+import { NO_LOOK, type ModeCtx, type ModeName, type PhoneMode, type Swipe } from './mode';
+import * as LinesData from './content/lines';
+import * as NerveData from '../nerve/model';
 import type { LineId } from './content/lines';
 import type { Hit } from './content/find';
 import { gridView, layersView, searchView, type PhoneDeps } from './views';
@@ -17,6 +29,9 @@ import type { CardView, Shell, Sheet, SheetState, Tab } from './types';
 export interface PhoneApp {
   V: Viewer | null;
   stage: HTMLElement;                                  // the element the card goes into (position: absolute, the whole screen)
+  S: AppState;                                         // the app's state, read only here: the morph (S.m) and, for now, the muscle card (S.mus)
+  shared: SharedUniforms;                              // the shader uniforms the drawn layers read (state texture, morph)
+  parts(): Part[];                                     // every muscle and bone, once the model is loaded (empty before)
   atlas(): Atlas;
   nameOf(key: string): string;
   what(key: string): string;
@@ -60,6 +75,61 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   }
   function unpark() { for (const { el, mark } of parked.splice(0)) if (mark.parentNode) mark.replaceWith(el); }
 
+  /* ---- the modes (mode.ts): the active one is the tab's, or search while it is open. Each gets this one context. ---- */
+  let scene: PhoneScene | null = null, cur: ModeName | null = null, glassOn = false, lastMorph = -1;
+  let leaveFns: (() => void)[] = [], trail: { label: string; restore: () => void }[] = [], peelHeld = false;
+  const nameNow = (): ModeName => (searching ? 'search' : tabNow === 'fas' ? 'fascia' : tabNow === 'nerve' ? 'nerve' : 'muscle');
+  const current = (): PhoneMode | null => (on && cur ? modes[cur] : null);
+  /** Puts back what the mode set: the callbacks it registered, the glass, the drawn layers. Then the mode is gone. */
+  function endMode() {
+    for (const f of leaveFns.splice(0).reverse()) f();
+    if (glassOn) { glassOn = false; if (app.V) applyGlass(app.V.scene, false, app.shared); }
+    scene?.clear();
+  }
+  /** Called before every card is built: a change of tab or of search switches the mode, and the old one puts its things back first. */
+  function syncMode() {
+    const next = nameNow(); if (next === cur) return;
+    if (cur) modes[cur].leave?.();
+    endMode(); cur = next; modes[next].enter?.();
+  }
+  const ctx: ModeCtx = {
+    parts: () => app.parts(),
+    pick(x, y) { const gid = app.V?.pick(x, y); return gid == null || gid < 0 ? undefined : app.parts().find(p => p.gid === gid); },
+    nearest(x, y) { // the first part found on rings of 3, 6 and 10 px around the point
+      for (const r of [0, 3, 6, 10]) for (let k = 0; k < (r ? 8 : 1); k++) { const a = k * Math.PI / 4, p = ctx.pick(x + r * Math.cos(a), y + r * Math.sin(a)); if (p) return p; }
+      return undefined;
+    },
+    boxOf: parts => boxOf(parts, app.S.m),
+    morph: () => app.S.m,
+    camera: () => cam,
+    covered: () => shell?.height() ?? 0,
+    get scene() { return scene; },
+    glass(on) { if (!app.V || glassOn === on) return; glassOn = on; applyGlass(app.V.scene, on, app.shared); app.V.request(); },
+    S: app.S,
+    app: () => app,
+    deps: () => deps(),
+    card: () => ({ mode, searching, query, tab: tabNow }),
+    peel: {
+      get: () => app.peel(),
+      set: n => app.setPeel(n),
+      hold(n) { // the level before comes back when the mode is left; a second hold in the same mode keeps the first
+        if (!peelHeld) { const before = app.peel(); peelHeld = true; leaveFns.push(() => { peelHeld = false; app.setPeel(before); }); }
+        app.setPeel(n);
+      },
+    },
+    lines: LinesData,
+    nerves: NerveData,
+    trail: {
+      push(label, restore) { trail.push({ label, restore }); paint(); },
+      top: () => trail.at(-1)?.label ?? null,
+    },
+    onLeave(fn) { leaveFns.push(fn); },
+    render: () => render(),
+    request: () => app.V?.request(),
+  };
+  const modes: Record<ModeName, PhoneMode> = { muscle: muscleMode(ctx), fascia: fasciaMode(ctx), nerve: nerveMode(ctx), search: searchMode(ctx) };
+  setLookSource(() => current()?.look?.() ?? NO_LOOK);
+
   /* ---- what the card shows ---- */
   const deps = (): PhoneDeps => ({
     atlas: app.atlas(), nameOf: app.nameOf, what: app.what, group: app.group, linesOf: app.linesOf, shown: app.shown,
@@ -77,6 +147,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     render();
   }
   function viewOf(): CardView {
+    const fromMode = current()?.view(); if (fromMode) return fromMode; // a mode's own card; null: the controller's below
     if (searching) return searchView(deps(), query);
     if (mode === 'facts') return { kind: 'page', title: app.factsTitle(), body: park(app.factsEl()) };
     if (mode === 'grid') return gridView(deps());
@@ -94,11 +165,12 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     shell.dock(tabNow, app.layersAdded(tabNow));
     const custom = app.layersAdded(tabNow).length > 0 || app.peel() > 0 || app.sex() === 'f';
     shell.layersOn(custom);
-    const b = !searching && mode !== 'rest' ? app.before() : null;
+    const b = trail.at(-1)?.label ?? (!searching && mode !== 'rest' ? app.before() : null); // the modes' trail first, then the app's own
     shell.back(b);
   }
   function render() {
     if (!shell) return;
+    syncMode();
     unpark();
     const view = viewOf();
     shell.show(view);
@@ -125,16 +197,16 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     hold(t: Tab) { // a held tab adds its layer; no card opens (the drawing of the layers is step 6)
       if (t === tabNow) return; const now = app.layersAdded(tabNow).includes(t); app.setLayerAdded(tabNow, t, !now); paint(); lastKey = keyNow();
     },
-    back() { app.back(); paint(); },
+    back() { const t = trail.pop(); if (t) { t.restore(); render(); return; } app.back(); paint(); }, // the modes' trail first
     face(side: 'front' | 'back') { cam?.face(side); },
     layers() {
       if (mode === 'layers') { mode = prev; render(); restCamera(!reduceMotion); return; }
       prev = mode; mode = 'layers'; render();
       cam?.wholeBody(shell?.height() ?? 0, 1, null); // the whole body, its feet above the card (DESIGN.md section 4, Layers)
     },
-    query(q: string) { query = q; render(); },
+    query(q: string) { query = q; current()?.query?.(q); render(); },
     closeSearch() { searching = false; query = ''; mode = beforeSearch; render(); },
-    swipe() { /* the swipes of the card come in step 7 */ },
+    swipe(dir: Swipe) { current()?.swipe?.(dir); }, // the modes take their own swipes (step 7 builds them)
   };
 
   /* ---- the Sheet contract ---- */
@@ -153,7 +225,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
       return false;
     },
     quiet(f) { f(); },
-    take: () => false,
+    take: (_e: PointerEvent, x: number, y: number) => on && !!current()?.tap?.(x, y), // a mode may keep a finger on the figure; none does yet
     step() {
       if (!on) return false;
       if (searching) { hooks.closeSearch(); return true; }
@@ -175,22 +247,34 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   }
 
   /* ---- entering and leaving the phone ---- */
+  /** The drawn layers get the canvas size in CSS px and the pixel ratio: when the window changes, and when the phone view starts. */
+  function sizeScene() { const c = app.V?.renderer.domElement; if (c && scene) scene.setSize(c.clientWidth, c.clientHeight, app.V!.renderer.getPixelRatio()); }
   function enter() {
     on = true;
-    cam = app.V ? createPhoneCamera(app.V, { canvasHeight: () => app.stage.clientHeight, morph: () => 0 }) : null;
+    cam = app.V ? createPhoneCamera(app.V, { canvasHeight: () => app.stage.clientHeight, morph: () => app.S.m }) : null;
     shell = createShell(app.stage, hooks);
+    scene = app.V ? createPhoneScene({ V: app.V, shared: app.shared, lineIds: LINE_IDS, nerveIds: NERVE_IDS(), lineCopies: id => lineCopies(app.parts(), id), nervePaths: id => nervePaths(app.parts(), id) }) : null;
+    sizeScene(); window.addEventListener('resize', sizeScene); lastMorph = -1;
     tabNow = 'mus'; mode = 'rest'; searching = false; query = '';
     cam?.rest(false);
     render();
   }
   function leave() {
-    on = false; watcher?.destroy(); watcher = null; unpark(); cam?.dispose(); cam = null; shell?.destroy(); shell = null; lastFacing = undefined; app.covered(0);
+    if (cur) modes[cur].leave?.(); endMode(); cur = null; trail = [];
+    on = false; window.removeEventListener('resize', sizeScene); watcher?.destroy(); watcher = null; unpark(); cam?.dispose(); cam = null; shell?.destroy(); shell = null;
+    scene?.dispose(); scene = null; lastFacing = undefined; app.covered(0);
   }
   const mq = window.matchMedia(PHONE);
   const change = () => { const phone = isPhone(); if (phone !== on) phone ? enter() : leave(); };
   mq.addEventListener('change', change);
   // the card's own facing: read in the app's frame, written only when it changes
-  app.V?.frameHooks.push(() => { if (!cam || !shell) return false; const f = sideOf(); if (f !== lastFacing) { lastFacing = f; shell.facing(f); } return false; });
+  // the morph goes to the drawn layers; a mode's own frame (a move, a fade) keeps the loop running while it moves
+  app.V?.frameHooks.push(() => {
+    if (!cam || !shell) return false;
+    const f = sideOf(); if (f !== lastFacing) { lastFacing = f; shell.facing(f); }
+    if (scene && app.S.m !== lastMorph) { lastMorph = app.S.m; scene.setMorph(lastMorph); }
+    return current()?.tick?.() ?? false;
+  });
   useSheet({ on: () => on, show: () => sheet.show(), uncover: () => sheet.uncover() });
   if (isPhone()) enter();
   return sheet;

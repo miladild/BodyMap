@@ -977,7 +977,7 @@ const phoneAtlas = { get rows() { return ROWS.values(); }, get parts() { return 
 /** Sex as the key sets it: the body morphs, and the words say so. */
 function setSex(s: 'm' | 'f') { S.sex = s; const x = S.mus; if (x && V) for (const p of [x.view, V.flying() ? null : x.dest]) if (p) { const y = p.target.y * ((1 - 0.045 * (s === 'f' ? 1 : 0)) / (1 - 0.045 * S.m) - 1); p.target.y += y; p.pos.y += y; } if (V) morphTo(s === 'f' ? 1 : 0); announce((s === 'f' ? 'Female figure' : 'Male figure') + '. The myofascial lines are the same in both sexes.'); }
 sheet = createPhoneSheet({
-  V, stage: $('#stage'), atlas: () => phoneAtlas, nameOf, what: k => (MUS[k] || ['', ''])[1], group: k => nameOf(k), linesOf: k => linesThrough(k).map(l => l.id as PhoneLineId), shown: () => true,
+  V, S, shared, parts: () => ALLP, stage: $('#stage'), atlas: () => phoneAtlas, nameOf, what: k => (MUS[k] || ['', ''])[1], group: k => nameOf(k), linesOf: k => linesThrough(k).map(l => l.id as PhoneLineId), shown: () => true,
   openMuscle(k, side) { const r = ROWS.get(k); if (r) openRow(r, side, null as unknown as HTMLElement); },
   openLine(id) { selectOnly(id); }, // the card shows the line's page; the figure shows the line from its own view
   openStop(id, station) { if (S.primary !== id || S.sel.length !== 1) selectOnly(id); focusStation(station); },

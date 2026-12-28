@@ -9,6 +9,12 @@ import type { AppState } from '../state';
 import type { Part, SharedUniforms, Viewer } from '../types';
 import { plasterMaterial, underlayMaterial } from './look';
 import { loadUnderlay, underlayUrl } from './underlay';
+import { NO_LOOK, type BodyLook } from './mode';
+
+/** What the body shows: the active mode's look (set by the controller, which knows the modes). Nothing is lit until a mode says so. */
+let lookSource: () => BodyLook | null = () => null;
+export function setLookSource(f: () => BodyLook | null) { lookSource = f; }
+const lookNow = (): BodyLook => lookSource() ?? NO_LOOK;
 
 const FOV = 16, FOV_DESK = 28;                     // long lens on the phone (degrees); the desktop lens is restored when phone mode ends
 const PITCH = 4 * Math.PI / 180;                   // the camera looks this far down
@@ -81,14 +87,10 @@ export function createPhone(h: PhoneHooks) {
   function fix() {
     showUnder();
     if (!on) return;
-    const x = S.mus, sb = h.stateBytes;
-    let twin = new Set<number>(), picked = new Set<number>();
-    if (x) {
-      picked = x.sel; const first = x.main[0];
-      if (first && first.grp === 'm') h.parts().forEach(p => { if (p.grp === 'm' && p.d !== 1 && p.row === first.row && p.s !== first.s && !picked.has(p.gid)) twin.add(p.gid); });
-    }
+    const L = lookNow(), sb = h.stateBytes;
     for (const p of h.parts()) {
-      const o = p.gid * 4; sb[o] = picked.has(p.gid) ? 255 : twin.has(p.gid) ? 90 : 0; // row 0, red: 255 lit, 90 pale
+      const o = p.gid * 4; sb[o] = L.lit.has(p.gid) ? 255 : L.pale.has(p.gid) ? 90 : 0; // row 0, red: 255 lit, 90 pale
+      if (L.hidden.has(p.gid)) sb[o + 2] = 0;                                     // hidden: its b byte is 0, so the shaders do not draw it
       if (sb[o + 2] > 127) sb[o + 1] = 0; // what is shown is solid: nothing is ghosted here (the fade of the desktop card is not used on the phone)
     }
     h.stateTex.needsUpdate = true;
