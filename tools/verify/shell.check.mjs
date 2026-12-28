@@ -37,6 +37,9 @@ export async function run() {
   press(more); eq('pressed with a key, More goes on in its rows', [more.getAttribute('aria-expanded'), active().textContent], ['true', 'My session']);
   for (const want of ['Learn', 'Help', 'About and credits', 'My session']) { key('ArrowDown'); eq('down', active().textContent, want); } key('ArrowUp'); eq('up', active().textContent, 'About and credits');
   eq('Escape', [shutMore(), active() === more, shutMore()], [true, true, false]);
+  const fwd = $('#h-fwd'), again = $('[data-open=fwd]'); let went = 0; fwd.addEventListener('click', () => { went++; }); fwd.setAttribute('aria-disabled', 'false'); click(more);
+  eq('Forward is a row of More while there is something ahead', [again.hidden, rows().length], [false, 5]); click(again); eq('and goes there', [went, more.getAttribute('aria-expanded')], [1, 'false']); fwd.setAttribute('aria-disabled', 'true'); click(more); eq('and is gone with it', again.hidden, true); click(more);
+  eq('one thing on the page is called Back', all('button').filter((b) => b.textContent.trim() === 'Back').map((b) => b.id), ['h-back']);
   click(more); click('[data-open=help]'); eq('help opens', [box.hidden, active().textContent, $('#help-open').getAttribute('aria-expanded')], [false, 'Close', 'true']); key('Escape'); eq('and goes back to More', [box.hidden, active() === more], [true, true]);
   click('[data-open=about]'); eq('about opens', about.open, true); click('#about-close'); eq('and goes back to More', [about.open, active() === more], [false, true]);
   click('#help-open'); eq('Back of the phone closes the help', [help.shut(), active().id, help.shut()], [true, 'help-open', false]);

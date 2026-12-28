@@ -35,6 +35,10 @@ export async function run() {
     const cs = chips(6, 500, 720), all = []; for (let k = 0; k <= 30; k++) { const next = chips(6, 500, 720, k); cs.forEach((c, i) => { c.dots = next[i].dots; }); const at = place(cs, { lit: [500 + k, 720 + k] }); all.push({ at, how: cs.map((c) => `${c.at}${c.side}`).join() }); }
     eq('ways to stand', new Set(all.map((a) => a.how)).size, 1); for (let k = 1; k < all.length; k++) all[k].at.forEach((r, i) => { if (Math.abs(r[0] - all[k - 1].at[i][0]) > 13) bad.push(`name ${i} jumps from ${all[k - 1].at[i][0]} to ${r[0]}`); });
   });
+  await step('the chosen one comes first', () => { // it had no name before, and as many others as fit stand there already
+    const cs = chips(7, 500, 720), late = cs[0]; place(cs.slice(1), { most: 6 }); eq('the others stand', cs.map((c) => c.at >= 0), [false, true, true, true, true, true, true]);
+    place(cs, { most: 6 }); eq('without it, it finds no room', late.at, -1); const at = place(cs, { most: 6, chief: true }); need(at[0] && late.at >= 0, 'the chosen part has no name'); eq('names in all', at.filter((r) => r).length, 6);
+  });
   await step('no two leader lines cross', () => {
     for (let n = 2; n <= 10; n++) { const cs = chips(n, 500, 720), at = place(cs, { lit: [500, 720] }), lines = cs.map((c, i) => at[i] && { side: c.side, a: [c.side > 0 ? at[i][0] : at[i][2], (at[i][1] + at[i][3]) / 2], b: [c.dots[c.at].x, c.dots[c.at].y] });
       const turn = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);

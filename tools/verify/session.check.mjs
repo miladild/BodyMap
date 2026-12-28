@@ -54,6 +54,7 @@ export async function run() {
   const step = (what, f) => { try { f(); } catch (e) { bad.push(`${what}: ${e.stack.split('\n').slice(0, 3).join(' ')}`); } };
   const saved = () => JSON.parse(localStorage.getItem('bodymap.session'));
   await settle(100);
+  step('nothing added yet', () => { click('#t-session'); eq('what it is for, and ways to start', [$('#tab-session .mvnote').hidden, all('#ses-body .sesstart button').length], [false, 7]); click('#ses-body .sesstart button'); eq('one tap adds, the introduction makes room', [saved().length, $('#tab-session .mvnote').hidden, $('#ses-body h3').textContent], [1, true, 'Movements (1)']); if (!$('#ses-body').textContent.includes('not a training prescription')) bad.push('the counts do not say what they are not'); click('#ses-body .ses-rm'); });
   step('add from a movement result', () => {
     $('#mv-q').focus(); type('#mv-q', 'squat'); key('Enter', $('#mv-q')); click('#mv-body [data-ses]');
     eq('saved', saved().length, 1); eq('the buttons say so', [$('#mv-body [data-ses]').textContent, $('#t-session').textContent], ['✓ My session', 'My session (1)']);

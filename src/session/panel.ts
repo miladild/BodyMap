@@ -16,7 +16,7 @@ import { isWide } from '../ui/layout';
 
 export interface SessionHooks { lines: readonly Line[]; train: TrainUI; selectTab(id: string): void; nerves?(ex: Exercise, before: () => void): HTMLElement[] }
 export interface SessionUI {
-  button(ex: Exercise): HTMLButtonElement; // adds or removes one exercise, for a movement result
+  button(ex: Exercise): HTMLButtonElement; // adds or removes one exercise, for the page of a movement
   open(shared?: string): void;             // shared: the list of a session link
   tab(): void;                             // its tab is in front now
   loaded(): void;                          // the model has arrived
@@ -32,6 +32,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
   const data: CoverageData = { exercises: DATA.exercises, lines: hooks.lines, stations: STATIONS as unknown as CoverageData['stations'], aside: k => REGION[k] === 'Head & neck' };
   const byId = new Map(DATA.exercises.map(e => [e.id, e]));
   const tab = get('#t-session'), sheet = get('#tab-session'), panel = get('aside.panel');
+  const intro = get('#tab-session .mvnote'); // only while the session is empty: after that its movements stand there
   const input = get<HTMLInputElement>('#ses-find'), found = get('#ses-found'), msg = get('#ses-msg'), body = get('#ses-body');
 
   let ids: string[] = [], before: string[] | null = null, due = ''; // before: the set as it was until the last removal; due: what to say when the hidden panel is drawn
@@ -180,10 +181,10 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
     tab.textContent = ids.length ? `My session (${ids.length})` : 'My session';
     document.querySelectorAll<HTMLElement>('button[data-ses]').forEach(label);
     if (sheet.hidden) { due = said || ' '; return; } // drawn when it is opened
-    due = ''; const c = coverage(ids, data), ex = asExercise(c);
+    due = ''; intro.hidden = !!ids.length; const c = coverage(ids, data), ex = asExercise(c);
     msg.replaceChildren(...(said.trim() ? [h('span', '', said)] : []), ...(before ? [keyed(btn('mvall', () => change(before!, 'Restored.', false), 'Undo'), 'undo')] : []));
-    if (!ids.length) { body.replaceChildren(...[offerBox(), h('p', '', 'Nothing added yet. Search above, use “+ My session” in a movement result, or start with one of these.'),
-      h('div', 'sesgap', h('ul', '', ...c.missing.map(m => h('li', '', keyed(btn('', () => add(m.suggestions[0].ex), `Add ${m.suggestions[0].ex.name}`), 'gap-' + m.suggestions[0].ex.id), h('small', '', m.pattern)))))].filter((k): k is NonNullable<typeof k> => !!k)); return; }
+    if (!ids.length) { body.replaceChildren(...[offerBox(), h('h3', '', 'Nothing added yet: start with one of these'),
+      h('div', 'sesgap sesstart', h('ul', '', ...c.missing.map(m => h('li', '', keyed(btn('', () => add(m.suggestions[0].ex), `Add ${m.suggestions[0].ex.name}`), 'gap-' + m.suggestions[0].ex.id), h('small', '', m.pattern))))), h('p', 'mvnote', '“+ My session” on the page of a movement adds it too.')].filter((k): k is NonNullable<typeof k> => !!k)); return; }
     const of = (s: MuscleStatus) => [...c.muscles.values()].filter(x => x === s).length;
     const stretches = c.chosen.filter(e => e.pattern === 'Mobility').length;
     body.replaceChildren(...[
@@ -197,6 +198,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
       stretches > 0 && h('p', 'mvnote', stretches === ids.length ? 'Only mobility exercises: the figure shows what they stretch.' : 'Mobility exercises stretch their muscles; on the figure and in the counts below those are not worked.'),
       h('h3', '', 'Muscles'),
       h('p', '', `${of('main')} main, ${of('assist')} assisting, ${of('stretch')} stretched only, ${of('none')} not listed, of the ${c.muscles.size} muscles that the atlas’s exercises name. A muscle that helps a little may be missing from an exercise’s list.`),
+      h('p', 'mvnote', 'This counts lists. It is not a training prescription and does not measure volume or effort.'),
       c.parts.length > 0 && h('p', 'mvnote', PARTS_NOTE),
       ...areas(c),
       ...(ex && hooks.nerves?.(ex, show) || []),

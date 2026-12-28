@@ -4,12 +4,22 @@
 .mlist .mnote{margin-top:12px}
 .mreg{display:flex;justify-content:space-between;margin:18px 0 2px;font-size:17px}
 .mreg span{font-weight:400;color:var(--quiet)}
-.mlist .mreg{justify-content:flex-start;gap:8px;margin-top:20px;padding-bottom:4px;border-bottom:1px solid var(--hair)}
-.mlist .mcols+.mreg{margin-top:0}
+/* a section that opens under its heading (src/ui/fold.ts): the heading stays in view while its rows scroll under it */
+.fold{--stuck:0px;--head:42px}
+.fold>.mreg.mreg{position:sticky;top:var(--stuck);z-index:2;margin:0;background:var(--ground)}
+.fold>.mreg button{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--head);padding:4px 0;border-bottom:1px solid var(--hair);line-height:1.2;text-align:left}
+.fold>.mreg button::after{flex:none;width:12px;margin-left:auto;text-align:center;font-weight:400;color:var(--quiet);content:"+";content:"+" / ""}
+.fold>.mreg button[aria-expanded=true]::after{content:"\2212";content:"\2212" / ""}
+.fold>.mreg .fname{font-weight:inherit;color:inherit}
+@media (hover:hover){ .fold>.mreg button:hover{background:var(--lift)} .fold>.mreg button:hover::after{color:var(--bright)} }
+.fold>.mreg button:active{background:var(--hair)}
+.fold>:not(.mreg){margin-bottom:16px}
+.fold>:not(.mreg) :is(li,button,summary,a){scroll-margin-top:calc(var(--head) + 34px)} /* what gets the focus stops under them; the rest of the page is in base.css */
+.mlist>.mvall{margin-top:4px}
 .mrows,.nim{list-style:none;margin:0;padding:0}
 /* name, layer, side, shown, isolated: the words over the columns stay in view */
 .mrow,.mcols{display:grid;grid-template-columns:minmax(0,1fr) 42px 40px 48px 52px;align-items:center}
-.mcols{position:sticky;top:0;z-index:1;margin:8px 0 0;padding:4px 0;background:var(--ground);color:var(--quiet);font-size:15px;text-align:center}
+.mcols{position:sticky;top:calc(var(--stuck) + var(--head));z-index:1;margin:0;padding:4px 0;background:var(--ground);color:var(--quiet);font-size:15px;text-align:center}
 .mcols span:first-child{grid-column:2}
 @media (hover:hover){ .mrow:hover{background:var(--lift)} }
 .mname{min-height:36px;padding:4px 0;text-align:left;line-height:1.2;overflow-wrap:break-word;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
@@ -29,6 +39,6 @@
 .mi.eye[aria-pressed=false]{position:relative;color:var(--bad)}
 .mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:13px;right:13px;top:50%;border-top:2px solid;transform:rotate(-45deg)}
 .nim li{padding:3px 0;color:var(--quiet)}
-@media (max-width:1079.98px){ .mcols{top:calc(var(--top) + var(--fig))} }
-@media (max-width:539.98px) and (max-height:300px){ .mcols{top:0} }
-@media (pointer:coarse),(max-width:699.98px){ .mrow,.mcols{grid-template-columns:minmax(0,1fr) 38px 44px 46px 48px} .mname,.mside,.mi{min-height:46px} }
+@media (max-width:1079.98px){ .fold{--stuck:calc(var(--top) + var(--fig))} }
+@media (max-width:539.98px) and (max-height:300px){ .fold{--stuck:0px} }
+@media (pointer:coarse),(max-width:699.98px){ .fold{--head:46px} .mrow,.mcols{grid-template-columns:minmax(0,1fr) 38px 44px 46px 48px} .mname,.mside,.mi{min-height:46px} }

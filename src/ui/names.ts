@@ -47,6 +47,7 @@ const BESIDE: Record<ReturnType<typeof mode>, PlaceOptions> = { // on both sides
 };
 const COLUMN: Record<ReturnType<typeof mode>, PlaceOptions> = { wide: { first: 1, gap: 34 }, mid: {}, phone: { gap: 14 } }; // the stations of a line
 const MAP: Record<ReturnType<typeof mode>, PlaceOptions> = { wide: { gap: 24 }, mid: { gap: 34 }, phone: { gap: 20 } }; // the lines, on the side of the figure they are seen on
+const STAY = 24; // px that another station must be nearer before the name changes
 const LOOK = 320; // ms between two looks while the view moves
 const room = () => isTight() ? 'phone' : mode();
 const AWAY: Seen = { x: 0, y: 0, facing: -1, off: true };
@@ -59,9 +60,12 @@ export function createNames(hooks: NamesHooks): Names {
   let labels: Label[] = [], tissue: readonly Part[] = [], key = '', place: NameSet['place'] = 'column', dirty = true, away = false; // away: names beside a part are out of sight while the camera flies to it
   const seenFrom = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(); let seenMorph = -1, looking = 0, fresh = false; // fresh: the last look was from here
 
+  const corner = document.createElement('div'); corner.className = 'lb stname'; let nearKey = '', nearBox: Rect | null = null, nearHit: Hit | null = null; // see nameNear()
+  corner.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') canvas.dispatchEvent(new PointerEvent('pointerdown', e)); if (nearHit) hooks.pressed(nearHit); });
+
   function refresh() {
     dirty = true; titleAt = undefined; const set = hooks.set(); if (set.place === 'map') lookSoon(); if (set.key === key) return; hooks.over(null); key = set.key; place = set.place; ownAt = -1;
-    layer.innerHTML = ''; leads.innerHTML = ''; layer.appendChild(leads); if (place !== 'beside' || !set.names.length) { hide(false); drawTitle(null); }
+    layer.innerHTML = ''; leads.innerHTML = ''; layer.append(leads); nameNear(null); if (place !== 'beside' || !set.names.length) { hide(false); drawTitle(null); }
     tissue = place === 'beside' ? inFront(set.names) : [];
     labels = set.names.map(spec => {
       const el = document.createElement('div'), text = `<span class="t"><span class="n">${spec.text}</span>${spec.note ? `<small>${spec.note}</small>` : ''}</span>`; el.className = 'lb' + (place === 'beside' ? ' by' : place === 'map' ? ' map' : ''); el.style.transform = OFFSTAGE; el.style.setProperty('--lc', spec.color);
@@ -113,7 +117,7 @@ export function createNames(hooks: NamesHooks): Names {
     const own = labels.find(L => L.spec.own), line = own ? titleLine(own, W, H, rects) : null; drawTitle(line, own?.spec.color);
     if (own && line) { own.el.classList.add('hide'); lead(own, false); }
     const o = BESIDE[room()], lit = named(W), rest = lit && figure(W, p => p._st === 'solid' && !tissue.includes(p)), free = rest && [lit[0] - o.gap! <= rest[0], lit[1] + o.gap! >= rest[1]]; // what is not faded round the parts: the names go where the ground is empty, if one side is
-    inColumns(line ? labels.filter(L => L !== own) : labels, W, H, line ? [...rects, ...along(line)] : rects, { ...o, through: true, lit, first: free && free[0] !== free[1] ? free[0] ? -1 : 1 : undefined });
+    inColumns(line ? labels.filter(L => L !== own) : labels, W, H, line ? [...rects, ...along(line)] : rects, { ...o, chief: !!own && !line, through: true, lit, first: free && free[0] !== free[1] ? free[0] ? -1 : 1 : undefined });
   }
   function hide(on: boolean) { if (away !== on) { away = on; layer.classList.toggle('moving', on); } }
 
@@ -135,9 +139,26 @@ export function createNames(hooks: NamesHooks): Names {
   function stations(W: number, H: number, rects: Rect[]) {
     const step = hooks.step(), on = (L: Label) => 'station' in L.spec.hit && L.spec.hit.station === step;
     labels.forEach(L => { if (L.el.classList.contains('on') !== on(L)) { L.el.classList.toggle('on', on(L)); L.w = 0; } }); // it may show more text now: measured again
-    const some = labels.filter(L => !L.spec.faint || on(L)).sort((a, b) => +on(b) - +on(a));
+    const all = labels.filter(L => !L.spec.faint || on(L)), near = room() === 'phone' ? nearest(all, W, H, rects, on) : null;
+    labels.forEach(L => { if (L.el.classList.contains('near') !== (L === near)) L.el.classList.toggle('near', L === near); });
+    const first = (L: Label) => +on(L) * 2 + +(L === near), some = all.sort((a, b) => first(b) - first(a));
     labels.forEach(L => { if (!some.includes(L)) { L.at = -1; L.el.classList.add('hide'); lead(L, false); } });
-    inColumns(some, W, H, rects, { ...COLUMN[room()], through: true, figure: figure(W) });
+    const box = nameNear(near); inColumns(some, W, H, box ? [...rects, box] : rects, { ...COLUMN[room()], chief: !!some[0] && first(some[0]) > 0, through: true, figure: figure(W) });
+  }
+  /** Where only the numbers fit, one name is written as well: that of the station that was gone to while it is in view, otherwise of the one nearest to the middle of the picture. */
+  function nearest(all: Label[], W: number, H: number, rects: Rect[], on: (L: Label) => boolean): Label | null {
+    let best: Label | null = null, least = Infinity; const now = all.find(L => L.el.classList.contains('near'));
+    for (const L of all) {
+      const d = seen(L.spec.dots[0], W, H, rects); if (d.off) continue; if (on(L)) return L;
+      const far = Math.hypot(d.x - W / 2, d.y - H / 2) + (d.facing < 0 ? W : 0) - (L === now ? STAY : 0); if (far < least) { least = far; best = L; } // those on the far side come last
+    }
+    return best;
+  }
+  /** Its name in a corner of the picture: beside the number it would push the others onto the figure. Returns what it covers. */
+  function nameNear(L: Label | null): Rect | null {
+    const key = L ? L.spec.mark + L.spec.text : ''; if (key === nearKey) return nearBox; nearKey = key; nearBox = null; if (!L) { corner.remove(); return null; } layer.append(corner);
+    corner.style.setProperty('--lc', L.spec.color); corner.innerHTML = `<span class="k">${L.spec.mark}</span><span class="n">${L.spec.text}</span>`; nearHit = L.spec.hit;
+    const b = corner.getBoundingClientRect(), c = canvas.getBoundingClientRect(); return nearBox = [b.left - c.left - 4, b.top - c.top - 4, b.right - c.left + 4, b.bottom - c.top + 4];
   }
 
   function inColumns(some: Label[], W: number, H: number, rects: Rect[], o?: PlaceOptions, hold = false) { // hold: every name stays at its place or goes
@@ -183,5 +204,5 @@ export function createNames(hooks: NamesHooks): Names {
   }
   window.addEventListener('scroll', () => { if (place === 'beside' && labels.length && mode() === 'mid') { titleAt = undefined; dirty = true; update(); } }, { passive: true }); // the facts scroll under the figure; nothing of it is drawn anew
 
-  return { refresh, update: () => update(), stale(resized) { dirty = true; titleAt = undefined; if (resized) labels.forEach(L => { L.w = 0; }); } };
+  return { refresh, update: () => update(), stale(resized) { dirty = true; titleAt = undefined; if (resized) { nearKey = '-'; labels.forEach(L => { L.w = 0; }); } } };
 }

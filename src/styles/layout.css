@@ -49,7 +49,7 @@
   .top{flex-wrap:wrap;gap:0 24px;align-content:center}
   .tabs{order:4;flex-basis:100%;display:flex;justify-content:space-between}
   .morehelp{display:block}
-  .morehelp [data-open=about]{display:none}
+  .morehelp :is([data-open=about],[data-open=fwd]){display:none}
   .card.on{max-width:760px}
 }
 
@@ -62,7 +62,7 @@
   #h-fwd[aria-disabled=true]{display:none}
   .msearch{flex:1;min-width:0;order:1}
   .hist{order:2;margin-left:0}
-  .msearch input{width:100%;min-width:0}
+  .msearch input{width:100%;min-width:0;text-overflow:ellipsis}
   .tabs{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;align-items:flex-end;padding:0 4px;background:var(--ground);border-top:1px solid var(--line)}
   .tablist{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:0 2px}
   .tabs button{min-height:calc(var(--places) - 1px);padding:0 6px;font-size:16px} /* 1px: the rule above the bar */
@@ -76,6 +76,7 @@
   .tabs.more .morehelp button{margin-right:0}
   .tabs.more .morehelp button:last-child{border-bottom-color:var(--line)}
   .tabs.more .tablist::after{content:"";order:-1;grid-column:1/-1;height:calc(2*var(--places) - 1px)}
+  .tabs.more:has([data-open=fwd]:not([hidden])) .tablist::after{height:calc(3*var(--places) - 1px)}
   .tabs.more .morebtn,.tabs:has([data-more][aria-selected=true]) .morebtn{color:var(--bright);border-bottom-color:var(--bright)}
   .camrow{right:var(--side);overflow-x:auto;scrollbar-width:none}
   .stage .camrow .seg{justify-content:space-between;gap:0 2px;width:auto;padding:0}
@@ -86,7 +87,8 @@
   .caption{width:calc(100% - 24px);max-width:none;padding:6px 10px;font-size:16px;line-height:1.3}
   .foot button{min-height:44px}
 }
-@media (max-width:379.98px){ .top{gap:8px} .brand{font-size:20px} }
+@media (max-width:699.98px){ #h-fwd{display:none} } /* the search needs the room: Forward is in "More" (ui/layout.ts) */
+@media (max-width:379.98px){ .top{gap:8px} .brand{font-size:20px} .caption{left:12px;transform:none;width:calc(100% - 84px)} } /* the caption is beside the zoom buttons, not under them */
 /* typing on a phone: the search gets the whole header */
 @media (max-width:699.98px) and (pointer:coarse){ .top:has(.msearch input:focus) :is(.brand,.hist){display:none} }
 

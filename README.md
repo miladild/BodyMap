@@ -7,7 +7,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 - **Muscles:** browse, isolate or centre any of 207 muscles. **How to train it** (**About it** where nothing trains it) opens a guide with attachments, nerve, actions, training, stretching and fascial neighbours.
 - **Nerves:** 54 nerves, plexuses and parts of the cord, drawn through the muscles and fascia they belong to. From a nerve you see its muscles, its way to the spinal cord and the fascial lines of those muscles; from a muscle, a line or a movement you see its nerves, lit together on the figure, each only as far as it leads to those muscles. **Show the whole network** under Nerves shows all of them from head to foot; choose a muscle there, and its way to the spinal cord lights up. The courses are schematic: the model has no nerves.
 - **One search for everything:** the box at the top (`/`) finds movements, muscles, nerves (also by root level, such as “C6”), fascial lines, fascia and the stations of the lines, and bones. Results are grouped by kind, best match first; choosing one opens it and shows it on the figure.
-- **Movements:** 113 exercises and stretches in one place. The list shows how to do each of them and lights up the muscles it targets. **How it connects**, or a search such as “chest press” or “straighten arm”, shows which muscles work, which of them touch and share a bone, and where they sit on a fascial line. Step along the line on the figure, or open any muscle to see the layers around it. Every line lists what loads it, what lengthens it and what research shows.
+- **Movements:** 113 exercises and stretches in one place. Pick one from the list, or search for “chest press” or “straighten arm”: its page says how to do it and which muscles work, and lights them up on the figure. Sections under that open to show which joints move, where its muscles sit on a fascial line, which of them touch and share a bone, their nerves and the related studies. Step along the line on the figure, or open any muscle to see the layers around it. Every line lists what loads it, what lengthens it and what research shows.
 - **My session:** put movements together and see which muscles and lines the atlas lists for them, which movement patterns are missing and what would add the most. It counts lists; it does not measure volume or effort. Tap a line to draw it over the set on the figure. The set stays in the browser, unless you share it with **Copy link**.
 - **Learn:** tour a line station by station, with the muscles there, exercises for them and how sure the evidence is, or take a short quiz on the figure.
 - **Dissection:** peel the muscles off in four layers (L1 superficial → L4 deepest → bones), and morph between male and female forms.
@@ -26,8 +26,8 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 | Go to a part | double-click it | double-tap it | body map |
 | Whole body | double-click beside it | double-tap beside it | `0` or Home |
 | Previous view | “Previous” in the key | “Previous” in the key | Backspace |
-| What you looked at before | Back and Forward at the top, side buttons | Back and Forward at the top | Alt + `←` `→` |
-| Front, back, left, right, three-quarter | words under the feet | words under the feet | `1` to `5` |
+| What you looked at before | Back and Forward at the top, side buttons | Back and Forward at the top; on a phone Forward is under “More” | Alt + `←` `→` |
+| Front, behind, left, right, three-quarter | words under the feet | words under the feet | `1` to `5` |
 | Peel layers | “Layers off” in the key | “Layers off” in the key | `[` `]` |
 
 The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app; on a phone Help is under “More”. **Colours now** at the top of the key says what the colours of the figure mean at the moment; on a phone and a tablet the same words stand on the figure while a part is selected. **Smooth** (“Motion” in the key, under “More settings”) decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
@@ -114,11 +114,11 @@ src/                 the app (TypeScript, edit here)
   mesh/detail/       makes what is drawn from them: fibre course, tendons, evened edges, soft shadows, rounder outlines
   render/            studio light, tissue pattern, frame pacing, what each pass draws, resolution on slow GPUs, hover, part states, muscle names
   nav/               camera movement, fingers and pens, body map, view history, keys
-  train/             Train tab, muscle guide, highlight on the figure
+  train/             list of movements, muscle guide, highlight on the figure
   muscle/            muscle card: layers over and under, attachments, neighbours, best view, list of the Muscles tab
   nerve/             Nerves tab, which nerve supplies which muscle with sources, and the drawn courses (`courses-*.json`, generated)
   search/            the search box at the top: finds every kind of thing by name and opens it
-  movement/          movements: which muscles work, which of them touch, and what they do along the lines
+  movement/          page of a movement: how to do it, which muscles work, which of them touch, and what they do along the lines
   session/           My session: what a set of movements covers
   history/           Back and Forward, favourites, recent views, links
   learn/             Learn tab: tour of a line, quiz

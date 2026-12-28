@@ -34,6 +34,12 @@ label[for=ses-find]{margin-top:12px}
 .sesgap button{min-height:32px;padding:4px 0;border:0;font-size:17px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 @media (hover:hover){ .sesgap button:hover{text-decoration-color:currentColor} }
 .sesgap small{display:block;color:var(--quiet)}
+/* nothing added yet: one row for each, the kind of movement at its end */
+.sesstart ul{gap:0}
+.sesstart li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--hair)}
+.sesstart button{min-height:42px;text-align:left}
+.sesstart small{flex:none}
+.sesstart+.mvnote{margin-top:12px}
 .sesoffer{margin:12px 0;padding:12px 0 2px;border:solid var(--line);border-width:1px 0}
 .seslink{display:block;margin:10px 0;font-weight:700;color:var(--bright)}
 .seslink input{font-weight:400}

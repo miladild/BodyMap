@@ -1,4 +1,4 @@
-// The movement search as a reader uses it: the real app, Train tab and search on an element tree made from src/index.html.
+// The movement search and the page of a movement as a reader uses them: the real app, the list and the search on an element tree made from src/index.html.
 // Shows that the flow works and says the right things, not how it looks.
 import { bundle, read, need, report } from './lib.mjs';
 import { startApp } from './fake-app.mjs';
@@ -36,6 +36,15 @@ export async function run() {
     eq('touching muscles', all('#mv-body .mvtouch > li').map((x) => all('button', x).map((b) => b.dataset.k)), [['pecMajor', 'deltoid'], ['triceps', 'deltoid']]);
     eq('no button for what is on the figure already', $('#mv-body .play').hidden, true);
     eq('a station for each of the line', all('#mv-body .mvchain > li').length, l.st.length); clean('result', $('#mv-body'));
+  });
+  step('the first things first, the rest in sections', () => {
+    const heads = () => all('#mv-body .fold .mreg button'), names = () => heads().map((b) => $('.fname', b).textContent), open = () => heads().filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => $('.fname', b).textContent), t = $('#mv-body').textContent, e = exercises.find((x) => x.id === 'bench-press');
+    const order = ['How to do it', e.how[0], 'Where to feel it', 'Common mistake', 'Muscles that work', 'What moves', 'Along the fascial lines', 'Muscles that touch', 'Nerves at work', 'Related studies'].map((s) => t.indexOf(s)); need(order.every((x, i) => x > (order[i - 1] ?? -1)), `the order of the page: ${order}`);
+    eq('closed at first', [names(), open()], [['What moves', 'Along the fascial lines', 'Muscles that touch', 'Nerves at work', 'Related studies'], []]); need(heads().every((b) => /\d/.test(b.textContent)), 'a closed section does not say how much is in it');
+    for (const x of all('#mv-body .thow, #mv-body .mvrole')) need(!x.closest('[hidden]'), 'how to do it or its muscles are folded away');
+    need(t.includes('Push · Intermediate ·'), `the level is missing: "${$('#mv-body .tm').textContent}"`);
+    click(heads()[1]); eq('one opens', open(), ['Along the fascial lines']); enter('squat'); eq('and stays open for the next movement', open(), ['Along the fascial lines']); enter('chest press');
+    click($('#mv-body .mvall')); eq('all open', open().length, 5);
   });
   step('what moves, and lighting what touches', () => {
     const lit = () => S.hot.size, pointer = (e, t) => e.dispatchEvent(ui.fakeEvent(t));
@@ -120,9 +129,9 @@ export async function run() {
     enter('bench press vs push up'); eq('the field is empty after a comparison', q().value, ''); click('#t-train'); eq('the marked name opens the list', list(), [false, false]);
     enter('xyzzy'); const b = nav('All movements'); need(b, 'no way to the list when nothing matches'); b.focus(); click(b); eq('from there to the list, the focus too', [...list(), document.activeElement.closest('[hidden]')], [false, false, null]);
   });
-  step('from the Train tab and back', () => {
-    click('#t-train'); if (!$('#tab-move').hidden) click('#t-train'); if ($('#tr-detail').hidden) click('#tr-list [data-ex="bench-press"]'); click('#tr-detail .frame'); eq('How it connects', [$('#tab-move').hidden, title()], [false, $('#tr-detail h2').textContent]);
-    click('#mv-body .playrow .frame:not(.cmpopen)'); eq('Exercise page', [$('#tab-train').hidden, $('#tr-detail h2').textContent], [false, title()]);
+  step('from the list and back', () => {
+    click('#t-train'); if (!$('#tab-move').hidden) click('#t-train'); click('#tr-list [data-ex="bench-press"]'); eq('one page, from the list too', [$('#tab-move').hidden, title(), S.train?.chain?.focus, document.activeElement === $('#mv-body h2')], [false, 'Bench press', 'SFAL', true]);
+    click('#t-train'); click('#tr-list [data-ex="back-squat"]'); click(all('#mv-body .mvlines button')[1]); const line = S.train.chain.focus; need(line !== 'SFL', 'no other line chosen'); click(all('#mv-body .tnav button')[0]); click('#tr-list [data-ex="back-squat"]'); eq('opened again it is as it was left', S.train?.chain?.focus, line);
   });
   let drawn = 0;
   for (const e of exercises) step(`exercise ${e.id}`, () => {

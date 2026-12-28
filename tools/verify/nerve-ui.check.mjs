@@ -101,7 +101,7 @@ export async function run() {
   step('taking it off', () => {
     nerves.open('axillary'); const play = $('.nvpage .play', body); eq('shown', play.getAttribute('aria-pressed'), 'true'); $('.x', bar()).focus(); click('.x', bar());
     eq('gone, the focus on the figure', [view, bar().hidden, play.getAttribute('aria-pressed'), document.activeElement === page.canvas], [null, true, 'false', true]); click(play); eq('again', view.key, 'nerve axillary'); click(btn('Clear')); eq('cleared', view, null);
-    click(btn('‹ All nerves')); eq('the marks are explained', all('.nvkey', body).filter((x) => !x.closest('[hidden]')).map((x) => all('li', x).length), [3]); log.length = 0; click('[data-nv=all]', body); eq('all nerves, with room made for them', [view.ids, view.over, $('[data-nv=all]', body).getAttribute('aria-pressed'), log], [null, true, 'true', [['alone']]]); click('[data-nv=all]', body); eq('and off', view, null);
+    click(btn('‹ All nerves')); const marks = () => all('.nvkey', body).filter((x) => !x.closest('[hidden]')).map((x) => all('li', x).length); eq('no marks to explain yet', marks(), []); log.length = 0; click('[data-nv=all]', body); eq('the marks are explained', marks(), [3]); eq('all nerves, with room made for them', [view.ids, view.over, $('[data-nv=all]', body).getAttribute('aria-pressed'), log], [null, true, 'true', [['alone']]]); click('[data-nv=all]', body); eq('and off', view, null);
   });
   step('a cranial nerve, one without muscles, the cord', () => {
     nerves.open('facial'); const t = $('.nvpage', body).textContent; eq('it does not come from the cord', [t.includes('from the brain, not from the spinal cord'), t.includes('Its way to the spinal cord'), t.includes('no muscle of the model')], [true, false, true]); eq('nor does the key', $('.nvpage .nvkey', body).textContent.includes('spinal cord'), false);
@@ -158,7 +158,7 @@ async function inTheApp({ N, eq, step, clean, named, bad, files }) {
   await settle(100);
   step('a link opens a nerve', () => { eq('page and figure', [$('#tab-nerves').hidden, title(), S.nerve?.key, bar().hidden, address.hash], [false, 'Axillary nerve', 'nerve axillary', false, '#nerve=axillary']); eq('only its muscles are solid', [...new Set(solid())].sort(), N.musclesOf('axillary').sort()); eq('the tick box says so', $('#ly-nerve').checked, true); });
   step('every nerve', () => {
-    click('#nv-body .tnav button'); const ids = all('#nv-body .trow').map((b) => b.dataset.nerve); eq('listed', ids.length, N.nerveIds().length);
+    click('#nv-body .tnav button'); eq('the group of the nerve is open, the others are not', all('#nv-body .fold ul').filter((x) => !x.hidden).map((x) => !!$('[data-nerve=axillary]', x)), [true]); click('#nv-body .mvall'); const ids = all('#nv-body .trow').map((b) => b.dataset.nerve); eq('listed', ids.length, N.nerveIds().length);
     for (const id of ids) {
       click(`#nv-body .trow[data-nerve="${id}"]`); clean(id, $('#nv-body')); named(id, $('#nv-body'), all); const end = N.pathToCord(id).at(-1);
       if (!N.isCord(end) && !N.isCranial(end) && end !== 'accessory') bad.push(`${id}: its way ends at ${end}, neither the spinal cord nor a cranial nerve`);
@@ -178,7 +178,7 @@ async function inTheApp({ N, eq, step, clean, named, bad, files }) {
   });
   step('a movement', () => {
     $('#mv-q').focus(); type('#mv-q', 'chest press'); key('Enter', $('#mv-q')); const rows = all('#mv-body .nvrows > li').map((li) => li.textContent).join('|'); for (const s of ['ectoral', 'Axillary', 'Radial']) if (!rows.includes(s)) bad.push(`chest press: no ${s} nerve among "${rows}"`);
-    click('#mv-body .nvdraw button'); eq('over the exercise', [S.nerve?.over, !!S.train, all('.trainbar').filter((b) => !b.hidden).length], [true, true, 2]);
+    click(all('#mv-body .fold .mreg button').find((b) => b.textContent.startsWith('Nerves at work'))); click('#mv-body .nvdraw button'); eq('over the exercise', [S.nerve?.over, !!S.train, all('.trainbar').filter((b) => !b.hidden).length], [true, true, 2]);
     key('Escape', $('#gl')); eq('first the nerves', [S.nerve, !!S.train], [null, true]); key('Escape', $('#gl')); eq('then the exercise', S.train, null);
     click('#mv-body .nvdraw button'); eq('brings the exercise back', [S.nerve?.over, !!S.train], [true, true]); click('.trainbar .x'); eq('both gone', [S.nerve, S.train], [null, null]);
   });

@@ -31,6 +31,7 @@
 .bar{height:2px;background:var(--hair)}
 .bar i{display:block;height:100%;width:0;background:var(--bright)}
 .ld .err{color:var(--bad);margin-top:12px}
+main:has(.err:not([hidden])) #gl{opacity:0} /* a browser paints a canvas without its device white, and the message does not cover all of it */
 .nogl{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:24px;text-align:center;background:var(--ground)}
 .nogl p{max-width:420px}
 

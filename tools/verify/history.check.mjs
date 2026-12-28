@@ -12,6 +12,7 @@ export async function run() {
   /* ---- the model ---- */
   const M = await bundle(`export * from './history/model';`);
   const views = [{ kind: 'movement', id: 'bench-press' }, { kind: 'muscle', id: 'psoas' }, { kind: 'muscle', id: 'soleus', side: 'L' }, { kind: 'line', id: 'SBL' }, { kind: 'compare', id: 'squat', b: 'deadlift' }, { kind: 'learn', id: 'SPL', step: 2 }, { kind: 'session', id: '' }];
+  eq('a link from when a movement had two pages', [M.fromHash('#exercise=squat'), M.badHash('#exercise=squat'), M.readKept('{"recent":[{"kind":"exercise","id":"squat"},{"kind":"movement","id":"squat"}]}').recent], [{ kind: 'movement', id: 'squat' }, false, [{ kind: 'movement', id: 'squat' }]]);
   for (const v of views) eq('hash round trip', M.fromHash(M.toHash(v)), v);
   eq('hashes', [M.toHash(views[0]), M.toHash(views[1]), M.toHash(views[3]), M.toHash(M.HOME)], ['#movement=bench-press', '#muscle=psoas', '#line=SBL', '']);
   for (const h of ['', '#', '#panel', '#muscle=', '#muscle=<img>', '#nothing=1', '#compare=squat', '#compare=squat,squat', '#home', '#muscle=../x', '#muscle=%3Cimg%3E', '#muscle=' + 'a'.repeat(81), '#__proto__=1', '#movement=a b', '#='.repeat(9999)]) eq(`"${h}" is no view`, M.fromHash(h), null);
@@ -56,7 +57,7 @@ export async function run() {
   click('#t-lines'); click(all('#lines .pick')[1]); const line = S.primary; eq('URL of a line', address.hash, '#line=' + line);
   back(); eq('Back to the list the line was chosen from', [card(), $('#tab-lines').hidden, $('#tab-lines').dataset.view, !!S.train, address.hash], [null, false, 'list', true, '#movement=bench-press']);
   back(); eq('Back to the card', [card(), address.hash.startsWith('#muscle=')], [muscle, true]);
-  back(); eq('Back to the movement', [card(), title(), $('#tab-move').hidden, address.hash], [null, 'Bench press', false, '#movement=bench-press']);
+  back(); eq('Back to the movement', [card(), title(), $('#tab-move').hidden, address.hash], [null, 'Bench press', false, '#movement=bench-press']); eq('the focus is on the muscle that was pressed', [document.activeElement.dataset.k, !!document.activeElement.closest('#mv-body')], ['pecMajor', true]);
   back(); eq('Back to the start', [address.hash, S.primary, S.train], ['', null, null]);
   eq('nothing before the start', $('#h-back').getAttribute('aria-disabled'), 'true'); back(); eq('and it stays', address.hash, '');
   alt('ArrowRight'); eq('Alt+Right', address.hash, '#movement=bench-press');
@@ -83,10 +84,19 @@ export async function run() {
     back(); await settle(3000); eq(`${what}: Back`, [open(), list(), panel.scrollTop, address.hash, look()], [tabId, true, 300, from, whole]);
     fwd(); await settle(3000); eq(`${what}: Forward`, [page(), address.hash], [true, at]); alt('ArrowLeft'); await settle(3000); eq(`${what}: Back with a key`, [open(), list(), panel.scrollTop, document.activeElement.closest('[hidden]')], [tabId, true, 300, null]);
   };
+  for (const [tab, list] of [['#t-mus', '#mlist'], ['#t-nerves', '#nv-body']]) { click(tab); click(`${list} .mvall`); } // their sections stand open
   await walk('muscles', '#t-mus', () => !$('#tab-mus').hidden, () => $('#mlist .mname'), () => !!card(), 'tab-mus');
   await walk('nerves', '#t-nerves', () => !$('#nv-find').closest('[hidden]'), () => $('#nv-body [data-nerve="radial"]'), () => !$('.nvpage').hidden, 'tab-nerves');
-  await walk('movements', '#t-train', () => !$('#tr-browse').closest('[hidden]'), () => $('#tr-list [data-ex="leg-press"]'), () => !$('#tr-detail').hidden && !!S.train, 'tab-train');
+  await walk('movements', '#t-train', () => !$('#tr-browse').closest('[hidden]'), () => $('#tr-list [data-ex="leg-press"]'), () => !$('#tab-move').hidden && !!S.train, 'tab-train');
   await walk('lines', '#t-lines', () => $('#tab-lines').dataset.view === 'list', () => $('#lines [data-id="SBL"] .pick'), () => $('#tab-lines').dataset.view === 'page', 'tab-lines');
+  // from a muscle to the page it was pressed on: the focus, and the page as it was left, also when it was drawn anew meanwhile
+  go('#exercise=bench-press'); eq('an old link', [title(), address.hash], ['Bench press', '#movement=bench-press']); click($('#mv-body .mvall')); const chip = () => all('#mv-body .mvtouch button').find((b) => b.dataset.k === 'triceps'), was2 = chip(); panel.scrollTop = 222; click(was2); await settle(3000);
+  alt('ArrowLeft'); await settle(3000); eq('Back with a key: the button that was pressed', [document.activeElement === was2, was2.isConnected, panel.scrollTop, title()], [true, true, 222, 'Bench press']);
+  fwd(); await settle(3000); back(); await settle(3000); eq('and after Forward', document.activeElement === was2, true); click(was2); go('#movement=squat-to-bench'); await settle(3000); alt('ArrowLeft'); await settle(3000); need(card(), 'no card on the way back'); alt('ArrowLeft'); await settle(3000);
+  eq('on a page drawn anew: its like', [document.activeElement === was2, document.activeElement === chip(), title()], [false, true, 'Bench press']); click($('#mv-body .mvall')); click('#t-lines');
+  // Back pressed with a key: a second Enter goes on back, it must not open the card again
+  const enter = (e) => { e.focus(); e.dispatchEvent(ui.fakeEvent('click', { detail: 0 })); }; go('#movement=deadlift'); await settle(3000); enter($('#mv-body .mvrole button')); await settle(3000); need(card(), 'no card'); enter($('#h-back')); await settle(3000);
+  eq('Back with Enter: the focus stays on it', [card(), title(), document.activeElement.id], [null, 'Barbell deadlift', 'h-back']); click('#t-lines');
   // a list gone to by hand keeps the figure, and Back finds it too
   click('#lines [data-id="SBL"] .pick'); click('#t-mus'); panel.scrollTop = 77; click($('#mlist .mname')); await settle(3000); back(); await settle(3000); eq('back at the list over a line', [open(), panel.scrollTop, S.sel, address.hash], ['tab-mus', 77, ['SBL'], '#line=SBL']);
   back(); eq('and to the line', [open(), $('#tab-lines').dataset.view], ['tab-lines', 'page']);

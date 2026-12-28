@@ -8,6 +8,7 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line } from '../types';
 import { h, type Kid } from '../dom';
+import { createFolds } from '../ui/fold';
 import { showFacts, toHeading } from '../ui/layout';
 import { scroller } from '../ui/places';
 
@@ -87,7 +88,7 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   function sync() {
     const v = figure.shown(), at = document.activeElement;
     if (!v && bar.contains(at)) api.canvas.focus({ preventScroll: true });
-    bar.hidden = !v; barName.textContent = v?.title ?? '';
+    marks.hidden = v?.key !== ALL_NERVES.key; bar.hidden = !v; barName.textContent = v?.title ?? '';
     document.querySelectorAll<HTMLElement>('button[data-nv]').forEach(press);
   }
 
@@ -124,9 +125,10 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   const title = h('h2', '', 'Nerves'), input = h('input'), results = h('div', 'nvlist'); title.tabIndex = -1;
   input.type = 'search'; input.id = 'nv-find'; input.placeholder = 'Radial, C6, hamstrings'; input.autocomplete = 'off';
   const FIND = 'Find by nerve, root level or muscle', findLabel = h('label', 'flabel', FIND); findLabel.htmlFor = input.id; input.setAttribute('aria-label', FIND);
-  const browse = h('div', '', h('div', 'ph', title),
-    h('p', 'mvnote', 'Which nerve supplies which muscle, and its way to the spinal cord. The courses on the figure are schematic: the model has no nerves.'),
-    h('div', 'playrow', drawButton('play', 'Show the whole network', ALL_NERVES, hooks.alone)), key(KEY.all), findLabel, input, results);
+  const marks = key(KEY.all); marks.hidden = true; // while the whole network is drawn
+  const browse = h('div', '', h('div', 'ph', title, h('div', 'mini', drawButton('', 'Show the whole network', ALL_NERVES, hooks.alone))), marks,
+    h('p', 'mvnote', 'Which nerve supplies which muscle. The courses on the figure are schematic: the model has no nerves.'),
+    findLabel, input, results);
   const page = h('div', 'nvpage'); page.hidden = true;
   hooks.body.replaceChildren(browse, page);
 
@@ -138,11 +140,13 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
     return h('li', '', b);
   }
   const group = (name: string, ids: string[]) => ids.length ? [h('h3', 'mreg', name, h('span', '', String(ids.length))), h('ul', 'tlist', ...ids.map(row))] : [];
+  const folds = createFolds('bodymap.nerves.open'), listed = new Set(GROUPS.flatMap(g => g[1])), OTHERS = 'Others';
+  const groups = () => [...GROUPS, [OTHERS, nerveIds().filter(id => !listed.has(id))] as const].map(([name, ids]) => [name, ids.filter(nerveOf)] as const).filter(([, ids]) => ids.length);
   function renderList() {
     if (!input.value.trim()) {
-      const listed = new Set(GROUPS.flatMap(g => g[1])), used = levelsUsed();
+      const used = levelsUsed();
       results.replaceChildren(...(used.length ? [h('details', 'mvmore', h('summary', '', 'Find by root level'), h('div', 'nvlevels', ...used.map(levelButton)))] : []),
-        ...GROUPS.flatMap(([name, ids]) => group(name, ids.filter(nerveOf))), ...group('Others', nerveIds().filter(id => !listed.has(id))));
+        ...folds.draw(groups().map(([name, ids]) => ({ name, note: String(ids.length), body: h('ul', 'tlist', ...ids.map(row)) })), false, 'groups'));
       return;
     }
     const f = hits(), out: Kid[] = [];
@@ -232,6 +236,7 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   function open(id: string) {
     if (!nerveOf(id)) return;
     if (!browse.hidden && !hooks.body.closest('[hidden]')) listTop = scroller().scrollTop;
+    folds.reveal(groups().find(([, ids]) => ids.includes(id))![0]); // back at the list, its row is there
     shown = id; renderPage(id); browse.hidden = true; page.hidden = false; hooks.selectTab('nerves'); figure.show(viewOf(id)); panel.scrollTop = 0;
     showFacts(); page.querySelector('h2')!.focus({ preventScroll: true });
     const n = moved(id).length; api.announce(`${nameOf(id)}${api.parts().length ? ', schematic course on the figure' : ''}. ${n ? `Supplies ${count(n, 'muscle')}` : 'No muscle of the model listed'}.`);

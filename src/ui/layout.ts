@@ -76,10 +76,11 @@ export function toOpener(from: HTMLElement | null) { from?.focus({ preventScroll
 /** The bar at the bottom of a phone: "More" adds the places that have no room in it, and the help, in rows above it. */
 export function initLayout() {
   initSkips();
-  const bar = $('.tabs'), more = $('#more-btn'), extras = () => [...bar.querySelectorAll<HTMLElement>('[data-more]')];
+  const bar = $('.tabs'), more = $('#more-btn'), again = $('[data-open=fwd]'), extras = () => [...bar.querySelectorAll<HTMLElement>('[data-more]')].filter(b => !b.hidden);
   const isOpen = () => bar.classList.contains('more');
   function set(on: boolean) {
     if (on === isOpen()) return;
+    if (on) again.hidden = !is('(max-width:699.98px)') || $('#h-fwd').getAttribute('aria-disabled') === 'true'; // a header that narrow has no room for it (layout.css)
     const leaves = !on && isPhone() && extras().some(b => b === document.activeElement); // the focused one goes out of sight
     bar.classList.toggle('more', on); more.setAttribute('aria-expanded', String(on)); if (leaves) more.focus({ preventScroll: true });
   }
@@ -87,6 +88,7 @@ export function initLayout() {
     set(!isOpen()); if (!isOpen() || e.detail) return; // detail 0: pressed with a key, which goes on in the rows
     const rows = extras(); (rows.find(b => b.getAttribute('aria-selected') === 'true') ?? rows[0])?.focus();
   });
+  again.addEventListener('click', () => $('#h-fwd').click());
   document.addEventListener('click', e => { if (e.target !== more) set(false); });
   bar.addEventListener('focusout', e => { const to = e.relatedTarget as Node | null; if (to && !bar.contains(to)) set(false); });
   // before src/ui/places.ts moves to the next place: it may be one that only "More" shows, and what is not shown cannot take the focus

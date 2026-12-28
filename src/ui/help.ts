@@ -11,8 +11,8 @@ const HELP = `<button type="button" class="x">Close</button><h2 id="nav-help-h" 
 <tr><th scope="row">Whole body</th><td class="m">double-click beside it</td><td class="t">double-tap beside it</td><td class="k"><kbd>0</kbd> <kbd>Home</kbd></td></tr>
 </tbody><tbody class="rest" id="nav-help-rest">
 <tr><th scope="row">Previous view of the figure</th><td colspan="2">“Previous” in the key</td><td class="k"><kbd>Backspace</kbd></td></tr>
-<tr><th scope="row">What you looked at before</th><td class="m">Back and Forward at the top, or the side buttons</td><td class="t">Back at the top</td><td class="k"><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></td></tr>
-<tr><th scope="row">Front, back, left, right, three-quarter</th><td colspan="2">words under the feet</td><td class="k"><kbd>1</kbd> to <kbd>5</kbd></td></tr>
+<tr><th scope="row">What you looked at before</th><td class="m">Back and Forward at the top, or the side buttons</td><td class="t">Back at the top; on a phone Forward is under “More”</td><td class="k"><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></td></tr>
+<tr><th scope="row">Front, behind, left, right, three-quarter</th><td colspan="2">words under the feet</td><td class="k"><kbd>1</kbd> to <kbd>5</kbd></td></tr>
 <tr><th scope="row">Take layers off</th><td colspan="2">“Layers off” in the key</td><td class="k"><kbd>[</kbd> <kbd>]</kbd></td></tr>
 <tr><th scope="row">Find anything</th><td colspan="2">“Find” at the top: muscles, nerves, root levels, lines, fascia, movements, bones</td><td class="k"><kbd>/</kbd></td></tr>
 <tr><th scope="row">What the colours mean</th><td colspan="2">“Colours now” in the key</td><td class="k"></td></tr>

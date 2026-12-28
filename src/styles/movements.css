@@ -1,12 +1,12 @@
-/* Area d, place "Movements": the list and how to do an exercise (src/train/), what a movement does (src/movement/); and the bar over the figure that names what is shown.
+/* Area d, place "Movements": the list (src/train/), the page of one movement (src/movement/); and the bar over the figure that names what is shown.
    A name that can be followed is an underlined word, not a box. The underline has the colour of the part on the figure:
    solid for the main muscles, dashed for those that assist, thin and grey for what is only passed. */
-:is(#tr-detail,#mv-body) h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
+#mv-body h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
 #mv-body h2.two{font-size:32px;line-height:1.05}
-:is(#tr-detail,#mv-body) h2+.tm{margin-top:8px}
-
-.panel #tr-browse+.tdetail{padding-top:0;border-top:0} /* it takes the place of the list */
-.tdetail .tkeys{flex-wrap:nowrap}
+#mv-body h2+.tm{margin-top:8px}
+#mv-body .fold>.mreg{margin:0} /* the sections under what most readers want first (src/ui/fold.ts) */
+#mv-body .fold>div{padding-top:8px}
+#mv-body>.mvall{margin-top:14px}
 
 /* the fields over the list, each under its label */
 .tfil{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 16px;margin:14px 0 8px}
@@ -51,13 +51,14 @@
 .trainbar:has(.walk:not([hidden])) .tkeys{display:none}
 /* the facts of a part have colours of their own: the key of the exercise goes */
 body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
+@media (max-width:1079.98px){ body:has(.card.on) main .viewport:has(.trainbar:not([hidden])) .legend{display:none} } /* they would lie on each other */
 .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:58px}
 
 .mvalso{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--quiet)}
 .mvalso .tbtns{display:contents}
 .mv .playrow:has(>[hidden]:only-child){display:none}
 .mvrole{margin:4px 0}
-.mvrole .w{display:block}
+.mvrole .w{display:flex}
 .mvtouch .w,.mvrole .w,.mvat{color:var(--quiet)}
 .mvtouch,.mvoff ul,.mvjoints{list-style:none;margin:0;padding:0;display:grid}
 .mvtouch>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin-left:-4px;padding:2px 0}
@@ -74,9 +75,9 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvjoints .mvms button{padding-left:0}
 
 /* along the lines: which one, how well it is supported, its stations */
-.mvkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:10px;color:var(--quiet);font-size:16px}
-.mvkey i{width:22px;margin-left:8px;border-top:2px solid var(--main)}
-.mvkey i:first-child{margin-left:0}
+.mvkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:10px;color:var(--quiet);font-size:16px}
+.mvkey span{display:flex;align-items:center;gap:8px}
+.mvkey i{width:22px;border-top:2px solid var(--main)}
 .mvkey i.assist{border-top:2px dashed var(--assist)}
 .mvkey i.passes{border-top:1px solid var(--under)}
 .mvlines{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-bottom:10px}
@@ -136,7 +137,7 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 
 /* it stands beside the figure, not over its head: wide, left of the zoom buttons; under them at the other side of the figure when the page is narrower */
 @media (min-width:1080px){ .trainbar{max-width:calc(100% - var(--side) - var(--col) - var(--side) - 76px)} }
-@media (max-width:1079.98px){ .trainbar{left:var(--side);right:auto;flex-direction:column;align-items:flex-start;gap:0;max-width:calc(50% - 90px);padding:4px 8px 0} .trainbar b{white-space:normal} .trainbar .x{text-align:left;margin-left:-4px} :is(#tr-detail,#mv-body) h2{font-size:36px} #mv-body h2.two{font-size:30px} }
+@media (max-width:1079.98px){ .trainbar{left:var(--side);right:auto;flex-direction:column;align-items:flex-start;gap:0;max-width:calc(50% - 90px);padding:4px 8px 0} .trainbar b{white-space:normal} .trainbar .x{text-align:left;margin-left:-4px} #mv-body h2{font-size:36px} #mv-body h2.two{font-size:30px} }
 /* where "Key and layers" has the right corner at the top (layout.css: a phone, and what lies on its side) the bar stands left of it,
    narrow, one thing under the other, because the head of the figure begins next to it; while a chain is walked the caption names the station, and the steps take the place of the name */
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px),(min-width:900px) and (max-width:1079.98px) and (orientation:landscape){

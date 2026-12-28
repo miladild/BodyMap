@@ -41,7 +41,7 @@ import { initAbout } from './ui/about';
 import { createCaption } from './ui/caption';
 import { createFacts, partName, rowPart, sideOf, sideWord, type FigureHooks } from './ui/facts';
 import { initHelp } from './ui/help';
-import { createCovers, freeArea, initLayout, isNarrow, onBack, showFacts, toHeading } from './ui/layout';
+import { createCovers, freeArea, initLayout, isNarrow, isTight, onBack, showFacts, toHeading } from './ui/layout';
 import { createLinesPlace, EVIDENCE } from './ui/lines';
 import { createNames, type Hit, type NameSet, type NameSpec } from './ui/names';
 import { createPlaces, scroller } from './ui/places';
@@ -143,12 +143,14 @@ async function boot() {
     if (!V.lost) requestAnimationFrame(() => { $('#loading').classList.add('done'); }); // lost: onRestored does it
     window.READY = true; announce('The 3D figure is ready');
   } catch (e) {
-    console.error(e); window.FAIL = true; const er = $('#ld-err'), again = h('button', 'frame', 'Try again'); again.type = 'button'; again.addEventListener('click', () => location.reload());
-    $('#loading .t').textContent = 'The figure could not be loaded'; $('#ld-s').hidden = $('#ld-p').hidden = true;
-    er.replaceChildren(h('p', '', 'Check the connection and try again. The texts work without it.'), again, h('p', 's', h('small', '', String(e && (e as Error).message || e)))); er.hidden = false;
+    console.error(e); window.FAIL = true;
+    noFigure('The figure could not be loaded', h('p', '', 'Check the connection and try again. The texts work without it.'), reloads('Try again'), h('p', 's', h('small', '', String(e && (e as Error).message || e))));
     if (!S.primary) { S.sel = []; afterSel(); }
   }
 }
+/** What the page says in the place of the figure, instead of how far the loading is. */
+function noFigure(title: string, ...body: HTMLElement[]) { $('#loading .t').textContent = title; $('#ld-s').hidden = $('#ld-p').hidden = true; const er = $('#ld-err'); er.replaceChildren(...body); er.hidden = false; }
+function reloads(text: string) { const b = h('button', 'frame', text); b.type = 'button'; b.addEventListener('click', () => location.reload()); return b; }
 
 // Compile all shaders in the background while the loading overlay stays up. three's compile() also visits hidden objects (ghosts, lines).
 async function compileShaders() {
@@ -657,7 +659,7 @@ function pressed() { lastInteract = performance.now(); nameDown = null; if (S.pl
 function choose(e: PointerEvent, second?: boolean) {
   const hit = nameDown; nameDown = null;
   if (quizzing()) { announce('Answer the question first: names on the figure are hidden until then.'); return; }
-  if (hit) { if ('part' in hit) openCard(hit.part); else if ('nerve' in hit) nerveUI?.open(hit.nerve); else if ('line' in hit) { selectOnly(hit.line); openPlace('lines'); toHeading(linesUI.title()); } else if (chainOn()) walkChain(hit.station); else focusStation(hit.station); return; }
+  if (hit) { if ('part' in hit) openCard(hit.part); else if ('nerve' in hit) nerveUI?.open(hit.nerve); else if ('line' in hit) { const l = LBY[hit.line]; selectOnly(l.id); openPlace('lines'); toHeading(linesUI.title()); if (isTight()) caption.show({ mark: l.id, name: l.name }, l.color); } else if (chainOn()) walkChain(hit.station); else focusStation(hit.station); return; }
   const gid = doPick(e), n = nerveLayer?.nerveAt(gid); if (n) { nerveUI?.open(n.id); return; }
   nav!.tap(partByGid.get(gid), e, openCard, second); // a second tap at the same place flies there
 }
@@ -842,7 +844,7 @@ const places = createPlaces({
   asked() { if (facts.isOpen()) uncover(); }, // not views.closed(): Back leads to the facts again
   list: toList,
   opened(place, was) {
-    if (place !== 'move') light(null); // lit from a list of the movement result, which a key can put away under a resting pointer
+    if (place !== 'move') light(null); // lit from a list on the page of a movement, which a key can put away under a resting pointer
     if (place === 'mus') muscleList.show(); else if (place === 'session') sessionUI?.tab(); else if (place === 'move') moveUI?.tab(); else if (place === 'nerves') nerveUI?.tab();
     if (place !== was && (place === 'learn' || was === 'learn')) learnUI?.tab(place === 'learn');
   },
@@ -1003,9 +1005,9 @@ const queueMuscleLabels = createMuscleLabels({ V, canvas, scene: labelScene, lin
 
 /* ---------------- lost GL context ---------------- */
 if (V) {
-  V.onLost = () => { if (window.FAIL) return; $('#ld-s').textContent = '3D view paused'; const er = $('#ld-err'); er.hidden = false; er.textContent = 'The graphics device was reset, which can happen after sleep or a driver update. The figure comes back by itself; if it does not, reload the page.'; $('#loading').classList.remove('done'); };
+  V.onLost = () => { if (window.FAIL) return; noFigure('The figure is paused', h('p', '', 'The graphics device was reset, which can happen after sleep. The figure comes back by itself. If it does not, load it again.'), reloads('Load again')); $('#loading').classList.remove('done'); };
   V.onRestored = async () => {
-    if (window.FAIL) return; $('#ld-err').hidden = true;
+    if (window.FAIL) return; $('#ld-err').hidden = true; $('#loading .t').textContent = 'Preparing the figure'; $('#ld-s').hidden = $('#ld-p').hidden = false;
     if (!ALLP.length) return; // still loading: boot() finishes the job
     V.paused = true; try { await compileShaders(); await V.upload(); } finally { V.paused = false; }
     if (V.lost) return; $('#loading').classList.add('done'); V.request(); queueMuscleLabels();
@@ -1026,12 +1028,12 @@ views = api.views = createViews({
   behind(at) { places.open(at.place); }, scroll(at) { if (at.box === (at.card && !isNarrow() ? $('#card') : scroller())) at.box.scrollTop = at.top; },
   deadLink() { const m = 'This link names nothing in the atlas'; announce(m); caption.show({ mark: 'Link', name: m }, '#ece8df', true); caption.hide(8000); },
   openCard: (p, side) => openCard(p, null, { side, back: true }),
-  session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i), nerve: id => nerveUI?.open(id), level: id => nerveUI?.level(id),
+  session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), learn: (id, i) => learnUI?.open(id, i), nerve: id => nerveUI?.open(id), level: id => nerveUI?.level(id),
 });
 linesUI.list(); linesUI.page();
 if (V) boot(); // first, so that the downloads run during what follows
 setTimeout(() => {
-  trainUI = initTrain(api, { lines: LBY, selectTab: openPlace, closeCard, connect: ex => moveUI?.open(ex) });
+  trainUI = initTrain(api, { lines: LBY, selectTab: openPlace, closeCard, page: ex => moveUI?.open(ex) });
   nerveUI = initNerves(api, {
     body: $('#nv-body'), selectTab: openPlace, showStage: trainUI.showStage, openMovement: ex => moveUI?.open(ex),
     figure: { show: showNerves, shown: () => S.nerve, preview: ms => lightParts(ms ? MUSP.filter(p => ms.includes(p.row)) : []) },

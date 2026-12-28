@@ -53,6 +53,7 @@ export interface PlaceOptions {
   through?: boolean; // the rest is faded: a place on the far side can be pointed at as well
   gap?: number;      // from the figure to a column
   most?: number;     // names in all
+  chief?: boolean;   // the first name in the list comes before those that stand there already
   figure?: readonly [x0: number, x1: number]; // the names stand outside of this, but not farther than REACH from the places
   lit?: readonly [x0: number, x1: number];    // the same for the parts that are named, but only while there is room: names over the edge of a part are better than none
 }
@@ -62,7 +63,7 @@ const REACH = 300, LINE = 4, EDGE = 6; // px between two names, and to the edge 
 /** Puts the names in a column left and right of the figure, each level with a place of its own that faces the reader. Null: no room, or
     not in view; the first ones in the list are the last to go. A name keeps its place and side while it can (`at` and `side` are updated),
     so that names do not jump while the figure turns. */
-export function placeNames(chips: MapChip[], W: number, H: number, covers: readonly Rect[], { first, through = false, gap = 26, most = Infinity, figure, lit }: PlaceOptions = {}): (Placed | null)[] {
+export function placeNames(chips: MapChip[], W: number, H: number, covers: readonly Rect[], { first, chief = false, through = false, gap = 26, most = Infinity, figure, lit }: PlaceOptions = {}): (Placed | null)[] {
   const out: (Placed | null)[] = chips.map(() => null), shown = chips.flatMap(c => c.dots).filter(d => !d.off); if (!shown.length) return out;
   const middles = shown.filter(d => !d.end), all = middles.length ? middles : shown, widest = Math.max(...chips.map(c => c.w)), wide = { [-1]: widest, 1: widest } as Record<-1 | 1, number>, row = Math.max(...chips.map(c => c.h));
   let x0 = Math.min(...all.map(d => d.x)), x1 = Math.max(...all.map(d => d.x)); const in0 = x0, in1 = x1; for (const f of [figure, lit]) if (f) { x0 = Math.min(x0, Math.max(f[0], in0 - REACH)); x1 = Math.max(x1, Math.min(f[1], in1 + REACH)); }
@@ -85,10 +86,9 @@ export function placeNames(chips: MapChip[], W: number, H: number, covers: reado
   const picked: MapChip[] = [];
   const seen = (d?: Seen) => !!d && !d.off && (through || d.facing > 0), take = (c: MapChip) => { room[c.side]--; picked.push(c); };
 
-  const keep = chips.filter(c => { const ok = seen(c.dots[c.at]) && room[c.side] > 0 && picked.length < most; if (ok) take(c); return ok; });
-  for (const c of chips) {
-    if (keep.includes(c)) continue;
-    let best = -Infinity; c.at = -1; if (picked.length >= most) continue;
+  const stays = (c: MapChip) => { if (picked.includes(c)) return; if (seen(c.dots[c.at]) && room[c.side] > 0 && picked.length < most) take(c); };
+  const choose = (c: MapChip) => {
+    if (picked.includes(c)) return; let best = -Infinity; c.at = -1; if (picked.length >= most) return;
     c.dots.forEach((d, i) => {
       if (!seen(d)) return;
       for (const side of [-1, 1] as const) {
@@ -99,7 +99,8 @@ export function placeNames(chips: MapChip[], W: number, H: number, covers: reado
       }
     });
     if (c.at >= 0) take(c);
-  }
+  };
+  if (chief) { stays(chips[0]); choose(chips[0]); } chips.forEach(stays); chips.forEach(choose);
 
   for (const side of [-1, 1] as const) {
     const col = picked.filter(c => c.side === side).sort((a, b) => a.dots[a.at].y - b.dots[b.at].y), n = col.length; if (!n) continue; wide[side] = Math.max(...col.map(c => c.w)); // short ones stand farther out

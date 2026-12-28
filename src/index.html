@@ -44,14 +44,15 @@
       <button type="button" role="tab" id="t-session" data-tab="session" data-more aria-selected="false" aria-controls="tab-session" tabindex="-1">My session</button>
       <button type="button" role="tab" id="t-learn" data-tab="learn" data-more aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button>
     </div>
-    <div class="morehelp" id="more-help"><!-- on a narrow page the foot is far down: the same two in "More" of a phone, Help in the row of places on a tablet -->
+    <div class="morehelp" id="more-help"><!-- on a narrow page the foot is far down: both are in "More" of a phone, Help in the row of places on a tablet -->
+      <button type="button" data-more data-open="fwd" hidden>Forward (undo Back)</button><!-- on a phone, in place of the one in the header -->
       <button type="button" data-more data-open="help" aria-haspopup="dialog">Help</button>
       <button type="button" data-more data-open="about" aria-haspopup="dialog">About and credits</button>
     </div>
     <button type="button" class="morebtn" id="more-btn" aria-expanded="false" aria-controls="places more-help">More</button>
   </nav>
   <div class="hist" role="group" aria-label="History">
-    <button type="button" id="h-back" title="Back (Alt+Left)" aria-disabled="true">Back</button>
+    <button type="button" id="h-back" title="Back to what you looked at before (Alt+Left)" aria-disabled="true">Back</button>
     <button type="button" id="h-fwd" title="Forward (Alt+Right)" aria-disabled="true">Forward</button>
   </div>
   <!-- search: src/search/ -->
@@ -77,7 +78,7 @@
         <button type="button" data-cam="front" aria-pressed="false">Front</button>
         <button type="button" data-cam="q" aria-pressed="true">Three-quarter</button>
         <button type="button" data-cam="left" aria-pressed="false">Left</button>
-        <button type="button" data-cam="back" aria-pressed="false">Back</button>
+        <button type="button" data-cam="back" aria-pressed="false">Behind</button>
         <button type="button" data-cam="right" aria-pressed="false">Right</button>
       </div>
     </div>
@@ -200,7 +201,6 @@
         <p class="mkey" id="tr-count" role="status"></p>
         <div id="tr-list"></div>
       </section>
-      <section class="tdetail" id="tr-detail" hidden></section>
       <section class="tfoot">
         <p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p>
         <details id="tr-sources" hidden><summary>Studies, references and further reading</summary></details>
@@ -213,7 +213,7 @@
     <div role="tabpanel" id="tab-session" aria-labelledby="t-session" hidden>
       <section class="msec mv">
         <h2 tabindex="-1">My session</h2>
-        <p class="mvnote">Put movements together and see which muscles and lines they cover. This counts the lists of the atlas’s exercises. It is not a training prescription and does not measure volume or effort.</p>
+        <p class="mvnote">Put movements together and see which muscles and lines they cover.</p>
         <label class="flabel" for="ses-find">Add a movement</label>
         <input id="ses-find" type="search" placeholder="e.g. row, squat or glutes" autocomplete="off">
         <div class="tbtns" id="ses-found"></div>

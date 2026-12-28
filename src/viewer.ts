@@ -127,18 +127,18 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
     renderer.setRenderTarget(pickRT); try { for (const s of [pickScene, ...idScenes]) jobs.push(renderer.compileAsync(s, camera)); } finally { renderer.setRenderTarget(null); }
     return Promise.all(jobs);
   };
-  // three uploads a buffer when it is first drawn, which would put 85 MB into the first frame. This draws no triangles into the pick target, a few buffers at a time.
+  // three uploads a buffer when it is first drawn, which would put 85 MB into the first frame. This draws one triangle of each into the pick target, a few buffers at a time. (None at all would do, but Android writes a warning for every empty draw.)
   V.upload = async () => {
-    const big = new Map<THREE.BufferAttribute, boolean>(), add = (a: unknown, index: boolean) => { if (a instanceof THREE.BufferAttribute && a.array.byteLength > 1 << 18) big.set(a, index); }; // true: index buffer
-    scene.traverse(o => { if (o instanceof THREE.Mesh) { const g = o.geometry as THREE.BufferGeometry; Object.values(g.attributes).forEach(a => add(a, false)); add(g.index, true); } });
+    const big = new Map<THREE.BufferAttribute, THREE.BufferAttribute | null>(), add = (a: unknown, of: THREE.BufferAttribute | null) => { if (a instanceof THREE.BufferAttribute && a.array.byteLength > 1 << 18) big.set(a, of); }; // for an index buffer: the positions it counts, which go first
+    scene.traverse(o => { if (o instanceof THREE.Mesh) { const g = o.geometry as THREE.BufferGeometry; Object.values(g.attributes).forEach(a => add(a, null)); add(g.index, g.attributes.position as THREE.BufferAttribute); } });
     const like = pickScene.children[0] as THREE.Mesh | undefined; if (!like) return;
-    const g = new THREE.BufferGeometry(), none = new THREE.BufferAttribute(new Float32Array(3), 3), m = new THREE.Mesh(g, like.material), s = new THREE.Scene(); // never dispose g: that would delete the uploaded buffers
-    g.boundingSphere = new THREE.Sphere(); g.setDrawRange(0, 0); m.frustumCulled = false; s.add(m);
+    const g = new THREE.BufferGeometry(), m = new THREE.Mesh(g, like.material), s = new THREE.Scene(); // never dispose g: that would delete the uploaded buffers
+    g.boundingSphere = new THREE.Sphere(); g.setDrawRange(0, 3); m.frustumCulled = false; s.add(m);
     let since = performance.now(), sent = 0;
-    for (const [a, index] of big) {
+    for (const [a, of] of big) {
       if (sent && (sent + a.array.byteLength > 6e6 || performance.now() - since > 12)) { await new Promise(r => setTimeout(r)); since = performance.now(); sent = 0; } // a pause after every buffer would add up
       sent += a.array.byteLength; if (V.lost) return;
-      g.setAttribute('position', index ? none : a); g.setIndex(index ? a : null);
+      g.setAttribute('position', of ?? a); g.setIndex(of ? a : null);
       renderer.setRenderTarget(pickRT); try { renderer.render(s, camera); } finally { renderer.setRenderTarget(null); }
     }
   };

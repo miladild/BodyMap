@@ -30,7 +30,8 @@ export async function run() {
     for (const k in PASS) need(drawsPart(sd, 1, 0, PASS[k]) === rules[k](texel(sd, 0), texel(sd, 4)), `${k} pass: ranges.ts and the shader disagree for ghost ${g}, visible ${b}, fade ${f}, not pickable ${a}`);
   }
 
-  const run = await startApp(), { app, page, gl, THREE } = run, { V, S } = app, W = 1024, compiled = gl.programs.length;
+  const run = await startApp(), empty = run.draws.filter((d) => !d.count).length; need(!empty, `${empty} empty draws while loading: Android writes a warning for each`);
+  const { app, page, gl, THREE } = run, { V, S } = app, W = 1024, compiled = gl.programs.length;
   const passMesh = V.scene.children.find((o) => o.ranges), state = passMesh.pack.state;
   const target = new THREE.WebGLRenderTarget(8, 8);
   // the scenes of the labels and of the shade in narrow places (render/contact.ts) are private to main.ts: switch the muscle names on once and see what gets rendered

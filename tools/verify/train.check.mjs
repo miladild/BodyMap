@@ -1,4 +1,4 @@
-// The real app with the real training UI on an element tree made from src/index.html (fake-tree.mjs). First what an exercise does
+// The real app with the real list of movements and their pages on an element tree made from src/index.html (fake-tree.mjs). First what an exercise does
 // to the figure (part states, peel level, what ends it), then the panels as a reader uses them. Shows that it works, not how it looks.
 import { read, need, report } from './lib.mjs';
 import { startApp } from './fake-app.mjs';
@@ -10,7 +10,7 @@ const SPY = `import { initTrain as real } from './train/index'; export function 
 
 export async function run() {
   const json = (f) => JSON.parse(read('src/info', f)), exercises = json('exercises.json'), lineTexts = json('lines-training.json'), muscles = { ...json('muscles-upper.json'), ...json('muscles-trunk.json'), ...json('muscles-lower.json') };
-  let ui; const { app, page, settle } = await startApp({ stub: { './train': SPY, './nav': null }, setup: (p, gl) => { ui = useTree(p, gl, read('src/index.html')); } });
+  let ui; const { app, page, settle } = await startApp({ stub: { './train': SPY, './nav': null, './movement/panel': null }, setup: (p, gl) => { ui = useTree(p, gl, read('src/index.html')); } });
   const { S } = app, { api } = globalThis.__t, { $, all, click, type, key, document } = ui, bad = [], problem = (what, m) => { bad.push(`${what}: ${m}`); };
   const eq = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) problem(what, `${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
   const step = (what, f) => { try { f(); } catch (e) { problem(what, e.stack.split('\n').slice(0, 3).join(' ')); } }; // go on, so that one run shows everything
@@ -73,14 +73,14 @@ export async function run() {
   app.setPeel(3); S.ghostRemoved = false; app.applyAll(); await settle(); sameBytes('state texture, removed layers hidden'); S.ghostRemoved = true; api.setTrain(null); app.setPeel(0); app.applyAll(); await settle(); sameBytes('state texture afterwards');
 
   /* ---- the list and one exercise ---- */
-  const rows = () => all('#tr-list [data-ex]'), rowOf = (id) => $(`#tr-list [data-ex="${id}"]`), open = (e) => { if (!$('#tr-detail').hidden) click('#tr-detail .tnav button'); return click(rowOf(e.id)); };
+  const rows = () => all('#tr-list [data-ex]'), rowOf = (id) => $(`#tr-list [data-ex="${id}"]`), open = (e) => { if (!$('#tab-move').hidden) click('#mv-body .tnav button'); return click(rowOf(e.id)); };
   step('Train tab', () => {
     click('#t-train'); eq('visible tab', all('[role=tabpanel]').filter((p) => !p.hidden).map((p) => p.id), ['tab-train']);
     eq('listed exercises', rows().map((b) => b.dataset.ex).sort(), exercises.map((e) => e.id).sort()); need($('#tr-count').textContent.includes(String(exercises.length)), `the count says "${$('#tr-count').textContent}"`); eq('Clear without an exercise', $('#tr-clear').disabled, true); clean('list', $('#tab-train'));
   });
   for (const e of exercises) step(`exercise ${e.id}`, () => {
-    open(e); const d = $('#tr-detail'), text = d.textContent;
-    eq(`${e.id}: detail, list and bar visible`, [!d.hidden, !$('#tr-browse').hidden, !$('.trainbar').hidden], [true, false, true]); eq(`${e.id}: title`, $('h2', d).textContent, e.name); if (document.activeElement !== $('h2', d)) problem(e.id, 'the title does not get the focus');
+    open(e); const d = $('#mv-body'), text = d.textContent;
+    eq(`${e.id}: detail, list and bar visible`, [!d.closest('[hidden]'), !$('#tab-train').hidden, !$('.trainbar').hidden], [true, false, true]); eq(`${e.id}: title`, $('h2', d).textContent, e.name); if (document.activeElement !== $('h2', d)) problem(e.id, 'the title does not get the focus');
     for (const t of [...e.how, e.feel, e.avoid, ...names([...e.primary, ...e.secondary])]) if (!text.includes(t)) problem(e.id, `"${t.slice(0, 50)}" is not shown`); clean(e.id, d); clean(e.id, $('.trainbar'));
     if (!S.train) return problem(e.id, 'is not on the figure'); eq(`${e.id}: muscles on the figure`, [[...S.train.primary], [...S.train.secondary]], [e.primary, e.secondary]);
     for (const k of e.primary) if (states(k) !== (resting(e, k).length ? 'ghost/solid' : 'solid') && states(k) !== (resting(e, k).length ? 'solid/ghost' : 'solid')) problem(e.id, `${k} is ${states(k)} on the figure`);
@@ -92,11 +92,11 @@ export async function run() {
     eq(`${e.id}: marked in the list`, rows().filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.ex), [e.id]);
   });
   step('back, clear and Escape', () => {
-    const e = byName['Barbell back squat']; open(e); click('#tr-detail .tnav button'); eq('back: list and detail visible', [!$('#tr-browse').hidden, !$('#tr-detail').hidden], [true, false]); eq('back: focus', document.activeElement.dataset.ex, e.id); eq('back: still on the figure', !!S.train, true);
+    const e = byName['Barbell back squat']; open(e); click('#mv-body .tnav button'); eq('back: list and page visible', [!$('#tab-train').hidden, !$('#tab-move').hidden], [true, false]); eq('back: focus', document.activeElement.dataset.ex, e.id); eq('back: still on the figure', !!S.train, true);
     click('#tr-clear'); eq('Clear', [S.train, $('.trainbar').hidden, $('#tr-clear').disabled, rows().some((b) => b.getAttribute('aria-pressed') === 'true')], [null, true, true, false]);
-    open(e); key('Escape'); eq('Escape', [S.train, $('.trainbar').hidden], [null, true]); click('#tr-detail .play'); eq('Show on figure', !!S.train, true); click('.trainbar .x'); eq('the × of the bar', [S.train, $('.trainbar').hidden], [null, true]);
-    click('#tr-detail .play'); click(all('#tr-detail .tbtns button').find((b) => b.textContent === api.nameOf(e.primary[0]))); eq('a muscle of the exercise opens its card', [$('#card').classList.contains('on'), globalThis.__t.card], [true, e.primary[0]]);
-    key('Escape'); eq('Escape closes the card first', [$('#card').classList.contains('on'), !!S.train], [false, true]); key('Escape'); eq('and then the exercise', S.train, null); click('#tr-detail .tnav button');
+    open(e); key('Escape'); eq('Escape', [S.train, $('.trainbar').hidden], [null, true]); click('#mv-body .play'); eq('Show on figure', !!S.train, true); click('.trainbar .x'); eq('the × of the bar', [S.train, $('.trainbar').hidden], [null, true]);
+    click('#mv-body .play'); click(all('#mv-body .mvrole button').find((b) => b.textContent === api.nameOf(e.primary[0]))); eq('a muscle of the exercise opens its card', [$('#card').classList.contains('on'), globalThis.__t.card], [true, e.primary[0]]);
+    key('Escape'); eq('Escape closes the card first', [$('#card').classList.contains('on'), !!S.train], [false, true]); key('Escape'); eq('and then the exercise', S.train, null); click('#mv-body .tnav button');
   });
   step('search and filters', () => {
     type('#tr-find', 'xyzzy'); eq('no match: rows', rows().length, 0); if (!/no exercise matches/i.test($('#tr-count').textContent)) problem('no match', `says "${$('#tr-count').textContent}"`);
@@ -118,8 +118,8 @@ export async function run() {
   });
   step('from the guide to an exercise', () => {
     api.openCard(muscleParts.find((p) => p.k === 'gluteMax')); const b = all('#card-guide .tbtns button').find((x) => !x.classList.contains('more')); need(b, 'the guide for gluteMax offers no exercise'); click(b);
-    eq('card closed, exercise open', [$('#card').classList.contains('on'), $('#tr-detail').hidden, $('#tab-train').hidden], [false, false, false]); if (!b.textContent.startsWith($('#tr-detail h2').textContent)) problem('from the guide', `"${b.textContent}" opened "${$('#tr-detail h2').textContent}"`);
-    api.openCard(muscleParts.find((p) => p.k === 'gluteMax')); const more = document.querySelector('#card-guide .more'); if (more) { click(more); eq('all exercises for a muscle', [$('#tr-browse').hidden, $('#tr-find').value, rows().length > 0], [false, api.nameOf('gluteMax'), true]); type('#tr-find', ''); }
+    eq('card closed, exercise open', [$('#card').classList.contains('on'), $('#tab-move').hidden], [false, false]); if (!b.textContent.startsWith($('#mv-body h2').textContent)) problem('from the guide', `"${b.textContent}" opened "${$('#mv-body h2').textContent}"`);
+    api.openCard(muscleParts.find((p) => p.k === 'gluteMax')); const more = document.querySelector('#card-guide .more'); if (more) { click(more); eq('all exercises for a muscle', [$('#tab-train').hidden, $('#tr-find').value, rows().length > 0], [false, api.nameOf('gluteMax'), true]); type('#tr-find', ''); }
     const bone = api.parts().find((p) => p.grp === 'b'); api.openCard(bone); eq('a bone has no guide', [$('#card-guide').hidden, all('#card .acts button').some((x) => GUIDE.includes(x.textContent))], [true, false]); click('#card .x');
   });
 
@@ -128,9 +128,9 @@ export async function run() {
     api.setTrain(null); click('#t-lines'); click(`#lines [data-id="${id}"] .pick`); const s = $('#detail .ltrain'), t = lineTexts[id]; clean(`line ${id}`, $('#detail'));
     if (!s.textContent.includes('Training this line')) problem(`line ${id}`, 'no heading "Training this line"'); for (const x of [t.idea, t.evidence]) if (!s.textContent.includes(x)) problem(`line ${id}`, `"${x.slice(0, 50)}" is not shown`);
     const buttons = all('button', s), wanted = [...t.load, ...t.lengthen].map((x) => exercises.find((e) => e.id === x)?.name); eq(`line ${id}: exercises`, buttons.map((b) => b.textContent), wanted);
-    if (buttons[0]) { click(buttons[0]); eq(`line ${id}: opens the exercise`, [$('#tr-detail h2').textContent, $('#tab-train').hidden, !!S.train], [wanted[0], false, true]); }
+    if (buttons[0]) { click(buttons[0]); eq(`line ${id}: opens the exercise`, [$('#mv-body h2').textContent, $('#tab-move').hidden, !!S.train], [wanted[0], false, true]); }
   });
-  step('from an exercise to a line', () => { const b = document.querySelector('#tr-detail .tline'); if (!b) return; const id = $('b', b).textContent; click(b); eq('line of the exercise', [S.primary, S.train, $('#tab-lines').hidden], [id, null, false]); });
+  step('from an exercise to a line', () => { open(byName['Bench press']); click('#mv-body .mvall'); const id = S.train.chain.focus; click('#mv-body .mvline'); eq('line of the exercise', [S.primary, S.train, $('#tab-lines').hidden], [id, null, false]); });
 
   try { await settle(1500); } catch (e) { problem('drawing afterwards', e.message); } // timers and frames that were started above
   report([...new Set(bad)]);

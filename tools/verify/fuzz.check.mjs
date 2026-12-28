@@ -44,7 +44,7 @@ export async function run() {
     const groups = new Map();
     for (const e of ui.document.querySelectorAll(CONTROLS)) {
       if (!shown(e) || (!allowManual && e.closest(BY_HAND))) continue;
-      const g = e.closest('#card, #detail, #lines, #mlist, #tr-list, #tr-detail, #mv-body, #mv-list, #tab-session, #tab-learn, .nav-map, .nav, .trainbar, .tablist, #peel, .camrow, .controls, .search, .msec') ?? ui.document.body;
+      const g = e.closest('#card, #detail, #lines, #mlist, #tr-list, #mv-body, #mv-list, #tab-session, #tab-learn, .nav-map, .nav, .trainbar, .tablist, #peel, .camrow, .controls, .search, .msec') ?? ui.document.body;
       (groups.get(g) ?? groups.set(g, []).get(g)).push(e);
     }
     return pick(pick([...groups.values()]));

@@ -20,7 +20,7 @@ export interface SearchUI {
 
 const FIRST = 6, OTHERS = 3; // suggestions of the best kind and of each other one, before "Show all"
 const EXAMPLES: [text: string, kind: string][] = [['chest press', 'movement'], ['soleus', 'muscle'], ['sciatic nerve', 'nerve'], ['C6', 'root level'], ['Spiral Line', 'fascial line'], ['plantar fascia', 'fascia'], ['scapula', 'bone']];
-const KIND: Partial<Record<Mine['view']['kind'], string>> = { muscle: 'muscle', bone: 'bone', movement: 'movement', exercise: 'movement', compare: 'comparison', line: 'fascial line', nerve: 'nerve', level: 'root level' };
+const KIND: Partial<Record<Mine['view']['kind'], string>> = { muscle: 'muscle', bone: 'bone', movement: 'movement', compare: 'comparison', line: 'fascial line', nerve: 'nerve', level: 'root level' };
 
 export function initSearch(api: AppApi, hooks: SearchHooks): SearchUI {
   const { movement } = hooks, input = document.querySelector<HTMLInputElement>('#mv-q')!, list = document.querySelector<HTMLElement>('#mv-list')!;

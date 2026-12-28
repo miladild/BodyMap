@@ -1,5 +1,5 @@
 // Getting back: Back and Forward over what was looked at, favourites and recent views for the search box, and the URL hash.
-import { badHash, fromHash, isFav, inFront, readKept, same, starrable, toggleFav, toHash, Trail, visit, type View, type Where } from './model';
+import { badHash, fromHash, isFav, inFront, readKept, same, onCard, starrable, toggleFav, toHash, Trail, visit, type Pressed, type View, type Where } from './model';
 import { DATA } from '../train/data';
 import { levelName, nerveOf } from '../nerve/model';
 import type { AppApi } from '../app-api';
@@ -11,7 +11,7 @@ export interface ViewHooks {
   api: AppApi; lines: readonly Line[];
   openCard(part: Part, side: 'L' | 'R' | 'B'): void; // without adding to the card's own back list
   closeCard(): void; selectTab(id: string): void;
-  session(shared?: string): void; movement(ex: Exercise): void; compare(a: Exercise, b: Exercise): void; exercise(ex: Exercise): void; learn(line: LineId, step: number): void; nerve(id: string): void; level(id: string): void;
+  session(shared?: string): void; movement(ex: Exercise): void; compare(a: Exercise, b: Exercise): void; learn(line: LineId, step: number): void; nerve(id: string): void; level(id: string): void;
   where(): Where;                                   // what the reader has in front now
   home(at: Where | null, focus: boolean, under: (() => void) | null): void; // the figure as at the start, or as under() puts it, and the list that was open; focus: the row that was opened gets it
   line(id: LineId): void;                           // the page of a line, its heading gets the focus as on the other pages
@@ -42,8 +42,20 @@ export function createViews(hooks: ViewHooks): Views {
   // Where the reader is before what they press changes the page: views are noted while it changes. Only the first view of an action leaves a place.
   // While the search in the header is used it is where they were when they went to it: the keyboard of a phone makes the page smaller and moves it.
   let before: Where | null = null, asking: Where | null = null; const inSearch = (e: Event) => !!(e.target as Element | null)?.closest?.('.msearch');
-  for (const type of ['click', 'keydown', 'pointerup']) document.addEventListener(type, e => { if (!muted) before = inSearch(e) ? asking ??= hooks.where() : (asking = null, hooks.where()); }, true);
+  for (const type of ['click', 'keydown', 'pointerup']) document.addEventListener(type, e => { if (!muted) before = inSearch(e) ? asking ??= hooks.where() : (asking = null, { ...hooks.where(), pressed: type === 'click' ? pressedOn(e) : undefined }); }, true);
   document.addEventListener('focusout', e => { if (inSearch(e) && !(e.relatedTarget as Element | null)?.closest?.('.msearch')) asking = null; });
+
+  /** The button of a page that a click is on. A key on it makes a click as well. */
+  const alike = (page: Element, text: string) => [...page.querySelectorAll<HTMLElement>('button')].filter(b => b.textContent === text);
+  function pressedOn(e: Event): Pressed | undefined {
+    const el = (e.target as Element | null)?.closest?.<HTMLElement>('button'), page = el?.closest('[role=tabpanel]'); if (!el || !page) return;
+    const text = el.textContent!; return { el, page, text, nth: alike(page, text).indexOf(el) };
+  }
+  /** Gives it the focus again, on the page that is open. False when it is gone or folded away. */
+  function toPressed(p?: Pressed): boolean {
+    const b = p && (p.el.isConnected ? p.el : alike(p.page, p.text)[p.nth]); if (!b || b.closest('[hidden]')) return false;
+    b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); return true;
+  }
 
   /* ---- the things a view names ---- */
   const row = (id: string): Row | undefined => { const rows = api.rows(), all = [...rows.values()]; return rows.get(id) ?? all.find(r => r.key.toLowerCase() === id.toLowerCase()) ?? all.find(r => r.id.startsWith(id.toLowerCase() + '-')); };
@@ -79,7 +91,6 @@ export function createViews(hooks: ViewHooks): Views {
         if (v.kind === 'session') hooks.session(v.b);
         else if (v.kind === 'movement') hooks.movement(byId.get(v.id)!);
         else if (v.kind === 'compare') hooks.compare(byId.get(v.id)!, byId.get(v.b!)!);
-        else if (v.kind === 'exercise') hooks.exercise(byId.get(v.id)!);
         else if (v.kind === 'nerve') hooks.nerve(v.id);
         else if (v.kind === 'level') hooks.level(v.id);
         else if (v.kind === 'learn') { hooks.selectTab('learn'); hooks.learn(v.id as LineId, v.step ?? 0); }
@@ -107,16 +118,17 @@ export function createViews(hooks: ViewHooks): Views {
   function buttons() { // not `disabled`: that drops the keyboard focus
     back?.setAttribute('aria-disabled', String(!trail.canBack)); fwd?.setAttribute('aria-disabled', String(!trail.canForward));
   }
-  function travel(d: -1 | 1) {
-    const at = document.activeElement as HTMLElement | null, now = hooks.where(), again = at === back || at === fwd;
+  function travel(d: -1 | 1, keyed = false) { // keyed: with a key on the button itself
+    const at = document.activeElement as HTMLElement | null, from = trail.here, now: Where = { ...hooks.where(), pressed: trail.left?.pressed }, again = at === back || at === fwd;
     if (d < 0 || inFront(trail.here, now)) trail.leave(now); // Forward must not lose what is ahead
     let v: View | null; do v = d < 0 ? trail.back() : trail.forward(); while (v && !apply(v, trail.left, !again));
     if (!v) { buttons(); return; }
     pending = before = asking = null; address(shows()); buttons();
     api.announce(`${d < 0 ? 'Back' : 'Forward'}: ${v.kind === 'home' ? document.querySelector('[role=tab][aria-selected=true]')?.textContent ?? 'the start' : label(v)}`);
-    if (at && again) at.focus({ preventScroll: true }); // to press it again
+    if (d < 0 && !keyed && onCard(from) && !onCard(v) && toPressed(trail.left?.pressed)) return;
+    if (at && again) at.focus({ preventScroll: true }); // to press it again: a second Enter goes on, it must not open the card anew
   }
-  back?.addEventListener('click', () => travel(-1)); fwd?.addEventListener('click', () => travel(1));
+  back?.addEventListener('click', e => travel(-1, !e.detail)); fwd?.addEventListener('click', e => travel(1, !e.detail));
   document.addEventListener('keydown', e => {
     const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (/Mac/.test(navigator.platform) && (e.target as Element | null)?.matches?.('input')) return; // there it moves by a word

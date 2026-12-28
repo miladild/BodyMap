@@ -123,6 +123,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .bar{height:2px;background:var(--hair)}
 .bar i{display:block;height:100%;width:0;background:var(--bright)}
 .ld .err{color:var(--bad);margin-top:12px}
+main:has(.err:not([hidden])) #gl{opacity:0} /* a browser paints a canvas without its device white, and the message does not cover all of it */
 .nogl{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:24px;text-align:center;background:var(--ground)}
 .nogl p{max-width:420px}
 
@@ -201,12 +202,16 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .lb.by.left{text-align:right}
 .lb small{display:block;margin-bottom:3px;font-size:15px;font-weight:400;line-height:18px;color:var(--text);overflow:hidden;text-overflow:ellipsis}
 .lb.hide{opacity:0;pointer-events:none}
+/* where the stations have only their numbers: the name of the one that was gone to, or of the one nearest to the middle of the picture. A movement has its own bar in that corner */
+.lb.stname{left:10px;top:9px;max-width:calc(50% - 40px);padding:4px;font-size:16px;line-height:19px;white-space:normal}
+.viewport:has(.trainbar:not([hidden])) .stname{top:auto;bottom:4px;max-width:calc(100% - 80px)}
+.viewport:has(.trainbar:not([hidden])):has(.caption.on) .stname{visibility:hidden}
 .ml{font-size:15px;line-height:20px}
 /* little room beside the figure (isTight in ui/layout.ts) */
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px),(min-width:900px) and (max-width:1079.98px) and (orientation:landscape){
   .lb{font-size:15px}
   .lb:not(.by) .t{display:none}
-  .lb.on .t{display:block}
+  .lb.near:not(.on) .k{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
   .lb.by{padding:1px 4px;font-size:16px;line-height:19px}
   .lb.by .t{max-width:124px;white-space:normal} /* a long name takes two lines */
   .lb small{display:none}
@@ -421,12 +426,22 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 .mlist .mnote{margin-top:12px}
 .mreg{display:flex;justify-content:space-between;margin:18px 0 2px;font-size:17px}
 .mreg span{font-weight:400;color:var(--quiet)}
-.mlist .mreg{justify-content:flex-start;gap:8px;margin-top:20px;padding-bottom:4px;border-bottom:1px solid var(--hair)}
-.mlist .mcols+.mreg{margin-top:0}
+/* a section that opens under its heading (src/ui/fold.ts): the heading stays in view while its rows scroll under it */
+.fold{--stuck:0px;--head:42px}
+.fold>.mreg.mreg{position:sticky;top:var(--stuck);z-index:2;margin:0;background:var(--ground)}
+.fold>.mreg button{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--head);padding:4px 0;border-bottom:1px solid var(--hair);line-height:1.2;text-align:left}
+.fold>.mreg button::after{flex:none;width:12px;margin-left:auto;text-align:center;font-weight:400;color:var(--quiet);content:"+";content:"+" / ""}
+.fold>.mreg button[aria-expanded=true]::after{content:"\2212";content:"\2212" / ""}
+.fold>.mreg .fname{font-weight:inherit;color:inherit}
+@media (hover:hover){ .fold>.mreg button:hover{background:var(--lift)} .fold>.mreg button:hover::after{color:var(--bright)} }
+.fold>.mreg button:active{background:var(--hair)}
+.fold>:not(.mreg){margin-bottom:16px}
+.fold>:not(.mreg) :is(li,button,summary,a){scroll-margin-top:calc(var(--head) + 34px)} /* what gets the focus stops under them; the rest of the page is in base.css */
+.mlist>.mvall{margin-top:4px}
 .mrows,.nim{list-style:none;margin:0;padding:0}
 /* name, layer, side, shown, isolated: the words over the columns stay in view */
 .mrow,.mcols{display:grid;grid-template-columns:minmax(0,1fr) 42px 40px 48px 52px;align-items:center}
-.mcols{position:sticky;top:0;z-index:1;margin:8px 0 0;padding:4px 0;background:var(--ground);color:var(--quiet);font-size:15px;text-align:center}
+.mcols{position:sticky;top:calc(var(--stuck) + var(--head));z-index:1;margin:0;padding:4px 0;background:var(--ground);color:var(--quiet);font-size:15px;text-align:center}
 .mcols span:first-child{grid-column:2}
 @media (hover:hover){ .mrow:hover{background:var(--lift)} }
 .mname{min-height:36px;padding:4px 0;text-align:left;line-height:1.2;overflow-wrap:break-word;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
@@ -446,20 +461,20 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 .mi.eye[aria-pressed=false]{position:relative;color:var(--bad)}
 .mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:13px;right:13px;top:50%;border-top:2px solid;transform:rotate(-45deg)}
 .nim li{padding:3px 0;color:var(--quiet)}
-@media (max-width:1079.98px){ .mcols{top:calc(var(--top) + var(--fig))} }
-@media (max-width:539.98px) and (max-height:300px){ .mcols{top:0} }
-@media (pointer:coarse),(max-width:699.98px){ .mrow,.mcols{grid-template-columns:minmax(0,1fr) 38px 44px 46px 48px} .mname,.mside,.mi{min-height:46px} }
+@media (max-width:1079.98px){ .fold{--stuck:calc(var(--top) + var(--fig))} }
+@media (max-width:539.98px) and (max-height:300px){ .fold{--stuck:0px} }
+@media (pointer:coarse),(max-width:699.98px){ .fold{--head:46px} .mrow,.mcols{grid-template-columns:minmax(0,1fr) 38px 44px 46px 48px} .mname,.mside,.mi{min-height:46px} }
 
 /* ==== src/styles/movements.css ==== */
-/* Area d, place "Movements": the list and how to do an exercise (src/train/), what a movement does (src/movement/); and the bar over the figure that names what is shown.
+/* Area d, place "Movements": the list (src/train/), the page of one movement (src/movement/); and the bar over the figure that names what is shown.
    A name that can be followed is an underlined word, not a box. The underline has the colour of the part on the figure:
    solid for the main muscles, dashed for those that assist, thin and grey for what is only passed. */
-:is(#tr-detail,#mv-body) h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
+#mv-body h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
 #mv-body h2.two{font-size:32px;line-height:1.05}
-:is(#tr-detail,#mv-body) h2+.tm{margin-top:8px}
-
-.panel #tr-browse+.tdetail{padding-top:0;border-top:0} /* it takes the place of the list */
-.tdetail .tkeys{flex-wrap:nowrap}
+#mv-body h2+.tm{margin-top:8px}
+#mv-body .fold>.mreg{margin:0} /* the sections under what most readers want first (src/ui/fold.ts) */
+#mv-body .fold>div{padding-top:8px}
+#mv-body>.mvall{margin-top:14px}
 
 /* the fields over the list, each under its label */
 .tfil{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 16px;margin:14px 0 8px}
@@ -504,13 +519,14 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 .trainbar:has(.walk:not([hidden])) .tkeys{display:none}
 /* the facts of a part have colours of their own: the key of the exercise goes */
 body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
+@media (max-width:1079.98px){ body:has(.card.on) main .viewport:has(.trainbar:not([hidden])) .legend{display:none} } /* they would lie on each other */
 .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:58px}
 
 .mvalso{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--quiet)}
 .mvalso .tbtns{display:contents}
 .mv .playrow:has(>[hidden]:only-child){display:none}
 .mvrole{margin:4px 0}
-.mvrole .w{display:block}
+.mvrole .w{display:flex}
 .mvtouch .w,.mvrole .w,.mvat{color:var(--quiet)}
 .mvtouch,.mvoff ul,.mvjoints{list-style:none;margin:0;padding:0;display:grid}
 .mvtouch>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin-left:-4px;padding:2px 0}
@@ -527,9 +543,9 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvjoints .mvms button{padding-left:0}
 
 /* along the lines: which one, how well it is supported, its stations */
-.mvkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:10px;color:var(--quiet);font-size:16px}
-.mvkey i{width:22px;margin-left:8px;border-top:2px solid var(--main)}
-.mvkey i:first-child{margin-left:0}
+.mvkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:10px;color:var(--quiet);font-size:16px}
+.mvkey span{display:flex;align-items:center;gap:8px}
+.mvkey i{width:22px;border-top:2px solid var(--main)}
 .mvkey i.assist{border-top:2px dashed var(--assist)}
 .mvkey i.passes{border-top:1px solid var(--under)}
 .mvlines{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-bottom:10px}
@@ -589,7 +605,7 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 
 /* it stands beside the figure, not over its head: wide, left of the zoom buttons; under them at the other side of the figure when the page is narrower */
 @media (min-width:1080px){ .trainbar{max-width:calc(100% - var(--side) - var(--col) - var(--side) - 76px)} }
-@media (max-width:1079.98px){ .trainbar{left:var(--side);right:auto;flex-direction:column;align-items:flex-start;gap:0;max-width:calc(50% - 90px);padding:4px 8px 0} .trainbar b{white-space:normal} .trainbar .x{text-align:left;margin-left:-4px} :is(#tr-detail,#mv-body) h2{font-size:36px} #mv-body h2.two{font-size:30px} }
+@media (max-width:1079.98px){ .trainbar{left:var(--side);right:auto;flex-direction:column;align-items:flex-start;gap:0;max-width:calc(50% - 90px);padding:4px 8px 0} .trainbar b{white-space:normal} .trainbar .x{text-align:left;margin-left:-4px} #mv-body h2{font-size:36px} #mv-body h2.two{font-size:30px} }
 /* where "Key and layers" has the right corner at the top (layout.css: a phone, and what lies on its side) the bar stands left of it,
    narrow, one thing under the other, because the head of the figure begins next to it; while a chain is walked the caption names the station, and the steps take the place of the name */
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px),(min-width:900px) and (max-width:1079.98px) and (orientation:landscape){
@@ -684,6 +700,12 @@ label[for=ses-find]{margin-top:12px}
 .sesgap button{min-height:32px;padding:4px 0;border:0;font-size:17px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 @media (hover:hover){ .sesgap button:hover{text-decoration-color:currentColor} }
 .sesgap small{display:block;color:var(--quiet)}
+/* nothing added yet: one row for each, the kind of movement at its end */
+.sesstart ul{gap:0}
+.sesstart li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--hair)}
+.sesstart button{min-height:42px;text-align:left}
+.sesstart small{flex:none}
+.sesstart+.mvnote{margin-top:12px}
 .sesoffer{margin:12px 0;padding:12px 0 2px;border:solid var(--line);border-width:1px 0}
 .seslink{display:block;margin:10px 0;font-weight:700;color:var(--bright)}
 .seslink input{font-weight:400}
@@ -894,7 +916,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .top{flex-wrap:wrap;gap:0 24px;align-content:center}
   .tabs{order:4;flex-basis:100%;display:flex;justify-content:space-between}
   .morehelp{display:block}
-  .morehelp [data-open=about]{display:none}
+  .morehelp :is([data-open=about],[data-open=fwd]){display:none}
   .card.on{max-width:760px}
 }
 
@@ -907,7 +929,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   #h-fwd[aria-disabled=true]{display:none}
   .msearch{flex:1;min-width:0;order:1}
   .hist{order:2;margin-left:0}
-  .msearch input{width:100%;min-width:0}
+  .msearch input{width:100%;min-width:0;text-overflow:ellipsis}
   .tabs{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;align-items:flex-end;padding:0 4px;background:var(--ground);border-top:1px solid var(--line)}
   .tablist{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:0 2px}
   .tabs button{min-height:calc(var(--places) - 1px);padding:0 6px;font-size:16px} /* 1px: the rule above the bar */
@@ -921,6 +943,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .tabs.more .morehelp button{margin-right:0}
   .tabs.more .morehelp button:last-child{border-bottom-color:var(--line)}
   .tabs.more .tablist::after{content:"";order:-1;grid-column:1/-1;height:calc(2*var(--places) - 1px)}
+  .tabs.more:has([data-open=fwd]:not([hidden])) .tablist::after{height:calc(3*var(--places) - 1px)}
   .tabs.more .morebtn,.tabs:has([data-more][aria-selected=true]) .morebtn{color:var(--bright);border-bottom-color:var(--bright)}
   .camrow{right:var(--side);overflow-x:auto;scrollbar-width:none}
   .stage .camrow .seg{justify-content:space-between;gap:0 2px;width:auto;padding:0}
@@ -931,7 +954,8 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .caption{width:calc(100% - 24px);max-width:none;padding:6px 10px;font-size:16px;line-height:1.3}
   .foot button{min-height:44px}
 }
-@media (max-width:379.98px){ .top{gap:8px} .brand{font-size:20px} }
+@media (max-width:699.98px){ #h-fwd{display:none} } /* the search needs the room: Forward is in "More" (ui/layout.ts) */
+@media (max-width:379.98px){ .top{gap:8px} .brand{font-size:20px} .caption{left:12px;transform:none;width:calc(100% - 84px)} } /* the caption is beside the zoom buttons, not under them */
 /* typing on a phone: the search gets the whole header */
 @media (max-width:699.98px) and (pointer:coarse){ .top:has(.msearch input:focus) :is(.brand,.hist){display:none} }
 
@@ -1002,14 +1026,15 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
       <button type="button" role="tab" id="t-session" data-tab="session" data-more aria-selected="false" aria-controls="tab-session" tabindex="-1">My session</button>
       <button type="button" role="tab" id="t-learn" data-tab="learn" data-more aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button>
     </div>
-    <div class="morehelp" id="more-help"><!-- on a narrow page the foot is far down: the same two in "More" of a phone, Help in the row of places on a tablet -->
+    <div class="morehelp" id="more-help"><!-- on a narrow page the foot is far down: both are in "More" of a phone, Help in the row of places on a tablet -->
+      <button type="button" data-more data-open="fwd" hidden>Forward (undo Back)</button><!-- on a phone, in place of the one in the header -->
       <button type="button" data-more data-open="help" aria-haspopup="dialog">Help</button>
       <button type="button" data-more data-open="about" aria-haspopup="dialog">About and credits</button>
     </div>
     <button type="button" class="morebtn" id="more-btn" aria-expanded="false" aria-controls="places more-help">More</button>
   </nav>
   <div class="hist" role="group" aria-label="History">
-    <button type="button" id="h-back" title="Back (Alt+Left)" aria-disabled="true">Back</button>
+    <button type="button" id="h-back" title="Back to what you looked at before (Alt+Left)" aria-disabled="true">Back</button>
     <button type="button" id="h-fwd" title="Forward (Alt+Right)" aria-disabled="true">Forward</button>
   </div>
   <!-- search: src/search/ -->
@@ -1035,7 +1060,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
         <button type="button" data-cam="front" aria-pressed="false">Front</button>
         <button type="button" data-cam="q" aria-pressed="true">Three-quarter</button>
         <button type="button" data-cam="left" aria-pressed="false">Left</button>
-        <button type="button" data-cam="back" aria-pressed="false">Back</button>
+        <button type="button" data-cam="back" aria-pressed="false">Behind</button>
         <button type="button" data-cam="right" aria-pressed="false">Right</button>
       </div>
     </div>
@@ -1158,7 +1183,6 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
         <p class="mkey" id="tr-count" role="status"></p>
         <div id="tr-list"></div>
       </section>
-      <section class="tdetail" id="tr-detail" hidden></section>
       <section class="tfoot">
         <p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p>
         <details id="tr-sources" hidden><summary>Studies, references and further reading</summary></details>
@@ -1171,7 +1195,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
     <div role="tabpanel" id="tab-session" aria-labelledby="t-session" hidden>
       <section class="msec mv">
         <h2 tabindex="-1">My session</h2>
-        <p class="mvnote">Put movements together and see which muscles and lines they cover. This counts the lists of the atlas’s exercises. It is not a training prescription and does not measure volume or effort.</p>
+        <p class="mvnote">Put movements together and see which muscles and lines they cover.</p>
         <label class="flabel" for="ses-find">Add a movement</label>
         <input id="ses-find" type="search" placeholder="e.g. row, squat or glutes" autocomplete="off">
         <div class="tbtns" id="ses-found"></div>

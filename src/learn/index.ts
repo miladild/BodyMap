@@ -153,7 +153,7 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
       more.append(...why.filter(e => !press(e))); then.prepend(...why.filter(press).flatMap(e => [...e.children]));
       next.textContent = last ? 'New round' : 'Next question'; next.hidden = false; next.focus({ preventScroll: true }); for (const e of [title, told, next]) e.scrollIntoView({ block: 'nearest' }); // over the choices, so that they are in view on a phone; on a very small one the question gives way
     }, label));
-    body.replaceChildren(h('div', 'tnav', btn('', () => home(q.kind), '‹ Back'), h('span', 'tm', `Question ${done + 1} of ${ROUND}`)), title, told, next, h('div', 'lchoices', ...choices), more, then, tally);
+    body.replaceChildren(h('div', 'tnav', btn('', () => home(q.kind), '‹ Leave quiz'), h('span', 'tm', `Question ${done + 1} of ${ROUND}`)), title, told, next, h('div', 'lchoices', ...choices), more, then, tally);
     mode(!!q.figure, !!q.figure); if (q.figure) toStage(); else get('aside.panel').scrollTop = 0;
     title.focus({ preventScroll: true });
   }

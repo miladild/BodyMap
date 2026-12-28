@@ -5,7 +5,7 @@ import { startApp } from './fake-app.mjs';
 import { useTree } from './fake-tree.mjs';
 
 export const name = 'state';
-const REAL = { './train': null, './nav': null }, html = read('src/index.html');
+const REAL = { './train': null, './nav': null, './movement/panel': null }, html = read('src/index.html');
 let runs = 0; const fresh = () => ({ code: `import './main'; export * as THREE from 'three'; globalThis.__run = ${++runs};` }); // another text, so that node loads the module again
 const forget = () => { for (const k of ['READY', 'FAIL', '__app']) delete globalThis[k]; };
 
@@ -103,14 +103,23 @@ export async function run() {
     sec('lines').open = true; sec('lines').dispatchEvent(ui.fakeEvent('toggle')); click('#card .x'); click('#mlist [data-r="psoas-major"] .mname'); eq('an opened section is remembered', [sec('lines').open, JSON.parse(localStorage.getItem('bodymap.card')).lines], [true, true]); click('#card .x');
     eq('the hint goes once the reader has found their way', [$('#welcome').hidden, localStorage.getItem('bodymap.hint')], [true, '1']); app.app.setPeel(0); type('#mfind', 'psoas');
   });
+  await step('regions open and close', async () => {
+    const heads = () => all('#mlist .fold .mreg button'), open = () => heads().filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => $('.fname', b).textContent), head = (name) => heads().find((b) => $('.fname', b).textContent === name), kept = () => JSON.parse(localStorage.getItem('bodymap.muscles.open') ?? '[]');
+    eq('a search opens what it found', open().length, heads().length); click(heads()[0]); eq('it can be closed', open().length, heads().length - 1); eq('that is not kept', kept(), []); type('#mfind', '');
+    eq('the region of the last muscle is open, the rest is closed', open(), ['Hip & glute']); need(heads().every((b) => !!document.getElementById(b.getAttribute('aria-controls'))), 'a heading names no list');
+    click(head('Thigh')); eq('kept', [open(), kept()], [['Hip & glute', 'Thigh'], ['Thigh']]);
+    click('#mlist [data-r="rectus-femoris"] .eye'); eq('the heading counts what is hidden', /^Thigh \d+, 1 hidden$/.test(head('Thigh').textContent.trim()), true); click('#mlist [data-r="rectus-femoris"] .eye'); eq('and forgets it', /hidden/.test(head('Thigh').textContent), false);
+    click('#t-lines'); $('#mv-q').focus(); type('#mv-q', 'soleus'); key('Enter', $('#mv-q')); await settle(100); click('#card .x'); click('#t-mus'); eq('a muscle chosen elsewhere opens its region', open(), ['Thigh', 'Leg & foot']);
+    click('#mlist .mvall'); eq('all', [open().length, $('#mlist .mvall').textContent], [heads().length, 'Close all regions']); click('#mlist .mvall'); eq('none', [open(), kept(), $('#mlist .mvall').textContent], [[], [], 'Open all regions']); type('#mfind', 'psoas');
+  });
   await step('Escape order', () => {
     const f = $('#mfind'); f.focus(); S.sel = ['SBL']; S.primary = 'SBL'; app.app.applyAll(); key('Escape'); eq('Escape in a search field only clears it', [f.value, S.sel], ['', ['SBL']]);
-    click('#mlist .mname'); click('#layers-btn'); $('#ly-fas').focus(); key('Escape'); eq('the open menu closes before the card', [$('#lpop').classList.contains('on'), $('#card').classList.contains('on'), active().id], [false, true, 'layers-btn']); key('Escape'); app.app.setPeel(0);
+    click('#mlist .fold button'); click('#mlist .mname'); click('#layers-btn'); $('#ly-fas').focus(); key('Escape'); eq('the open menu closes before the card', [$('#lpop').classList.contains('on'), $('#card').classList.contains('on'), active().id], [false, true, 'layers-btn']); key('Escape'); app.app.setPeel(0);
   });
   await step('training', async () => {
-    click('#t-train'); click('#tr-list [data-ex]'); const b = $('#tr-detail .tbtns.m button'); click(b); $('#card .x').focus(); key('Escape'); eq('closing the card goes back to the muscle of the exercise', active() === b, true);
+    click('#t-train'); click('#tr-list [data-ex]'); const b = $('#mv-body .mvrole button'); click(b); $('#card .x').focus(); key('Escape'); eq('closing the card goes back to the muscle of the exercise', active() === b, true);
     $('.trainbar .x').focus(); key('Escape'); eq('focus when the bar goes away', [S.train, active() === figure], [null, true]);
-    const line = document.querySelector('#tr-detail .tline'); if (line) { click(line); eq('from an exercise to its line: focus', active() === $('#detail h2'), true); } click('#t-lines'); app.app.setPeel(0); await settle();
+    click('#mv-body .mvall'); click('#mv-body .mvline'); eq('from an exercise to its line: focus', active() === $('#detail h2'), true); click('#t-lines'); app.app.setPeel(0); await settle();
   });
 
   /* ---- labels and per-frame work ---- */
@@ -138,8 +147,8 @@ export async function run() {
     eq('current station', all('#detail [aria-current=step]').length, 1);
   });
   await step('lost context', async () => {
-    const { V } = app.app; figure.dispatchEvent(ui.fakeEvent('webglcontextlost')); eq('the overlay comes back', [$('#loading').classList.contains('done'), $('#ld-err').hidden], [false, false]); const before = total;
-    figure.dispatchEvent(ui.fakeEvent('webglcontextrestored')); await settle(); eq('and goes', [$('#loading').classList.contains('done'), $('#ld-err').hidden, V.lost, V.paused], [true, true, false, false]); need(total - before > 3e7, 'the buffers are not sent again');
+    const { V } = app.app; figure.dispatchEvent(ui.fakeEvent('webglcontextlost')); eq('the overlay comes back', [$('#loading').classList.contains('done'), $('#ld-err').hidden, $('#loading .t').textContent, $('#ld-p').hidden], [false, false, 'The figure is paused', true]); const before = total;
+    figure.dispatchEvent(ui.fakeEvent('webglcontextrestored')); await settle(); eq('and goes', [$('#loading').classList.contains('done'), $('#ld-err').hidden, V.lost, V.paused, $('#loading .t').textContent, $('#ld-p').hidden], [true, true, false, false, 'Preparing the figure', false]); need(total - before > 3e7, 'the buffers are not sent again');
   });
   need(gl.programs.length <= programs * 2, `${gl.programs.length - programs} shaders were compiled after the start`);
   report([...new Set(bad)]);
