@@ -21,6 +21,9 @@ Use the graphify knowledge graph to find your way through the code base before r
 - After changing code, run `graphify update .` (code only, no model calls).
 - `graphify-out/` is local and not committed. If `graphify-out/graph.json` is missing, build it with `/graphify`.
 
+## Subagent models
+Only visual agents (UI, graphics, design, on-screen review) run on Opus. Every other subagent (refactoring, code analysis, data, graph work, non-visual review) runs on Sonnet: pass the model when starting it.
+
 ## Conventions and constraints
 - The static page is hosted in a strict sandbox. Keep it working there: no CDN or remote fetches at runtime (three.js is bundled), only Google Fonts allowed; no `alert`/`confirm`/`prompt`, no downloads, no iframes; `localStorage` only inside try/catch. The .NET apps must work offline, with local fonts.
 - Rendering is on demand: call `V.request()` after state changes. Never start another `requestAnimationFrame` loop: two loops at once multiplied until the GPU was overloaded. A frame hook returns `true` while the camera or figure moves, `'ambient'` for decoration (30 fps), otherwise nothing.
