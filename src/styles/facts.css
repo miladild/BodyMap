@@ -1,5 +1,5 @@
 /* Area b: the facts of the selected part (#card; src/ui/facts.ts, src/muscle/panel.ts, the nerves by src/nerve/panel.ts, the guide by src/train).
-   Order: name, what it does, where it is, nerves and lines, what can be done with it, then the layers and what it touches. */
+   Order: name, what it does, how to train it, where it is, what the figure can show of it, nerves and lines, then the layers and what it touches. */
 .card{display:none}
 .card.on{display:block}
 .chead{display:flex;align-items:flex-start;gap:12px}
@@ -15,13 +15,20 @@
 .card .cback,.acts button{min-height:32px;padding:4px 6px;border:0;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 .card .cback{display:block;max-width:calc(100% + 12px);margin:0 -6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acts button{color:var(--text)}
+/* what most readers want next stands first, with a border; the tools of the figure are words under a heading of their own */
+.acts.first{gap:8px;margin:0;padding:4px 0 12px}
+.acts.first button{min-height:38px;padding:4px 12px;border:1px solid var(--line);color:var(--bright);text-decoration:none}
+@media (hover:hover){ .acts.first button:hover{border-color:var(--bright)} }
+.acts.first button[aria-expanded=true]{border-color:var(--bright)}
+.figacts{padding-top:9px;border-top:1px solid var(--hair)}
+.figacts .acts{padding:0 0 6px}
 @media (hover:hover){ .card .cback:hover,.acts button:hover{color:var(--bright);text-decoration-color:currentColor} }
 .acts button[aria-pressed=true]{color:var(--bright);text-decoration-line:none;box-shadow:inset 0 -2px var(--bright)}
 .card ul{list-style:none;margin:0;padding:0}
 .card h4{font-size:17px;color:var(--text)}
 .card h5{font-size:16px;font-weight:500;color:var(--text);margin:10px 0 2px}
 .card .end,.card .fine{color:var(--quiet);font-size:16px}
-.sec,.cl>p,.cl+.acts{border-top:1px solid var(--hair)}
+.sec,.cl>p{border-top:1px solid var(--hair)}
 .sec{padding:2px 0 8px}
 .cl>p{margin:0;padding:9px 0}
 .sec>summary{display:flex;align-items:baseline;gap:10px;min-height:40px;padding-top:9px}
@@ -60,12 +67,12 @@
 .flines .t{display:block;color:var(--quiet);font-size:16px}
 .run,.st{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
 .st .w{flex:none;width:70px;color:var(--quiet);font-size:16px}
-/* how to train it, opened from a button in .acts */
+/* how to train it, opened from the first button */
 .guide{padding:0 0 12px}
 .guide h3{font-size:17px;color:var(--text);margin:10px 0 2px}
 .guide h3:first-child{margin-top:0}
 .card .guide .tacts{list-style:disc;padding-left:18px}
 @media (max-width:1079.98px){ .chead h3{font-size:36px} }
 @media (pointer:coarse),(max-width:699.98px){
-  .card li button.go,.card li button.more,.card .ln,.card .cback,.acts button,.stack li.here,.sec>summary{min-height:44px;align-items:center}
+  .card li button.go,.card li button.more,.card .ln,.card .cback,.acts button,.acts.first button,.stack li.here,.sec>summary{min-height:44px;align-items:center}
 }

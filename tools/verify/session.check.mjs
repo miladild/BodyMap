@@ -106,9 +106,9 @@ export async function run() {
   eq('copied', [copied?.endsWith('#session=deadlift'), $('#ses-msg span').textContent, document.querySelector('#ses-body .sescopy')], [true, 'Link copied.', null]);
   clipboard(async () => { throw new Error('refused'); }); step('copy refused', copy); await settle(50);
   eq('the text to copy by hand', [$('#ses-body .sescopy')?.value.endsWith('#session=deadlift'), $('#ses-body .sescopy')?.readOnly], [true, true]);
-  clipboard(() => new Promise(() => {})); step('copy, never answered', () => { click('#t-move'); click('#t-session'); copy(); }); await settle(1700);
+  clipboard(() => new Promise(() => {})); step('copy, never answered', () => { click('#t-train'); click('#t-session'); copy(); }); await settle(1700);
   eq('the text to copy when the browser does not answer', $('#ses-msg span').textContent.includes('could not be copied'), true);
-  address.hostname = '0.0.0.1'; step('in the desktop app', () => { click('#t-move'); click('#t-session'); click(all('#ses-body .playrow .frame')[1]); click('#ses-msg button'); eq('no link from the desktop app', all('#ses-body .playrow .frame').map((b) => b.textContent), ['Show on figure', 'Clear all']); });
+  address.hostname = '0.0.0.1'; step('in the desktop app', () => { click('#t-train'); click('#t-session'); click(all('#ses-body .playrow .frame')[1]); click('#ses-msg button'); eq('no link from the desktop app', all('#ses-body .playrow .frame').map((b) => b.textContent), ['Show on figure', 'Clear all']); });
   report(bad);
   return 'coverage counting, the session panel, its lines and links';
 }

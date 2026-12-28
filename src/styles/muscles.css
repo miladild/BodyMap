@@ -1,6 +1,7 @@
 /* Area d, place "Muscles" (src/muscle/list.ts). .mkey, .mreg and .lv are used by other places too. */
 .mkey{margin:8px 0;color:var(--quiet);font-size:15px}
 .mlist{max-width:560px}
+.mlist .mnote{margin-top:12px}
 .mreg{display:flex;justify-content:space-between;margin:18px 0 2px;font-size:17px}
 .mreg span{font-weight:400;color:var(--quiet)}
 .mlist .mreg{justify-content:flex-start;gap:8px;margin-top:20px;padding-bottom:4px;border-bottom:1px solid var(--hair)}

@@ -2,11 +2,12 @@
 // the views of the camera are in src/nav. This file reads and shows the state, main.ts changes the figure.
 import { h } from '../dom';
 import { reduceMotion } from '../viewer';
+import { isNarrow } from './layout';
 import type { AppState, CamName, DepthKey, Sex } from '../state';
 
 export interface ViewHooks {
   S: AppState; hasViewer: boolean;
-  depth(d: DepthKey): void;
+  depth(d: DepthKey): void;                           // no control calls it any more: "Layers off" says the same more exactly
   peel(to: number): void; peelBy(by: 1 | -1): void;   // 0 none .. 4 bones only
   layer(k: 'fas' | 'bone', on: boolean): void; nerves(on: boolean): void; ghosts(on: boolean): void;
   map(): void;                                        // the fascia map on or off
@@ -47,6 +48,8 @@ export function createViewControls(hooks: ViewHooks): ViewControls {
     if (on.id === 'gl' && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > DRAG) return;
     openKey(false);
   });
+  // It lies over the facts on a narrow page: what gets the focus there must not be hidden behind it (WCAG 2.4.11)
+  document.addEventListener('focusin', e => { if (isOpen() && isNarrow() && (e.target as Element).closest?.('.facts,.foot')) openKey(false); });
   // On a low screen the key has to cover the figure: a region picked on the body map is then shown, not hidden behind the key
   const uncover = (e: Event) => {
     if (!isOpen() || !(e.target as Element).closest('.nav-fig')) return;
@@ -60,7 +63,6 @@ export function createViewControls(hooks: ViewHooks): ViewControls {
   more.addEventListener('click', () => { const on = more.getAttribute('aria-expanded') !== 'true'; more.setAttribute('aria-expanded', String(on)); if (on) rare.scrollIntoView({ block: 'nearest' }); }); // view.css shows them
 
   /* ---- what is drawn ---- */
-  all('[data-depth]').forEach(b => b.addEventListener('click', () => hooks.depth(b.dataset.depth as DepthKey)));
   all('[data-peel]').forEach(b => b.addEventListener('click', () => hooks.peel(+b.dataset.peel!)));
   $('#peel-prev').addEventListener('click', () => hooks.peelBy(-1)); $('#peel-next').addEventListener('click', () => hooks.peelBy(1));
   $('#ly-fas').addEventListener('change', e => hooks.layer('fas', (e.target as HTMLInputElement).checked));
@@ -83,7 +85,6 @@ export function createViewControls(hooks: ViewHooks): ViewControls {
     peeled() {
       all('[data-peel]').forEach(b => press(b, +b.dataset.peel! === S.peel));
       $('#peel-prev').setAttribute('aria-disabled', String(S.peel <= 0)); $('#peel-next').setAttribute('aria-disabled', String(S.peel >= 4)); // not `disabled`: that drops the keyboard focus
-      all('[data-depth]').forEach(b => press(b, b.dataset.depth === (S.peel === 0 ? 's' : 'd')));
     },
     mapped(on) { press(map, on); },
     nerved(on) { nerve.checked = on; },

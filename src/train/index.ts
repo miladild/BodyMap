@@ -8,7 +8,8 @@ import { DATA } from './data';
 import { PARTS_NOTE, partsBasis, withParts } from '../info/parts';
 import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed, studied, STUDIES_NOTE } from './index-data';
 import { h, type Kid } from '../dom';
-import { isWide, toHeading } from '../ui/layout';
+import { isWide, showFacts, toHeading } from '../ui/layout';
+import { scroller } from '../ui/places';
 
 export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; connect(ex: Exercise): void }
 export interface TrainUI {
@@ -21,6 +22,8 @@ export interface TrainUI {
   ended(): void;                                          // the highlight is gone from the figure (line chosen, Escape, isolate ...)
   cardGuide(p: Part, acts: HTMLElement): void;            // after the card's action buttons were drawn
   lineSection(id: LineId): HTMLElement | null;            // goes under the line detail
+  list(focus?: Exercise | null): void;                    // the list instead of the page of one exercise, what is on the figure stays; focus: its row gets it
+  listed(): boolean;                                      // the list is there
 }
 const MAX_TRAIN = 8, MAX_STRETCH = 4; // buttons in the muscle card before "All ..."
 
@@ -90,22 +93,23 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
 
   /* ---- one exercise ---- */
   function open(ex: Exercise, from: 'list' | 'card' | 'line' = 'list') {
-    if (from === 'list') listTop = panel.scrollTop;
+    if (from === 'list') listTop = scroller().scrollTop;
     if (from === 'card') hooks.closeCard();
     api.views?.seen({ kind: 'exercise', id: ex.id });
-    shown = ex; renderDetail(ex); browse.hidden = true; detail.hidden = false; hooks.selectTab('train'); light(ex); panel.scrollTop = 0;
+    shown = ex; renderDetail(ex); browse.hidden = true; detail.hidden = false; hooks.selectTab('train'); light(ex); panel.scrollTop = 0; showFacts();
     if (from === 'card' && !wide()) { api.canvas.focus({ preventScroll: true }); return; } // the figure is what the reader is looking at; closing the card may have left the focus in another tab
-    if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
     detail.querySelector('h2')!.focus({ preventScroll: true });
   }
   function back() {
-    if (detail.hidden) return;
-    detail.hidden = true; browse.hidden = false; panel.scrollTop = listTop;
-    focusRow(shown); shown = null;
+    if (!detail.hidden) toList(shown);
+  }
+  function toList(focus: Exercise | null = null) {
+    if (!detail.hidden) { detail.hidden = true; browse.hidden = false; shown = null; scroller().scrollTop = listTop; }
+    if (focus || document.activeElement?.closest('[hidden]')) focusRow(focus); // what had the focus may just have gone with its page
   }
   function focusRow(ex: Exercise | null) { // not the search field: on a phone that would open the keyboard
-    const b = ex && list.querySelector<HTMLElement>(`[data-ex="${CSS.escape(ex.id)}"]`) || list.querySelector<HTMLElement>('[data-ex]');
-    if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+    const b = ex && list.querySelector<HTMLElement>(`[data-ex="${CSS.escape(ex.id)}"]`) || list.querySelector<HTMLElement>('[data-ex]') || browse.querySelector<HTMLElement>('h2');
+    if (b) { if (b.localName === 'h2') b.tabIndex = -1; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
   }
   function renderDetail(ex: Exercise) {
     const title = h('h2', '', ex.name); title.tabIndex = -1;
@@ -113,7 +117,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
     detail.replaceChildren(
       h('div', 'tnav', btn('', back, '‹ All movements'), btn('', clear, 'Clear')), title,
       h('p', 'tm', [ex.pattern, LEVELS[ex.level], ex.equipment.join(', ')].join(' · ')),
-      h('div', 'playrow', btn('play', () => { light(ex); showStage(); }, 'Show on figure'), btn('frame', () => hooks.connect(ex), 'How it connects'), ...keys(ex)),
+      h('div', 'playrow', btn('play', () => { light(ex); showStage(); }, 'Show on figure'), btn('frame', () => hooks.connect(ex), 'How it connects'), h('span', 'tkeys', ...keys(ex))),
       h('div', 'kv',
         ...block('How to do it', h('ol', 'thow', ...ex.how.map(s => h('li', '', s)))), ...block('Where to feel it', para(ex.feel)), ...block('Common mistake', para(ex.avoid)),
         ...block(isStretch(ex) ? 'Stretches' : 'Main muscles', muscleBtns(ex, ex.primary, 'm')), ...block(isStretch(ex) ? 'Also stretches' : 'Assisting muscles', ex.secondary.length ? muscleBtns(ex, ex.secondary, 'a') : null),
@@ -125,15 +129,17 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
 
   /* ---- guide in the muscle card ---- */
   const guide = h('div', 'guide'); guide.id = 'card-guide'; guide.hidden = true; guide.tabIndex = 0; guide.setAttribute('role', 'region'); guide.setAttribute('aria-label', 'Muscle guide');
-  const guideB = btn('', () => { guideOpen = !guideOpen; showGuide(); if (guideOpen) guide.scrollTop = 0; }, 'Guide'); guideB.setAttribute('aria-controls', 'card-guide');
+  const guideB = btn('', () => { guideOpen = !guideOpen; showGuide(); if (guideOpen) guide.scrollTop = 0; }, 'How to train it'); guideB.setAttribute('aria-controls', 'card-guide');
   let guideOpen = false, guideKey = '';
   function showGuide() { const on = guideOpen && !!guide.childElementCount; guide.hidden = !on; guideB.setAttribute('aria-expanded', String(on)); get('#card').classList.toggle('gopen', on); }
   function cardGuide(p: Part, acts: HTMLElement) {
     if (guide.parentElement !== acts.parentElement) acts.after(guide);
     const id = p.grp === 'b' ? '' : p.k + '|' + p.row; if (id !== guideKey) { guideKey = id; guide.replaceChildren(...(id ? guideFor(p.k, p.row) : [])); guide.scrollTop = 0; }
+    guideB.textContent = p.d === 1 || !trains(p.k) ? 'About it' : 'How to train it'; // fascia and tendons are not trained by themselves; for some muscles (masseter) the atlas says nothing about it
     if (guide.childElementCount) acts.append(guideB);
     showGuide();
   }
+  const trains = (k: MuscleKey) => { const t = exercisesFor(ix, k); return !!DATA.muscles[k]?.train || t.primary.length + t.secondary.length > 0; };
   function guideFor(k: MuscleKey, title: string): Node[] {
     const m = DATA.muscles[k], t = exercisesFor(ix, k), group = api.nameOf(k), n = t.primary.length + t.secondary.length + t.stretch.length + t.alsoStretch.length;
     const pick = (main: Exercise[], other: Exercise[], max: number) => { const l = [...main, ...other].slice(0, max); return l.length ? h('div', 'tbtns words', ...l.map(ex => exBtn(ex, 'card', roles(ex)[main.includes(ex) ? 0 : 1]))) : null; };
@@ -169,5 +175,5 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
     h('p', '', 'Most attachments and nerves were compared with StatPearls chapters; the rest follow standard anatomy. The textbooks were not consulted.'));
   renderList();
   // when the highlight ends, the bar goes away and Clear is switched off: neither may keep the focus
-  return { light, lit: () => lit, open: ex => open(ex, 'line'), showMuscle, showStage, roles: () => lit ? roles(lit) : ['main', 'assists'], ended() { const at = document.activeElement; if (bar.contains(at) || at === clearB) api.canvas.focus({ preventScroll: true }); lit = null; bar.hidden = true; sync(); }, cardGuide, lineSection };
+  return { light, lit: () => lit, open: ex => open(ex, 'line'), showMuscle, showStage, roles: () => lit ? roles(lit) : ['main', 'assists'], ended() { const at = document.activeElement; if (bar.contains(at) || at === clearB) api.canvas.focus({ preventScroll: true }); lit = null; bar.hidden = true; sync(); }, cardGuide, lineSection, list: toList, listed: () => !!detail.hidden };
 }

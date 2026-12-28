@@ -27,6 +27,8 @@ export async function run() {
       for (const [kind, m] of Object.entries(SEEN)) if (apart(a.color, b.color, m) < ALIKE && a.dash === b.dash && a.node === b.node) problems.push(`lines ${b.id} and ${a.id} look alike with ${kind}, and have the same dashes and marks`);
     }
   });
+  const marks = ['--chosen', '--touches', '--bone', '--faded'].map((t) => [t, token(t)]); // the marks of the key stand side by side
+  marks.forEach(([t, c], i) => marks.slice(0, i).forEach(([u, d]) => { check(`${u} and ${t} of the key`, apart(c, d)); for (const [kind, m] of Object.entries(SEEN)) if (apart(c, d, m) < ALIKE) problems.push(`${u} and ${t} of the key look alike with ${kind}`); }));
   report(problems);
   return `${pairs} pairs of colours at least ${least.toFixed(2)} apart; lines that look alike to the colour-blind differ in dashes or marks`;
 }

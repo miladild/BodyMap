@@ -123,7 +123,7 @@ export async function run() {
     click('#learn-body [data-line="SBL"]'); await soon(); eq('the tour goes on where it was', S.step, 2); click(button('‹ All lines'));
     click(button('Which lies deeper')); await soon(); eq('a depth question', [all('.lchoices button').length, figure(), hidden()], [2, before, false]);
     click(all('.lchoices button')[0]); await soon(); eq('its two muscles are lit', [S.train.primary.size, S.train.secondary.size], [1, 1]); click('#t-lines'); await soon(); eq('and cleared', figure(), before); click('#t-learn'); await soon(); need(S.train, 'not lit again');
-    need(!$('#learn-body [role=status]').querySelector('button'), 'a button is read out as part of the answer');
+    need(!$('#learn-body [role=status]').querySelector('button'), 'a button is read out as part of the answer'); eq('both of two choices stay', all('.lchoices .rest').length, 0);
     click(button('Next question')); await soon(); eq('the next leaves the figure alone', figure(), before); click(button('‹ Back')); eq('the focus after Back', document.activeElement.dataset.quiz, 'depth');
     const chance = Math.random, first = lines.slice(0, lines.findIndex((l) => l.id === 'SBL')).reduce((a, l) => a + l.st.length - 1, 0); Math.random = () => (first + 5.5) / pairs; // a question about the line whose place was kept above
     try { click(button('What comes next')); } finally { Math.random = chance; } await soon(); eq('a station question', [all('.lchoices button').length, figure()], [4, before]); click(all('.lchoices button')[0]); click(button('Show it on the line')); await soon(); eq('on the line', [S.sel, S.step], [['SBL'], 6]); click(button('‹ All lines')); await soon();
@@ -133,10 +133,12 @@ export async function run() {
     for (let i = 0; i < 10; i++) {
       if (i) click(button('Next question')); else click(button('Which muscle is this?')); await soon();
       const [k] = S.train.primary, name = names.name(k); eq('one muscle lit', [S.train.primary.size, hidden(), $('#card').classList.contains('on')], [1, true, false]);
-      need(!$('#learn-body').textContent.includes('What it does'), 'the answer shows before it is given'); eq('choices', all('.lchoices button').length, 4);
+      need(!$('#learn-body').textContent.includes('What it does') && $('.lnext').hidden && !$('.lres').textContent, 'the answer shows before it is given'); eq('choices', all('.lchoices button').length, 4);
       click('#t-lines'); await soon(); eq('leaving the question', figure(), before); click('#t-learn'); await soon(); eq('and coming back', [[...S.train.primary], hidden()], [[k], true]);
       click(all('.lchoices button').find((b) => (b.textContent === name) === !!(i % 2))); eq('answered', [hidden(), all('.lchoices .ok').length, all('.lchoices .no').length], [false, 1, i % 2 ? 0 : 1]);
-      need($('#learn-body').textContent.includes(i % 2 ? `Right: ${name}.` : `The answer: ${name}.`), `answer text for ${k}`);
+      const parts = $('#learn-body').children, at = (s) => parts.indexOf($(`#learn-body ${s}`)), next = $('.lnext'); need(at('h2.lq') < at('.lres') && at('.lres') < at('.lnext') && at('.lnext') < at('.lchoices'), 'the result and the way on do not stand between the question and the choices'); eq('Enter goes on', [document.activeElement === next, next.hidden], [true, false]);
+      const held = ui.fakeEvent('keydown', { key: 'Enter', repeat: true }); next.dispatchEvent(held); eq('but not while it is held down from the answer', held.defaultPrevented, true); eq('what was neither right nor chosen', all('.lchoices .rest').length, i % 2 ? 3 : 2);
+      need($('#learn-body').textContent.includes(i % 2 ? `Right. It is ${name}.` : `Not this one. It is ${name}.`), `answer text for ${k}`);
     }
     need(['5 right of 10', 'Best round: 5 of 10', 'Round finished', 'New round'].every((s) => $('#learn-body').textContent.includes(s)), 'the score is wrong'); click(button('‹ Back')); await soon(); eq('after the quiz', figure(), before);
     click(button('Which muscle does this')); await soon(); eq('the exercise question leaves the figure alone', [figure(), hidden()], [before, false]);

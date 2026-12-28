@@ -1,9 +1,12 @@
-/* Area d, places "Movements" (src/train/) and "Last movement" (src/movement/), and the bar over the figure that names what is shown.
+/* Area d, place "Movements": the list and how to do an exercise (src/train/), what a movement does (src/movement/); and the bar over the figure that names what is shown.
    A name that can be followed is an underlined word, not a box. The underline has the colour of the part on the figure:
    solid for the main muscles, dashed for those that assist, thin and grey for what is only passed. */
 :is(#tr-detail,#mv-body) h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
 #mv-body h2.two{font-size:32px;line-height:1.05}
 :is(#tr-detail,#mv-body) h2+.tm{margin-top:8px}
+
+.panel #tr-browse+.tdetail{padding-top:0;border-top:0} /* it takes the place of the list */
+.tdetail .tkeys{flex-wrap:nowrap}
 
 /* the fields over the list, each under its label */
 .tfil{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 16px;margin:14px 0 8px}

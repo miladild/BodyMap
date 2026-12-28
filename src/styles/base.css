@@ -1,7 +1,7 @@
 /* Elements, and the few shapes that every place uses: .box (a button with a border), words as buttons, fields, headings. */
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{scroll-padding-top:calc(var(--top) + var(--fig) + 8px)}
+html{scroll-padding:calc(var(--top) + var(--fig) + 8px) 0 calc(var(--places) + 8px)} /* what gets the focus stops beside the figure and the bar, not behind them (WCAG 2.4.11) */
 html,body{margin:0;background:var(--ground);color:var(--text)}
 body{font:400 17px/1.4 var(--font);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4,h5{margin:0;color:var(--bright);font-weight:700;text-wrap:balance}
@@ -17,7 +17,7 @@ button:disabled,button[aria-disabled=true]{cursor:not-allowed;color:var(--line)}
 :focus-visible{outline:2px solid var(--bright);outline-offset:3px}
 /* the app moved the focus to a heading: an underline, not a box that looks like a field */
 :is(h2,h3)[tabindex="-1"]:focus-visible{outline:none;text-decoration:underline 2px;text-underline-offset:7px}
-:is(h2,h3)[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+:is(h2,h3)[tabindex="-1"]:focus:not(:focus-visible),#facts:focus{outline:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:fixed;left:8px;top:-60px;z-index:60;padding:10px 14px;background:var(--bright);color:var(--ground)}
 .skip:focus{top:8px}

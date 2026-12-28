@@ -21,14 +21,18 @@ export async function run() {
   const first = startApp({ ...fresh(), stub: REAL, setup: (p, g) => { ui = useTree(p, g, html); p.canvas.getContext = () => null; } }).catch(() => {}); // it never gets ready
   for (const end = process.uptime() + 30; !ui?.$('#tr-list').childElementCount && process.uptime() < end;) await new Promise(setImmediate); // startApp turns the frames
   console.error = error;
-  await step('without WebGL', () => { need(ui.document.querySelector('.nogl'), 'no message is shown'); pressAll(ui, 'without WebGL'); eq('without WebGL: auto-rotate', ui.$('#spin').disabled, true); ui.click('#t-mus'); need(/not available/.test(ui.$('#mlist').textContent), 'the Muscles tab does not say why it is empty'); ui.click('#t-lines'); });
+  await step('without WebGL', () => { need(ui.document.querySelector('.nogl'), 'no message is shown'); eq('without WebGL: no line looks drawn', ui.all('#lines [aria-pressed=true]').length, 0); pressAll(ui, 'without WebGL'); eq('without WebGL: auto-rotate', ui.$('#spin').disabled, true); ui.click('#t-mus'); need(/not available/.test(ui.$('#mlist').textContent), 'the Muscles tab does not say why it is empty'); ui.click('#t-lines'); });
   globalThis.FAIL = true; await first; forget(); // ends the first start
 
   /* ---- a failed download ---- */
   await step('failed download', async () => {
     let failed = ''; console.error = () => {};
     await startApp({ ...fresh(), stub: REAL, setup: (p, g) => { page = p; ui = useTree(p, g, html); globalThis.fetch = async () => new Response('', { status: 503 }); } }).catch((e) => { failed = e.message; });
-    console.error = error; need(/HTTP 503/.test(failed), `the page says "${failed}"`); eq('failed download: message visible', [ui.$('#ld-err').hidden, ui.$('#loading').classList.contains('done')], [false, false]); pressAll(ui, 'failed download');
+    console.error = error; need(/HTTP 503/.test(failed), `the page says "${failed}"`); eq('failed download: message visible', [ui.$('#ld-err').hidden, ui.$('#loading').classList.contains('done')], [false, false]);
+    eq('failed download: what it says', [ui.$('#loading .t').textContent, ui.$('#ld-err button').textContent, ui.$('#ld-s').hidden, ui.$('#ld-p').hidden], ['The figure could not be loaded', 'Try again', true, true]); let again = 0; globalThis.location = { ...globalThis.location, reload() { again++; } }; ui.click('#ld-err button'); eq('Try again loads the page again', again, 1);
+    eq('failed download: no line looks drawn', [ui.all('#lines [aria-pressed=true]').length, ui.$('#fmap').getAttribute('aria-pressed')], [0, 'false']); ui.click('#home'); ui.click('#fmap'); ui.click('#all'); eq('also after Show all', ui.all('#lines [aria-pressed=true]').length, 0);
+    ui.click('#lines [data-id="SBL"] .pick'); eq('the text of a line can be read', [ui.$('#tab-lines').dataset.view, ui.$('#detail h2').textContent], ['page', 'Superficial Back Line']); ui.click('#allln'); ui.click('#clear');
+    pressAll(ui, 'failed download');
     page.canvas.dispatchEvent(ui.fakeEvent('webglcontextlost')); page.canvas.dispatchEvent(ui.fakeEvent('webglcontextrestored')); need(/503/.test(ui.$('#ld-err').textContent) && !ui.$('#ld-err').hidden, 'a lost context replaces the message');
   }); forget();
 
@@ -52,6 +56,17 @@ export async function run() {
     click('#lines [data-id="SBL"] .add'); click('#lines [data-id="DFL"] .add'); eq('adding a deep line', S.peel, 2); click('#lines [data-id="DFL"] .add'); eq('taking it off', [S.sel, S.peel], [['SBL'], 0]);
     click('#lines [data-id="DFL"] .pick'); click('#peel-next'); click('#lines [data-id="SBL"] .pick'); eq('a level chosen by hand stays', S.peel, 3); app.app.setPeel(0);
     figure.focus(); key(']', figure, { metaKey: true }); eq('Cmd + ] belongs to the browser', S.peel, 0); key(']', figure, { ctrlKey: true, altKey: true }); eq('AltGr + ] peels', S.peel, 1); app.app.setPeel(0);
+  });
+  await step('the page of a line and the list', async () => {
+    const view = () => $('#tab-lines').dataset.view, ticked = () => all('#lines .lrow').filter((r) => $('.add', r).getAttribute('aria-checked') === 'true' || $('.add', r).getAttribute('aria-pressed') === 'true' || $('.add', r).checked).map((r) => r.dataset.id), pageButton = (t) => all('#detail .tnav button').find((b) => b.textContent.includes(t));
+    click('#lines [data-id="SBL"] .pick'); eq('a chosen line shows its page', [view(), active() === $('#detail h2')], ['page', true]);
+    click(pageButton('All lines')); eq('"All lines" keeps the line', [view(), S.sel, S.primary, active() === $('#lines [data-id="SBL"] .pick')], ['list', ['SBL'], 'SBL', true]);
+    click('#openln'); eq('and its page again', view(), 'page'); click(pageButton('Compare')); eq('"Compare" shows the boxes', [view(), active() === $('#lines [data-id="SBL"] .add')], ['list', true]);
+    click('#lines [data-id="SFL"] .add'); eq('comparing stays in the list', [view(), S.sel, ticked()], ['list', ['SBL', 'SFL'], ['SBL', 'SFL']]); need($('#detail h2').textContent && !document.querySelector('#play'), 'no short word on the line in front');
+    click('#lines [data-id="SBL"] .pick'); click('#t-lines'); eq('the marked name leads to the list', [view(), S.sel], ['list', ['SBL']]);
+    click('#t-mus'); type('#mfind', 'soleus'); click('#mlist [data-r="soleus"] .mname'); eq('nothing is ticked while a muscle is in front', ticked(), []); click('#card [data-a=solo]'); need(/^Isolated: Soleus\. Show all$/.test($('#solo-chip').textContent), `the chip says "${$('#solo-chip').textContent}"`); click('#card .x'); eq('a line alone is drawn with an isolated muscle', ticked(), ['SBL']);
+    click('#fmap'); click('#t-mus'); click('#mlist [data-r="soleus"] .solo'); click('#t-lines'); eq('the map is not', [ticked(), $('.lnote').hidden, $('.lnote').textContent], [[], false, 'The lines are not drawn while a muscle is isolated.']);
+    click('#lines [data-id="SFL"] .add'); eq('a box ticked then shows that line alone', [S.sel, ticked(), $('.lnote').hidden], [['SFL'], ['SFL'], true]); click('#solo-chip'); click('#clear'); type('#mfind', ''); await settle();
   });
   await step('peel buttons', () => { click('[data-peel="3"]'); click('#peel-next'); eq('focus at the last layer', [S.peel, active().id, $('#peel-next').disabled], [4, 'peel-next', false]); click('[data-peel="0"]'); });
 

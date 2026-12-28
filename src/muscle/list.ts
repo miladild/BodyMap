@@ -1,5 +1,6 @@
 // The list of the Muscles tab: rows by region, with its layer and the buttons for side, show and isolate. The name opens the facts and moves the camera.
 import { NOT_IN_MODEL, REGIONS } from '../dissect-data';
+import { h } from '../dom';
 import type { Row, SideChoice } from '../types';
 import { rowParts, sideTxt } from './rows';
 
@@ -31,7 +32,7 @@ export function createMuscleList(hooks: MuscleListHooks) {
     listDue = musTab.hidden && !!ROWS.size; if (listDue) { sync(); return; }
     if (!ROWS.size) { mlist.innerHTML = `<p class="mnote">${hooks.hasViewer() ? 'The muscles are listed once the model has loaded.' : 'The muscle list needs the 3D view, which is not available here.'}</p>`; return; }
     const q = mfind.value; const { hits, fuzzy } = hooks.find(q); const set = new Set(hits);
-    let html = hits.length ? COLUMNS : ''; if (fuzzy) html += `<p class="mnote">No exact match for “${q.replace(/[<>&]/g, '')}”. Closest names:</p>`;
+    let html = hits.length ? COLUMNS : ''; if (fuzzy && hits.length) html += `<p class="mnote">No exact match for “${q.replace(/[<>&]/g, '')}”. Closest names:</p>`;
     REGIONS.forEach(reg => {
       const rs = [...ROWS.values()].filter(r => r.region === reg && set.has(r)).sort((a, b) => a.depth - b.depth || b.size - a.size);
       if (!rs.length) return;
@@ -42,9 +43,8 @@ export function createMuscleList(hooks: MuscleListHooks) {
           `<button type="button" class="mi eye" aria-pressed="true" aria-label="Show ${r.name}">${ICON.eye}</button><button type="button" class="mi solo" aria-pressed="false" aria-label="Isolate ${r.name}">${ICON.solo}</button></li>`;
       }).join('') + '</ul>';
     });
-    if (!hits.length) html += '<p class="mnote">No muscle matches. Try another name.</p>';
     if (!q) html += `<h3 class="mreg">Not in this model</h3><ul class="nim">${NOT_IN_MODEL.map(t => `<li>${t}</li>`).join('')}</ul>`;
-    mlist.innerHTML = html;
+    mlist.innerHTML = html; if (!hits.length) none(q.trim());
     mlist.querySelectorAll<HTMLElement>('.mrow').forEach(li => {
       const r = ROWS.get(li.dataset.r!)!;
       li.querySelector<HTMLElement>('.mname')!.addEventListener('click', e => hooks.open(r, r.side, e.currentTarget as HTMLElement));
@@ -54,6 +54,12 @@ export function createMuscleList(hooks: MuscleListHooks) {
       li.querySelector<HTMLElement>('.solo')!.addEventListener('click', () => hooks.isolate(r, r.side));
     });
     sync();
+  }
+  /** Nothing is called that here. It may be a nerve, a bone or a movement, which the search in the header finds. */
+  function none(q: string) {
+    const b = h('button', 'frame', `Search the whole atlas for “${q}”`); b.type = 'button';
+    b.addEventListener('click', () => { const all = $('#mv-q') as HTMLInputElement; all.value = q; all.focus(); all.dispatchEvent(new Event('input', { bubbles: true })); });
+    mlist.replaceChildren(h('p', 'mnote', `No muscle of the model is called “${q}”.`), b);
   }
   /** Marks on the rows, the card and the isolation chip what is hidden, isolated and peeled. */
   function sync() {

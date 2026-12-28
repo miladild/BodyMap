@@ -23,6 +23,20 @@
 .key #peel{gap:0 4px}
 .key #peel button{min-width:24px;text-align:center}
 #peel :is(#peel-prev,#peel-next){font-size:20px;line-height:1}
+/* what the colours mean, on the figure of a phone and in the key: only those that are there now. The same words stand at the names on a wide page */
+.legend,.cols{list-style:none;margin:0;padding:0}
+.cols{display:flex;flex-wrap:wrap;gap:0 14px;color:var(--bright)}
+.kcol,.col{display:none}
+.col::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;background:var(--c)}
+.col.sel{--c:var(--chosen)}.col.near{--c:var(--touches)}.col.held{--c:var(--bone)}.col.rest{--c:var(--faded)}
+.col.all::before{display:none}
+body:has(.card.on) .kcol,body:has(#fmap[aria-pressed=true]) .kcol{display:grid}
+body:has(.card.on) .col.sel,
+body:has(.card.on .go.lit:not(.bone,.nerve)) .col.near,
+body:has(.card.on :is(.go.lit.bone,.run)) .col.held,
+body:has(.card.on):not(:has(.card [data-a=fade][aria-pressed=false])) .col.rest,
+body:has(#fmap[aria-pressed=true]) .col.all{display:block}
+.legend{position:absolute;z-index:4;left:var(--side);top:10px;display:none;padding:4px 8px;background:var(--veil);color:var(--bright);font-size:16px;line-height:1.35;pointer-events:none}
 .keymore{align-self:flex-start;text-align:left}
 .keymore::before{content:"+";display:inline-block;width:14px}
 .keymore[aria-expanded=true]::before{content:"−"}
@@ -66,11 +80,13 @@
 }
 /* tablet and phone: the key opens under the figure, over the facts, so that the figure shows what changes. On a low screen it covers part of it */
 @media (max-width:1079.98px){
-  .stage .key.on{--bar:0px;left:0;right:0;width:auto;top:min(var(--top) + var(--fig),100dvh - var(--bar) - 260px);bottom:var(--bar);max-height:none;padding:0 var(--side) 16px;border-width:1px 0 0}
+  .stage .key.on{left:0;right:0;width:auto;top:min(var(--top) + var(--fig),100dvh - var(--places) - 260px);bottom:var(--places);max-height:none;padding:0 var(--side) 16px;border-width:1px 0 0}
   .key{font-size:17px}
   :is(.nav-map,.keyrare,.keymore){order:0}
   .krow:has(#nav-here)>.ctl-label{align-self:baseline}
   .krow{grid-template-columns:86px minmax(0,1fr)}
+  body:has(.card.on :is(.go.lit:not(.nerve),.run)) .legend{display:block} /* not for the chosen part alone: its name says it */
+  .viewport:has(.trainbar:not([hidden])) .legend{display:none} /* a movement or a nerve has its own there */
 }
 @media (min-width:700px) and (max-width:1079.98px){ /* the settings at the left, getting around at the right */
   .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(7,auto) 1fr;gap:0 40px}
@@ -79,7 +95,6 @@
   .keymore{justify-self:start}
 }
 @media (max-width:699.98px){
-  .stage .key.on{--bar:58px} /* the places */
   .stage .camrow .seg{gap:6px;padding:0 6px}
 }
 
@@ -90,6 +105,8 @@
 @media (pointer:coarse),(max-width:699.98px){
   :is(.seg,.nav-seg) button,.key :is(.seg,.nav-seg) button,.key #peel button,.ticks label,.nav-turn,.keyx,.keymore{min-width:44px;min-height:44px}
   .krow:has(#peel){grid-template-columns:minmax(0,1fr)} /* seven buttons for a finger need the whole line */
-  .key #peel{gap:0 2px}
+  .key #peel{flex-wrap:nowrap;gap:0 2px}
+  .key #peel button{flex:0 1 44px;min-width:28px} /* seven in one line, also on 320 px */
+  .key #peel [data-peel="0"]{min-width:38px}
   .nav-fig{width:150px;height:264px}
 }

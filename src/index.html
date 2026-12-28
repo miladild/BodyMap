@@ -29,7 +29,9 @@
 </style>
 </head>
 <body>
+<!-- src/ui/layout.ts moves the focus: the address keeps the name of what is shown -->
 <a class="skip" href="#gl">Skip to the figure</a>
+<a class="skip" href="#facts">Skip to the facts</a>
 <header class="top">
   <h1 class="brand"><button type="button" id="home" title="The whole figure with the fascia map, as at the start">BodyMap</button></h1>
   <!-- places: src/ui/places.ts. On a phone this is the bar at the bottom; the data-more ones open with "More" (src/ui/layout.ts) -->
@@ -38,12 +40,15 @@
       <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
       <button type="button" role="tab" id="t-nerves" data-tab="nerves" aria-selected="false" aria-controls="tab-nerves" tabindex="-1">Nerves</button>
       <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Lines</button>
-      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Movements</button>
-      <button type="button" role="tab" id="t-move" data-tab="move" data-more aria-selected="false" aria-controls="tab-move" tabindex="-1" hidden>Last movement</button>
+      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train tab-move" tabindex="-1">Movements</button>
       <button type="button" role="tab" id="t-session" data-tab="session" data-more aria-selected="false" aria-controls="tab-session" tabindex="-1">My session</button>
       <button type="button" role="tab" id="t-learn" data-tab="learn" data-more aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button>
     </div>
-    <button type="button" class="morebtn" id="more-btn" aria-expanded="false" aria-controls="places">More</button>
+    <div class="morehelp" id="more-help"><!-- on a narrow page the foot is far down: the same two in "More" of a phone, Help in the row of places on a tablet -->
+      <button type="button" data-more data-open="help" aria-haspopup="dialog">Help</button>
+      <button type="button" data-more data-open="about" aria-haspopup="dialog">About and credits</button>
+    </div>
+    <button type="button" class="morebtn" id="more-btn" aria-expanded="false" aria-controls="places more-help">More</button>
   </nav>
   <div class="hist" role="group" aria-label="History">
     <button type="button" id="h-back" title="Back (Alt+Left)" aria-disabled="true">Back</button>
@@ -63,7 +68,8 @@
       <div class="mlabels" id="mlabels-layer" aria-hidden="true"></div>
       <div class="labels" id="labels" aria-hidden="true"></div>
       <div class="caption" id="caption" aria-hidden="true"></div>
-      <div class="welcome" id="welcome" role="note" hidden><p><b>New here?</b> The coloured lines are the fascial connections; <b>Fascia map</b> in the key hides and shows them. Find any muscle, nerve, fascia, line, movement or bone by name at the top, or click a part of the figure.</p><button type="button">Got it</button></div>
+      <ul class="legend" id="legend" aria-hidden="true"><li class="col sel">chosen</li><li class="col near">touches it</li><li class="col held">its bones</li></ul>
+      <div class="welcome" id="welcome" role="note" hidden><p>The coloured lines are the fascial connections. <span class="tap">Tap</span><span class="click">Click</span> a part of the figure, or find it by name.</p><button type="button">Got it</button></div>
     </div>
     <!-- how the figure is seen and drawn: src/ui/view-controls.ts -->
     <div class="camrow">
@@ -79,13 +85,16 @@
     <section class="key" id="lpop" aria-labelledby="key-h">
       <h2 id="key-h">Key: what is drawn</h2>
       <div class="controls">
-        <div class="krow"><span class="ctl-label" id="lab-depth">Depth</span>
-          <div class="seg" role="group" aria-labelledby="lab-depth">
-            <button type="button" data-depth="s" aria-pressed="true">Superficial</button>
-            <button type="button" data-depth="d" aria-pressed="false">Deep</button>
-          </div>
+        <div class="krow kcol"><span class="ctl-label" id="lab-col">Colours now</span>
+          <ul class="cols" aria-labelledby="lab-col"><!-- src/styles/view.css shows those that apply -->
+            <li class="col sel">the part you chose</li>
+            <li class="col near">touches it</li>
+            <li class="col held">its bones</li>
+            <li class="col rest">everything else</li>
+            <li class="col all">each line has its own: see Lines</li>
+          </ul>
         </div>
-        <div class="krow"><span class="ctl-label" id="lab-peel">Taken off</span>
+        <div class="krow"><span class="ctl-label" id="lab-peel">Layers off</span>
           <div class="seg" id="peel" role="group" aria-labelledby="lab-peel">
             <button type="button" id="peel-prev" aria-label="Restore one layer" title="Restore one layer ([)">‹</button>
             <button type="button" data-peel="0" aria-pressed="true" aria-label="None: all muscles">None</button>
@@ -96,8 +105,8 @@
             <button type="button" id="peel-next" aria-label="Remove one more layer" title="Remove one more layer (])">›</button>
           </div>
         </div>
-        <div class="krow"><span class="ctl-label" id="lab-ghost">What is taken off</span>
-          <div class="seg" role="group" aria-labelledby="lab-ghost"><button type="button" id="ghostrm" aria-pressed="true">Stays faintly visible</button></div>
+        <div class="krow"><span class="ctl-label" id="lab-ghost">Layers that are off</span>
+          <div class="seg" role="group" aria-labelledby="lab-ghost"><button type="button" id="ghostrm" aria-pressed="true">Stay faintly visible</button></div>
         </div>
         <div class="krow"><span class="ctl-label" id="lab-lay">Drawn</span>
           <div class="ticks" role="group" aria-labelledby="lab-lay">
@@ -137,7 +146,7 @@
     </div>
   </div>
   <!-- the column beside the figure: the facts of the selected part (src/ui/facts.ts), or else the open place (src/ui/places.ts) -->
-  <div class="facts" id="facts">
+  <div class="facts" id="facts" tabindex="-1">
     <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-h">
       <div class="chead"><h3 id="card-h" tabindex="-1"></h3><button class="x" type="button" aria-label="Close the facts">Close</button></div>
       <div class="side"></div>
@@ -197,7 +206,7 @@
         <details id="tr-sources" hidden><summary>Studies, references and further reading</summary></details>
       </section>
     </div>
-    <div role="tabpanel" id="tab-move" aria-labelledby="t-move" hidden>
+    <div role="tabpanel" id="tab-move" aria-labelledby="t-train" hidden>
       <section class="mv" id="mv-body"></section>
       <section class="tfoot"><p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p></section>
     </div>

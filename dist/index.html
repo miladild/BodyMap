@@ -24,7 +24,7 @@
   --hair:#3a4456;        /* rules between things: decoration only */
   --under:#5d6675;       /* underline of a link at rest */
   /* what the colours of the figure mean, in the text beside it */
-  --chosen:#f0a02c;--touches:#3f97b4;--bone:#cfe0ea;--nerve:#f2c94c;--nway:#e7ae27;--nmus:#b9a0ff;
+  --chosen:#f0a02c;--touches:#3f97b4;--bone:#cfe0ea;--faded:#6d7480;--nerve:#f2c94c;--nway:#e7ae27;--nmus:#b9a0ff;
   --main:#ff6a55;--assist:#f0dfc0;--both:#ffd23f;--other:#4db0ff; /* movements; both, other: a comparison of two */
   --good:#7fe0a8;--mid:#e8c46a;--bad:#f08a7a;                      /* evidence, answers */
   --font:'Alegreya Sans','Gill Sans','Trebuchet MS',sans-serif;
@@ -32,6 +32,7 @@
   --col:372px;           /* width of the facts column */
   --side:48px;           /* margin left and right */
   --fig:0px;             /* height of the figure where the facts stand under it (layout.css) */
+  --places:0px;          /* height of the bar with the places at the bottom of a phone (layout.css) */
   color-scheme:dark;
 }
 @media (max-width:1079.98px){ :root{--top:104px;--side:28px;--fig:max(300px,48vh)} }
@@ -41,7 +42,7 @@
 /* Elements, and the few shapes that every place uses: .box (a button with a border), words as buttons, fields, headings. */
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{scroll-padding-top:calc(var(--top) + var(--fig) + 8px)}
+html{scroll-padding:calc(var(--top) + var(--fig) + 8px) 0 calc(var(--places) + 8px)} /* what gets the focus stops beside the figure and the bar, not behind them (WCAG 2.4.11) */
 html,body{margin:0;background:var(--ground);color:var(--text)}
 body{font:400 17px/1.4 var(--font);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4,h5{margin:0;color:var(--bright);font-weight:700;text-wrap:balance}
@@ -57,7 +58,7 @@ button:disabled,button[aria-disabled=true]{cursor:not-allowed;color:var(--line)}
 :focus-visible{outline:2px solid var(--bright);outline-offset:3px}
 /* the app moved the focus to a heading: an underline, not a box that looks like a field */
 :is(h2,h3)[tabindex="-1"]:focus-visible{outline:none;text-decoration:underline 2px;text-underline-offset:7px}
-:is(h2,h3)[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+:is(h2,h3)[tabindex="-1"]:focus:not(:focus-visible),#facts:focus{outline:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:fixed;left:8px;top:-60px;z-index:60;padding:10px 14px;background:var(--bright);color:var(--ground)}
 .skip:focus{top:8px}
@@ -97,7 +98,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .tabs button{min-height:44px;color:var(--text);border-bottom:2px solid transparent;white-space:nowrap}
 @media (hover:hover){ .tabs button:hover{color:var(--bright);border-bottom-color:var(--under)} }
 .tabs [role=tab][aria-selected=true]{color:var(--bright);border-bottom-color:var(--bright)}
-.morebtn{display:none}
+.morebtn,.morehelp{display:none}
 .hist{display:flex;gap:18px;margin-left:auto}
 .hist button{min-height:44px;min-width:44px}
 @media (hover:hover){ .hist button:hover:not([aria-disabled=true]){text-decoration:underline;text-underline-offset:5px} }
@@ -147,8 +148,16 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .nav-help thead th{color:var(--quiet);font-weight:400}
 .nav-help p{margin:12px 0 0;color:var(--quiet)}
 @media (max-width:699.98px){ .about-body,.nav-help{padding:16px 18px} .nav-help{inset:0;transform:none;width:auto;max-height:none;border:0} } /* the help is longer than what is free between header and bar: it takes the whole page */
-@media (max-width:699.98px) and (pointer:coarse){ .nav-help :is(.m,.k){display:none} }
-@media (max-width:699.98px) and (pointer:fine){ .nav-help .t{display:none} }
+@media (max-width:699.98px) and (pointer:coarse){ .nav-help :is(.m,.k){display:none} .nav-help tbody th{width:38%} }
+@media (max-width:699.98px) and (pointer:fine){ .nav-help .t{visibility:hidden;width:0;max-width:0;padding:0;font-size:0;line-height:0} } /* not display:none: the cells over two columns would push the keys out of line */
+/* with a finger: the five gestures first, the rest when asked for */
+.nav-help .helpmore{display:none}
+@media (pointer:coarse){
+  .nav-help .helpmore{display:block;min-height:44px;margin-top:6px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+  .helpmore::before{content:"+";display:inline-block;width:14px}
+  .helpmore[aria-expanded=true]::before{content:"−"}
+  .nav-help:has(.helpmore[aria-expanded=false]) .rest{display:none}
+}
 
 /* ==== src/styles/names.css ==== */
 /* Area a: names on the figure with their leader lines (src/ui/names.ts), and the names of all muscles in view (src/render/muscle-labels.ts). */
@@ -167,6 +176,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 :is(.leads,.tlead) .dt{fill:var(--bright);stroke:var(--ground);stroke-width:1.5}
 /* from the title of the facts to the part: it begins over the facts */
 .tlead{z-index:7}
+@media (max-width:1079.98px){ .tlead{z-index:3} } /* the facts stand beside the stage there: under the zoom buttons and the caption */
 .tlead .hl{stroke:var(--ground);stroke-width:6;stroke-opacity:.6}
 .tlead .ld{stroke:var(--lc);stroke-width:2}
 .mlabels line{stroke:var(--bright);stroke-opacity:.5}
@@ -179,6 +189,8 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .lb.on .n{text-decoration:underline;text-underline-offset:4px}
 @media (hover:hover){ .lb:hover .n{text-decoration:underline;text-underline-offset:4px} }
 .lb.on .k{background:var(--lc);color:var(--ground);text-shadow:none;padding:0 5px}
+/* a name that may have to stand over the figure: on a quiet ground of its own, no larger than its words, which also covers the leader lines behind it */
+.lb:is(.by,.map){background:var(--veil);text-shadow:none}
 /* the lines on the map: the short name as on the list, under it the full one, narrow enough to stand beside the figure */
 .lb.map{display:block;line-height:20px}
 .lb.map .k{display:block;text-align:left}
@@ -187,7 +199,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 /* around a selected part: the name, and under it what it has to do with that part */
 .lb.by{font-size:19px}
 .lb.by.left{text-align:right}
-.lb small{display:block;margin-bottom:3px;font-size:15px;font-weight:400;line-height:18px;color:var(--quiet);overflow:hidden;text-overflow:ellipsis}
+.lb small{display:block;margin-bottom:3px;font-size:15px;font-weight:400;line-height:18px;color:var(--text);overflow:hidden;text-overflow:ellipsis}
 .lb.hide{opacity:0;pointer-events:none}
 .ml{font-size:15px;line-height:20px}
 /* little room beside the figure (isTight in ui/layout.ts) */
@@ -195,14 +207,14 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
   .lb{font-size:15px}
   .lb:not(.by) .t{display:none}
   .lb.on .t{display:block}
-  .lb.by{font-size:16px}
-  .lb.by .t{max-width:124px}
+  .lb.by{padding:1px 4px;font-size:16px;line-height:19px}
+  .lb.by .t{max-width:124px;white-space:normal} /* a long name takes two lines */
   .lb small{display:none}
 }
 
 /* ==== src/styles/facts.css ==== */
 /* Area b: the facts of the selected part (#card; src/ui/facts.ts, src/muscle/panel.ts, the nerves by src/nerve/panel.ts, the guide by src/train).
-   Order: name, what it does, where it is, nerves and lines, what can be done with it, then the layers and what it touches. */
+   Order: name, what it does, how to train it, where it is, what the figure can show of it, nerves and lines, then the layers and what it touches. */
 .card{display:none}
 .card.on{display:block}
 .chead{display:flex;align-items:flex-start;gap:12px}
@@ -218,13 +230,20 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .card .cback,.acts button{min-height:32px;padding:4px 6px;border:0;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 .card .cback{display:block;max-width:calc(100% + 12px);margin:0 -6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acts button{color:var(--text)}
+/* what most readers want next stands first, with a border; the tools of the figure are words under a heading of their own */
+.acts.first{gap:8px;margin:0;padding:4px 0 12px}
+.acts.first button{min-height:38px;padding:4px 12px;border:1px solid var(--line);color:var(--bright);text-decoration:none}
+@media (hover:hover){ .acts.first button:hover{border-color:var(--bright)} }
+.acts.first button[aria-expanded=true]{border-color:var(--bright)}
+.figacts{padding-top:9px;border-top:1px solid var(--hair)}
+.figacts .acts{padding:0 0 6px}
 @media (hover:hover){ .card .cback:hover,.acts button:hover{color:var(--bright);text-decoration-color:currentColor} }
 .acts button[aria-pressed=true]{color:var(--bright);text-decoration-line:none;box-shadow:inset 0 -2px var(--bright)}
 .card ul{list-style:none;margin:0;padding:0}
 .card h4{font-size:17px;color:var(--text)}
 .card h5{font-size:16px;font-weight:500;color:var(--text);margin:10px 0 2px}
 .card .end,.card .fine{color:var(--quiet);font-size:16px}
-.sec,.cl>p,.cl+.acts{border-top:1px solid var(--hair)}
+.sec,.cl>p{border-top:1px solid var(--hair)}
 .sec{padding:2px 0 8px}
 .cl>p{margin:0;padding:9px 0}
 .sec>summary{display:flex;align-items:baseline;gap:10px;min-height:40px;padding-top:9px}
@@ -263,14 +282,14 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .flines .t{display:block;color:var(--quiet);font-size:16px}
 .run,.st{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
 .st .w{flex:none;width:70px;color:var(--quiet);font-size:16px}
-/* how to train it, opened from a button in .acts */
+/* how to train it, opened from the first button */
 .guide{padding:0 0 12px}
 .guide h3{font-size:17px;color:var(--text);margin:10px 0 2px}
 .guide h3:first-child{margin-top:0}
 .card .guide .tacts{list-style:disc;padding-left:18px}
 @media (max-width:1079.98px){ .chead h3{font-size:36px} }
 @media (pointer:coarse),(max-width:699.98px){
-  .card li button.go,.card li button.more,.card .ln,.card .cback,.acts button,.stack li.here,.sec>summary{min-height:44px;align-items:center}
+  .card li button.go,.card li button.more,.card .ln,.card .cback,.acts button,.acts.first button,.stack li.here,.sec>summary{min-height:44px;align-items:center}
 }
 
 /* ==== src/styles/search.css ==== */
@@ -321,7 +340,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .mini,.tbtns,.playrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .playrow{margin:10px 0}
 .tbtns small{margin-left:8px;color:var(--quiet)}
-.tnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
+.tnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .solochip{position:sticky;top:0;z-index:2;margin-bottom:10px;background:var(--ground)}
 @media (max-width:1079.98px){ .solochip{top:calc(var(--top) + var(--fig))} }
 @media (max-width:539.98px) and (max-height:300px){ .solochip{top:0} } /* the header and the figure scroll away there (layout.css) */
@@ -338,17 +357,25 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .tstud{margin:6px 0 0;padding-left:18px;color:var(--quiet);font-size:16px}
 
 /* the note for a first visit (src/ui/welcome.ts): in the right margin over the key and beside the zoom buttons, away from the figure; on a narrow page above the list */
-.welcome{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
-.welcome p{margin:0}
+.welcome{display:flex;align-items:center;gap:14px}
+.welcome p{margin:0;line-height:1.3}
+.welcome button{flex:none}
+.welcome .tap{display:none}
+@media (pointer:coarse){ .welcome .tap{display:inline} .welcome .click{display:none} }
 body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 .viewport>.welcome{position:absolute;z-index:4;right:calc(var(--side) + 58px);top:12px;width:286px;padding:12px;background:var(--veil)}
 .stage:has(:is(.keymore,[data-nav=map])[aria-expanded=true]) .welcome{display:none} /* the body map or more settings make the key too high for both */
 @media (max-width:1319.98px){ .viewport>.welcome{width:250px} }
-.panel>.welcome{margin-bottom:18px;padding:0 0 18px;border-bottom:1px solid var(--hair)}
-.panel>.welcome p{max-width:560px}
+.panel>.welcome{margin:-8px 0 14px;padding:0 0 12px;border-bottom:1px solid var(--hair);font-size:17px}
+.panel>.welcome p{flex:1}
 
 /* ==== src/styles/lines.css ==== */
 /* Area d, place "Lines" (src/ui/lines.ts). */
+/* a chosen line: its page takes the place of the list */
+#tab-lines[data-view=page]>section:not(.detail){display:none}
+#tab-lines[data-view=page]>.detail{padding-top:0;border-top:0}
+#detail h2{scroll-margin-top:58px} /* the row over it stays in view when it is scrolled to */
+.lnote{margin:0 0 12px;color:var(--quiet);font-size:16px}
 .lines{list-style:none;margin:0 0 8px;padding:0;max-width:560px}
 .lrow{display:grid;grid-template-columns:minmax(0,1fr) 44px}
 /* the dash and mark of the figure, the name, under it how well studies support the line */
@@ -391,6 +418,7 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 /* Area d, place "Muscles" (src/muscle/list.ts). .mkey, .mreg and .lv are used by other places too. */
 .mkey{margin:8px 0;color:var(--quiet);font-size:15px}
 .mlist{max-width:560px}
+.mlist .mnote{margin-top:12px}
 .mreg{display:flex;justify-content:space-between;margin:18px 0 2px;font-size:17px}
 .mreg span{font-weight:400;color:var(--quiet)}
 .mlist .mreg{justify-content:flex-start;gap:8px;margin-top:20px;padding-bottom:4px;border-bottom:1px solid var(--hair)}
@@ -423,12 +451,15 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 @media (pointer:coarse),(max-width:699.98px){ .mrow,.mcols{grid-template-columns:minmax(0,1fr) 38px 44px 46px 48px} .mname,.mside,.mi{min-height:46px} }
 
 /* ==== src/styles/movements.css ==== */
-/* Area d, places "Movements" (src/train/) and "Last movement" (src/movement/), and the bar over the figure that names what is shown.
+/* Area d, place "Movements": the list and how to do an exercise (src/train/), what a movement does (src/movement/); and the bar over the figure that names what is shown.
    A name that can be followed is an underlined word, not a box. The underline has the colour of the part on the figure:
    solid for the main muscles, dashed for those that assist, thin and grey for what is only passed. */
 :is(#tr-detail,#mv-body) h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
 #mv-body h2.two{font-size:32px;line-height:1.05}
 :is(#tr-detail,#mv-body) h2+.tm{margin-top:8px}
+
+.panel #tr-browse+.tdetail{padding-top:0;border-top:0} /* it takes the place of the list */
+.tdetail .tkeys{flex-wrap:nowrap}
 
 /* the fields over the list, each under its label */
 .tfil{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 16px;margin:14px 0 8px}
@@ -673,6 +704,11 @@ label[for=ses-find]{margin-top:12px}
 #learn-body .lcol small{text-align:right}
 /* the name of the line that is lit on the figure */
 .lname{align-self:center;text-align:right;color:var(--lc);font-weight:700}
+/* the result and the way on stand between the question and the choices: in view on a phone, where the choices fill the rest */
+.lres p{margin:0 0 8px;color:var(--bright);font-size:19px;line-height:1.3}
+.lres .ok{color:var(--good)}
+.lres .no{color:var(--bad)}
+#learn-body .lnext{margin-bottom:14px;font-weight:700}
 #learn-body h2.lq{margin-bottom:14px;font-size:26px;line-height:1.15}
 .lchoices{display:grid;gap:8px;max-width:340px;margin:0 0 12px}
 #learn-body .tbtns+.trefs{margin-top:12px}
@@ -686,6 +722,8 @@ label[for=ses-find]{margin-top:12px}
 /* the figure stands over the question: two in a row, so that both fit on one screen */
 @media (max-width:1079.98px){ .lchoices{grid-template-columns:repeat(2,minmax(0,1fr));max-width:640px} #learn-body h2.lq{font-size:23px} }
 @media (max-width:699.98px){ .lchoices button{padding:6px 10px;font-size:17px} }
+/* a phone: what was neither chosen nor right closes up */
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){ .lchoices .rest{display:none} #learn-body h2.lq{margin-bottom:10px} .lres p{margin-bottom:6px;font-size:18px} #learn-body .lnext{margin-bottom:10px} }
 @media (pointer:coarse),(max-width:699.98px){ #learn-body .lcol button,#learn-body .mvall{min-height:44px} }
 /* a question asks for a name: none may show on the figure */
 body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){visibility:hidden}
@@ -716,6 +754,20 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 .key #peel{gap:0 4px}
 .key #peel button{min-width:24px;text-align:center}
 #peel :is(#peel-prev,#peel-next){font-size:20px;line-height:1}
+/* what the colours mean, on the figure of a phone and in the key: only those that are there now. The same words stand at the names on a wide page */
+.legend,.cols{list-style:none;margin:0;padding:0}
+.cols{display:flex;flex-wrap:wrap;gap:0 14px;color:var(--bright)}
+.kcol,.col{display:none}
+.col::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;background:var(--c)}
+.col.sel{--c:var(--chosen)}.col.near{--c:var(--touches)}.col.held{--c:var(--bone)}.col.rest{--c:var(--faded)}
+.col.all::before{display:none}
+body:has(.card.on) .kcol,body:has(#fmap[aria-pressed=true]) .kcol{display:grid}
+body:has(.card.on) .col.sel,
+body:has(.card.on .go.lit:not(.bone,.nerve)) .col.near,
+body:has(.card.on :is(.go.lit.bone,.run)) .col.held,
+body:has(.card.on):not(:has(.card [data-a=fade][aria-pressed=false])) .col.rest,
+body:has(#fmap[aria-pressed=true]) .col.all{display:block}
+.legend{position:absolute;z-index:4;left:var(--side);top:10px;display:none;padding:4px 8px;background:var(--veil);color:var(--bright);font-size:16px;line-height:1.35;pointer-events:none}
 .keymore{align-self:flex-start;text-align:left}
 .keymore::before{content:"+";display:inline-block;width:14px}
 .keymore[aria-expanded=true]::before{content:"−"}
@@ -759,11 +811,13 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 }
 /* tablet and phone: the key opens under the figure, over the facts, so that the figure shows what changes. On a low screen it covers part of it */
 @media (max-width:1079.98px){
-  .stage .key.on{--bar:0px;left:0;right:0;width:auto;top:min(var(--top) + var(--fig),100dvh - var(--bar) - 260px);bottom:var(--bar);max-height:none;padding:0 var(--side) 16px;border-width:1px 0 0}
+  .stage .key.on{left:0;right:0;width:auto;top:min(var(--top) + var(--fig),100dvh - var(--places) - 260px);bottom:var(--places);max-height:none;padding:0 var(--side) 16px;border-width:1px 0 0}
   .key{font-size:17px}
   :is(.nav-map,.keyrare,.keymore){order:0}
   .krow:has(#nav-here)>.ctl-label{align-self:baseline}
   .krow{grid-template-columns:86px minmax(0,1fr)}
+  body:has(.card.on :is(.go.lit:not(.nerve),.run)) .legend{display:block} /* not for the chosen part alone: its name says it */
+  .viewport:has(.trainbar:not([hidden])) .legend{display:none} /* a movement or a nerve has its own there */
 }
 @media (min-width:700px) and (max-width:1079.98px){ /* the settings at the left, getting around at the right */
   .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(7,auto) 1fr;gap:0 40px}
@@ -772,7 +826,6 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   .keymore{justify-self:start}
 }
 @media (max-width:699.98px){
-  .stage .key.on{--bar:58px} /* the places */
   .stage .camrow .seg{gap:6px;padding:0 6px}
 }
 
@@ -783,7 +836,9 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 @media (pointer:coarse),(max-width:699.98px){
   :is(.seg,.nav-seg) button,.key :is(.seg,.nav-seg) button,.key #peel button,.ticks label,.nav-turn,.keyx,.keymore{min-width:44px;min-height:44px}
   .krow:has(#peel){grid-template-columns:minmax(0,1fr)} /* seven buttons for a finger need the whole line */
-  .key #peel{gap:0 2px}
+  .key #peel{flex-wrap:nowrap;gap:0 2px}
+  .key #peel button{flex:0 1 44px;min-width:28px} /* seven in one line, also on 320 px */
+  .key #peel [data-peel="0"]{min-width:38px}
   .nav-fig{width:150px;height:264px}
 }
 
@@ -805,6 +860,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   .facts{position:absolute;z-index:6;left:var(--side);top:20px;bottom:76px;width:var(--col);pointer-events:none}
   .facts>*{position:absolute;left:-12px;right:0;top:0;max-height:100%;overflow:auto;padding:0 12px 12px;pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
   .card.on~.panel{visibility:hidden} /* it keeps its place in the list */
+  .nogl,.loading:has(.err:not([hidden])){left:calc(var(--side) + var(--col) + 40px)} /* no figure: the texts still work, so their column stays free */
   .chead{position:sticky;top:0;z-index:2;background:var(--ground)}
   .foot{position:fixed;z-index:6;left:var(--side);bottom:12px;width:330px}
   .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 140px);padding:12px} /* under the zoom buttons */
@@ -836,13 +892,16 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 }
 @media (min-width:700px) and (max-width:1079.98px) and (min-height:500.02px){
   .top{flex-wrap:wrap;gap:0 24px;align-content:center}
-  .tabs{order:4;flex-basis:100%}
+  .tabs{order:4;flex-basis:100%;display:flex;justify-content:space-between}
+  .morehelp{display:block}
+  .morehelp [data-open=about]{display:none}
   .card.on{max-width:760px}
 }
 
 /* phone, upright or on its side: the places are a bar at the bottom */
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){
-  body{font-size:18px;padding-bottom:58px}
+  :root{--places:58px}
+  body{font-size:18px;padding-bottom:var(--places)}
   .top{gap:12px;padding:0 var(--side)}
   .hist{gap:4px}
   #h-fwd[aria-disabled=true]{display:none}
@@ -851,12 +910,17 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   .msearch input{width:100%;min-width:0}
   .tabs{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;align-items:flex-end;padding:0 4px;background:var(--ground);border-top:1px solid var(--line)}
   .tablist{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:0 2px}
-  .tabs button{min-height:56px;padding:0 6px;font-size:16px}
+  .tabs button{min-height:calc(var(--places) - 1px);padding:0 6px;font-size:16px} /* 1px: the rule above the bar */
   .tabs .morebtn{display:block;flex:none;width:3em;padding:0}
   /* "More": the places that are missing in the bar, one in a row above it; the bar itself stays as it is */
   .tabs:not(.more) [data-more]{display:none}
   .tabs.more [data-more]{order:-1;grid-column:1/-1;margin-right:-3em;padding:0 12px;text-align:left}
   .tabs.more [data-more]:not([aria-selected=true]){border-bottom-color:var(--hair)}
+  /* Help and About come last, right above the bar. They are no places, so they stand outside the tablist, over a gap that it leaves for them */
+  .tabs.more .morehelp{position:absolute;left:0;right:0;bottom:calc(var(--places) - 1px);display:grid;padding:0 4px;border-top:1px solid var(--line);background:var(--ground)}
+  .tabs.more .morehelp button{margin-right:0}
+  .tabs.more .morehelp button:last-child{border-bottom-color:var(--line)}
+  .tabs.more .tablist::after{content:"";order:-1;grid-column:1/-1;height:calc(2*var(--places) - 1px)}
   .tabs.more .morebtn,.tabs:has([data-more][aria-selected=true]) .morebtn{color:var(--bright);border-bottom-color:var(--bright)}
   .camrow{right:var(--side);overflow-x:auto;scrollbar-width:none}
   .stage .camrow .seg{justify-content:space-between;gap:0 2px;width:auto;padding:0}
@@ -882,24 +946,22 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   .controls{display:flex}
 }
 @media (min-width:540px) and (max-width:1079.98px) and (max-height:500px){
-  :root{--top:48px;--side:16px;--half:45%}
-  body{padding-bottom:46px}
+  :root{--top:48px;--side:16px;--half:45%;--places:46px}
   .tabs{left:var(--half)}
-  .tabs button{min-height:44px}
   .camrow{left:8px;right:8px}
   .camrow button{min-width:32px;font-size:16px}
-  .stage .key.on{bottom:46px}
+  .stage .key.on{bottom:var(--places)}
   .mspanel{left:0;right:0;top:var(--top);width:auto;height:calc(var(--seen,100dvh) - var(--top));max-height:none;border-width:1px 0 0}
 }
 /* little height: the keyboard of the phone is open, or the page is zoomed in a lot */
-@media (max-width:1079.98px) and (max-height:500px){ body:has(input:is([type=search],[type=text]):focus) .tabs{display:none} }
+@media (max-width:1079.98px) and (max-height:500px){ body:has(input:is([type=search],[type=text]):focus) .tabs{display:none} html:has(input:is([type=search],[type=text]):focus){scroll-padding-bottom:8px} }
 @media (max-width:539.98px) and (max-height:500px){ :root{--fig:max(130px,36vh)} }
 @media (max-width:539.98px) and (max-height:300px){ /* nothing but the bar stays in place */
+  :root{--places:46px}
   html{scroll-padding-top:8px}
   .top,.stage{position:relative;top:auto}
   .facts,.panel{scroll-margin-top:0}
-  .tabs button{min-height:44px}
-  .stage .key.on{top:0;bottom:46px}
+  .stage .key.on{top:0;bottom:var(--places)}
 }
 /* a question and the figure on one screen */
 @media (max-width:1079.98px){ body:has(#tab-learn:not([hidden]) .lq-live) :is(.camrow,.keyopen){display:none} body:has(#tab-learn:not([hidden]) .lq-live) .viewport{bottom:0} }
@@ -925,7 +987,9 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 </style>
 </head>
 <body>
+<!-- src/ui/layout.ts moves the focus: the address keeps the name of what is shown -->
 <a class="skip" href="#gl">Skip to the figure</a>
+<a class="skip" href="#facts">Skip to the facts</a>
 <header class="top">
   <h1 class="brand"><button type="button" id="home" title="The whole figure with the fascia map, as at the start">BodyMap</button></h1>
   <!-- places: src/ui/places.ts. On a phone this is the bar at the bottom; the data-more ones open with "More" (src/ui/layout.ts) -->
@@ -934,12 +998,15 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
       <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
       <button type="button" role="tab" id="t-nerves" data-tab="nerves" aria-selected="false" aria-controls="tab-nerves" tabindex="-1">Nerves</button>
       <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Lines</button>
-      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Movements</button>
-      <button type="button" role="tab" id="t-move" data-tab="move" data-more aria-selected="false" aria-controls="tab-move" tabindex="-1" hidden>Last movement</button>
+      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train tab-move" tabindex="-1">Movements</button>
       <button type="button" role="tab" id="t-session" data-tab="session" data-more aria-selected="false" aria-controls="tab-session" tabindex="-1">My session</button>
       <button type="button" role="tab" id="t-learn" data-tab="learn" data-more aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button>
     </div>
-    <button type="button" class="morebtn" id="more-btn" aria-expanded="false" aria-controls="places">More</button>
+    <div class="morehelp" id="more-help"><!-- on a narrow page the foot is far down: the same two in "More" of a phone, Help in the row of places on a tablet -->
+      <button type="button" data-more data-open="help" aria-haspopup="dialog">Help</button>
+      <button type="button" data-more data-open="about" aria-haspopup="dialog">About and credits</button>
+    </div>
+    <button type="button" class="morebtn" id="more-btn" aria-expanded="false" aria-controls="places more-help">More</button>
   </nav>
   <div class="hist" role="group" aria-label="History">
     <button type="button" id="h-back" title="Back (Alt+Left)" aria-disabled="true">Back</button>
@@ -959,7 +1026,8 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
       <div class="mlabels" id="mlabels-layer" aria-hidden="true"></div>
       <div class="labels" id="labels" aria-hidden="true"></div>
       <div class="caption" id="caption" aria-hidden="true"></div>
-      <div class="welcome" id="welcome" role="note" hidden><p><b>New here?</b> The coloured lines are the fascial connections; <b>Fascia map</b> in the key hides and shows them. Find any muscle, nerve, fascia, line, movement or bone by name at the top, or click a part of the figure.</p><button type="button">Got it</button></div>
+      <ul class="legend" id="legend" aria-hidden="true"><li class="col sel">chosen</li><li class="col near">touches it</li><li class="col held">its bones</li></ul>
+      <div class="welcome" id="welcome" role="note" hidden><p>The coloured lines are the fascial connections. <span class="tap">Tap</span><span class="click">Click</span> a part of the figure, or find it by name.</p><button type="button">Got it</button></div>
     </div>
     <!-- how the figure is seen and drawn: src/ui/view-controls.ts -->
     <div class="camrow">
@@ -975,13 +1043,16 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
     <section class="key" id="lpop" aria-labelledby="key-h">
       <h2 id="key-h">Key: what is drawn</h2>
       <div class="controls">
-        <div class="krow"><span class="ctl-label" id="lab-depth">Depth</span>
-          <div class="seg" role="group" aria-labelledby="lab-depth">
-            <button type="button" data-depth="s" aria-pressed="true">Superficial</button>
-            <button type="button" data-depth="d" aria-pressed="false">Deep</button>
-          </div>
+        <div class="krow kcol"><span class="ctl-label" id="lab-col">Colours now</span>
+          <ul class="cols" aria-labelledby="lab-col"><!-- src/styles/view.css shows those that apply -->
+            <li class="col sel">the part you chose</li>
+            <li class="col near">touches it</li>
+            <li class="col held">its bones</li>
+            <li class="col rest">everything else</li>
+            <li class="col all">each line has its own: see Lines</li>
+          </ul>
         </div>
-        <div class="krow"><span class="ctl-label" id="lab-peel">Taken off</span>
+        <div class="krow"><span class="ctl-label" id="lab-peel">Layers off</span>
           <div class="seg" id="peel" role="group" aria-labelledby="lab-peel">
             <button type="button" id="peel-prev" aria-label="Restore one layer" title="Restore one layer ([)">‹</button>
             <button type="button" data-peel="0" aria-pressed="true" aria-label="None: all muscles">None</button>
@@ -992,8 +1063,8 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
             <button type="button" id="peel-next" aria-label="Remove one more layer" title="Remove one more layer (])">›</button>
           </div>
         </div>
-        <div class="krow"><span class="ctl-label" id="lab-ghost">What is taken off</span>
-          <div class="seg" role="group" aria-labelledby="lab-ghost"><button type="button" id="ghostrm" aria-pressed="true">Stays faintly visible</button></div>
+        <div class="krow"><span class="ctl-label" id="lab-ghost">Layers that are off</span>
+          <div class="seg" role="group" aria-labelledby="lab-ghost"><button type="button" id="ghostrm" aria-pressed="true">Stay faintly visible</button></div>
         </div>
         <div class="krow"><span class="ctl-label" id="lab-lay">Drawn</span>
           <div class="ticks" role="group" aria-labelledby="lab-lay">
@@ -1033,7 +1104,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
     </div>
   </div>
   <!-- the column beside the figure: the facts of the selected part (src/ui/facts.ts), or else the open place (src/ui/places.ts) -->
-  <div class="facts" id="facts">
+  <div class="facts" id="facts" tabindex="-1">
     <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-h">
       <div class="chead"><h3 id="card-h" tabindex="-1"></h3><button class="x" type="button" aria-label="Close the facts">Close</button></div>
       <div class="side"></div>
@@ -1093,7 +1164,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
         <details id="tr-sources" hidden><summary>Studies, references and further reading</summary></details>
       </section>
     </div>
-    <div role="tabpanel" id="tab-move" aria-labelledby="t-move" hidden>
+    <div role="tabpanel" id="tab-move" aria-labelledby="t-train" hidden>
       <section class="mv" id="mv-body"></section>
       <section class="tfoot"><p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p></section>
     </div>

@@ -1,4 +1,4 @@
-// The Movement tab: which muscles work in a movement and how the model links them. Its search is part of the one in the page header (src/search).
+// What a movement does, a page of the place "Movements": which muscles work in a movement and how the model links them. Its search is part of the one in the page header (src/search).
 import aliasData from './aliases.json';
 import { searchMovements, missingMovement, splitVersus, type Aliases, type MatchReason, type SearchHit } from './search';
 import { compareMovements, COMPARE_NOTE, type Comparison, type JointSide } from './compare';
@@ -13,7 +13,7 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 import { h, type Kid } from '../dom';
-import { toHeading } from '../ui/layout';
+import { showFacts, toHeading } from '../ui/layout';
 import { combo, type Group, type Option, type Suggestions } from '../search/combo';
 import type { MovementHit } from '../search/find';
 
@@ -21,7 +21,7 @@ export interface MoveHooks { lines: readonly Line[]; lines3d: Readonly<Record<st
 export interface MoveUI {
   open(ex: Exercise): void;  // show the result for one exercise
   compare(a: Exercise, b: Exercise): void;
-  tab(): void;               // its tab is in front now
+  tab(): void;               // its page is in front now
   sync(): void;              // the highlight, the drawn lines or the station changed
   loaded(): void;            // the model has arrived: the lines can be worked out now
   /* for the search box */
@@ -44,7 +44,7 @@ const EV_CLASS = { strong: 'strong', partial: 'partial', moderate: 'partial', no
 
 export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   const { train } = hooks;
-  const input = get<HTMLInputElement>('#mv-q'), body = get('#mv-body'), tab = get('#t-move'), panel = get('aside.panel');
+  const input = get<HTMLInputElement>('#mv-q'), body = get('#mv-body'), panel = get('aside.panel');
   const byId = new Map(DATA.exercises.map(e => [e.id, e]));
   const find = (q: string) => searchMovements(q, DATA.exercises, ALIASES, api.nameOf);
 
@@ -164,6 +164,12 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   }
 
   /* ---------------- the result ---------------- */
+  /** The way back to the list of all movements. "Clear" also ends the highlight. */
+  function toList(clear: boolean) {
+    const ex = current; if (clear) { api.setTrain(null); api.announce('Exercise highlight cleared'); }
+    hooks.selectTab('train'); train.list(ex);
+  }
+  const nav = () => h('div', 'tnav', btn('', () => toList(false), '‹ All movements'), btn('', () => toList(true), 'Clear'));
   const link = (s: Source, label: string) => { const a = h('a', '', label); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
   const studies = (ids: string[]) => { const ss = sourcesOf(DATA, ids); return h('ul', 'tstud', ...ss.map((s, i) => h('li', '', link(s, citations(ss)[i]), studied(s)))); };
   const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
@@ -277,7 +283,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     const workedBlock = (label: string, keys: MuscleKey[], cls: 'main' | 'assist') => keys.length > 0 && lights(h('div', 'mvrole', h('span', 'w ' + cls, label), h('span', 'mvms', ...keys.map(k => chip(k, cls, ex.parts)))), own);
     const [versus, versusBox] = picker(ex, 'Compare with…');
     body.replaceChildren(...[
-      title,
+      nav(), title,
       h('p', 'tm', [ex.pattern, ex.equipment.join(', '), query && query.toLowerCase() !== ex.name.toLowerCase() && `best match for “${query}”`].filter(Boolean).join(' · ')),
       more.length > 0 && h('div', 'mvalso', h('span', '', 'Also:'), exButtons(more)),
       stretch && h('p', 'mvnote', CAVEATS.stretch),
@@ -367,7 +373,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     const [again, pickB] = picker(a, 'Change B');
     const stretched = [a, b].filter(ex => ex.pattern === 'Mobility');
     body.replaceChildren(...[
-      title,
+      nav(), title,
       h('p', 'mvnote', COMPARE_NOTE),
       stretched.length > 0 && h('p', 'mvnote', `${stretched.map(x => x.name).join(' and ')}: a mobility exercise, its muscles are stretched, not trained.`),
       h('div', 'mvcmpkey', key('ca', 'A', a.name), key('cb', 'B', b.name)),
@@ -382,7 +388,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   }
   function compare(a: Exercise, b: Exercise) {
     current = a; other = b; query = ''; others = []; result = focus = stepper = null; api.light(null);
-    input.value = `${a.name} vs ${b.name}`;
+    input.value = ''; // the heading says it
     paint(); renderCompare(); reveal(); train.showStage();
     api.announce(`Comparing ${a.name} with ${b.name}. On the figure: only ${a.name}, both, and only ${b.name} each have a colour.`);
   }
@@ -401,12 +407,12 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   const defaultLine = (r: MovementAnalysis | null) => (r?.lines.find(l => l.stations.some(s => s.status !== 'passes')) || r?.lines[0])?.id ?? null;
 
   function reveal() {
-    tab.hidden = false; hooks.selectTab('move'); panel.scrollTop = 0;
+    hooks.selectTab('move'); panel.scrollTop = 0; showFacts();
     body.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }
   function choose(ex: Exercise, q: string, hits: SearchHit[]) {
     other = null; current = ex; query = q; others = hits; result = analyse(ex); focus = defaultLine(result);
-    input.value = ex.name;
+    input.value = '';
     train.light(ex); draw(); render(); reveal(); train.showStage();
   }
   function notFound(q: string) {
@@ -414,7 +420,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     if (shownHere() || api.comparing()) api.setTrain(null); // the figure must not look like an answer
     other = current = result = focus = stepper = null; query = q; others = []; api.light(null);
     const title = h('h2', 'two', missing ? `“${missing.name}” is not in the atlas` : `Nothing matches “${q}”`); title.tabIndex = -1;
-    body.replaceChildren(...[title,
+    body.replaceChildren(...[nav(), title,
       h('p', 'mvnote', missing ? missing.note : 'Try the name of a movement (row, hinge, plank), a muscle (soleus, lats), a nerve or root level (radial, C6), a fascial line (Spiral Line), a fascia (plantar fascia) or a bone (scapula).'),
       h('h3', '', missing ? 'Closest in the atlas' : 'For example'),
       missing ? exButtons(missing.closest) : h('div', 'tbtns words',...EXAMPLES.map(x => btn('', () => submit(x), x))),

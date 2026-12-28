@@ -14,6 +14,7 @@
 :is(.leads,.tlead) .dt{fill:var(--bright);stroke:var(--ground);stroke-width:1.5}
 /* from the title of the facts to the part: it begins over the facts */
 .tlead{z-index:7}
+@media (max-width:1079.98px){ .tlead{z-index:3} } /* the facts stand beside the stage there: under the zoom buttons and the caption */
 .tlead .hl{stroke:var(--ground);stroke-width:6;stroke-opacity:.6}
 .tlead .ld{stroke:var(--lc);stroke-width:2}
 .mlabels line{stroke:var(--bright);stroke-opacity:.5}
@@ -26,6 +27,8 @@
 .lb.on .n{text-decoration:underline;text-underline-offset:4px}
 @media (hover:hover){ .lb:hover .n{text-decoration:underline;text-underline-offset:4px} }
 .lb.on .k{background:var(--lc);color:var(--ground);text-shadow:none;padding:0 5px}
+/* a name that may have to stand over the figure: on a quiet ground of its own, no larger than its words, which also covers the leader lines behind it */
+.lb:is(.by,.map){background:var(--veil);text-shadow:none}
 /* the lines on the map: the short name as on the list, under it the full one, narrow enough to stand beside the figure */
 .lb.map{display:block;line-height:20px}
 .lb.map .k{display:block;text-align:left}
@@ -34,7 +37,7 @@
 /* around a selected part: the name, and under it what it has to do with that part */
 .lb.by{font-size:19px}
 .lb.by.left{text-align:right}
-.lb small{display:block;margin-bottom:3px;font-size:15px;font-weight:400;line-height:18px;color:var(--quiet);overflow:hidden;text-overflow:ellipsis}
+.lb small{display:block;margin-bottom:3px;font-size:15px;font-weight:400;line-height:18px;color:var(--text);overflow:hidden;text-overflow:ellipsis}
 .lb.hide{opacity:0;pointer-events:none}
 .ml{font-size:15px;line-height:20px}
 /* little room beside the figure (isTight in ui/layout.ts) */
@@ -42,7 +45,7 @@
   .lb{font-size:15px}
   .lb:not(.by) .t{display:none}
   .lb.on .t{display:block}
-  .lb.by{font-size:16px}
-  .lb.by .t{max-width:124px}
+  .lb.by{padding:1px 4px;font-size:16px;line-height:19px}
+  .lb.by .t{max-width:124px;white-space:normal} /* a long name takes two lines */
   .lb small{display:none}
 }

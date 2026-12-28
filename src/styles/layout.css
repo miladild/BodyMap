@@ -15,6 +15,7 @@
   .facts{position:absolute;z-index:6;left:var(--side);top:20px;bottom:76px;width:var(--col);pointer-events:none}
   .facts>*{position:absolute;left:-12px;right:0;top:0;max-height:100%;overflow:auto;padding:0 12px 12px;pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
   .card.on~.panel{visibility:hidden} /* it keeps its place in the list */
+  .nogl,.loading:has(.err:not([hidden])){left:calc(var(--side) + var(--col) + 40px)} /* no figure: the texts still work, so their column stays free */
   .chead{position:sticky;top:0;z-index:2;background:var(--ground)}
   .foot{position:fixed;z-index:6;left:var(--side);bottom:12px;width:330px}
   .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 140px);padding:12px} /* under the zoom buttons */
@@ -46,13 +47,16 @@
 }
 @media (min-width:700px) and (max-width:1079.98px) and (min-height:500.02px){
   .top{flex-wrap:wrap;gap:0 24px;align-content:center}
-  .tabs{order:4;flex-basis:100%}
+  .tabs{order:4;flex-basis:100%;display:flex;justify-content:space-between}
+  .morehelp{display:block}
+  .morehelp [data-open=about]{display:none}
   .card.on{max-width:760px}
 }
 
 /* phone, upright or on its side: the places are a bar at the bottom */
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){
-  body{font-size:18px;padding-bottom:58px}
+  :root{--places:58px}
+  body{font-size:18px;padding-bottom:var(--places)}
   .top{gap:12px;padding:0 var(--side)}
   .hist{gap:4px}
   #h-fwd[aria-disabled=true]{display:none}
@@ -61,12 +65,17 @@
   .msearch input{width:100%;min-width:0}
   .tabs{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;align-items:flex-end;padding:0 4px;background:var(--ground);border-top:1px solid var(--line)}
   .tablist{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:0 2px}
-  .tabs button{min-height:56px;padding:0 6px;font-size:16px}
+  .tabs button{min-height:calc(var(--places) - 1px);padding:0 6px;font-size:16px} /* 1px: the rule above the bar */
   .tabs .morebtn{display:block;flex:none;width:3em;padding:0}
   /* "More": the places that are missing in the bar, one in a row above it; the bar itself stays as it is */
   .tabs:not(.more) [data-more]{display:none}
   .tabs.more [data-more]{order:-1;grid-column:1/-1;margin-right:-3em;padding:0 12px;text-align:left}
   .tabs.more [data-more]:not([aria-selected=true]){border-bottom-color:var(--hair)}
+  /* Help and About come last, right above the bar. They are no places, so they stand outside the tablist, over a gap that it leaves for them */
+  .tabs.more .morehelp{position:absolute;left:0;right:0;bottom:calc(var(--places) - 1px);display:grid;padding:0 4px;border-top:1px solid var(--line);background:var(--ground)}
+  .tabs.more .morehelp button{margin-right:0}
+  .tabs.more .morehelp button:last-child{border-bottom-color:var(--line)}
+  .tabs.more .tablist::after{content:"";order:-1;grid-column:1/-1;height:calc(2*var(--places) - 1px)}
   .tabs.more .morebtn,.tabs:has([data-more][aria-selected=true]) .morebtn{color:var(--bright);border-bottom-color:var(--bright)}
   .camrow{right:var(--side);overflow-x:auto;scrollbar-width:none}
   .stage .camrow .seg{justify-content:space-between;gap:0 2px;width:auto;padding:0}
@@ -92,24 +101,22 @@
   .controls{display:flex}
 }
 @media (min-width:540px) and (max-width:1079.98px) and (max-height:500px){
-  :root{--top:48px;--side:16px;--half:45%}
-  body{padding-bottom:46px}
+  :root{--top:48px;--side:16px;--half:45%;--places:46px}
   .tabs{left:var(--half)}
-  .tabs button{min-height:44px}
   .camrow{left:8px;right:8px}
   .camrow button{min-width:32px;font-size:16px}
-  .stage .key.on{bottom:46px}
+  .stage .key.on{bottom:var(--places)}
   .mspanel{left:0;right:0;top:var(--top);width:auto;height:calc(var(--seen,100dvh) - var(--top));max-height:none;border-width:1px 0 0}
 }
 /* little height: the keyboard of the phone is open, or the page is zoomed in a lot */
-@media (max-width:1079.98px) and (max-height:500px){ body:has(input:is([type=search],[type=text]):focus) .tabs{display:none} }
+@media (max-width:1079.98px) and (max-height:500px){ body:has(input:is([type=search],[type=text]):focus) .tabs{display:none} html:has(input:is([type=search],[type=text]):focus){scroll-padding-bottom:8px} }
 @media (max-width:539.98px) and (max-height:500px){ :root{--fig:max(130px,36vh)} }
 @media (max-width:539.98px) and (max-height:300px){ /* nothing but the bar stays in place */
+  :root{--places:46px}
   html{scroll-padding-top:8px}
   .top,.stage{position:relative;top:auto}
   .facts,.panel{scroll-margin-top:0}
-  .tabs button{min-height:44px}
-  .stage .key.on{top:0;bottom:46px}
+  .stage .key.on{top:0;bottom:var(--places)}
 }
 /* a question and the figure on one screen */
 @media (max-width:1079.98px){ body:has(#tab-learn:not([hidden]) .lq-live) :is(.camrow,.keyopen){display:none} body:has(#tab-learn:not([hidden]) .lq-live) .viewport{bottom:0} }

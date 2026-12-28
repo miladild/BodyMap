@@ -1,7 +1,7 @@
 // Area b: the facts of the selected muscle, fascia or bone, in the column beside the figure (#card in src/index.html).
 // This file fills and closes it; main.ts lights the part up and moves the camera (FigureHooks). The layers, the connections and the
 // lines in it are drawn by src/muscle/panel.ts, the nerves by src/nerve/panel.ts, the training guide by src/train/index.ts.
-import { slug } from '../dom';
+import { h, slug } from '../dom';
 import { leftPart, rowParts } from '../muscle/rows';
 import { connections, layerStack, lineList, type CardData, type LineRow, type PanelHooks, type Station } from '../muscle/panel';
 import type { Views } from '../history';
@@ -27,7 +27,7 @@ export interface FactsHooks {
   shortName(station: string): string;
   role(p: Part): string;                            // what it has to do with the exercise on the figure
   nerves(p: Part): Node[];                   // its nerve supply
-  guide(p: Part, acts: HTMLElement): void;          // how to train it: adds a button to acts
+  guide(p: Part, acts: HTMLElement): void;          // how to train it: adds a button to acts, and its text after them
   selectLine(l: Line): void;
   front(on: boolean): void;                         // it lies over the open place now, or no longer
   opens(): void;                                    // before it opens: what it takes the place of goes
@@ -52,8 +52,9 @@ export const sideWord = (p: Part) => p.s === 'R' ? 'right' : p.s === 'L' ? 'left
 export function createFacts(hooks: FactsHooks): Facts {
   const { S, canvas, figure } = hooks, el = document.querySelector<HTMLElement>('#card')!, $ = <E extends HTMLElement = HTMLElement>(s: string) => el.querySelector(s) as E;
   const title = $('h3'), backB = $<HTMLButtonElement>('.cback'), acts = $('.acts');
-  el.append(backB, ...['.act', '.side', '.role', '.cl'].map(s => $(s)), acts, $('.near')); // read in this order: what it is, its nerves and lines, what can be done with it, its layers and neighbours
-  acts.setAttribute('role', 'group'); acts.setAttribute('aria-label', 'Actions');
+  const first = h('div', 'acts first'), figActs = h('div', 'figacts', h('h4', '', 'On the figure')); // first: what most readers want next; figActs: what the figure can do with the part
+  figActs.append(acts); el.append(backB, $('.act'), first, $('.side'), $('.role'), figActs, $('.cl'), $('.near')); // read in this order: what it does, how to train it, where it is, what the figure can show of it, its nerves and lines, its layers and neighbours
+  for (const [e, name] of [[first, 'Actions'], [acts, 'On the figure']] as const) { e.setAttribute('role', 'group'); e.setAttribute('aria-label', name); }
   let from: HTMLElement | null = null, part: Part | null = null, side: SideChoice = 'B', scrolled = false; // scrolled: the page was, to show the facts
   let stepping = false;               // the focus is given back after a step: no preview for that
   const trail: { p: Part; side: SideChoice }[] = [];
@@ -74,12 +75,13 @@ export function createFacts(hooks: FactsHooks): Facts {
     const prev = trail[trail.length - 1]; backB.hidden = !prev; backB.textContent = prev ? `Back to ${partName(prev.p)}` : '';
     const says = hooks.role(p); role(says); buttons(p);
     const views = hooks.views();
-    if (views) { const view = bone ? { kind: 'bone' as const, id: slug(p.n) } : { kind: 'muscle' as const, id: p.rowRef.id, side: s }; if (!bone) acts.append(views.star(view)); views.seen(view); }
+    if (views) { const view = bone ? { kind: 'bone' as const, id: slug(p.n) } : { kind: 'muscle' as const, id: p.rowRef.id, side: s }; if (!bone) first.append(views.star(view)); views.seen(view); }
+    first.hidden = !first.childElementCount;
     const lines = bone ? [] : hooks.linesOf(p); body(p, data, lines);
     el.classList.add('on'); hooks.front(true);
     if (!o.keep) el.scrollTop = 0;
     const to = o.keep ? el.querySelector<HTMLElement>(o.keep) : null;
-    stepping = true; (to || (o.hop ? title : $('.x'))).focus({ preventScroll: true }); stepping = false;
+    stepping = true; (to || title).focus({ preventScroll: true }); stepping = false;
     if (to) to.scrollIntoView({ block: 'nearest' });
     if (!o.hop) { const s = hooks.showFacts(); if (opener) scrolled = s || (was && scrolled); }
     figure.frame(x.main, x.sel);
@@ -110,12 +112,13 @@ export function createFacts(hooks: FactsHooks): Facts {
 
   /* ---- the buttons ---- */
   function buttons(p: Part) {
+    first.replaceChildren(); hooks.guide(p, first);
     const at = side, on = (a: string, f: () => void) => acts.querySelector<HTMLElement>(`[data-a=${a}]`)!.addEventListener('click', f);
-    if (p.grp === 'b') { acts.innerHTML = '<button type="button" data-a="focus">Focus</button>'; on('focus', () => figure.focus(p, at)); hooks.guide(p, acts); return; }
-    acts.innerHTML = `<button type="button" data-a="focus">Focus</button><button type="button" data-a="solo"><span></span></button><button type="button" data-a="fade" title="Fade everything that is not this muscle or connected to it">Fade others</button><button type="button" data-a="hide"><span></span></button><button type="button" data-a="peel">Peel to here</button><button type="button" data-a="beneath">What’s beneath</button>`;
+    if (p.grp === 'b') { acts.innerHTML = '<button type="button" data-a="focus">Centre it</button>'; on('focus', () => figure.focus(p, at)); return; }
+    acts.innerHTML = `<button type="button" data-a="focus">Centre it</button><button type="button" data-a="solo"><span></span></button><button type="button" data-a="fade" title="Fade everything that is not this muscle or connected to it">Fade others</button><button type="button" data-a="hide"><span></span></button><button type="button" data-a="peel">Peel to here</button><button type="button" data-a="beneath">What’s beneath</button>`;
     on('hide', () => figure.hide(p.rowRef, at)); on('solo', () => figure.isolate(p.rowRef, at)); on('focus', () => figure.focus(p, at));
     on('peel', () => figure.peelTo(p, at)); on('beneath', () => figure.beneath(p, at)); on('fade', () => figure.fade());
-    sync(); hooks.guide(p, acts);
+    sync();
   }
   function sync() {
     const p = part, solo = acts.querySelector<HTMLElement>('[data-a=solo]'); if (!p || p.grp === 'b' || !solo) return; // not drawn yet

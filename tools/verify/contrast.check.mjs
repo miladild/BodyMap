@@ -47,6 +47,8 @@ export async function run() {
   for (const bg of [PANEL, HOVER, VEILED]) check('focus ring', 'var(--bright)', bg, 3);
   need(vars['--line'], 'contrast: --line (the border of form fields) is missing from :root');
   for (const bg of [PANEL, VEILED]) check('field border', 'var(--line)', bg, 3);
+  // nor the marks of the key: what the colours of the figure mean
+  for (const t of ['--chosen', '--touches', '--bone', '--faded']) { need(vars[t], `contrast: ${t} is missing from :root`); for (const bg of [PANEL, VEILED]) check('mark in the key', `var(${t})`, bg, 3); }
 
   report([...new Set(problems)]);
   return `${pairs} colour pairs meet WCAG AA`;

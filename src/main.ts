@@ -41,15 +41,17 @@ import { initAbout } from './ui/about';
 import { createCaption } from './ui/caption';
 import { createFacts, partName, rowPart, sideOf, sideWord, type FigureHooks } from './ui/facts';
 import { initHelp } from './ui/help';
-import { createCovers, freeArea, initLayout, onBack, showFacts, toHeading } from './ui/layout';
+import { createCovers, freeArea, initLayout, isNarrow, onBack, showFacts, toHeading } from './ui/layout';
 import { createLinesPlace, EVIDENCE } from './ui/lines';
 import { createNames, type Hit, type NameSet, type NameSpec } from './ui/names';
-import { createPlaces } from './ui/places';
+import { createPlaces, scroller } from './ui/places';
 import { createViewControls } from './ui/view-controls';
 import { createWelcome } from './ui/welcome';
+import { h } from './dom';
 import type { AppApi, Chain } from './app-api';
 import type { AnchorRef, Content, Line, Line3D, LineId, Part, Row, Side, SideChoice, Viewer } from './types';
-import type { AppState, CamName, DepthKey, Explore, PeelOptions } from './state';
+import type { AppState, CamName, DepthKey, Explore, PeelOptions, Pose } from './state';
+import type { Where } from './history/model';
 
 // This file holds the state (S) and what the figure does with it. The page around the figure is made in src/ui: each part of it gets hooks
 // to what stands here and returns the few things that are called from here.
@@ -99,7 +101,7 @@ const V = tryViewer() as Viewer; // null without WebGL: code that can run then c
 if (!V) {
   const d = document.createElement('div'); d.className = 'nogl';
   d.innerHTML = '<div><h2>3D view unavailable</h2><p>This atlas needs WebGL 2, which this browser or device does not provide (or it is switched off). In a browser, use a current version of Chrome, Edge, Firefox or Safari with hardware acceleration switched on. In the app, install the updates of your device: on a computer the graphics driver, on a phone or tablet the system and its web view. The descriptions of lines, nerves and movements still work.</p></div>';
-  $('#stage').appendChild(d); $('#loading').classList.add('done');
+  $('#stage').appendChild(d); $('#loading').classList.add('done'); S.sel = []; // no line is drawn
 }
 
 const ready = () => { if (ALLP.length) return true; announce(V ? 'The figure is still loading' : 'The 3D view is not available'); return false; }; // for actions that need the model
@@ -141,9 +143,10 @@ async function boot() {
     if (!V.lost) requestAnimationFrame(() => { $('#loading').classList.add('done'); }); // lost: onRestored does it
     window.READY = true; announce('The 3D figure is ready');
   } catch (e) {
-    console.error(e); const er = $('#ld-err'); er.hidden = false;
-    er.textContent = 'The 3D model could not be loaded (' + (e && (e as Error).message || e) + '). Try reloading the page, or use a current desktop browser.';
-    window.FAIL = true; $('#ld-s').textContent = 'Not loaded';
+    console.error(e); window.FAIL = true; const er = $('#ld-err'), again = h('button', 'frame', 'Try again'); again.type = 'button'; again.addEventListener('click', () => location.reload());
+    $('#loading .t').textContent = 'The figure could not be loaded'; $('#ld-s').hidden = $('#ld-p').hidden = true;
+    er.replaceChildren(h('p', '', 'Check the connection and try again. The texts work without it.'), again, h('p', 's', h('small', '', String(e && (e as Error).message || e)))); er.hidden = false;
+    if (!S.primary) { S.sel = []; afterSel(); }
   }
 }
 
@@ -333,10 +336,10 @@ function nameSet(): NameSet {
 }
 /** The muscles an exercise works, or a comparison, each with its role. */
 function workedNames(): NameSet {
-  const worked = labelParts(MUSP.filter(p => trainRole(p.k) && !resting(p) && p._st !== 'hidden')), cmp = !!S.train!.both;
+  const worked = labelParts(MUSP.filter(p => trainRole(p.k) && !resting(p) && p._st !== 'hidden')), cmp = !!S.train!.both, asked = !S.train!.secondary.size && !!document.querySelector('#tab-learn:not([hidden])'); // asked: the one muscle of a question has no role
   return beside(worked.sort((a, b) => trainRole(a.k) - trainRole(b.k)).map(p => {
     const r = trainRole(p.k), word = roleWord(p.k);
-    return { mark: '', text: withParts(shortName(nameOf(p.k)), p.k, S.train!.parts), note: word[0].toUpperCase() + word.slice(1), color: cmp ? CMP_CHIPS[r - 1] : r === 1 ? 'var(--main)' : 'var(--assist)', dots: [vertexDot(p, labelVertex(p)), ...partDots(p)], hit: { part: p } };
+    return { mark: '', text: withParts(shortName(nameOf(p.k)), p.k, S.train!.parts), note: asked ? '' : word[0].toUpperCase() + word.slice(1), color: cmp ? CMP_CHIPS[r - 1] : r === 1 ? 'var(--main)' : 'var(--assist)', dots: [vertexDot(p, labelVertex(p)), ...partDots(p)], hit: { part: p } };
   }));
 }
 function beside(names: NameSpec[]): NameSet { return { key: names.length ? 'beside ' + names.map(n => n.text + (n.note ?? '')).join('|') : '', place: 'beside', names }; }
@@ -415,7 +418,14 @@ function bodyFit() {
   const dh = (H / 0.85) / 2 / t, dw = (0.84 * sc / 0.9) / 2 / t / a;
   return { d: Math.max(dh, dw), cy: H * 0.5 };
 }
+/** Where a view that opened sent it by itself; null once the reader chose a view. Back takes it away again, but not what the reader moved. */
+let sent: (Pose & { flight: number }) | null = null, sentUnder = false; // sentUnder: it stood like that when a card opened over it
+function sendTo(target: THREE.Vector3, pos: THREE.Vector3, ms: number) { V.flyTo(target, pos, ms); sent = { target: target.clone(), pos: pos.clone(), flight: V.flights }; }
+/** By eye and direction: the pivot may have moved along the line of sight (src/nav does that after the form changed). */
+const standsAt = (d: Pose) => V.camera.position.distanceTo(d.pos) < 0.02 && V.controls.target.clone().sub(V.camera.position).angleTo(d.target.clone().sub(d.pos)) < 0.01;
+const wasSent = () => !!sent && (V.flying() ? V.flights === sent.flight : standsAt(sent));
 function camPreset(k: CamName, instant?: boolean) {
+  sent = null;
   if (S.mus) S.mus.dest = null; // chosen by the reader: closing the card leaves it
   const az = CAMS[k] * Math.PI / 180; const { d, cy } = bodyFit();
   const el = k === 'q' ? 0.10 : 0.03; const tgt = new THREE.Vector3(0, cy, 0);
@@ -431,7 +441,7 @@ function frameBox(box: THREE.Box3, preferAz: number | null) {
   const cur = new THREE.Vector3().subVectors(V.camera.position, V.controls.target);
   let az = preferAz != null ? preferAz : Math.atan2(cur.x, cur.z);
   const pos = new THREE.Vector3(Math.sin(az) * d * 0.99, c.y + d * 0.1, Math.cos(az) * d * 0.99).add(new THREE.Vector3(c.x, 0, c.z));
-  V.flyTo(c, pos, 1100);
+  sendTo(c, pos, 1100);
   viewUI.side(null);
 }
 function frameLine(id: LineId) {
@@ -446,8 +456,8 @@ function frameLine(id: LineId) {
 
 /* ---------------- the selected lines (src/ui/lines.ts lists them) ---------------- */
 const linesUI = createLinesPlace({
-  S, lines: LINES, deep: id => !!DEEP_LINES[id], point: pointAt, select: selectOnly, toggle: toggleLine,
-  all() { showLines(!!S.primary); if (V) camPreset('q'); announce('All eleven lines shown'); },
+  S, lines: LINES, drawn: linesOn, instead, opened: id => views?.seen({ kind: 'line', id }), deep: id => !!DEEP_LINES[id], point: pointAt, select: selectOnly, toggle: toggleLine,
+  all() { showLines(!!S.primary); if (V) camPreset('q'); announce(bare() ? NO_FIGURE : 'All eleven lines shown'); },
   clear() { stopPlay(); leaveMuscle(); endTrain(); clearLines(); atStart(); announce('All lines cleared'); },
   play, stop: stopPlay, frame(id) { if (!ready()) return; leaveMuscle(); endTrain(); frameLine(id); }, station: focusStation, facing: stationSide,
   sections: line => [trainUI?.lineSection(line.id) ?? null, ...(ROWS.size ? nerveUI?.lineSection(line) ?? [] : [])],
@@ -462,12 +472,13 @@ function autoDepth(line?: Line) { if (line && DEEP_LINES[line.id]) { if (S.peel 
 function afterSel() { showMapState(); linesUI.list(); linesUI.page(); if (V && ALLP.length) applyAll(); }
 function selectOnly(id: LineId) {
   stopPlay(); leaveMuscle(); endTrain(); S.sel = [id]; S.primary = id; S.step = -1; const line = LBY[id];
-  autoDepth(line); afterSel(); if (V && ALLP.length) frameLine(id);
+  linesUI.front(true); autoDepth(line); afterSel(); if (V && ALLP.length) frameLine(id);
   views?.seen({ kind: 'line', id });
   announce(`${line.name} selected. ${line.st.length} stations. Evidence: ${EVIDENCE[line.ev]}.`);
 }
 function toggleLine(id: LineId) {
-  mapUnder = false; stopPlay(); leaveMuscle(); endTrain();
+  if (!linesOn()) S.sel = []; // none was ticked, because none was drawn
+  linesUI.front(false); mapUnder = false; stopPlay(); leaveMuscle(); endTrain();
   if (S.sel.includes(id)) { S.sel = S.sel.filter(x => x !== id); if (S.primary === id) S.primary = S.sel[S.sel.length - 1] || null; autoDepth(LBY[S.primary!]); announce(`${LBY[id].name} removed`); }
   else { S.sel.push(id); S.primary = id; autoDepth(LBY[id]); announce(`${LBY[id].name} added. ${S.sel.length} lines shown.`); }
   S.step = -1; afterSel(); if (!S.sel.length) atStart();
@@ -475,13 +486,13 @@ function toggleLine(id: LineId) {
 let cardPicks = 0; // lines shown from a muscle's card: the reader's own choice, also when a tour shows that line already
 /** Remembers the lines and the view. What it returns brings them back: the lines while `toured` is still the one shown, the view unless something else was put in front. */
 function keepFigure() {
-  const sel = [...S.sel], primary = S.primary, target = V?.controls.target.clone(), pos = V?.camera.position.clone(), picked = cardPicks;
+  const sel = [...S.sel], primary = S.primary, paged = !linesUI.listed(), target = V?.controls.target.clone(), pos = V?.camera.position.clone(), picked = cardPicks;
   return (toured: LineId | null) => {
     if (toured) {
       if (S.sel.length !== 1 || S.primary !== toured || picked !== cardPicks) return; // another line was chosen since, or this one from a card
       stopPlay(); S.sel = [...sel]; S.primary = primary; S.step = -1; caption.hide();
       if (!S.train) autoDepth(LBY[primary!]); else if (S.train.back.auto && !DEEP_LINES[primary!]) S.train.back = { peel: 0, auto: false }; // an exercise chose its own level
-      afterSel();
+      linesUI.front(paged); afterSel();
     }
     if (V && ALLP.length && !S.train && !S.mus) V.flyTo(target!, pos!, 900);
   };
@@ -491,17 +502,23 @@ function atStart() { views?.seen({ kind: 'home', id: '' }); }
 function clearLines() { mapUnder = false; S.sel = []; S.primary = null; S.step = -1; autoDepth(); afterSel(); }
 /* ---- the fascia connection map: all lines over the figure, on when the app opens and one click away from anywhere (#fmap) ---- */
 const ALL_LINES = LINES.map(l => l.id);
+/** No figure: without WebGL, or the model could not be loaded. No line is drawn then, and none may look as if it were. */
+const bare = () => !V || !!window.FAIL, NO_FIGURE = 'There is no figure to draw the lines on';
 let mapUnder = false; // the map of all nerves took its place: it comes back when they go
-function mapBack() { if (!mapUnder) return; mapUnder = false; if (!S.sel.length) { S.sel = [...ALL_LINES]; afterSel(); } }
+function mapBack() { if (!mapUnder) return; mapUnder = false; if (!S.sel.length && !bare()) { S.sel = [...ALL_LINES]; afterSel(); } }
 const allShown = () => S.sel.length === ALL_LINES.length && linesOn();
-function showMapState() { viewUI.mapped(allShown()); }
+let ticked = ''; // the list of the lines ticks those that are drawn, and says why the chosen ones are not
+function showMapState() { viewUI.mapped(allShown()); const now = linesOn() ? '' : instead(); if (now !== ticked) { ticked = now; linesUI.list(); } }
+/** What stands on the figure in place of the chosen lines. */
+function instead() { return S.mus ? S.mus.quiet ? 'the muscles found are lit' : 'a muscle is selected' : S.train ? 'a movement is shown' : nerveAlone() ? 'a nerve is shown' : 'a muscle is isolated'; }
 /** All lines, none in the foreground (unless one is kept). Whatever was in front makes room, the map of all nerves too: both at once hide each other. */
 function showLines(keep = false) {
   stopPlay(); leaveMuscle(); endTrain(); mapUnder = false; if (S.nerve && !keep) showNerves(null);
-  S.sel = [...ALL_LINES]; if (!keep) { S.primary = null; S.step = -1; autoDepth(); } caption.hide();
+  S.sel = !bare() ? [...ALL_LINES] : keep && S.primary ? [S.primary] : []; if (!keep) { S.primary = null; S.step = -1; autoDepth(); } caption.hide();
   if (S.solo.size) { S.solo.clear(); renderMuscleListState(); } afterSel();
 }
 function toggleMap() {
+  if (bare()) { announce(NO_FIGURE); return; }
   if (allShown()) { stopPlay(); clearLines(); atStart(); announce('Fascia map hidden'); return; }
   const close = !!(S.mus || S.train || nerveAlone()); showLines(); wholeFigure(close);
   atStart(); announce('Fascia map shown: all eleven lines of the Anatomy Trains model');
@@ -530,7 +547,7 @@ function flyToNode(n: LineNode, dist = 0.95, ms?: number) {
   const dir = nn.clone(); dir.y = dir.y * 0.4 + 0.12; dir.normalize();
   const cur = new THREE.Vector3().subVectors(V.camera.position, V.controls.target).normalize();
   dir.lerp(cur, 0.3).normalize();
-  V.flyTo(p, p.clone().add(dir.multiplyScalar(dist)), ms || 1000);
+  sendTo(p, p.clone().add(dir.multiplyScalar(dist)), ms || 1000);
   viewUI.side(null);
 }
 function focusStation(i: number) {
@@ -640,7 +657,7 @@ function pressed() { lastInteract = performance.now(); nameDown = null; if (S.pl
 function choose(e: PointerEvent, second?: boolean) {
   const hit = nameDown; nameDown = null;
   if (quizzing()) { announce('Answer the question first: names on the figure are hidden until then.'); return; }
-  if (hit) { if ('part' in hit) openCard(hit.part); else if ('nerve' in hit) nerveUI?.open(hit.nerve); else if ('line' in hit) { selectOnly(hit.line); openPlace('lines'); } else if (chainOn()) walkChain(hit.station); else focusStation(hit.station); return; }
+  if (hit) { if ('part' in hit) openCard(hit.part); else if ('nerve' in hit) nerveUI?.open(hit.nerve); else if ('line' in hit) { selectOnly(hit.line); openPlace('lines'); toHeading(linesUI.title()); } else if (chainOn()) walkChain(hit.station); else focusStation(hit.station); return; }
   const gid = doPick(e), n = nerveLayer?.nerveAt(gid); if (n) { nerveUI?.open(n.id); return; }
   nav!.tap(partByGid.get(gid), e, openCard, second); // a second tap at the same place flies there
 }
@@ -668,7 +685,7 @@ const figure: FigureHooks = {
   fade() { setFade(!S.mus?.fade); announce(S.mus?.fade ? 'Other parts faded' : 'Other parts shown'); },
   focus(p, side) {
     if (p.grp === 'b') { const c = new THREE.Vector3(...p.c).lerp(new THREE.Vector3(...p.cf), S.m); frameBox(new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(p.r * 2, p.r * 2, p.r * 2)), null); return; }
-    setFade(true); const r = p.rowRef, ps = rowParts(r, side); ps.forEach(q => S.hidden.delete(q.gid)); frame(rowParts(r, sideOf(p)), S.mus?.sel); applyAll(); renderMuscleListState(); pulseParts(ps); announce(`Focused on ${r.name}`);
+    setFade(true); const r = p.rowRef, ps = rowParts(r, side); ps.forEach(q => S.hidden.delete(q.gid)); frame(rowParts(r, sideOf(p)), S.mus?.sel); applyAll(); renderMuscleListState(); pulseParts(ps); announce(`${r.name} is in the middle of the picture`);
   },
   peelTo(p, side) {
     const ps = rowParts(p.rowRef, side); setFade(false); S.solo.clear(); S.autoPeeled = false; ps.forEach(q => S.hidden.delete(q.gid)); setPeel(p.depth - 1, { silent: true }); applyAll(); pulseParts(ps);
@@ -691,7 +708,8 @@ const MUS_SEL = new THREE.Color('#ffab14'), MUS_LIT = new THREE.Color('#2fb8ff')
 function explore(sel: Part[], main: Part[], quiet = false): Explore {
   stopPlay(); S.hot.clear();
   if (S.mus && nerveCard === S.mus) endNerves();
-  const old = S.mus, view = old?.view ?? { target: V.controls.target.clone(), pos: V.camera.position.clone() };
+  const old = S.mus; if (!old) sentUnder = wasSent();
+  const view = old?.view ?? { target: V.controls.target.clone(), pos: V.camera.position.clone() };
   sel.forEach(p => S.hidden.delete(p.gid));
   const x: Explore = { sel: new Set(sel.map(p => p.gid)), lit: new Set(), solid: new Set(), preview: new Set(), data: null, main, fade: true, quiet, view, dest: old?.dest ?? null };
   if (!quiet && main[0].grp === 'm') {
@@ -710,10 +728,9 @@ function setFade(on: boolean) { if (S.mus && S.mus.fade !== on) { S.mus.fade = o
 /** Back to what was there before; the camera too, unless it has been moved by hand since. */
 function exitExplore(restore: boolean) {
   const x = S.mus; if (!x) return false; S.mus = null; if (nerveCard === x) endNerves();
-  // by eye and direction: the pivot may have moved along the line of sight (src/nav does that after the form changed)
-  const d = x.dest, untouched = d && (V.flying() || (V.camera.position.distanceTo(d.pos) < 0.02 && V.controls.target.clone().sub(V.camera.position).angleTo(d.target.clone().sub(d.pos)) < 0.01));
+  const untouched = x.dest && (V.flying() || standsAt(x.dest));
   applyAll(); renderMuscleListState();
-  if (restore && untouched) V.flyTo(x.view.target, x.view.pos, 900);
+  if (restore && untouched) { sendTo(x.view.target, x.view.pos, 900); if (!sentUnder) sent = null; }
   return true;
 }
 /** For actions elsewhere that show something else: the card and the muscle highlight go, the camera is theirs. */
@@ -779,7 +796,7 @@ function frame(main: Part[], all?: Set<number>) {
   const t = Math.tan(V.camera.fov * Math.PI / 360), d = across(dir) + Math.max(0.4, 1.55 * Math.max(across(up) * H / low, across(right) * H / (end - left)) / t), unit = 2 * d * t / H; // metres per pixel at the muscle
   const target = c.clone().addScaledVector(right, -((left + end - W) / 2) * unit).addScaledVector(up, -((H - low) / 2) * unit), pos = target.clone().addScaledVector(dir, d);
   if (S.mus) S.mus.dest = { target, pos };
-  V.flyTo(target, pos, 1100);
+  sendTo(target, pos, 1100);
   viewUI.side(null);
 }
 function focusParts(ps: Part[], pulse = true) {
@@ -810,7 +827,11 @@ const muscleList = createMuscleList({
   S, rows: ROWS, hasViewer: () => !!V, find: findRows, open: openRow, toggleHidden: toggleRowHidden, isolate: isolateRow,
   cardState: () => facts.sync(), chipLosesFocus: chip => { if (focusIn(chip)) toFigure(); }, announce,
 });
-const renderMuscleList = muscleList.render, renderMuscleListState = muscleList.sync;
+const renderMuscleList = muscleList.render;
+function renderMuscleListState() {
+  muscleList.sync(); const names = [...new Set(MUSP.filter(p => S.solo.has(p.gid)).map(p => p.row))];
+  if (names.length) $('#solo-chip').textContent = `Isolated: ${names.length > 2 ? names.length + ' muscles' : names.join(' and ')}. Show all`;
+}
 mfind.addEventListener('input', () => { renderMuscleList(); if (!ROWS.size) return; const { hits, fuzzy } = findRows(mfind.value); if (mfind.value.trim()) sayHits(hits, fuzzy, 'listed'); else announce('All muscles listed', 600); });
 $('#m-all').addEventListener('click', () => { endTrain(); S.hidden.clear(); S.solo.clear(); applyAll(); renderMuscleListState(); announce('All muscles shown'); });
 $('#m-reset').addEventListener('click', () => { leaveMuscle(); endTrain(); S.hidden.clear(); S.solo.clear(); S.autoPeeled = false; mfind.value = ''; renderMuscleList(); setPeel(0, { silent: true }); applyAll(); if (V) camPreset('q'); announce('Dissection reset: all muscles, no isolation'); });
@@ -819,6 +840,7 @@ $('#solo-chip').addEventListener('click', () => { S.solo.clear(); applyAll(); re
 /* ---- the places (src/ui/places.ts) ---- */
 const places = createPlaces({
   asked() { if (facts.isOpen()) uncover(); }, // not views.closed(): Back leads to the facts again
+  list: toList,
   opened(place, was) {
     if (place !== 'move') light(null); // lit from a list of the movement result, which a key can put away under a resting pointer
     if (place === 'mus') muscleList.show(); else if (place === 'session') sessionUI?.tab(); else if (place === 'move') moveUI?.tab(); else if (place === 'nerves') nerveUI?.tab();
@@ -827,6 +849,28 @@ const places = createPlaces({
 });
 /** For the modules. The facts of a part would hide the page: they go. */
 function openPlace(id: string) { if (facts.isOpen()) uncover(); places.open(id); }
+/** From the page of one thing to the list of its place. The figure stays as it is. */
+function toList(id: string) { if (id === 'lines') linesUI.toList(false); else if (id === 'nerves') nerveUI?.list(); else if (id === 'train') trainUI?.list(); }
+const FIELDS: Record<string, string> = { mus: '#mfind', nerves: '#nv-find', train: '#tr-find' }; // the search fields of the lists
+/** Where the reader is, for Back (src/history). */
+function where(): Where {
+  const place = places.now(), card = facts.isOpen(), box = card && !isNarrow() ? $('#card') : scroller(); let look: Where['look'] = null;
+  if (V && ALLP.length && !V.flying() && !wasSent()) look = { target: V.controls.target.clone(), pos: V.camera.position.clone(), fit: bodyFit().d };
+  const list = place === 'lines' ? linesUI.listed() : place === 'nerves' ? nerveUI?.listed() ?? true : place === 'train' ? trainUI?.listed() ?? true : place === 'mus' || place === 'session';
+  return { place, list, card, top: box.scrollTop, box, text: FIELDS[place] ? $<HTMLInputElement>(FIELDS[place]).value : '', look };
+}
+/** Back at a list, or at the start. */
+function toHome(at: Where | null, focus: boolean, under: (() => void) | null) {
+  const line = S.primary, ex = trainUI?.lit() ?? null, away = !!V && !!ALLP.length && wasSent();
+  if (under) under(); else showFigure();
+  if (away && !under) { if (at?.look && Math.abs(at.look.fit - bodyFit().d) < 0.01) { V.flyTo(at.look.target, at.look.pos, 900); sent = null; viewUI.side(null); } else wholeFigure(true); }
+  const place = !at || at.place === 'learn' ? 'lines' : at.place === 'move' ? 'train' : at.place, field = FIELDS[place] && $<HTMLInputElement>(FIELDS[place]);
+  openPlace(place);
+  if (place === 'nerves') nerveUI?.list(focus); else if (place === 'train') trainUI?.list(focus ? ex : null); else toList(place);
+  if (place === 'lines' && focus && line) linesUI.toRow(line);
+  const on = document.activeElement; if (focus && (!on || on === document.body || on.closest('[hidden]'))) { const h = $('[role=tabpanel]:not([hidden]) h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); } // what had the focus went with its page
+  if (at && field && field.value !== at.text) { field.value = at.text; field.dispatchEvent(new Event('input')); } // a root level writes itself into it
+}
 
 function whatsBeneath(p: Part, side: SideChoice) {
   setFade(false); S.solo.clear(); S.autoPeeled = false; setPeel(p.depth - 1, { silent: true });
@@ -977,7 +1021,11 @@ const api: AppApi = {
 };
 const nav = V ? createNav(api, { touched() { unhover(); pressed(); }, tapped: choose }) : null;
 views = api.views = createViews({
-  api, lines: LINES, closeCard, selectTab: openPlace, openCard: (p, side) => openCard(p, null, { side, back: true }),
+  api, lines: LINES, closeCard, selectTab: openPlace, where, home: toHome,
+  line(id) { selectOnly(id); openPlace('lines'); linesUI.title().focus({ preventScroll: true }); },
+  behind(at) { places.open(at.place); }, scroll(at) { if (at.box === (at.card && !isNarrow() ? $('#card') : scroller())) at.box.scrollTop = at.top; },
+  deadLink() { const m = 'This link names nothing in the atlas'; announce(m); caption.show({ mark: 'Link', name: m }, '#ece8df', true); caption.hide(8000); },
+  openCard: (p, side) => openCard(p, null, { side, back: true }),
   session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i), nerve: id => nerveUI?.open(id), level: id => nerveUI?.level(id),
 });
 linesUI.list(); linesUI.page();

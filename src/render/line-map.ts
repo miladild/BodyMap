@@ -38,6 +38,13 @@ export function partDots(p: Part): Dot[] {
   const dots = picked.map((i, k) => ({ ...vertexDot(p, i), end: k >= AROUND })); dotsOf.set(p, dots); return dots;
 }
 
+const SPREAD = 60, spreadOf = new WeakMap<Part, number[]>();
+/** Some vertices from all over a part: enough to know from where to where it reaches on the screen. */
+export function spread(p: Part): readonly number[] {
+  const had = spreadOf.get(p); if (had) return had;
+  const step = Math.max(1, Math.floor(p.nv / SPREAD)), some = Array.from({ length: Math.ceil(p.nv / step) }, (_, k) => k * step); spreadOf.set(p, some); return some;
+}
+
 export interface Seen { x: number; y: number; facing: number; off: boolean; end?: boolean; shared?: boolean } // a place on the screen; facing: 1 to the camera, -1 away from it
 export interface MapChip { w: number; h: number; dots: readonly Seen[]; at: number; side: -1 | 1 } // at: the place it names now, -1 = none yet
 export interface Placed { x: number; y: number }                                     // middle of the name
@@ -47,6 +54,7 @@ export interface PlaceOptions {
   gap?: number;      // from the figure to a column
   most?: number;     // names in all
   figure?: readonly [x0: number, x1: number]; // the names stand outside of this, but not farther than REACH from the places
+  lit?: readonly [x0: number, x1: number];    // the same for the parts that are named, but only while there is room: names over the edge of a part are better than none
 }
 const hits = (r: Rect, q: Rect) => r[2] > q[0] && r[0] < q[2] && r[3] > q[1] && r[1] < q[3];
 const REACH = 300, LINE = 4, EDGE = 6; // px between two names, and to the edge of the picture
@@ -54,18 +62,27 @@ const REACH = 300, LINE = 4, EDGE = 6; // px between two names, and to the edge 
 /** Puts the names in a column left and right of the figure, each level with a place of its own that faces the reader. Null: no room, or
     not in view; the first ones in the list are the last to go. A name keeps its place and side while it can (`at` and `side` are updated),
     so that names do not jump while the figure turns. */
-export function placeNames(chips: MapChip[], W: number, H: number, covers: readonly Rect[], { first, through = false, gap = 26, most = Infinity, figure }: PlaceOptions = {}): (Placed | null)[] {
+export function placeNames(chips: MapChip[], W: number, H: number, covers: readonly Rect[], { first, through = false, gap = 26, most = Infinity, figure, lit }: PlaceOptions = {}): (Placed | null)[] {
   const out: (Placed | null)[] = chips.map(() => null), shown = chips.flatMap(c => c.dots).filter(d => !d.off); if (!shown.length) return out;
   const middles = shown.filter(d => !d.end), all = middles.length ? middles : shown, widest = Math.max(...chips.map(c => c.w)), wide = { [-1]: widest, 1: widest } as Record<-1 | 1, number>, row = Math.max(...chips.map(c => c.h));
-  let x0 = Math.min(...all.map(d => d.x)), x1 = Math.max(...all.map(d => d.x)); if (figure) { x0 = Math.min(x0, Math.max(figure[0], x0 - REACH)); x1 = Math.max(x1, Math.min(figure[1], x1 + REACH)); }
+  let x0 = Math.min(...all.map(d => d.x)), x1 = Math.max(...all.map(d => d.x)); const in0 = x0, in1 = x1; for (const f of [figure, lit]) if (f) { x0 = Math.min(x0, Math.max(f[0], in0 - REACH)); x1 = Math.max(x1, Math.min(f[1], in1 + REACH)); }
   const mid = (x0 + x1) / 2, half = Math.max(20, (x1 - x0) / 2);
   const nearer = { [-1]: 0, 1: 0 } as Record<-1 | 1, number>; // a column that would stand under the facts or the key moves towards the figure
   const edge = (side: -1 | 1) => side < 0 ? Math.max(x0 - gap + nearer[side], wide[side] + 8) : Math.min(x1 + gap - nearer[side], W - wide[side] - 8);
   const box = (side: -1 | 1, w: number, h: number, y: number): Rect => side < 0 ? [edge(side) - w, y - h / 2, edge(side), y + h / 2] : [edge(side), y - h / 2, edge(side) + w, y + h / 2];
   const cover = (r: Rect) => covers.find(q => hits(r, q));
   const rows = (side: -1 | 1) => { let n = 0; for (let y = EDGE + row / 2; y + row / 2 <= H - EDGE;) { const q = cover(box(side, widest, row, y)); if (q) y = q[3] + row / 2 + 1; else { n++; y += row + LINE; } } return n; };
-  for (const side of [-1, 1] as const) { while (!rows(side) && nearer[side] < gap + 36) nearer[side] += 12; if (!rows(side)) nearer[side] = 0; }
-  const room = { [-1]: rows(-1), 1: rows(1) } as Record<-1 | 1, number>, picked: MapChip[] = [];
+  const over = lit ? Math.min(72, 0.08 * W) : 36; // px that a column may stand over the edge of what it names
+  for (const side of [-1, 1] as const) { while (!rows(side) && nearer[side] < gap + over) nearer[side] += 12; if (!rows(side)) nearer[side] = 0; }
+  if (lit) { // hardly a place outside of the parts, which fill the picture: both columns move in, no farther than needed and never past the middle
+    const want = Math.min(most, W < 500 ? 3 : 6, chips.filter(c => c.dots.some(d => !d.off)).length), last = { [-1]: gap + Math.min(over + in0 - x0, half - 12), 1: gap + Math.min(over + x1 - in1, half - 12) } as Record<-1 | 1, number>;
+    let best = { ...nearer }, had = rows(-1) + rows(1);
+    while (had < want && (nearer[-1] < last[-1] || nearer[1] < last[1])) { for (const side of [-1, 1] as const) if (nearer[side] < last[side]) nearer[side] += 12; const n = rows(-1) + rows(1); if (n > had) { had = n; best = { ...nearer }; } }
+    Object.assign(nearer, best);
+  }
+  const room = { [-1]: rows(-1), 1: rows(1) } as Record<-1 | 1, number>;
+  if (edge(1) < edge(-1)) room[edge(-1) - x0 > x1 - edge(1) ? -1 : 1] = 0; // a picture too narrow for two columns: the one that would stand farther in goes
+  const picked: MapChip[] = [];
   const seen = (d?: Seen) => !!d && !d.off && (through || d.facing > 0), take = (c: MapChip) => { room[c.side]--; picked.push(c); };
 
   const keep = chips.filter(c => { const ok = seen(c.dots[c.at]) && room[c.side] > 0 && picked.length < most; if (ok) take(c); return ok; });

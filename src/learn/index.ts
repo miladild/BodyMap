@@ -110,7 +110,7 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
     const q = muscleQuestion(keys, names, asked.muscle, Math.random, figure(api.parts(), api.morph()).near); if (!q) return;
     const light = shows(q.answer);
     ask({ title: 'Which muscle is lit on the figure?', choices: q.choices.map(api.nameOf), answer: q.choices.indexOf(q.answer), figure: true, kind: 'muscle', again: askMuscle,
-      extra: h('div', 'tbtns', btn('', () => { light(); toStage(); }, 'Show it again')), explain: () => [does(q.answer)] });
+      extra: btn('', () => { light(); toStage(); }, 'Show it again'), explain: () => [does(q.answer)] });
   }
   function askExercise() {
     const q = exerciseQuestion(DATA.exercises, allKeys(), names, asked.exercise, Math.random); if (!q) return;
@@ -139,19 +139,21 @@ export function initLearn(api: AppApi, hooks: LearnHooks): LearnUI {
   function ask(q: Ask) {
     if (done === ROUND) right = done = 0; // the next round
     const title = h('h2', 'lq', q.title); title.tabIndex = -1;
-    const after = h('div', 'kv'), then = h('div', 'tbtns'), tally = score(); after.setAttribute('role', 'status'); // then: what to press next, not part of the message that is read out
+    const told = h('div', 'lres'), next = btn('frame lnext', q.again), more = h('div', 'kv'), then = h('div', 'tbtns', ...(q.extra ? [q.extra] : [])), tally = score(); // told: right or not, read out; more: why, under the choices; then: what else can be pressed
+    told.setAttribute('role', 'status'); next.hidden = true; next.addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); }); // Enter still held down from the answer
     let answered = false;
     const choices = q.choices.map((label, i) => btn('', () => {
       if (answered) return; answered = true; const ok = i === q.answer;
       done++; if (ok) right++;
       if (done === ROUND && right > saved.best) { saved.best = right; saveProgress(saved); }
-      choices.forEach((b, j) => { b.setAttribute('aria-disabled', 'true'); if (j === q.answer) { b.classList.add('ok'); b.append(h('small', '', 'right answer')); } else if (j === i) { b.classList.add('no'); b.append(h('small', '', 'your answer')); } });
+      choices.forEach((b, j) => { b.setAttribute('aria-disabled', 'true'); if (j === q.answer) { b.classList.add('ok'); b.append(h('small', '', 'right answer')); } else if (j === i) { b.classList.add('no'); b.append(h('small', '', 'your answer')); } else if (choices.length > 2) b.classList.add('rest'); });
       mode(true); tally.textContent = score().textContent;
-      const told = q.explain().filter((e): e is HTMLElement => !!e), press = (e: HTMLElement) => e.classList.contains('tbtns');
-      after.append(h('p', '', h('b', '', ok ? 'Right: ' : 'Not this one. The answer: '), `${q.choices[q.answer]}.`), ...told.filter(e => !press(e)), ...(done === ROUND ? [h('p', '', h('b', '', `Round finished: ${right} of ${ROUND}.`))] : []));
-      then.append(...told.filter(press).flatMap(e => [...e.children]), btn('frame', q.again, done === ROUND ? 'New round' : 'Next question'));
+      const why = q.explain().filter((e): e is HTMLElement => !!e), press = (e: HTMLElement) => e.classList.contains('tbtns'), last = done === ROUND;
+      told.append(h('p', '', h('b', ok ? 'ok' : 'no', ok ? 'Right.' : 'Not this one.'), ` It is ${q.choices[q.answer]}.`), ...(last ? [h('p', '', h('b', '', `Round finished: ${right} of ${ROUND}.`))] : []));
+      more.append(...why.filter(e => !press(e))); then.prepend(...why.filter(press).flatMap(e => [...e.children]));
+      next.textContent = last ? 'New round' : 'Next question'; next.hidden = false; next.focus({ preventScroll: true }); for (const e of [title, told, next]) e.scrollIntoView({ block: 'nearest' }); // over the choices, so that they are in view on a phone; on a very small one the question gives way
     }, label));
-    body.replaceChildren(h('div', 'tnav', btn('', () => home(q.kind), '‹ Back'), h('span', 'tm', `Question ${done + 1} of ${ROUND}`)), title, h('div', 'lchoices', ...choices), ...(q.extra ? [q.extra] : []), after, then, tally);
+    body.replaceChildren(h('div', 'tnav', btn('', () => home(q.kind), '‹ Back'), h('span', 'tm', `Question ${done + 1} of ${ROUND}`)), title, told, next, h('div', 'lchoices', ...choices), more, then, tally);
     mode(!!q.figure, !!q.figure); if (q.figure) toStage(); else get('aside.panel').scrollTop = 0;
     title.focus({ preventScroll: true });
   }

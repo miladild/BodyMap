@@ -21,13 +21,12 @@ export async function run() {
   const clean = (what, e) => { const m = /undefined|NaN|\[object |\bnull\b/.exec(e.textContent); if (m) bad.push(`${what}: shows "${e.textContent.slice(Math.max(0, m.index - 30), m.index + 30)}"`); };
 
   step('suggestions and keyboard', () => {
-    eq('the Movement tab before a search', $('#t-move').hidden, true);
     key('/', document.body); eq('"/" goes to the search field', document.activeElement === q(), true);
     eq('an example of every kind for an empty field', [list().hidden, all('.msgrp', list()).map((g) => g.textContent), options().map((o) => all('small', o)[0].textContent)], [false, ['Examples'], ['movement', 'muscle', 'nerve', 'root level', 'fascial line', 'fascia', 'bone']]);
     search('chest press'); eq('expanded', q().getAttribute('aria-expanded'), 'true'); need(options()[0].textContent.startsWith('Bench press'), `first suggestion "${options()[0].textContent}"`);
     key('ArrowDown', q()); key('ArrowDown', q()); key('ArrowUp', q()); eq('arrows', [q().getAttribute('aria-activedescendant'), options().map((o) => o.getAttribute('aria-selected')).indexOf('true')], ['mv-opt-0', 0]);
     key('ArrowUp', q()); eq('up from the first goes to the last', q().getAttribute('aria-activedescendant'), 'mv-opt-' + (options().length - 1)); key('ArrowDown', q());
-    key('Enter', q()); eq('Enter', [list().hidden, $('#tab-move').hidden, $('#t-move').hidden, title()], [true, false, false, 'Bench press']);
+    key('Enter', q()); eq('Enter', [list().hidden, $('#tab-move').hidden, $('#t-train').getAttribute('aria-selected'), title(), q().value], [true, false, 'true', 'Bench press', '']);
   });
   step('result', () => {
     eq('on the figure', [S.train && [...S.train.primary], S.train?.chain?.focus, S.train?.chain?.step, $('.trainbar').hidden], [['pecMajor'], 'SFAL', -1, false]);
@@ -85,7 +84,7 @@ export async function run() {
   });
   step('another line ends it', () => {
     click(all('#mv-body .mvwalk button')[0]); click('#mv-body .mvline'); eq('open this line', [S.primary, S.train, $('#tab-lines').hidden, $('.trainbar .walk').hidden], ['SFAL', null, false, true]);
-    click('#t-move'); click(all('#mv-body .mvwalk button')[0]); eq('walking lights it again', [!!S.train?.chain, S.train?.chain?.step >= 0], [true, true]);
+    click('#t-train'); eq('Movements opens it again', $('#tab-move').hidden, false); click(all('#mv-body .mvwalk button')[0]); eq('walking lights it again', [!!S.train?.chain, S.train?.chain?.step >= 0], [true, true]);
   });
   step('not in the atlas', () => {
     search(absent); need(/not in the atlas/.test(list().textContent), 'the suggestions do not say that it is missing'); eq('closest offered', options().length > 0, true);
@@ -114,8 +113,15 @@ export async function run() {
     enter('bench press vs xyzzy'); need(title().includes('Nothing matches'), `title "${title()}"`); eq('nothing lit', [S.train, bar().hidden], [null, true]);
     enter('plank vs plank'); eq('the same twice is one exercise', [title(), S.train?.both], ['Front plank', undefined]);
   });
+  step('one place for movements', () => {
+    const nav = (t) => all('#mv-body .tnav button').find((b) => b.textContent.includes(t)), list = () => [$('#tab-train').hidden, $('#tr-browse').hidden], row = () => document.activeElement === $('#tr-list [data-ex="bench-press"]');
+    enter('bench press'); click(nav('All movements')); eq('to the list, the figure stays', [...list(), row(), !!S.train], [false, false, true, true]);
+    enter('bench press'); click(nav('Clear')); eq('Clear', [...list(), row(), S.train], [false, false, true, null]);
+    enter('bench press vs push up'); eq('the field is empty after a comparison', q().value, ''); click('#t-train'); eq('the marked name opens the list', list(), [false, false]);
+    enter('xyzzy'); const b = nav('All movements'); need(b, 'no way to the list when nothing matches'); b.focus(); click(b); eq('from there to the list, the focus too', [...list(), document.activeElement.closest('[hidden]')], [false, false, null]);
+  });
   step('from the Train tab and back', () => {
-    click('#t-train'); if ($('#tr-detail').hidden) click('#tr-list [data-ex="bench-press"]'); click('#tr-detail .frame'); eq('How it connects', [$('#tab-move').hidden, title()], [false, $('#tr-detail h2').textContent]);
+    click('#t-train'); if (!$('#tab-move').hidden) click('#t-train'); if ($('#tr-detail').hidden) click('#tr-list [data-ex="bench-press"]'); click('#tr-detail .frame'); eq('How it connects', [$('#tab-move').hidden, title()], [false, $('#tr-detail h2').textContent]);
     click('#mv-body .playrow .frame:not(.cmpopen)'); eq('Exercise page', [$('#tab-train').hidden, $('#tr-detail h2').textContent], [false, title()]);
   });
   let drawn = 0;

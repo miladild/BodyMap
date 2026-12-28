@@ -108,10 +108,11 @@ export async function run() {
   });
 
   /* ---- guide in the muscle card ---- */
-  let guides = 0;
+  let guides = 0; const GUIDE = ['How to train it', 'About it'], fascia = (k) => muscleParts.every((p) => p.k !== k || p.d === 1), trained = (k) => !!muscles[k]?.train || exercises.some((e) => [...e.primary, ...e.secondary].includes(k) && e.pattern !== 'Mobility');
   for (const k of new Set(muscleParts.map((p) => p.k))) step(`guide ${k}`, () => {
-    api.openCard(muscleParts.find((p) => p.k === k)); const b = all('#card .acts button').find((x) => x.textContent === 'Guide'), g = document.querySelector('#card-guide'), used = exercises.some((e) => [...e.primary, ...e.secondary].includes(k));
+    api.openCard(muscleParts.find((p) => p.k === k)); const b = all('#card .acts button').find((x) => GUIDE.includes(x.textContent)), g = document.querySelector('#card-guide'), used = exercises.some((e) => [...e.primary, ...e.secondary].includes(k));
     if (!b) { if (muscles[k] || used) problem(`guide ${k}`, 'the card has no Guide button'); return; }
+    eq(`guide ${k}: its button`, b.textContent, GUIDE[+(fascia(k) || !trained(k))]);
     if (g.hidden) click(b); eq(`guide ${k}: open`, [g.hidden, b.getAttribute('aria-expanded')], [false, 'true']); clean(`guide ${k}`, g); guides++;
     const m = muscles[k]; if (m) for (const t of [m.origin, m.insertion, m.nerve, ...m.actions, m.daily, m.feel, m.train, m.stretch, m.fascia]) if (t && !g.textContent.includes(t)) problem(`guide ${k}`, `"${t.slice(0, 50)}" is not shown`);
   });
@@ -119,7 +120,7 @@ export async function run() {
     api.openCard(muscleParts.find((p) => p.k === 'gluteMax')); const b = all('#card-guide .tbtns button').find((x) => !x.classList.contains('more')); need(b, 'the guide for gluteMax offers no exercise'); click(b);
     eq('card closed, exercise open', [$('#card').classList.contains('on'), $('#tr-detail').hidden, $('#tab-train').hidden], [false, false, false]); if (!b.textContent.startsWith($('#tr-detail h2').textContent)) problem('from the guide', `"${b.textContent}" opened "${$('#tr-detail h2').textContent}"`);
     api.openCard(muscleParts.find((p) => p.k === 'gluteMax')); const more = document.querySelector('#card-guide .more'); if (more) { click(more); eq('all exercises for a muscle', [$('#tr-browse').hidden, $('#tr-find').value, rows().length > 0], [false, api.nameOf('gluteMax'), true]); type('#tr-find', ''); }
-    const bone = api.parts().find((p) => p.grp === 'b'); api.openCard(bone); eq('a bone has no guide', [$('#card-guide').hidden, all('#card .acts button').some((x) => x.textContent === 'Guide')], [true, false]); click('#card .x');
+    const bone = api.parts().find((p) => p.grp === 'b'); api.openCard(bone); eq('a bone has no guide', [$('#card-guide').hidden, all('#card .acts button').some((x) => GUIDE.includes(x.textContent))], [true, false]); click('#card .x');
   });
 
   /* ---- under the line detail ---- */

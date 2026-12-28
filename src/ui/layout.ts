@@ -24,7 +24,7 @@ export const mode = (): Mode => isPhone() ? 'phone' : isNarrow() ? 'mid' : 'wide
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
 
 /** What may lie over the figure. Names keep clear of it. On a narrow page the facts and the foot scroll away behind the stage and cover nothing. */
-const COVERS = '.card, .panel, .key, .keyopen, .zoom, .camrow, .foot, .trainbar, .welcome, .caption';
+const COVERS = '.card, .panel, .key, .keyopen, .zoom, .camrow, .foot, .trainbar, .legend, .welcome, .caption';
 
 /** Reads the covers once, and again when one of them changes its size: reading in every frame would lay out the page. */
 export function createCovers(canvas: HTMLElement, changed: () => void) {
@@ -65,9 +65,18 @@ export function onBack(...shut: (() => boolean)[]) {
   document.addEventListener('bodymap:back', e => { if (shut.some(f => f())) e.preventDefault(); });
 }
 
-/** The bar at the bottom of a phone: "More" adds the places that have no room in it, in rows above it. */
+/** The links at the start of the page. The browser would write the place into the address, which names what is shown (src/history). */
+function initSkips() {
+  document.querySelectorAll<HTMLAnchorElement>('a.skip').forEach(a => a.addEventListener('click', e => { e.preventDefault(); $(a.getAttribute('href')!).focus({ preventScroll: true }); if (a.getAttribute('href') === '#facts') showFacts(); }));
+}
+
+/** A dialog has closed: the focus goes back to what opened it. A row of "More" is out of sight by then and cannot take it. */
+export function toOpener(from: HTMLElement | null) { from?.focus({ preventScroll: true }); if (from?.closest('.morehelp') && isPhone()) $('#more-btn').focus({ preventScroll: true }); }
+
+/** The bar at the bottom of a phone: "More" adds the places that have no room in it, and the help, in rows above it. */
 export function initLayout() {
-  const bar = $('.tabs'), more = $('#more-btn'), extras = () => [...bar.querySelectorAll<HTMLElement>('[data-more]')].filter(b => !b.hidden);
+  initSkips();
+  const bar = $('.tabs'), more = $('#more-btn'), extras = () => [...bar.querySelectorAll<HTMLElement>('[data-more]')];
   const isOpen = () => bar.classList.contains('more');
   function set(on: boolean) {
     if (on === isOpen()) return;

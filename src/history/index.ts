@@ -1,5 +1,5 @@
 // Getting back: Back and Forward over what was looked at, favourites and recent views for the search box, and the URL hash.
-import { badHash, fromHash, isFav, readKept, starrable, toggleFav, toHash, Trail, visit, HOME, type View } from './model';
+import { badHash, fromHash, isFav, inFront, readKept, same, starrable, toggleFav, toHash, Trail, visit, type View, type Where } from './model';
 import { DATA } from '../train/data';
 import { levelName, nerveOf } from '../nerve/model';
 import type { AppApi } from '../app-api';
@@ -12,6 +12,12 @@ export interface ViewHooks {
   openCard(part: Part, side: 'L' | 'R' | 'B'): void; // without adding to the card's own back list
   closeCard(): void; selectTab(id: string): void;
   session(shared?: string): void; movement(ex: Exercise): void; compare(a: Exercise, b: Exercise): void; exercise(ex: Exercise): void; learn(line: LineId, step: number): void; nerve(id: string): void; level(id: string): void;
+  where(): Where;                                   // what the reader has in front now
+  home(at: Where | null, focus: boolean, under: (() => void) | null): void; // the figure as at the start, or as under() puts it, and the list that was open; focus: the row that was opened gets it
+  line(id: LineId): void;                           // the page of a line, its heading gets the focus as on the other pages
+  behind(at: Where): void;                          // a card opens over this place again
+  scroll(at: Where): void;                          // as far down as it was
+  deadLink(): void;                                 // the address names nothing the atlas has
 }
 export interface Mine { view: View; text: string; sub: string; run(): void }
 export interface Views {
@@ -32,7 +38,12 @@ export function createViews(hooks: ViewHooks): Views {
   let stored: string | null = null; try { stored = localStorage.getItem(KEY); } catch { /* kept for this visit only */ }
   const kept = readKept(stored);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* kept for this visit only */ } };
-  let muted = 0, pending: View | null = null;
+  let muted = 0, pending: View | null = null, dead = false; // dead: a link that names nothing, said once the figure can be seen
+  // Where the reader is before what they press changes the page: views are noted while it changes. Only the first view of an action leaves a place.
+  // While the search in the header is used it is where they were when they went to it: the keyboard of a phone makes the page smaller and moves it.
+  let before: Where | null = null, asking: Where | null = null; const inSearch = (e: Event) => !!(e.target as Element | null)?.closest?.('.msearch');
+  for (const type of ['click', 'keydown', 'pointerup']) document.addEventListener(type, e => { if (!muted) before = inSearch(e) ? asking ??= hooks.where() : (asking = null, hooks.where()); }, true);
+  document.addEventListener('focusout', e => { if (inSearch(e) && !(e.relatedTarget as Element | null)?.closest?.('.msearch')) asking = null; });
 
   /* ---- the things a view names ---- */
   const row = (id: string): Row | undefined => { const rows = api.rows(), all = [...rows.values()]; return rows.get(id) ?? all.find(r => r.key.toLowerCase() === id.toLowerCase()) ?? all.find(r => r.id.startsWith(id.toLowerCase() + '-')); };
@@ -55,11 +66,12 @@ export function createViews(hooks: ViewHooks): Views {
     return byId.get(v.id)?.name;
   }
   /** Shows a view. False when it names nothing the atlas has, or the model it needs is not there. */
-  function apply(v: View): boolean {
+  function apply(v: View, at: Where | null = null, focus = false): boolean {
     if (v.kind !== 'home' && !label(v)) return false;
     muted++;
     try {
       if (v.kind !== 'learn' && document.querySelector<HTMLElement>('#tab-learn')?.hidden === false) hooks.selectTab('lines'); // the quiz hides names
+      if (at && (v.kind === 'muscle' || v.kind === 'bone')) hooks.behind(at);
       if (v.kind === 'muscle') { const r = row(v.id)!, side = v.side ?? 'B'; hooks.openCard(r.parts.find(p => p.s === (side === 'B' ? 'L' : side)) ?? r.parts[0], side); }
       else if (v.kind === 'bone') { const p = bone(v.id)!; hooks.openCard(p, p.s === 'C' ? 'B' : p.s); }
       else {
@@ -71,20 +83,24 @@ export function createViews(hooks: ViewHooks): Views {
         else if (v.kind === 'nerve') hooks.nerve(v.id);
         else if (v.kind === 'level') hooks.level(v.id);
         else if (v.kind === 'learn') { hooks.selectTab('learn'); hooks.learn(v.id as LineId, v.step ?? 0); }
-        else { if (v.kind === 'line') api.selectLine(v.id as LineId); else api.showFigure(); hooks.selectTab('lines'); }
+        else if (v.kind === 'line') hooks.line(v.id as LineId);
+        else { const under = at?.under; hooks.home(at, focus, under ? () => { apply(under); } : null); }
       }
+      if (at) hooks.scroll(at);
     } finally { muted--; }
     return true;
   }
 
   /* ---- the URL: replaced, never pushed, so that there is one history. The path is given in full: the .NET pages have <base href="/">. ---- */
+  const shows = () => trail.left?.under ?? trail.here; // a list that was gone to by hand has the figure of the view before it
   function address(v: View) {
     try { const hash = toHash(v); if (location.hash !== hash) history.replaceState(history.state, '', location.pathname + location.search + hash); }
     catch { /* a sandbox may refuse: the address stays as it was */ }
   }
   const named = (): View | null => { try { return fromHash(location.hash); } catch { return null; } };
-  const drop = () => address(trail.here ?? HOME); // the address named nothing: it says again what is shown
-  const dropBad = () => { try { if (badHash(location.hash)) drop(); } catch { /* no address to read */ } };
+  const drop = () => address(shows()); // the address named nothing: it says again what is shown
+  const dropBad = () => { try { if (badHash(location.hash)) deadLink(); } catch { /* no address to read */ } };
+  function deadLink() { drop(); if (api.V && !api.parts().length && !window.FAIL) dead = true; else hooks.deadLink(); }
 
   /* ---- Back and Forward ---- */
   const back = document.querySelector<HTMLButtonElement>('#h-back'), fwd = document.querySelector<HTMLButtonElement>('#h-fwd');
@@ -92,12 +108,13 @@ export function createViews(hooks: ViewHooks): Views {
     back?.setAttribute('aria-disabled', String(!trail.canBack)); fwd?.setAttribute('aria-disabled', String(!trail.canForward));
   }
   function travel(d: -1 | 1) {
-    const at = document.activeElement as HTMLElement | null;
-    let v: View | null; do v = d < 0 ? trail.back() : trail.forward(); while (v && !apply(v));
+    const at = document.activeElement as HTMLElement | null, now = hooks.where(), again = at === back || at === fwd;
+    if (d < 0 || inFront(trail.here, now)) trail.leave(now); // Forward must not lose what is ahead
+    let v: View | null; do v = d < 0 ? trail.back() : trail.forward(); while (v && !apply(v, trail.left, !again));
     if (!v) { buttons(); return; }
-    pending = null; address(v); buttons();
-    api.announce(`${d < 0 ? 'Back' : 'Forward'}: ${v.kind === 'home' ? 'the start' : label(v)}`);
-    if (at && (at === back || at === fwd)) at.focus({ preventScroll: true }); // to press it again
+    pending = before = asking = null; address(shows()); buttons();
+    api.announce(`${d < 0 ? 'Back' : 'Forward'}: ${v.kind === 'home' ? document.querySelector('[role=tab][aria-selected=true]')?.textContent ?? 'the start' : label(v)}`);
+    if (at && again) at.focus({ preventScroll: true }); // to press it again
   }
   back?.addEventListener('click', () => travel(-1)); fwd?.addEventListener('click', () => travel(1));
   document.addEventListener('keydown', e => {
@@ -116,19 +133,19 @@ export function createViews(hooks: ViewHooks): Views {
   });
   buttons();
 
-  function note(v: View) { trail.push(v); visit(kept, v); save(); address(v); buttons(); }
+  function note(v: View) { if (before && !same(v, trail.here)) trail.leave(before); before = asking = null; trail.push(v); visit(kept, v); save(); address(v); buttons(); }
   function seen(v: View) { if (muted) return; pending = null; note(v); }
   function show(what: View) {
-    const v = resolve(what);
+    const v = resolve(what); before = hooks.where();
     if (v && apply(v)) { pending = null; note(v.kind === 'session' ? { kind: v.kind, id: '' } : v); } // a link's list is taken once
-    else if (api.parts().length || what.kind !== 'muscle' && what.kind !== 'bone') drop(); // without the model a muscle cannot be told from a wrong name
+    else if (api.parts().length || what.kind !== 'muscle' && what.kind !== 'bone') deadLink(); // without the model a muscle cannot be told from a wrong name
   }
-  function loaded() { const v = pending; pending = null; if (v) show(v); }
+  function loaded() { const v = pending; pending = null; if (v) show(v); else if (dead) hooks.deadLink(); dead = false; }
 
   return {
     seen,
     mute(f) { muted++; try { f(); } finally { muted--; } },
-    closed() { trail.closed(); address(trail.here ?? HOME); buttons(); },
+    closed() { trail.closed(); address(shows()); buttons(); },
     star(v) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'fav';
       const draw = () => { const on = isFav(kept, v); b.textContent = on ? '★ Favourite' : '☆ Favourite'; b.setAttribute('aria-pressed', String(on)); };

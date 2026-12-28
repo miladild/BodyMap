@@ -1,7 +1,8 @@
 // Area a: the names on the figure with their leader lines. main.ts says what is named (NameSet), this file draws and places it.
 // The names of all muscles in view ("Names" in the key) are placed by render/muscle-labels.ts, the columns by render/line-map.ts.
 import * as THREE from 'three';
-import { placeNames, type Dot, type MapChip, type PlaceOptions, type Seen } from '../render/line-map';
+import { placeNames, spread, type Dot, type MapChip, type PlaceOptions, type Seen } from '../render/line-map';
+import { rowParts } from '../muscle/rows';
 import type { LineId, Part, Viewer } from '../types';
 import { isTight, mode, type Covers, type Rect } from './layout';
 
@@ -55,12 +56,13 @@ function svg(tag: string, cls: string, ...kids: SVGElement[]) { const e = docume
 export function createNames(hooks: NamesHooks): Names {
   const { V, canvas } = hooks, layer = document.querySelector<HTMLElement>('#labels')!;
   const leads = svg('svg', 'leads');
-  let labels: Label[] = [], key = '', place: NameSet['place'] = 'column', dirty = true, away = false; // away: names beside a part are out of sight while the camera flies to it
+  let labels: Label[] = [], tissue: readonly Part[] = [], key = '', place: NameSet['place'] = 'column', dirty = true, away = false; // away: names beside a part are out of sight while the camera flies to it
   const seenFrom = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(); let seenMorph = -1, looking = 0, fresh = false; // fresh: the last look was from here
 
   function refresh() {
     dirty = true; titleAt = undefined; const set = hooks.set(); if (set.place === 'map') lookSoon(); if (set.key === key) return; hooks.over(null); key = set.key; place = set.place; ownAt = -1;
     layer.innerHTML = ''; leads.innerHTML = ''; layer.appendChild(leads); if (place !== 'beside' || !set.names.length) { hide(false); drawTitle(null); }
+    tissue = place === 'beside' ? inFront(set.names) : [];
     labels = set.names.map(spec => {
       const el = document.createElement('div'), text = `<span class="t"><span class="n">${spec.text}</span>${spec.note ? `<small>${spec.note}</small>` : ''}</span>`; el.className = 'lb' + (place === 'beside' ? ' by' : place === 'map' ? ' map' : ''); el.style.transform = OFFSTAGE; el.style.setProperty('--lc', spec.color);
       el.dataset.name = spec.text; el.innerHTML = spec.mark ? `<span class="k">${spec.mark}</span>${text}` : text;
@@ -72,6 +74,10 @@ export function createNames(hooks: NamesHooks): Names {
     });
   }
 
+  /** The parts in front: those that are named with all their heads. Around a selected part it is one side of the body, otherwise both. */
+  function inFront(names: readonly NameSpec[]): Part[] {
+    const one = names.some(n => n.own); return [...new Set(names.flatMap(({ hit }) => !('part' in hit) ? [] : hit.part.grp === 'b' ? [hit.part] : one ? rowParts(hit.part.rowRef, hit.part.s === 'C' ? 'B' : hit.part.s) : hit.part.rowRef.parts))];
+  }
   /** Where a dot is on the screen, and how much it faces the reader. */
   function look(d: Dot, W: number, H: number) {
     const m = hooks.morph(), cam = V.camera;
@@ -106,15 +112,24 @@ export function createNames(hooks: NamesHooks): Names {
     if (place === 'map') { inColumns(fresh ? labels : labels.filter(L => L.at >= 0), W, H, rects, MAP[room()], !fresh); return; }
     const own = labels.find(L => L.spec.own), line = own ? titleLine(own, W, H, rects) : null; drawTitle(line, own?.spec.color);
     if (own && line) { own.el.classList.add('hide'); lead(own, false); }
-    inColumns(line ? labels.filter(L => L !== own) : labels, W, H, line ? [...rects, ...along(line)] : rects, { ...BESIDE[room()], through: true });
+    const o = BESIDE[room()], lit = named(W), rest = lit && figure(W, p => p._st === 'solid' && !tissue.includes(p)), free = rest && [lit[0] - o.gap! <= rest[0], lit[1] + o.gap! >= rest[1]]; // what is not faded round the parts: the names go where the ground is empty, if one side is
+    inColumns(line ? labels.filter(L => L !== own) : labels, W, H, line ? [...rects, ...along(line)] : rects, { ...o, through: true, lit, first: free && free[0] !== free[1] ? free[0] ? -1 : 1 : undefined });
   }
   function hide(on: boolean) { if (away !== on) { away = on; layer.classList.toggle('moving', on); } }
 
   /** The figure from its left to its right edge, as far as it is in the picture. */
-  function figure(W: number, H: number): [x0: number, x1: number] | undefined {
+  function figure(W: number, only?: (p: Part) => boolean): [x0: number, x1: number] | undefined {
     const m = hooks.morph(); let x0 = Infinity, x1 = -Infinity;
-    for (const p of hooks.parts()) { _v.set(p.c[0] + (p.cf[0] - p.c[0]) * m, p.c[1] + (p.cf[1] - p.c[1]) * m, p.c[2] + (p.cf[2] - p.c[2]) * m).applyMatrix4(_m); const x = (_v.x * 0.5 + 0.5) * W; if (_v.z < 1 && Math.abs(_v.y) < 1) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+    for (const p of hooks.parts()) { if (only && !only(p)) continue; _v.set(p.c[0] + (p.cf[0] - p.c[0]) * m, p.c[1] + (p.cf[1] - p.c[1]) * m, p.c[2] + (p.cf[2] - p.c[2]) * m).applyMatrix4(_m); const x = (_v.x * 0.5 + 0.5) * W; if (_v.z < 1 && Math.abs(_v.y) < 1) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
     return x0 < x1 ? [x0, x1] : undefined;
+  }
+  /** The same for the parts in front, by some points all over each: so that the names begin beside them, not on them. */
+  function named(W: number): [x0: number, x1: number] | undefined {
+    const m = hooks.morph(); let x0 = Infinity, x1 = -Infinity;
+    const at = () => { _v.applyMatrix4(_m); if (_v.z < 1 && Math.abs(_v.y) < 1) { const x = (_v.x * 0.5 + 0.5) * W; x0 = Math.min(x0, x); x1 = Math.max(x1, x); } };
+    for (const { spec } of labels) for (const d of spec.dots) { _v.copy(d.pm).lerp(d.pf, m); at(); }
+    for (const p of tissue) for (const i of spread(p)) { const o = i * 3, { pm, pf } = p; _v.set(pm[o] + (pf[o] - pm[o]) * m, pm[o + 1] + (pf[o + 1] - pm[o + 1]) * m, pm[o + 2] + (pf[o + 2] - pm[o + 2]) * m); at(); }
+    return x0 < x1 ? [Math.max(0, x0), Math.min(W, x1)] : undefined;
   }
   /** The stations of a line. The one that is gone to comes first; of a movement only those that work are named, and that one. */
   function stations(W: number, H: number, rects: Rect[]) {
@@ -122,7 +137,7 @@ export function createNames(hooks: NamesHooks): Names {
     labels.forEach(L => { if (L.el.classList.contains('on') !== on(L)) { L.el.classList.toggle('on', on(L)); L.w = 0; } }); // it may show more text now: measured again
     const some = labels.filter(L => !L.spec.faint || on(L)).sort((a, b) => +on(b) - +on(a));
     labels.forEach(L => { if (!some.includes(L)) { L.at = -1; L.el.classList.add('hide'); lead(L, false); } });
-    inColumns(some, W, H, rects, { ...COLUMN[room()], through: true, figure: figure(W, H) });
+    inColumns(some, W, H, rects, { ...COLUMN[room()], through: true, figure: figure(W) });
   }
 
   function inColumns(some: Label[], W: number, H: number, rects: Rect[], o?: PlaceOptions, hold = false) { // hold: every name stays at its place or goes
@@ -137,7 +152,7 @@ export function createNames(hooks: NamesHooks): Names {
 
   /* ---- the line that leaves the title of the facts (#card-h) for the selected part ---- */
   type Line = [x: number, y: number][]; // a rule at the title, its bend, the part
-  const stage = document.querySelector<HTMLElement>('#stage')!, card = document.querySelector<HTMLElement>('#card')!, title = document.querySelector<HTMLElement>('#card-h')!;
+  const stage = document.querySelector<HTMLElement>('#stage')!, card = document.querySelector<HTMLElement>('#card')!, title = document.querySelector<HTMLElement>('#card-h')!, keyBox = document.querySelector<HTMLElement>('#lpop')!;
   const halo = svg('path', 'hl'), rule = svg('path', 'ld'), end = svg('circle', 'dt'), tlead = svg('svg', 'tlead', halo, rule, end); tlead.setAttribute('aria-hidden', 'true'); tlead.setAttribute('visibility', 'hidden'); canvas.parentElement!.appendChild(tlead);
   let titleAt: { x: number; end: number; top: number; low: number; right: number; foot: number } | null | undefined, ownAt = -1, drawn = false; // titleAt: the title, the right edge of the facts and the lower edge of the stage, in pixels of the canvas; undefined = not measured, null = the facts are closed. ownAt: the dot the line goes to
   function drawTitle(line: Line | null, color = '') {
@@ -149,9 +164,9 @@ export function createNames(hooks: NamesHooks): Names {
     if (!card.classList.contains('on')) return null; const c = canvas.getBoundingClientRect(), t = title.getBoundingClientRect(); if (!t.width) return null;
     return { x: t.left - c.left, end: t.right - c.left, top: t.top - c.top, low: t.bottom - c.top, right: card.getBoundingClientRect().right - c.left, foot: stage.getBoundingClientRect().bottom - c.top };
   }
-  /** Null where no line can go: the title is out of sight, or the part is. On a phone the views stand between the two. */
+  /** Null where no line can go: the title is out of sight, also behind the open key, or the part is. On a phone the views stand between the two. */
   function titleLine(own: Label, W: number, H: number, rects: Rect[]): Line | null {
-    const m = mode(); if (m === 'phone') return null; if (titleAt === undefined) titleAt = measureTitle(); if (!titleAt) return null;
+    const m = mode(); if (m === 'phone' || m === 'mid' && keyBox.classList.contains('on')) return null; if (titleAt === undefined) titleAt = measureTitle(); if (!titleAt) return null;
     const { x, end, top, low, right, foot } = titleAt, across = x >= W; let from = x, bend: number, y = low - 1; // across: the facts stand at the right of the figure
     if (m === 'wide' || across) { bend = across ? x - 14 : right + 14; if (across) from = end; if (top < 0 || y > foot) return null; }
     else { // the title stands right under the figure: the rule is the lower edge of the stage, past the views that stand there

@@ -54,13 +54,14 @@ export async function run() {
   eq('starred', [$('#card .fav').getAttribute('aria-pressed'), JSON.parse(store.get('bodymap.views')).favs.length], ['true', 1]);
   click('#card .x'); eq('closing the card', address.hash, '#movement=bench-press'); fwd(); eq('Forward opens it again', card(), muscle);
   click('#t-lines'); click(all('#lines .pick')[1]); const line = S.primary; eq('URL of a line', address.hash, '#line=' + line);
+  back(); eq('Back to the list the line was chosen from', [card(), $('#tab-lines').hidden, $('#tab-lines').dataset.view, !!S.train, address.hash], [null, false, 'list', true, '#movement=bench-press']);
   back(); eq('Back to the card', [card(), address.hash.startsWith('#muscle=')], [muscle, true]);
   back(); eq('Back to the movement', [card(), title(), $('#tab-move').hidden, address.hash], [null, 'Bench press', false, '#movement=bench-press']);
   back(); eq('Back to the start', [address.hash, S.primary, S.train], ['', null, null]);
   eq('nothing before the start', $('#h-back').getAttribute('aria-disabled'), 'true'); back(); eq('and it stays', address.hash, '');
   alt('ArrowRight'); eq('Alt+Right', address.hash, '#movement=bench-press');
-  fwd(); fwd(); eq('Forward to the line', [S.primary, card()], [line, null]);
-  alt('ArrowLeft'); eq('Alt+Left', card(), muscle);
+  fwd(); fwd(); fwd(); eq('Forward to the line', [S.primary, card()], [line, null]);
+  alt('ArrowLeft'); alt('ArrowLeft'); eq('Alt+Left', card(), muscle);
 
   const q = $('#mv-q'), options = () => all('.msopt', $('#mv-list')).map((o) => o.textContent);
   q.focus(); q.value = ''; type('#mv-q', '');
@@ -68,10 +69,31 @@ export async function run() {
   need(under('Favourites').some((o) => o.startsWith(muscle)) && under('Opened before').some((o) => o.startsWith('Bench press')) && under('Examples').length > 0 && options()[0] === under('Favourites')[0] && options().at(-1) === under('Examples').at(-1), `empty search box: ${options()}`);
   click(all('.msopt', $('#mv-list')).find((o) => o.textContent.includes('Bench press'))); eq('a recent view from the box', [title(), address.hash], ['Bench press', '#movement=bench-press']);
   eq('a star on the movement', !!$('#mv-body .fav'), true);
-  click('#t-session'); eq('URL of the session', address.hash, '#session'); click('#t-move'); eq('URL of the movement tab', address.hash, '#movement=bench-press'); click('#t-lines'); click(all('#lines .pick')[1]); back(); back(); eq('Back to the session', [address.hash, $('#tab-session').hidden], ['#session', false]);
+  click('#t-session'); eq('URL of the session', address.hash, '#session'); click('#t-train'); eq('URL of the movement', address.hash, '#movement=bench-press'); click('#t-lines'); click(all('#lines .pick')[1]); back(); back(); back(); eq('Back to the session', [address.hash, $('#tab-session').hidden], ['#session', false]);
   const go = (hash) => { address.hash = hash; globalThis.dispatchEvent(ui.fakeEvent('hashchange')); return address.hash; };
   for (const h of ['#movement=nope', '#muscle=constructor', '#line=toString', '#compare=squat,__proto__', '#learn=XYZ&step=2']) { const at = $('#h-back').getAttribute('aria-disabled') + title(); const was = address.hash; go(h); eq(`"${h}" is ignored`, $('#h-back').getAttribute('aria-disabled') + title(), at); eq(`"${h}" leaves the address`, address.hash, was); }
   const was = address.hash; eq('a mistyped hash is taken out', [go('#muscle=<img>'), go('#panel')], [was, '#panel']);
+  const said = () => [$('#caption').classList.contains('on'), $('#caption').textContent.includes('This link names nothing in the atlas')]; eq('and said', said(), [true, true]); await settle(9000); eq('for some seconds', said()[0], false);
+
+  /* ---- Back to the list it left, as far down as it was ---- */
+  const panel = $('aside.panel'), open = () => all('[role=tabpanel]').find((x) => !x.hidden).id, look = () => app.V.camera.position.toArray().map((v) => +v.toFixed(2)).join();
+  click('#home'); await settle(3000); const whole = look();
+  const walk = async (what, tab, list, item, page, tabId) => {
+    click(tab); if (!list()) click(tab); click('#home'); await settle(3000); click(tab); eq(`${what}: the list`, list(), true); panel.scrollTop = 300; const from = address.hash; click(item()); await settle(3000); eq(`${what}: opened`, page(), true); need(look() !== whole, `${what}: the camera stayed`); const at = address.hash; panel.scrollTop = 40;
+    back(); await settle(3000); eq(`${what}: Back`, [open(), list(), panel.scrollTop, address.hash, look()], [tabId, true, 300, from, whole]);
+    fwd(); await settle(3000); eq(`${what}: Forward`, [page(), address.hash], [true, at]); alt('ArrowLeft'); await settle(3000); eq(`${what}: Back with a key`, [open(), list(), panel.scrollTop, document.activeElement.closest('[hidden]')], [tabId, true, 300, null]);
+  };
+  await walk('muscles', '#t-mus', () => !$('#tab-mus').hidden, () => $('#mlist .mname'), () => !!card(), 'tab-mus');
+  await walk('nerves', '#t-nerves', () => !$('#nv-find').closest('[hidden]'), () => $('#nv-body [data-nerve="radial"]'), () => !$('.nvpage').hidden, 'tab-nerves');
+  await walk('movements', '#t-train', () => !$('#tr-browse').closest('[hidden]'), () => $('#tr-list [data-ex="leg-press"]'), () => !$('#tr-detail').hidden && !!S.train, 'tab-train');
+  await walk('lines', '#t-lines', () => $('#tab-lines').dataset.view === 'list', () => $('#lines [data-id="SBL"] .pick'), () => $('#tab-lines').dataset.view === 'page', 'tab-lines');
+  // a list gone to by hand keeps the figure, and Back finds it too
+  click('#lines [data-id="SBL"] .pick'); click('#t-mus'); panel.scrollTop = 77; click($('#mlist .mname')); await settle(3000); back(); await settle(3000); eq('back at the list over a line', [open(), panel.scrollTop, S.sel, address.hash], ['tab-mus', 77, ['SBL'], '#line=SBL']);
+  back(); eq('and to the line', [open(), $('#tab-lines').dataset.view], ['tab-lines', 'page']);
+  // typing in the search moves the page of a phone (its keyboard makes it smaller): Back goes to where the reader was before
+  click('#home'); await settle(3000); click('#t-mus'); panel.scrollTop = 210; q.dispatchEvent(ui.fakeEvent('pointerup')); q.focus(); panel.scrollTop = 55; type('#mv-q', 'leg press'); q.dispatchEvent(ui.fakeEvent('keydown', { key: 'Enter' })); await settle(3000); eq('a movement from the search', title(), 'Leg press'); back(); await settle(3000); eq('Back from a search', [open(), panel.scrollTop], ['tab-mus', 210]);
+  // the reader's own view stays
+  click('#home'); await settle(3000); click('#t-nerves'); if ($('#nv-find').closest('[hidden]')) click('#t-nerves'); click($('#nv-body [data-nerve="radial"]')); await settle(3000); app.V.camera.position.x += 0.3; const mine = look(); back(); await settle(3000); eq('a view the reader chose stays', look(), mine);
   report(bad);
   return `${views.length} hashes, back and forward in the app`;
 }

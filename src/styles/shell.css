@@ -6,7 +6,7 @@
 .tabs button{min-height:44px;color:var(--text);border-bottom:2px solid transparent;white-space:nowrap}
 @media (hover:hover){ .tabs button:hover{color:var(--bright);border-bottom-color:var(--under)} }
 .tabs [role=tab][aria-selected=true]{color:var(--bright);border-bottom-color:var(--bright)}
-.morebtn{display:none}
+.morebtn,.morehelp{display:none}
 .hist{display:flex;gap:18px;margin-left:auto}
 .hist button{min-height:44px;min-width:44px}
 @media (hover:hover){ .hist button:hover:not([aria-disabled=true]){text-decoration:underline;text-underline-offset:5px} }
@@ -56,5 +56,13 @@
 .nav-help thead th{color:var(--quiet);font-weight:400}
 .nav-help p{margin:12px 0 0;color:var(--quiet)}
 @media (max-width:699.98px){ .about-body,.nav-help{padding:16px 18px} .nav-help{inset:0;transform:none;width:auto;max-height:none;border:0} } /* the help is longer than what is free between header and bar: it takes the whole page */
-@media (max-width:699.98px) and (pointer:coarse){ .nav-help :is(.m,.k){display:none} }
-@media (max-width:699.98px) and (pointer:fine){ .nav-help .t{display:none} }
+@media (max-width:699.98px) and (pointer:coarse){ .nav-help :is(.m,.k){display:none} .nav-help tbody th{width:38%} }
+@media (max-width:699.98px) and (pointer:fine){ .nav-help .t{visibility:hidden;width:0;max-width:0;padding:0;font-size:0;line-height:0} } /* not display:none: the cells over two columns would push the keys out of line */
+/* with a finger: the five gestures first, the rest when asked for */
+.nav-help .helpmore{display:none}
+@media (pointer:coarse){
+  .nav-help .helpmore{display:block;min-height:44px;margin-top:6px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+  .helpmore::before{content:"+";display:inline-block;width:14px}
+  .helpmore[aria-expanded=true]::before{content:"−"}
+  .nav-help:has(.helpmore[aria-expanded=false]) .rest{display:none}
+}

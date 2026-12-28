@@ -1,4 +1,9 @@
 /* Area d, place "Lines" (src/ui/lines.ts). */
+/* a chosen line: its page takes the place of the list */
+#tab-lines[data-view=page]>section:not(.detail){display:none}
+#tab-lines[data-view=page]>.detail{padding-top:0;border-top:0}
+#detail h2{scroll-margin-top:58px} /* the row over it stays in view when it is scrolled to */
+.lnote{margin:0 0 12px;color:var(--quiet);font-size:16px}
 .lines{list-style:none;margin:0 0 8px;padding:0;max-width:560px}
 .lrow{display:grid;grid-template-columns:minmax(0,1fr) 44px}
 /* the dash and mark of the figure, the name, under it how well studies support the line */

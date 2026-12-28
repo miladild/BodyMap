@@ -8,7 +8,8 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey, Source } from '../info/schema';
 import type { Line } from '../types';
 import { h, type Kid } from '../dom';
-import { toHeading } from '../ui/layout';
+import { showFacts, toHeading } from '../ui/layout';
+import { scroller } from '../ui/places';
 
 /** What is drawn of the nerves. ids: these bright, null = all alike; the layer (render.ts) lights their way to the spinal cord by itself. over: over what is on the figure now; otherwise on their own, with the muscles lit and the rest faded. to: only the branches to these muscles, with what leads there; without it the whole nerves. */
 export interface NerveView { key: string; title: string; ids: readonly string[] | null; muscles: readonly string[]; over: boolean; to?: readonly string[] }
@@ -34,6 +35,8 @@ export interface NerveUI {
   open(id: string): void;                           // the page of a nerve, also on the figure
   level(q: string): void;                           // the nerves and muscles of root levels, such as "C6" or "C5 C6", also on the figure
   tab(): void;                                      // the tab is in front now
+  list(focus?: boolean): void;                      // the list instead of the page of one nerve, what is on the figure stays; focus: the row of that nerve gets it
+  listed(): boolean;                                // the list is there
   sync(): void;                                     // what is drawn of the nerves changed
   loaded(): void;                                   // the model has arrived
   cardSection(muscle: string): Node[];              // "Nerve supply" for the muscle card
@@ -163,13 +166,13 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   });
   function toList() { page.hidden = true; browse.hidden = false; shown = null; }
   function findLevel(level: string) {
-    toList(); input.value = level; renderList(); hooks.selectTab('nerves'); panel.scrollTop = 0; title.focus({ preventScroll: true }); sayHits();
+    toList(); input.value = level; renderList(); hooks.selectTab('nerves'); panel.scrollTop = 0; showFacts(); title.focus({ preventScroll: true }); sayHits();
     const { levels, rows: carry } = hits(), name = levelName(level); if (!name) return;
     figure.show({ key: 'level ' + levels.join('-'), title: name, ids: carry.map(r => r.id).filter(id => !isCord(id)), muscles: [...new Set(carry.flatMap(r => r.muscles))].filter(m => !feelsOnly(m)), over: false });
     hooks.seenLevel?.(levels.join('-'));
   }
-  function back() {
-    const was = shown; toList(); panel.scrollTop = listTop;
+  function back(focus = true) {
+    if (!shown) return; const was = shown; toList(); scroller().scrollTop = listTop; if (!focus) return;
     const b = results.querySelector<HTMLElement>(`[data-nerve="${was}"]`); if (b && !b.closest('[hidden]')) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); } else title.focus({ preventScroll: true });
   }
 
@@ -211,7 +214,7 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
     const n = nerveOf(id)!, muscles = moved(id), head = h('h2', '', n.name), branches = branchesOf(id); head.tabIndex = -1;
     const play = btn('play', () => { figure.show(viewOf(id)); hooks.showStage(); }, 'Show on figure'); play.dataset.nv = 'nerve ' + id; press(play);
     page.replaceChildren(...[
-      h('div', 'tnav', btn('', back, '‹ All nerves'), btn('', () => { figure.show(null); api.announce('Nerves taken off the figure'); }, 'Clear')), head,
+      h('div', 'tnav', btn('', () => back(), '‹ All nerves'), btn('', () => { figure.show(null); api.announce('Nerves taken off the figure'); }, 'Clear')), head,
       ALSO[id] && h('p', 'tm', 'Also called: ' + ALSO[id]),
       n.summary && h('p', 'nvsay', n.summary),
       h('div', 'playrow', play, hooks.star?.(id)),
@@ -228,10 +231,9 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   }
   function open(id: string) {
     if (!nerveOf(id)) return;
-    if (!browse.hidden && !hooks.body.closest('[hidden]')) listTop = panel.scrollTop;
+    if (!browse.hidden && !hooks.body.closest('[hidden]')) listTop = scroller().scrollTop;
     shown = id; renderPage(id); browse.hidden = true; page.hidden = false; hooks.selectTab('nerves'); figure.show(viewOf(id)); panel.scrollTop = 0;
-    if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
-    page.querySelector('h2')!.focus({ preventScroll: true });
+    showFacts(); page.querySelector('h2')!.focus({ preventScroll: true });
     const n = moved(id).length; api.announce(`${nameOf(id)}${api.parts().length ? ', schematic course on the figure' : ''}. ${n ? `Supplies ${count(n, 'muscle')}` : 'No muscle of the model listed'}.`);
   }
 
@@ -279,7 +281,7 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
 
   renderList();
   return {
-    open, level: findLevel, sync, cardSection, lineSection, atWork,
+    open, level: findLevel, sync, cardSection, lineSection, atWork, list: (focus = false) => back(focus), listed: () => !shown,
     tab() { if (shown) hooks.seen(shown); },
     loaded() { // group names, movements and lines come from the model
       const had = hooks.body.contains(document.activeElement), typing = document.activeElement === input;

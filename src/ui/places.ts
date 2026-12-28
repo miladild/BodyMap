@@ -7,6 +7,7 @@ import { isNarrow } from './layout';
 export type Place = 'lines' | 'mus' | 'nerves' | 'train' | 'move' | 'session' | 'learn';
 export interface PlacesHooks {
   asked(place: Place): void;               // the reader pressed the name of a place, before its page opens: what covers the page makes room
+  list(place: Place): void;                // they pressed the name that was marked already: from the page of one thing back to the list
   opened(place: Place, was: Place): void;  // its page is there now, also when it was there already
 }
 export interface Places {
@@ -14,23 +15,31 @@ export interface Places {
   front(place: Place | null): void;        // the facts of a part lie over the page: its name in the header is the one that is marked. null: they are gone
 }
 
+/** Movements has two pages: the list with how to do an exercise ("train"), and what a movement does ("move"). Its name stands for both and opens the one that was there last. */
+const UNDER: Partial<Record<Place, Place>> = { move: 'train' };
+/** What scrolls the pages: the column, or on a narrow page the document. */
+export const scroller = (): Element => (isNarrow() && document.scrollingElement) || document.querySelector('aside.panel')!;
+
 export function createPlaces(hooks: PlacesHooks): Places {
-  const panel = document.querySelector<HTMLElement>('aside.panel')!, tabs = [...document.querySelectorAll<HTMLElement>('[role=tab]')], pages = [...document.querySelectorAll<HTMLElement>('[role=tabpanel]')];
+  const tabs = [...document.querySelectorAll<HTMLElement>('[role=tab]')], pages = [...document.querySelectorAll<HTMLElement>('[role=tabpanel]')];
   const top: Partial<Record<Place, number>> = {}; // the pages share one scroller, on a narrow page the document: each keeps its own place in it
-  const scroller = (): Element => (isNarrow() && document.scrollingElement) || panel;
+  const last: Partial<Record<Place, Place>> = {}, tabOf = (p: Place) => UNDER[p] ?? p;
   let place = (tabs.find(t => t.getAttribute('aria-selected') === 'true') ?? tabs[0])?.dataset.tab as Place, over: Place | null = null; const now = () => place;
-  function mark() { tabs.forEach(t => { const on = t.dataset.tab === (over ?? place); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }); }
+  function mark() { tabs.forEach(t => { const on = t.dataset.tab === tabOf(over ?? place); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }); }
   function open(id: string) {
-    const was = place, box = scroller(), at = box.scrollTop; place = id as Place; mark();
+    const was = place, box = scroller(), at = box.scrollTop; place = id as Place; last[tabOf(place)] = place; mark();
     pages.forEach(p => { p.hidden = p.id !== 'tab-' + place; });
     if (place !== was) { top[was] = at; box.scrollTop = top[place] ?? 0; }
     hooks.opened(place, was);
   }
-  const ask = (t: HTMLElement) => { hooks.asked(t.dataset.tab as Place); open(t.dataset.tab!); };
+  function ask(t: HTMLElement) {
+    const id = t.dataset.tab as Place, again = !over && id === tabOf(place);
+    hooks.asked(id); open(again ? id : last[id] ?? id); if (again) hooks.list(id);
+  }
   tabs.forEach(t => t.addEventListener('click', () => ask(t)));
   document.querySelector('.tablist')!.addEventListener('keydown', ev => {
-    const e = ev as KeyboardEvent, there = tabs.filter(t => !t.hidden), i = there.findIndex(t => t.getAttribute('aria-selected') === 'true');
-    const n = { ArrowRight: there[(i + 1) % there.length], ArrowLeft: there[(i + there.length - 1) % there.length], Home: there[0], End: there[there.length - 1] }[e.key]; if (!n) return;
+    const e = ev as KeyboardEvent, i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
+    const n = { ArrowRight: tabs[(i + 1) % tabs.length], ArrowLeft: tabs[(i + tabs.length - 1) % tabs.length], Home: tabs[0], End: tabs[tabs.length - 1] }[e.key]; if (!n) return;
     e.preventDefault(); ask(n); n.focus(); // Home and End would scroll the page
   });
   return { open, now, front(p) { if (p === over) return; over = p; mark(); } };

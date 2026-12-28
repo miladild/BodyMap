@@ -30,13 +30,13 @@ export async function run() {
   fail.seen = new Set(); problem = fail;
 
   /* ---------------- acting like a reader ---------------- */
-  const shown = (e) => e.isConnected && !e.closest('[hidden]') && !e.disabled && !(e.closest('#card') && !e.closest('#card').classList.contains('on')) && !(narrow && e.closest('#lpop') && !e.closest('#lpop').classList.contains('on')) && !e.closest('#loading');
+  const shown = (e) => e.isConnected && !e.closest('[hidden]') && !e.disabled && !(e.closest('#card') && !e.closest('#card').classList.contains('on')) && !(narrow && e.closest('#lpop') && !e.closest('#lpop').classList.contains('on')) && !e.closest('#loading') && !(e.closest('#tab-lines[data-view=page]') && !e.closest('#detail, .lnote'));
   const name = (e) => { const at = e.closest('[id]'), tag = [...e.attrs].find(([k]) => k.startsWith('data-')); return `${at && at !== e ? '#' + at.id + ' ' : ''}${e.id ? '#' + e.id : e.localName}${tag ? `[${tag[0]}=${tag[1]}]` : ''} "${e.textContent.trim().slice(0, 20)}"`; };
   let manual = false, allowManual = true, gids = [];
   const fire = (on, type, more) => on.dispatchEvent(ui.fakeEvent(type, more));
   function click(e) {
     if (e.closest(BY_HAND)) manual = true;
-    fire(e, 'pointerdown', { isPrimary: true, pointerType: 'mouse' }); e.focus(); fire(e, 'pointerup', { isPrimary: true, pointerType: 'mouse' }); e.click();
+    fire(e, 'pointerdown', { isPrimary: true, pointerType: 'mouse' }); if (e.getAttribute('role') !== 'option') e.focus(); /* a suggestion cannot take the focus */ fire(e, 'pointerup', { isPrimary: true, pointerType: 'mouse' }); e.click();
     if (e.localName === 'summary') { const d = e.parentElement; d.open = !d.open; fire(d, 'toggle'); }
     if (e.localName === 'input') { e.checked = !e.checked; fire(e, 'change'); }
   }
@@ -66,12 +66,14 @@ export async function run() {
   // Escape takes one thing at a time, the one in front first
   function escape(on) {
     const S = globalThis.__S, $ = (s) => ui.document.querySelector(s), typed = (on.localName === 'input' && on.type === 'search' && on.value) || on.closest('[role=combobox]') && (on.value || !$('#mv-list').hidden) || on.id === 'mv-cmp-q' || on.id === 'mv-q' && !$('#mv-list').hidden;
-    const layers = () => ({ help: !!$('#nav-help') && !$('#nav-help').hidden, menu: $('#lpop').classList.contains('on'), card: $('#card').classList.contains('on'), muscle: !!S.mus, playing: S.playing, exercise: !!S.train, lines: !!S.sel.length });
+    const layers = () => ({ help: !!$('#nav-help') && !$('#nav-help').hidden, more: $('.tabs').classList.contains('more'), menu: $('#lpop').classList.contains('on'), card: $('#card').classList.contains('on'), muscle: !!S.mus, nerve: !!S.nerve, playing: S.playing, exercise: !!S.train, lines: !!S.sel.length });
     const before = layers(); fire(on, 'keydown', { key: 'Escape' }); const after = layers();
     const gone = Object.keys(before).filter((k) => before[k] && !after[k]), back = Object.keys(before).filter((k) => !before[k] && after[k]), top = Object.keys(before).find((k) => before[k]);
     if (typed && !before.help) { if (gone.length && !(on.id === 'find' && gone.join() === 'muscle')) fail(`Escape in a search field also closed: ${gone}`); return; } // clearing #find puts its own highlight out
     if (narrow && on.closest('.nav-map, [data-nav=map]')) return; // closes the map that covers the figure
     const want = !top ? [] : top === 'card' ? ['card', 'muscle'] : [top];
+    if (['card', 'muscle'].includes(top) && gone.includes('nerve')) gone.splice(gone.indexOf('nerve'), 1); // the nerves drawn from a card go with it
+    if (top === 'nerve' && back.join() === 'lines') back.pop(); // the fascia map comes back when all nerves go
     if (back.length || gone.join() !== want.filter((k) => before[k]).join()) fail(`Escape with ${Object.keys(before).filter((k) => before[k])} open closed [${gone}]${back.length ? ` and opened [${back}]` : ''}`);
     seen('escape ' + (top ?? 'nothing'));
   }
@@ -140,6 +142,8 @@ export async function run() {
     say(cmp === !!S.train?.both, `comparison bar ${cmp ? 'shown' : 'hidden'}, comparison on the figure: ${!!S.train?.both}`);
     say(!S.hot.size || !$('#tab-move').hidden || !$('#card').hidden && card, `${S.hot.size} muscles stay lit green from a list that is not open`);
     say($('#solo-chip').hidden === !S.solo.size, 'the isolation chip does not match what is isolated');
+    say((ui.$('#tab-lines').dataset.view === 'page') <= !!S.primary, 'the page of a line is open but no line is in front');
+    say(!$('.lnote').hidden === !!(S.sel.length && (m || S.train || S.nerve && !S.nerve.over || !S.primary && S.solo.size)), `the note about lines that are not drawn is ${$('.lnote').hidden ? 'missing' : 'shown without need'}`);
     say(S.playing === ($('#play span')?.textContent === 'Stop') || !$('#play'), `playing ${S.playing} but the button says ${$('#play span')?.textContent}`);
     say(all('[data-sex]').every((b) => (b.getAttribute('aria-pressed') === 'true') === (b.dataset.sex === S.sex)), 'the form buttons do not match the form');
     say(S.m === (S.sex === 'f' ? 1 : 0), `the figure is at ${S.m} for sex ${S.sex}`);
@@ -201,6 +205,7 @@ export async function run() {
   const lifted = () => gids.filter((g) => state[(1024 + g) * 4]).length;
   const scripted = async (what, f) => { trail.length = 0; log(what); try { await f(); } catch (e) { fail(`${what}: ${e.stack.split('\n').slice(0, 4).join(' ')}`); } await closeAll(what); };
   await scripted('smooth motion with layers peeled', async () => {
+    if ($('#smooth').getAttribute('aria-pressed') !== 'true') go('#smooth'); // the actions while loading may have switched it off
     go('[data-peel="2"]'); await settle(1500); say(lifted() > 0, 'no peeled layer floats aside');
     go('#smooth'); await settle(100); say(lifted() === 0, 'peeled layers stay aside after smooth motion was switched off');
     go('#smooth'); await settle(100); say(lifted() > 0, 'peeled layers do not move aside again when smooth motion is switched on');
