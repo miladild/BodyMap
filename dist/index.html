@@ -32,10 +32,11 @@
   --col:372px;           /* width of the facts column */
   --side:48px;           /* margin left and right */
   --fig:0px;             /* height of the figure where the facts stand under it (layout.css) */
+  --zoom:20px;           /* top of the zoom buttons; the layers stand under them (rail.css) */
   --ts:1;--rows:1;       /* how much larger the system draws text, and the rows the words of the places take: set by src/ui/layout.ts */
   color-scheme:dark;
 }
-@media (max-width:1079.98px){ :root{--top:104px;--side:28px;--fig:max(300px,48vh)} }
+@media (max-width:1079.98px){ :root{--top:104px;--side:28px;--fig:max(300px,48vh);--zoom:12px} }
 
 /* ==== src/styles/base.css ==== */
 /* Elements, and the few shapes that every place uses: .box (a button with a border), words as buttons, fields, headings. */
@@ -88,7 +89,7 @@ input[type=checkbox]{width:calc(18px*var(--ts));height:calc(18px*var(--ts));flex
 @media (pointer:coarse),(max-width:699.98px){
   .frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip{min-height:44px;min-width:44px}
 }
-@media (prefers-reduced-motion:reduce){ *,::before,::after{transition:none!important} }
+.still *,.still ::before,.still ::after{transition:none!important} /* while the figure does not glide either (reduceMotion in viewer.ts, set by main.ts) */
 
 /* ==== src/styles/shell.css ==== */
 /* The frame of the page: header, the stage with the figure, foot, dialogs. Where things stand on each width: layout.css. */
@@ -636,7 +637,7 @@ body:has(.card.on) .viewport:has(.cmpbar:not([hidden])) .nvbar{display:flex;top:
 @media (max-width:1079.98px){ .trainbar{left:var(--side);right:auto;flex-direction:column;align-items:flex-start;gap:0;max-width:calc(50% - 90px);padding:4px 8px 0} .trainbar b{white-space:normal} .trainbar .x{text-align:left;margin-left:-4px} #mv-body h2{font-size:36px} #mv-body h2.two{font-size:30px} }
 /* the whole nerve network over a movement: its bar goes under the other one. Without room for both, one bar has the buttons of both */
 @media (max-width:1079.98px){ .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:150px} .bigtext .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{display:none} .bigtext .trainbar .nvoff:not([hidden]){display:block} }
-/* where "Key and layers" has the right corner at the top (layout.css: a tablet held across) the bar stands left of it,
+/* where "Key" has the right corner at the top (layout.css: a tablet held across) the bar stands left of it,
    narrow, one thing under the other, because the head of the figure begins next to it; while a chain is walked the caption names the station, and the steps take the place of the name */
 @media (min-width:900px) and (max-width:1079.98px) and (orientation:landscape) and (min-height:500.02px){
   .trainbar{left:8px;top:8px;max-width:140px;font-size:16px;line-height:1.25}
@@ -787,7 +788,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 
 /* ==== src/styles/view.css ==== */
 /* Area e: how the figure is seen and drawn. The words under the feet, the key, zoom and body map (src/ui/view-controls.ts, src/nav/), the caption over the figure. */
-.seg,.nav-seg,.ticks{display:flex;flex-wrap:wrap;gap:0 14px}
+.seg,.nav-seg{display:flex;flex-wrap:wrap;gap:0 14px}
 :is(.seg,.nav-seg) button{min-height:30px;color:var(--text);border-bottom:2px solid transparent}
 @media (hover:hover){ :is(.seg,.nav-seg) button:hover:not(:disabled,[aria-disabled=true]){color:var(--bright);border-bottom-color:var(--under)} }
 :is(.seg button[aria-pressed=true],.nav-seg button[aria-expanded=true]){color:var(--bright);border-bottom-color:var(--bright)}
@@ -807,7 +808,6 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 .krow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:0 12px;align-items:baseline}
 .ctl-label{color:var(--quiet)}
 .key :is(.seg,.nav-seg) button{min-height:28px;text-align:left}
-.ticks label{display:flex;align-items:center;gap:8px;min-height:28px;color:var(--bright)}
 .key #peel{gap:0 4px}
 .key #peel button{min-width:24px;text-align:center}
 #peel :is(#peel-prev,#peel-next){font-size:20px;line-height:1}
@@ -834,7 +834,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
 @media (hover:hover){ .keyopen:hover{background:var(--lift);border-color:var(--bright)} }
 
 /* zoom at the figure: for a pen, a mouse without a wheel and a hand that cannot pinch */
-.zoom{position:absolute;z-index:4;right:var(--side);top:20px;display:grid;border:1px solid var(--line);background:var(--ground)}
+.zoom{position:absolute;z-index:4;right:var(--side);top:var(--zoom);display:grid;border:1px solid var(--line);background:var(--ground)}
 .zoom button{width:46px;height:46px;font-size:28px;line-height:1}
 .zoom button+button{border-top:1px solid var(--line)}
 @media (hover:hover){ .zoom button:hover{background:var(--lift)} }
@@ -888,13 +888,63 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
 .caption b{margin-right:6px;color:var(--lc)}
 .caption em{margin-left:6px;font-style:normal;color:var(--bright)}
 @media (pointer:coarse),(max-width:699.98px){
-  :is(.seg,.nav-seg) button,.key :is(.seg,.nav-seg) button,.key #peel button,.ticks label,.nav-turn,.keyx,.keymore{min-width:44px;min-height:44px}
+  :is(.seg,.nav-seg) button,.key :is(.seg,.nav-seg) button,.key #peel button,.nav-turn,.keyx,.keymore{min-width:44px;min-height:44px}
   .krow:has(#peel){grid-template-columns:minmax(0,1fr)} /* seven buttons for a finger need the whole line */
   .key #peel{flex-wrap:nowrap;gap:0 2px}
   .key #peel button{flex:0 1 44px;min-width:28px} /* seven in one line, also on 320 px */
   .key #peel [data-peel="0"]{min-width:38px}
   .nav-fig{width:150px;height:264px}
 }
+
+/* ==== src/styles/rail.css ==== */
+/* Area e: the layers of the figure at its right edge (src/ui/rail.ts): a word and a box for each, filled while it is drawn. Every word has a plate of its own, unseen on the
+   ground and dark over the figure. Where there is little room all of it folds into "Layers". The widths stand in src/ui/layout.ts as well (FOLDS): change both. */
+.rail{position:absolute;z-index:5;right:0;top:calc(var(--zoom) + 100px);bottom:0;display:flex;flex-direction:column;align-items:flex-end;font-size:16px;line-height:1.1;pointer-events:none}
+.railrows{display:flex;flex-direction:column;align-items:flex-end;max-height:100%;overflow:auto;scrollbar-width:none}
+.bigtext .railrows{padding-bottom:4px} /* the plate of the last word is higher than its row */
+.rail button{--end:var(--side);pointer-events:auto;touch-action:none;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:104px;min-height:44px;padding:0 var(--end) 0 12px;color:var(--quiet);transition:color .16s}
+.rail button[aria-pressed=true]{color:var(--bright)}
+.rail :is(.act,.railfold){color:var(--text)}
+@media (hover:hover){ .rail button:hover{color:var(--bright)} }
+.rail button:focus-visible{outline-offset:-3px}
+.rail span{position:relative;z-index:0;white-space:nowrap}
+.rail span::before{content:"";position:absolute;z-index:-1;inset:calc(50% - 13px*var(--ts)) -30px calc(50% - 13px*var(--ts)) -6px;background:var(--veil)} /* also behind the box */
+.rail :is(.act,.railfold) span::before{right:-6px}
+.rail button:active span::before{background:var(--hair)}
+.rail i{--fill:0;position:relative;z-index:1;flex:none;width:14px;height:14px;border:1px solid var(--line);background:linear-gradient(var(--bright) 0 0) bottom/100% calc(var(--fill)*100%) no-repeat;transition:background-size .16s,border-color .16s}
+.rail [aria-pressed=true] i{--fill:1;border-color:var(--bright)}
+.rail #ly-mus[aria-pressed=true] i{--fill:var(--left,1)} /* as much as is left of the layers */
+.rail .act{padding-right:calc(var(--end) + 24px)} /* an action: it ends under the words, not under the boxes */
+.rail .act span{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.rail .railfold{display:none}
+/* no figure, or it cannot be seen */
+:is(.stage:has(.loading:not(.done),.nogl),body:has(.sheet[data-at=full])) .rail{visibility:hidden}
+@media (max-width:1079.98px){ body:has(#tab-learn:not([hidden]) .lq-live) .rail{visibility:hidden} }
+@media (min-width:1080px) and (pointer:fine){ .rail button{min-height:32px} }
+@media (min-width:900px) and (max-width:1079.98px) and (orientation:landscape){ .rail button{--end:8px} }
+
+/* folded into one word at the lower right; it opens upwards */
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px),(max-width:899.98px) and (max-height:889.98px),(max-width:1079.98px) and (max-height:579.98px){
+  .rail{top:auto;bottom:min(8px,var(--fig) - 300px)} /* a low window: seven rows are as high as the lowest figure */
+  .rail button{--end:8px;min-height:36px}
+  .rail .railfold{display:flex}
+  .railrows{max-height:calc(100dvh - var(--cover,0px) - 80px);transition:opacity .16s,transform .16s}
+  .rail:not(.open) .railrows{visibility:hidden;opacity:0;transform:translateY(8px);transition:opacity .16s,transform .16s,visibility 0s .16s}
+  .viewport:has(.rail.open) .zoom{visibility:hidden}
+}
+@media (min-width:900px) and (max-width:1079.98px) and (min-height:500.02px) and (max-height:579.98px){ .rail{bottom:8px} } /* held across: the figure is as high as the window */
+/* a phone: it stands over the sheet and goes with it */
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){
+  .rail{right:var(--beside);bottom:calc(var(--cover) + 8px);transition:bottom .28s cubic-bezier(.2,.8,.2,1),right .28s cubic-bezier(.2,.8,.2,1)}
+  .rail button{--end:16px;min-height:44px}
+}
+@media (min-width:540px) and (max-width:1079.98px) and (max-height:500px){ /* on its side: over the strip, or beside the sheet */
+  .rail{bottom:calc(var(--strip) + 8px)}
+  .bigtext .rail{--strip:68px}
+  .rail button{min-height:40px}
+  .railrows{max-height:calc(100dvh - var(--strip) - 52px)}
+}
+@media (min-width:540px) and (max-width:1079.98px) and (max-height:359.98px){ .rail button{min-height:36px} .railrows{max-height:calc(100dvh - var(--strip) - 44px)} }
 
 /* ==== src/styles/layout.css ==== */
 /* Area f: where things stand on a wide page and a middle one, upright or held across. The phone is in sheet.css, which comes after this file and takes back what is
@@ -917,9 +967,10 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .nogl,.loading:has(.err:not([hidden])){left:calc(var(--side) + var(--col) + 40px)} /* no figure: the texts still work, so their column stays free */
   .chead{position:sticky;top:0;z-index:2;background:var(--ground)}
   .foot{position:fixed;z-index:6;left:var(--side);bottom:12px;width:330px}
-  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 140px);padding:12px} /* under the zoom buttons */
+  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 354px);padding:12px} /* under the zoom buttons and the layers */
   .keyopen{position:absolute;right:var(--side);bottom:12px}
 }
+@media (min-width:1320px) and (min-height:760px) and (pointer:coarse){ .key{max-height:calc(100% - 426px)} } /* the layers are higher there */
 @media (min-width:1320px) and (min-height:760px){ .keyopen{display:none} }
 @media (max-width:1319.98px),(max-height:759.98px){
   .key{display:none;border:1px solid var(--line);background:var(--ground)}
@@ -939,7 +990,6 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .panel{scroll-margin-top:calc(var(--top) + var(--fig) + 20px)}
   .card.on~.panel{display:none}
   .keyopen{position:absolute;right:var(--side);bottom:2px}
-  .zoom{top:12px}
   .key{position:fixed;z-index:30;right:var(--side);width:min(400px,calc(100% - 2*var(--side)));padding:14px 16px;overscroll-behavior:contain}
   .caption{bottom:8px}
   .foot{padding:16px var(--side) 28px;border-top:1px solid var(--hair)}
@@ -950,10 +1000,9 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   :root{--top:calc(60px + 44px*var(--rows))} /* 104px with one row of places */
   .tablist{flex-wrap:wrap;gap:0 22px}
   .morehelp{display:block}
-  /* large text: "Key and layers" goes up to the zoom buttons, in two lines, because the row of views needs the width */
-  .bigtext .keyopen{top:12px;bottom:auto;width:min-content;padding:3px 10px;line-height:1.1;text-align:left}
-  .bigtext .keyopen span{white-space:nowrap}
-  .bigtext .zoom{top:calc(28px + 39px*var(--ts))}
+  /* large text: "Key" goes up to the zoom buttons, because the row of views needs the width */
+  .bigtext .keyopen{top:12px;bottom:auto;padding:3px 10px;line-height:1.1}
+  .bigtext{--zoom:calc(28px + 39px*var(--ts))}
   .bigtext :is(.camrow,.tabs) button{line-height:1.1}
   .bigtext .top{gap:0 16px}
   .bigtext .hist{gap:10px}
@@ -972,7 +1021,8 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .stage{position:fixed;left:0;bottom:0;width:var(--half);height:auto;border-bottom:0;border-right:1px solid var(--hair)}
   .facts,.foot{margin-left:var(--half)}
   .keyopen{top:8px;bottom:auto;right:8px}
-  .zoom{top:calc(25px + 39px*var(--ts));right:8px}
+  :root:not(.bigtext){--zoom:calc(25px + 39px*var(--ts))}
+  .zoom{right:8px}
   .stage .key.on{left:var(--half);top:var(--top);bottom:0;border-width:0} /* over the facts, beside the figure that it changes */
   .controls{display:flex}
 }
@@ -995,7 +1045,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .stage{position:fixed;inset:0;height:auto;border:0}
   .viewport{bottom:0}
   .legend{display:none!important} /* the key says it, and the entries of the facts have the colours */
-  .caption{left:calc((100% - var(--beside))/2);bottom:calc(var(--cover) + 10px);width:max-content;max-width:calc(100% - var(--beside) - 24px);padding:6px 12px;font-size:16px;line-height:1.3}
+  .caption{left:12px;bottom:calc(var(--cover) + 10px);transform:none;width:max-content;max-width:calc(100% - var(--beside) - 144px);padding:6px 12px;font-size:16px;line-height:1.3}
 
   .sheet{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;flex-direction:column;height:var(--strip);background:var(--ground);border-top:1px solid var(--line);overscroll-behavior:contain}
   .sheet.moving{will-change:transform}
@@ -1022,6 +1072,8 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
 
   /* one of three pages */
   .facts{flex:1;min-height:0;padding:0 var(--side) 28px;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scroll-padding:8px 0;scroll-margin:0;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
+  .facts[data-scrolls=down]{touch-action:pan-down pinch-zoom} /* a finger that goes down at the top of the page pulls the sheet: see ways() in sheet.ts */
+  .facts[data-scrolls=none]{touch-action:pinch-zoom}
   .panel{padding-top:4px;scroll-margin-top:0}
   .sheet[data-page=menu] .menu{display:flex;flex-direction:column}
   .sheet[data-page=menu] :is(.now,.card,.panel,.key),.sheet[data-page=key] :is(.now,.card,.panel),.sheet[data-page=place] .key{display:none}
@@ -1088,6 +1140,8 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .bigtext .mtools{flex-wrap:wrap}
   .bigtext .menu .tabs [role=tab]{font-size:17px;line-height:1.1;overflow-wrap:anywhere}
   .bigtext .shead{--strip:68px}
+  .bigtext .caption{top:10px;bottom:auto;max-width:calc(100% - var(--beside) - 24px)} /* no room beside the word "Layers" */
+  .bigtext .viewport:has(.caption.on) .stname{visibility:hidden}
   .bigtext .trainbar :is(.tk,.nvs){white-space:normal}
 }
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px) and (pointer:coarse){ .nav-help tr.onphone{display:table-row} }
@@ -1104,6 +1158,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
 /* on its side: the sheet comes up at the right, the figure stands beside it */
 @media (min-width:540px) and (max-width:1079.98px) and (max-height:500px){
   .sheet{left:auto;width:max(42%,310px);border-left:1px solid var(--line)}
+  html:not(.bigtext) .caption{max-width:min(100% - var(--beside) - 144px,100% - max(42%,310px) - 24px)} /* not under the strip */
 }
 
 /* ==== src/styles/access.css ==== */
@@ -1122,6 +1177,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .nav-r[aria-current]{fill:Highlight}
   .nav-r:focus-visible{fill:CanvasText;stroke:Highlight}
   .bar i{background:Highlight}
+  .rail i{forced-color-adjust:none;border-color:CanvasText!important;background-image:linear-gradient(CanvasText 0 0)}
   .tk i{border:1px solid CanvasText}
 }
 </style>
@@ -1164,6 +1220,18 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
       <div class="caption" id="caption" aria-hidden="true"></div>
       <ul class="legend" id="legend" aria-hidden="true"><li class="col sel">chosen</li><li class="col near">touches it</li><li class="col held">its bones</li></ul>
       <div class="welcome" id="welcome" role="note" hidden><p>The coloured lines are the fascial connections. <span class="tap">Tap</span><span class="click">Click</span> a part of the figure, or find it by name.</p><button type="button">Got it</button></div>
+      <!-- the layers of the figure: src/ui/rail.ts -->
+      <div class="rail" id="rail" role="group" aria-label="Layers of the figure">
+        <div class="railrows" id="rail-rows">
+          <button type="button" id="fmap" aria-pressed="true" title="The fascial lines"><span>Lines</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-nerve" aria-pressed="false" aria-label="Nerves, schematic" title="The nerves, as schematic courses"><span>Nerves</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-fas" aria-pressed="true" aria-label="Fascia sheets and tendons" title="Fascia sheets and tendons"><span>Fascia</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-bone" aria-pressed="true"><span>Bones</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-mus" aria-pressed="true"><span>Muscles</span><i aria-hidden="true"></i></button>
+          <button type="button" class="act" id="deeper" title="Take one layer of muscles off (])"><span>Deeper</span></button>
+        </div>
+        <button type="button" class="railfold" id="rail-fold" aria-expanded="false" aria-controls="rail-rows"><span>Layers</span></button>
+      </div>
     </div>
     <!-- how the figure is seen and drawn: src/ui/view-controls.ts -->
     <div class="camrow">
@@ -1175,7 +1243,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
         <button type="button" data-cam="right" aria-pressed="false">Right</button>
       </div>
     </div>
-    <button type="button" class="keyopen" id="layers-btn" aria-expanded="false" aria-controls="lpop"><span>Key and</span> layers</button>
+    <button type="button" class="keyopen" id="layers-btn" aria-expanded="false" aria-controls="lpop">Key</button>
     <section class="key" id="lpop" aria-labelledby="key-h">
       <h2 id="key-h">Key: what is drawn</h2>
       <div class="controls">
@@ -1188,7 +1256,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
             <li class="col all">each line has its own: see Lines</li>
           </ul>
         </div>
-        <div class="krow"><span class="ctl-label" id="lab-peel">Layers off</span>
+        <div class="krow"><span class="ctl-label" id="lab-peel">Muscles off</span>
           <div class="seg" id="peel" role="group" aria-labelledby="lab-peel">
             <button type="button" id="peel-prev" aria-label="Restore one layer" title="Restore one layer ([)">‹</button>
             <button type="button" data-peel="0" aria-pressed="true" aria-label="None: all muscles">None</button>
@@ -1199,18 +1267,8 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
             <button type="button" id="peel-next" aria-label="Remove one more layer" title="Remove one more layer (])">›</button>
           </div>
         </div>
-        <div class="krow"><span class="ctl-label" id="lab-ghost">Layers that are off</span>
+        <div class="krow"><span class="ctl-label" id="lab-ghost">Muscles that are off</span>
           <div class="seg" role="group" aria-labelledby="lab-ghost"><button type="button" id="ghostrm" aria-pressed="true">Stay faintly visible</button></div>
-        </div>
-        <div class="krow"><span class="ctl-label" id="lab-lay">Drawn</span>
-          <div class="ticks" role="group" aria-labelledby="lab-lay">
-            <label><input type="checkbox" id="ly-fas" checked> Fascia sheets, tendons</label>
-            <label><input type="checkbox" id="ly-bone" checked> Bones</label>
-            <label><input type="checkbox" id="ly-nerve"> Nerves (schematic)</label>
-          </div>
-        </div>
-        <div class="krow"><span class="ctl-label" id="lab-map">Fascia map</span>
-          <div class="seg" role="group" aria-labelledby="lab-map"><button type="button" class="fmap" id="fmap" aria-pressed="true">All eleven lines</button></div>
         </div>
         <div class="krow"><span class="ctl-label" id="lab-sex">Figure</span>
           <div class="seg sex" role="group" aria-labelledby="lab-sex" title="The myofascial lines are the same in both sexes; only proportions and muscle bulk differ.">

@@ -1,5 +1,5 @@
 // Area e: how the figure is seen and drawn. The controls are the words under the feet (.camrow) and the key (#lpop); zoom, the body map and
-// the views of the camera are in src/nav. This file reads and shows the state, main.ts changes the figure.
+// the views of the camera are in src/nav, the layers at the right edge of the figure in rail.ts. This file reads and shows the state, main.ts changes the figure.
 import { h } from '../dom';
 import { reduceMotion } from '../viewer';
 import { isNarrow, onSheet, scrollRow, showFigure } from './layout';
@@ -7,10 +7,9 @@ import type { AppState, CamName, DepthKey, Sex } from '../state';
 
 export interface ViewHooks {
   S: AppState; hasViewer: boolean;
-  depth(d: DepthKey): void;                           // no control calls it any more: "Layers off" says the same more exactly
+  depth(d: DepthKey): void;                           // no control calls it any more: "Muscles off" says the same more exactly
   peel(to: number): void; peelBy(by: 1 | -1): void;   // 0 none .. 4 bones only
-  layer(k: 'fas' | 'bone', on: boolean): void; nerves(on: boolean): void; ghosts(on: boolean): void;
-  map(): void;                                        // the fascia map on or off
+  ghosts(on: boolean): void;
   sex(s: Sex): void; names(on: boolean): void;
   side(c: CamName): void;
   spin(on: boolean): void; smooth(on: boolean): void;
@@ -18,8 +17,6 @@ export interface ViewHooks {
 }
 export interface ViewControls {
   peeled(): void;                     // S.peel has changed
-  mapped(on: boolean): void;          // all lines are shown, or not
-  nerved(on: boolean): void;
   side(c: CamName | null): void;      // the figure is seen from there, or from none of the five
   shut(): boolean;                    // closes the key where it opens over the figure. False when it was not open
 }
@@ -32,7 +29,7 @@ export function createViewControls(hooks: ViewHooks): ViewControls {
   const { S } = hooks, $ = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E, all = (s: string) => document.querySelectorAll<HTMLElement>(s);
   const press = (b: HTMLElement, on: boolean) => b.setAttribute('aria-pressed', String(on));
 
-  /* ---- the key: on a wide page it stands there until it is closed, else it opens with "Key and layers" ---- */
+  /* ---- the key: on a wide page it stands there until it is closed, else it opens with "Key" ---- */
   const key = $('#lpop'), opener = $('#layers-btn'), isOpen = () => key.classList.contains('on');
   function openKey(on: boolean) { key.classList.toggle('on', on); opener.setAttribute('aria-expanded', String(on)); hooks.key(on); }
   function putAway(on: boolean) { key.classList.toggle('away', on); try { localStorage.setItem(STORE, on ? '0' : '1'); } catch { /* storage may be blocked */ } }
@@ -66,10 +63,6 @@ export function createViewControls(hooks: ViewHooks): ViewControls {
   /* ---- what is drawn ---- */
   all('[data-peel]').forEach(b => b.addEventListener('click', () => hooks.peel(+b.dataset.peel!)));
   $('#peel-prev').addEventListener('click', () => hooks.peelBy(-1)); $('#peel-next').addEventListener('click', () => hooks.peelBy(1));
-  $('#ly-fas').addEventListener('change', e => hooks.layer('fas', (e.target as HTMLInputElement).checked));
-  $('#ly-bone').addEventListener('change', e => hooks.layer('bone', (e.target as HTMLInputElement).checked));
-  const nerve = $<HTMLInputElement>('#ly-nerve'); nerve.addEventListener('change', () => hooks.nerves(nerve.checked));
-  const map = $('#fmap'); map.addEventListener('click', () => hooks.map());
   const ghost = $('#ghostrm'); ghost.addEventListener('click', () => { hooks.ghosts(!S.ghostRemoved); press(ghost, S.ghostRemoved); });
   const names = $('#mlabels'); names.addEventListener('click', () => { hooks.names(!S.labels); press(names, S.labels); });
   all('[data-sex]').forEach(b => b.addEventListener('click', () => { if (b.dataset.sex === S.sex) return; hooks.sex(b.dataset.sex as Sex); all('[data-sex]').forEach(x => press(x, x.dataset.sex === S.sex)); }));
@@ -89,8 +82,6 @@ export function createViewControls(hooks: ViewHooks): ViewControls {
       all('[data-peel]').forEach(b => press(b, +b.dataset.peel! === S.peel));
       $('#peel-prev').setAttribute('aria-disabled', String(S.peel <= 0)); $('#peel-next').setAttribute('aria-disabled', String(S.peel >= 4)); // not `disabled`: that drops the keyboard focus
     },
-    mapped(on) { press(map, on); },
-    nerved(on) { nerve.checked = on; },
     side(c) { if (c === now) return; now = c; all('[data-cam]').forEach(b => press(b, b.dataset.cam === c)); seen(); },
     shut,
   };

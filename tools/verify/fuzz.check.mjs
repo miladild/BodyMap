@@ -13,7 +13,7 @@ const QUERIES = ['', 's', 'psoas', 'soleus', 'glut', 'biceps', 'squat', 'chest p
 const KEYS = ['Escape', 'Escape', 'Escape', 'Enter', '/', ']', '[', 'Backspace', '0', '1', '2', '?', '+', '-', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
 const CONTROLS = 'button, [role=option], [data-region], summary, input[type=checkbox]';
 // what takes layers or muscles away on purpose and stays after Escape: runs without it must end with all of them back
-const BY_HAND = '[data-peel], #peel-prev, #peel-next, [data-depth], [data-a=peel], [data-a=beneath], [data-a=hide], .eye';
+const BY_HAND = '[data-peel], #peel-prev, #peel-next, #deeper, [data-depth], [data-a=peel], [data-a=beneath], [data-a=hide], .eye';
 
 export async function run() {
   const seed0 = env('FUZZ_SEED', 1), RUNS = env('FUZZ_RUNS', 6), STEPS = env('FUZZ_STEPS', 60), budget = env('FUZZ_SECONDS', 30);
@@ -66,14 +66,15 @@ export async function run() {
   // Escape takes one thing at a time, the one in front first
   function escape(on) {
     const S = globalThis.__S, $ = (s) => ui.document.querySelector(s), typed = (on.localName === 'input' && on.type === 'search' && on.value) || on.closest('[role=combobox]') && (on.value || !$('#mv-list').hidden) || on.id === 'mv-cmp-q' || on.id === 'mv-q' && !$('#mv-list').hidden;
-    const layers = () => ({ help: !!$('#nav-help') && !$('#nav-help').hidden, more: $('.tabs').classList.contains('more'), menu: $('#lpop').classList.contains('on'), card: $('#card').classList.contains('on'), muscle: !!S.mus, nerve: !!S.nerve, playing: S.playing, exercise: !!S.train, lines: !!S.sel.length });
+    const layers = () => ({ help: !!$('#nav-help') && !$('#nav-help').hidden, more: $('.tabs').classList.contains('more'), menu: $('#lpop').classList.contains('on'), rail: narrow && $('#rail').classList.contains('open'), card: $('#card').classList.contains('on'), muscle: !!S.mus, nerve: !!S.nerve && !S.nerve.layer, layer: !!S.nerve?.layer, playing: S.playing, exercise: !!S.train, lines: !!S.sel.length });
     const before = layers(); fire(on, 'keydown', { key: 'Escape' }); const after = layers();
     const gone = Object.keys(before).filter((k) => before[k] && !after[k]), back = Object.keys(before).filter((k) => !before[k] && after[k]), top = Object.keys(before).find((k) => before[k]);
     if (typed && !before.help) { if (gone.length && !(on.id === 'find' && gone.join() === 'muscle')) fail(`Escape in a search field also closed: ${gone}`); return; } // clearing #find puts its own highlight out
     if (narrow && on.closest('.nav-map, [data-nav=map]')) return; // closes the map that covers the figure
     const want = !top ? [] : top === 'card' ? ['card', 'muscle'] : [top];
+    if (gone.includes('nerve') && back.includes('layer')) back.splice(back.indexOf('layer'), 1); // under one nerve lies the whole layer, if it is switched on
     if (['card', 'muscle'].includes(top) && gone.includes('nerve')) gone.splice(gone.indexOf('nerve'), 1); // the nerves drawn from a card go with it
-    if (top === 'nerve' && back.join() === 'lines') back.pop(); // the fascia map comes back when all nerves go
+    if (['nerve', 'layer'].includes(top) && back.join() === 'lines') back.pop(); // the fascia map comes back when all nerves go
     if (back.length || gone.join() !== want.filter((k) => before[k]).join()) fail(`Escape with ${Object.keys(before).filter((k) => before[k])} open closed [${gone}]${back.length ? ` and opened [${back}]` : ''}`);
     seen('escape ' + (top ?? 'nothing'));
   }
@@ -184,7 +185,7 @@ export async function run() {
     if (!manual) { say(S.peel === 0, `layer ${S.peel} stays peeled although no layer was peeled by hand`); say(!S.hidden.size, `${S.hidden.size} parts stay hidden although none was hidden by hand`); }
     // then by hand what stays on purpose
     safely(() => click($('#t-mus'))); safely(() => click($('#m-all'))); safely(() => click($('[data-peel="0"]'))); safely(() => click($('#t-lines')));
-    for (const id of ['#ly-fas', '#ly-bone']) if (!$(id).checked) safely(() => { $(id).checked = true; fire($(id), 'change'); });
+    for (const id of ['#ly-fas', '#ly-bone', '#ly-mus']) if ($(id).getAttribute('aria-pressed') !== 'true') safely(() => click($(id)));
     if (!S.ghostRemoved) safely(() => click($('#ghostrm')));
     safely(() => { $('#gl').focus(); }); await settle(3500);
     const l = lit(); say(!l.marked && !l.coloured, `${l.coloured} parts stay coloured and ${l.marked} marked`);

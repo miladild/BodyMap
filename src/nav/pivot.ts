@@ -28,7 +28,7 @@ export function rayThrough(p: Pose, lens: Lens, nx: number, ny: number): Vec3 {
 
 /* ---------------- where the body is ---------------- */
 // Same rule as picking: peeled-off and hidden parts do not count, ghosted ones do
-const shown = (p: Solid) => p._st !== 'hidden' && p._st !== 'rghost' && p._st !== 'rhidden';
+const shown = (p: Solid) => p._st !== 'hidden' && p._st !== 'off' && p._st !== 'rghost' && p._st !== 'rhidden';
 export const solid = (p: Solid) => p._st === undefined || p._st === 'solid';
 function rayHits(b: Bounds, pad: number, eye: Vec3, dir: Vec3): boolean {
   let t0 = 0, t1 = Infinity;

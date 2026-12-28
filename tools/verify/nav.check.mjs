@@ -139,7 +139,7 @@ function layout(bad) {
     const small = w < 1320 ? root(/@media \(min-width:1080px\) and \(max-width:1319\.98px\)[^\n]*/) : css, side = num(/--side:(\d+)px/, small), col = num(/--col:(\d+)px/, small);
     const key = w >= 1320 && h >= 760 ? num(/\.key\{position:absolute;right:(\d+)px/, wide) + num(/\.key\{[^}]*width:(\d+)px/, wide) : 0, free = w - side - col - key, low = h - top;
     if (free < 480) bad.push(`${w}x${h}: the facts and the key leave ${free} px for the figure`);
-    const shift = w < 1320 ? num(/\.camrow\{margin-left:(\d+)px/, small) : 0; // clear of the foot at the left and of "Key and layers" at the right
+    const shift = w < 1320 ? num(/\.camrow\{margin-left:(\d+)px/, small) : 0; // clear of the foot at the left and of "Key" at the right
     if ((w - views) / 2 + shift < side + col || (w + views) / 2 + shift > w - (key || 180 + side)) bad.push(`${w}x${h}: the words under the feet meet the facts or the key`);
     if (low - num(/\.facts\{[^}]*bottom:(\d+)px/, wide) - num(/\.facts\{[^}]*top:(\d+)px/, wide) < 480) bad.push(`${w}x${h}: the facts are too low to read`);
     out.push(`${w}x${h}`);

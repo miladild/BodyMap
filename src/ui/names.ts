@@ -55,6 +55,14 @@ const LOOK = 320; // ms between two looks while the view moves
 const room = () => isTight() ? 'phone' : mode();
 const AWAY: Seen = { x: 0, y: 0, facing: -1, off: true };
 const inside = (x: number, y: number, r: Rect) => x > r[0] && x < r[2] && y > r[1] && y < r[3];
+/** A straight line runs through the rectangle, or ends in it. */
+function crosses(x1: number, y1: number, x2: number, y2: number, r: Rect) {
+  let from = 0, to = 1; for (const [at, by, low, high] of [[x1, x2 - x1, r[0], r[2]], [y1, y2 - y1, r[1], r[3]]]) {
+    if (!by) { if (at < low || at > high) return false; continue; }
+    const a = (low - at) / by, b = (high - at) / by; from = Math.max(from, Math.min(a, b)); to = Math.min(to, Math.max(a, b));
+  }
+  return from <= to;
+}
 function svg(tag: string, cls: string, ...kids: SVGElement[]) { const e = document.createElementNS(SVG, tag); e.setAttribute('class', cls); kids.forEach(k => e.appendChild(k)); return e; }
 
 export function createNames(hooks: NamesHooks): Names {
@@ -67,7 +75,8 @@ export function createNames(hooks: NamesHooks): Names {
   corner.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') canvas.dispatchEvent(new PointerEvent('pointerdown', e)); if (nearHit) hooks.pressed(nearHit); });
 
   function refresh() {
-    dirty = true; titleAt = undefined; const set = hooks.set(); if (set.place === 'map') lookSoon(); if (set.key === key) return; hooks.over(null); key = set.key; place = set.place; ownAt = -1;
+    titleAt = undefined; const set = hooks.set(), same = set.key === key; if (set.place === 'map') { lookSoon(); if (same) return; } // each name stays where it is until the look has found what can be seen now
+    dirty = true; if (same) return; hooks.over(null); key = set.key; place = set.place; ownAt = -1;
     layer.innerHTML = ''; leads.innerHTML = ''; layer.append(leads); nameNear(null); if (place !== 'beside' || !set.names.length) { hide(false); drawTitle(null); }
     tissue = place === 'beside' ? inFront(set.names) : [];
     labels = set.names.map(spec => {
@@ -113,7 +122,7 @@ export function createNames(hooks: NamesHooks): Names {
       if (V.flying()) { if (!away) { hide(true); drawTitle(null); } return; }
       if (away) { hide(false); dirty = true; ownAt = -1; labels.forEach(L => { L.at = -1; }); } // chosen anew for the view it has arrived at
     }
-    const moved = seenMorph !== hooks.morph() || !_m.equals(seenFrom); if (!dirty && !moved) return; if (place === 'map' && moved && !looked) lookSoon(); seenFrom.copy(_m); seenMorph = hooks.morph(); dirty = false; // the flowing dashes redraw the figure without moving it
+    const moved = seenMorph !== hooks.morph() || !_m.equals(seenFrom); if (!dirty && !moved) return; if (place === 'map' && !looked) { if (moved) lookSoon(); else if (looking && labels.some(L => L.at >= 0)) return; } /* the look will place them anew */ seenFrom.copy(_m); seenMorph = hooks.morph(); dirty = false; // the flowing dashes redraw the figure without moving it
     const { W, H, rects, middle } = hooks.covers(); mid = middle ?? [W / 2, H / 2];
     if (place === 'column') { if ('station' in labels[0].spec.hit) stations(W, H, rects); return; }
     if (place === 'map') { inColumns(fresh ? labels : labels.filter(L => L.at >= 0), W, H, rects, MAP[room()], !fresh); return; }
@@ -166,12 +175,14 @@ export function createNames(hooks: NamesHooks): Names {
   }
 
   function inColumns(some: Label[], W: number, H: number, rects: Rect[], o?: PlaceOptions, hold = false) { // hold: every name stays at its place or goes
+    const { over } = hooks.covers();
     const chips = some.map((L): MapChip => { measure(L, 40); return { w: L.w, h: L.h, at: L.at, side: L.side, dots: L.spec.dots.map((d, k): Seen => hold && k !== L.at ? AWAY : seen(d, W, H, rects)) }; });
     placeNames(chips, W, H, rects, o).forEach((at, i) => {
       const L = some[i], c = chips[i], dot = c.dots[c.at]; L.at = c.at; L.side = c.side;
-      L.el.classList.toggle('hide', !at); if (!at) { lead(L, false); return; }
-      const top = at.y - c.h / 2; L.el.classList.toggle('left', c.side < 0); L.el.style.transform = `translate(${(at.x - c.w / 2).toFixed(1)}px,${top.toFixed(1)}px)`;
-      lead(L, true, dot.x, dot.y, at.x - c.side * (c.w / 2 + 2), top + Math.min(FIRST, c.h / 2), 'station' in L.spec.hit && dot.facing < -0.05 ? 0.5 : 0.9); // fainter to a station on the far side
+      if (!at) { L.el.classList.add('hide'); lead(L, false); return; }
+      const top = at.y - c.h / 2, x2 = at.x - c.side * (c.w / 2 + 2), y2 = top + Math.min(FIRST, c.h / 2), under = !!over && (at.x + c.w / 2 > over[0] && at.x - c.w / 2 < over[2] && top + c.h > over[1] && top < over[3] || crosses(dot.x, dot.y, x2, y2, over)); L.el.classList.toggle('hide', under); // its place is kept for when the words over it fold again
+      L.el.classList.toggle('left', c.side < 0); L.el.style.transform = `translate(${(at.x - c.w / 2).toFixed(1)}px,${top.toFixed(1)}px)`;
+      lead(L, !under, dot.x, dot.y, x2, y2, 'station' in L.spec.hit && dot.facing < -0.05 ? 0.5 : 0.9); // fainter to a station on the far side
     });
   }
 

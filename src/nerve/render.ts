@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { facingMaterial } from '../materials';
 import { PartMesh, partPack, type PartPack } from '../render/part-mesh';
 import { PASS, type Pass } from '../render/ranges';
+import { reduceMotion } from '../viewer';
 import type { SharedUniforms, Side } from '../types';
 import { CHOSEN, idNerveMaterial, nerveMaterial, ROW, WAY } from './render-material';
 import { buildNerves, litPaths, RUN, warpFrom, type CourseFile, type Lit, type NervePart } from './render-path';
@@ -12,6 +13,7 @@ import { buildNerves, litPaths, RUN, warpFrom, type CourseFile, type Lit, type N
 export type { CourseFile } from './render-path';
 /** Part ids of the nerves: after the bones (from 512), see ID_BASE in mesh/index.ts. */
 export const NERVE_GID = 768, NERVE_IDS = 232;
+const FADE = 0.22; // seconds in which the layer comes or goes
 const DEEP = 0.016; // metres: how far a nerve can be picked beside its bounds
 
 export interface NerveLayerOptions {
@@ -30,7 +32,8 @@ export interface NerveLayer {
   contactObject: THREE.Object3D;  // add to contact.parts, if there is one: the shade between a nerve and what it lies on
   readonly ids: readonly string[];
   readonly visible: boolean;
-  setVisible(on: boolean): void;
+  setVisible(on: boolean): void;  // it fades; what can be picked changes at once
+  step(dt: number): boolean;      // in every frame: the fade. False when nothing moves
   /** Lights nerves and their way to the spinal cord, dims the others. side: only on that side. to: only their branches to these muscles, with what
       leads there. null: all alike; an empty list: no nerve is meant, all step back. */
   highlight(ids: readonly string[] | null, side?: Side | null, to?: readonly string[] | null): void;
@@ -69,22 +72,27 @@ export function createNerveLayer({ courses, parentOf, shared, state, width, shap
   const lights = new Float32Array(ROW * Math.max(1, Math.ceil(paths.length * 2 / ROW)) * 4), lightTex = new THREE.DataTexture(lights, ROW, lights.length / 4 / ROW, THREE.RGBAFormat, THREE.FloatType); lightTex.needsUpdate = true;
 
   // order: the solid parts are 0, the depth of the see-through ones 1, their colour 3
-  const object = new NerveMesh(pack, nerveMaterial(shared, 0, lightTex), PASS.solid, 0.6), trace = new NerveMesh(pack, nerveMaterial(shared, 1, lightTex), PASS.solid, 0.4), id = idNerveMaterial(shared, lightTex), pickObject = new NerveMesh(wide, id, PASS.pick, 0), contactObject = new NerveMesh(pack, facingMaterial(shared), PASS.solid, 0);
+  const show01 = { value: 0 }, object = new NerveMesh(pack, nerveMaterial(shared, 0, lightTex, show01), PASS.solid, 0.6), trace = new NerveMesh(pack, nerveMaterial(shared, 1, lightTex, show01), PASS.solid, 0.4), id = idNerveMaterial(shared, lightTex), pickObject = new NerveMesh(wide, id, PASS.pick, 0), contactObject = new NerveMesh(pack, facingMaterial(shared), PASS.solid, 0);
   object.name = 'nerves'; object.trace = trace; object.add(trace); id.userData.reach.value = touch ? 11 : 5; for (const m of [object, trace, pickObject]) sized(m);
 
   const byGid = new Map<number, NervePart>(parts.map(p => [p.gid, p])), ids = [...new Set(parts.map(p => p.id))], known = new Set(ids);
-  let visible = false, hovered = -1, asked = '', gone = false, lit: Lit = { chosen: new Map(), way: new Map() };
+  let visible = false, fresh = false, hovered = -1, asked = '', gone = false, lit: Lit = { chosen: new Map(), way: new Map() };
   /** The parts of a nerve: as in the courses, then mirrored. */
   const partOf = new Map<string, NervePart[]>(); for (const p of parts) partOf.set(p.id, [...partOf.get(p.id) ?? [], p]);
   function write(p: NervePart) {
-    const o = p.gid * 4; state.fill(0, o, o + 4); state.fill(0, o + width * 4, o + width * 4 + 4); if (visible) { state[o + 2] = 255; state[o + 3] = p.gid === hovered ? 200 : 0; }
+    const o = p.gid * 4; state.fill(0, o, o + 4); state.fill(0, o + width * 4, o + width * 4 + 4); if (!visible && !show01.value) return;
+    state[o + 2] = 255; state[o + 3] = p.gid === hovered ? 200 : 0; state[o + width * 4 + 1] = (1 - show01.value) * 255; state[o + width * 4 + 3] = visible ? 0 : 255; // the fade is for the shade that they cast (contactObject)
   }
   function show(which: Iterable<NervePart> = parts) { if (gone) return; for (const p of which) write(p); shared.uState.value.needsUpdate = true; request(); }
   for (const p of parts) write(p);
 
   return {
     object, pickObject, contactObject, ids, get visible() { return visible; },
-    setVisible(on) { if (on === visible) return; visible = on; if (!on) hovered = -1; show(); },
+    setVisible(on) { if (on === visible) return; visible = on; if (!on) hovered = -1; if (reduceMotion) show01.value = +on; fresh = true; show(); },
+    step(dt) {
+      const to = +visible; if (show01.value === to || gone) return false; if (fresh) { fresh = false; dt = Math.min(dt, 1 / 60); } // the time since the last frame, which may be long ago
+      const by = reduceMotion ? 1 : dt / FADE; show01.value += Math.max(-by, Math.min(by, to - show01.value)); show(); return true;
+    },
     highlight(list, side = null, to = null) {
       const next = new Set((list ?? []).filter(x => known.has(x))), back = next.size > 0 || list?.length === 0, key = back ? JSON.stringify([[...next].sort(), side, to && [...to].sort()]) : ''; if (key === asked || gone) return; asked = key;
       const { chosen, way } = lit = litPaths(paths, next, to && new Set(to), parentOf);
@@ -111,7 +119,7 @@ export function createNerveLayer({ courses, parentOf, shared, state, width, shap
       return box;
     },
     dispose() {
-      if (gone) return; visible = false; show(); gone = true; lightTex.dispose();
+      if (gone) return; visible = false; show01.value = 0; show(); gone = true; lightTex.dispose();
       for (const m of [object, trace, pickObject, contactObject]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } g.dispose();
     },
   };

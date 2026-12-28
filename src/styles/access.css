@@ -13,5 +13,6 @@
   .nav-r[aria-current]{fill:Highlight}
   .nav-r:focus-visible{fill:CanvasText;stroke:Highlight}
   .bar i{background:Highlight}
+  .rail i{forced-color-adjust:none;border-color:CanvasText!important;background-image:linear-gradient(CanvasText 0 0)}
   .tk i{border:1px solid CanvasText}
 }

@@ -65,7 +65,7 @@ export async function run() {
     click('#lines [data-id="SFL"] .add'); eq('comparing stays in the list', [view(), S.sel, ticked()], ['list', ['SBL', 'SFL'], ['SBL', 'SFL']]); need($('#detail h2').textContent && !document.querySelector('#play'), 'no short word on the line in front');
     click('#lines [data-id="SBL"] .pick'); click('#t-lines'); eq('the marked name leads to the list', [view(), S.sel], ['list', ['SBL']]);
     click('#t-mus'); type('#mfind', 'soleus'); click('#mlist [data-r="soleus"] .mname'); eq('nothing is ticked while a muscle is in front', ticked(), []); click('#card [data-a=solo]'); need(/^Isolated: Soleus\. Show all$/.test($('#solo-chip').textContent), `the chip says "${$('#solo-chip').textContent}"`); click('#card .x'); eq('a line alone is drawn with an isolated muscle', ticked(), ['SBL']);
-    click('#fmap'); click('#t-mus'); click('#mlist [data-r="soleus"] .solo'); click('#t-lines'); eq('the map is not', [ticked(), $('.lnote').hidden, $('.lnote').textContent], [[], false, 'The lines are not drawn while a muscle is isolated.']);
+    click('#fmap'); click('#fmap'); click('#t-mus'); click('#mlist [data-r="soleus"] .solo'); click('#t-lines'); eq('the map is not', [ticked(), $('.lnote').hidden, $('.lnote').textContent], [[], false, 'The lines are not drawn while a muscle is isolated.']);
     click('#lines [data-id="SFL"] .add'); eq('a box ticked then shows that line alone', [S.sel, ticked(), $('.lnote').hidden], [['SFL'], ['SFL'], true]); click('#solo-chip'); click('#clear'); type('#mfind', ''); await settle();
   });
   await step('peel buttons', () => { click('[data-peel="3"]'); click('#peel-next'); eq('focus at the last layer', [S.peel, active().id, $('#peel-next').disabled], [4, 'peel-next', false]); click('[data-peel="0"]'); });
@@ -114,7 +114,7 @@ export async function run() {
   });
   await step('Escape order', () => {
     const f = $('#mfind'); f.focus(); S.sel = ['SBL']; S.primary = 'SBL'; app.app.applyAll(); key('Escape'); eq('Escape in a search field only clears it', [f.value, S.sel], ['', ['SBL']]);
-    click('#mlist .fold button'); click('#mlist .mname'); click('#layers-btn'); $('#ly-fas').focus(); key('Escape'); eq('the open menu closes before the card', [$('#lpop').classList.contains('on'), $('#card').classList.contains('on'), active().id], [false, true, 'layers-btn']); key('Escape'); app.app.setPeel(0);
+    click('#mlist .fold button'); click('#mlist .mname'); click('#layers-btn'); $('[data-peel="0"]').focus(); key('Escape'); eq('the open menu closes before the card', [$('#lpop').classList.contains('on'), $('#card').classList.contains('on'), active().id], [false, true, 'layers-btn']); key('Escape'); app.app.setPeel(0);
   });
   await step('training', async () => {
     click('#t-train'); click('#tr-list .mreg button'); click('#tr-list [data-ex]'); const b = $('#mv-body .mvrole button'); click(b); $('#card .x').focus(); key('Escape'); eq('closing the card goes back to the muscle of the exercise', active() === b, true);

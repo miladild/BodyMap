@@ -52,15 +52,15 @@ export async function run() {
   await step('the connection map', async () => {
     eq('every line drawn, over the solid figure', [shown(), solid(), all('#labels .lb.map').length], [11, true, 11]); need($('#detail h2').textContent === 'Fascia connection map' && $('#detail').textContent.includes('not settled anatomy'), 'the panel does not say what the map is');
     click('#fmap'); eq('hidden', [shown(), S.sel, on(), all('#labels .lb').length], [0, [], false, 0]); click('#fmap'); eq('shown', [shown(), on()], [11, true]);
-    click('#lines [data-id="SBL"] .pick'); eq('one line', [shown(), S.sel, on()], [1, ['SBL'], false]); click('#fmap'); eq('from a line', [shown(), S.primary, on()], [11, null, true]);
-    click('#lines [data-id="SBL"] .add'); eq('one ticked off: still a map', [shown(), S.primary, on()], [10, null, false]); click('#all'); eq('Show all', [shown(), S.primary, on()], [11, null, true]);
+    click('#lines [data-id="SBL"] .pick'); eq('one line', [shown(), S.sel, on()], [1, ['SBL'], true]); click('#fmap'); eq('taken off', [shown(), S.primary, on()], [0, null, false]); click('#fmap'); eq('and all of them', [shown(), S.primary, on()], [11, null, true]);
+    click('#lines [data-id="SBL"] .add'); eq('one ticked off: still a map', [shown(), S.primary, on()], [10, null, true]); click('#all'); eq('Show all', [shown(), S.primary, on()], [11, null, true]);
     click('#lines [data-id="SBL"] .pick'); eq('a line is in the address', address.hash, '#line=SBL'); click('#clear'); eq('Clear', [shown(), on(), solid(), address.hash], [0, false, true, '']); click('#lines [data-id="LL"] .pick'); click('#all'); eq('Show all keeps the line in front', [S.sel.length, S.primary, on()], [11, 'LL', true]); click('#fmap'); click('#fmap'); eq('off and on again: none in front', S.primary, null);
     app.isolateRow('soleus'); eq('isolating a muscle hides it', [shown(), on()], [0, false]); click('#fmap'); eq('and the button brings it back', [shown(), S.solo.size], [11, 0]);
-    click('#ly-nerve'); $('#ly-nerve').checked = true; $('#ly-nerve').dispatchEvent(ui.fakeEvent('change')); eq('the map of all nerves takes its place', [shown(), !!S.nerve, on()], [0, true, false]);
-    $('#ly-nerve').checked = false; $('#ly-nerve').dispatchEvent(ui.fakeEvent('change')); eq('and gives it back', [shown(), S.nerve, on()], [11, null, true]);
+    click('#ly-nerve'); eq('the nerves come over it', [shown(), !!S.nerve, on()], [11, true, true]);
+    click('#ly-nerve'); eq('and leave it', [shown(), S.nerve, on()], [11, null, true]);
     click(all('#labels .lb.map')[0]); q.blur(); key('Escape', document.body); eq('Escape hides it', [S.sel, on()], [[], false]); click('#fmap');
   });
-  const everywhere = async (what, open) => { open(); await settle(60); eq(`${what}: nothing of the map in front`, [shown() === 11, on()], [false, false]); click('#fmap'); eq(`${what}: one click brings it back`, [shown(), on(), S.mus, S.train, S.nerve, card()], [11, true, null, null, null, null]); };
+  const everywhere = async (what, open) => { open(); await settle(60); const own = shown(); eq(`${what}: nothing of the map in front`, [own === 11, on()], [false, own > 0]); if (own) click('#fmap'); click('#fmap'); /* the lines of a movement go first */ eq(`${what}: one click brings it back`, [shown(), on(), S.mus, S.train, S.nerve, card()], [11, true, null, null, null, null]); };
   await step('a muscle', () => everywhere('muscle', () => { enter('soleus'); eq('muscle', card(), 'Soleus'); }));
   await step('a nerve', () => everywhere('nerve', () => { enter('sciatic'); eq('nerve', [$('#tab-nerves').hidden, $('.nvpage h2').textContent, S.nerve?.key], [false, 'Sciatic nerve', 'nerve sciatic']); }));
   await step('a root level', () => { search('C6'); eq('the level, then its nerves', labels().slice(0, 2), ['Root levels', 'Nerves']); need(options()[0].textContent.startsWith('Root level C6'), options()[0].textContent); key('Enter', q); eq('as the Nerves tab lists it', [$('#tab-nerves').hidden, $('#nv-find').value], [false, 'C6']);

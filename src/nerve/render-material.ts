@@ -1,10 +1,11 @@
 // How the nerves look: a moist, saturated yellow sheath, so that it is taken neither for the pearl of the fascia nor for the ivory of the bone, with the bundles showing faintly through it, in the light of the rest of the figure.
 // What is shown of each nerve comes from two textures:
 //   uState, at the nerve's own part id as for every part (render/part-state.ts): row 0: b visible, a hovered   row 1: a not pickable
+//   uShow: 0 to 1 while the layer comes or goes
 //   uLights, one texel for every path and side (render.ts): r emphasis (1 chosen, 0.6 on its way to the spinal cord), g how far along the path that holds, in metres, b 1 = dimmed beyond that
 // The thickness tells a trunk from a branch to a muscle, near by and from afar; a violet knob, the colour of the supplied muscles, marks where a branch enters its muscle.
 import * as THREE from 'three';
-import { GLSL_NOISE } from '../materials';
+import { GLSL_NOISE, GRAIN } from '../materials';
 import { CONTACT_GLSL } from '../render/contact';
 import type { SharedUniforms } from '../types';
 import { RADIUS, RUN } from './render-path';
@@ -50,19 +51,20 @@ float gap(float px){ // 1 in the gaps of the way; the dashes get longer in steps
 const uniforms = (sh: THREE.WebGLProgramParametersWithUniforms, shared: SharedUniforms, mat: THREE.Material, lights: THREE.Texture) => Object.assign(sh.uniforms, { uState: shared.uState, uLights: { value: mat.userData.lights = lights }, uMorph: shared.uMorph, uContact: shared.uContact, uContactAt: shared.uContactAt, uPixel: mat.userData.pixel });
 
 /** pass 0: the nerve itself; 1: a faint trace where a bone or a solid muscle covers it, drawn before the nerves and before anything see-through. */
-export function nerveMaterial(shared: SharedUniforms, pass: 0 | 1, lights: THREE.Texture) { return pass ? traceMaterial(shared, lights) : sheathMaterial(shared, lights); }
+export function nerveMaterial(shared: SharedUniforms, pass: 0 | 1, lights: THREE.Texture, show: THREE.IUniform<number>) { return pass ? traceMaterial(shared, lights, show) : sheathMaterial(shared, lights, show); }
 
-function sheathMaterial(shared: SharedUniforms, lights: THREE.Texture) {
+function sheathMaterial(shared: SharedUniforms, lights: THREE.Texture, show: THREE.IUniform<number>) {
   const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.28 }); mat.userData = PIXEL();
   mat.onBeforeCompile = (sh) => {
-    uniforms(sh, shared, mat, lights);
+    uniforms(sh, shared, mat, lights); sh.uniforms.uShow = show;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERTEX_PARS)
       .replace('#include <morphnormal_vertex>', 'objectNormal = mix(objectNormal, aNormF, uMorph);')
       .replace('#include <project_vertex>', shape(LEAST));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-${FRAGMENT_PARS}${CONTACT_GLSL}${GLSL_NOISE}${BUMP}
-float gRough; float gRise;`)
+${FRAGMENT_PARS}${CONTACT_GLSL}${GLSL_NOISE}${GRAIN}${BUMP}
+uniform float uShow; float gRough; float gRise;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+if (grain(gl_FragCoord.xy) < 1.0 - uShow) discard;
 {
   vec2 round = normalize(vRound.xy + 1e-5); float run = vRound.z, own = vOwn.y*37.0, near = 1.0 - smoothstep(0.0002, 0.0007, uPixel*vViewPosition.z);
   float bundles = vnoise(vec3(round*2.4 + own, run*24.0)), threads = vnoise(vec3(round*6.5 + own, run*55.0)), patches = vnoise(vec3(round*0.8 + own, run*75.0));
@@ -88,16 +90,16 @@ float gRough; float gRise;`)
   return mat;
 }
 
-function traceMaterial(shared: SharedUniforms, lights: THREE.Texture) {
+function traceMaterial(shared: SharedUniforms, lights: THREE.Texture, show: THREE.IUniform<number>) {
   // blended, but among the opaque things (transparent: false): the see-through muscles write their depth right after those
   const mat = new THREE.MeshBasicMaterial({ transparent: false, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); mat.userData = PIXEL();
   mat.onBeforeCompile = (sh) => {
-    uniforms(sh, shared, mat, lights);
+    uniforms(sh, shared, mat, lights); sh.uniforms.uShow = show;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERTEX_PARS).replace('#include <project_vertex>', shape(LEAST));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAGMENT_PARS)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShow; ' + FRAGMENT_PARS)
       .replace('#include <map_fragment>', `#include <map_fragment>
 { float body = 0.45 + 0.55*abs(normalize(vSide).z);
-  diffuseColor = vec4(mix(vec3(0.80,0.50,0.03), hue()*0.8, max(vLit.x, vLit.z))*body, clamp(mix(0.17, 0.62, max(vLit.x, 0.25*vLit.z))*(1.0 - 0.72*vLit.y) + 0.25*vOwn.x, 0.0, 1.0)); }`);
+  diffuseColor = vec4(mix(vec3(0.80,0.50,0.03), hue()*0.8, max(vLit.x, vLit.z))*body, clamp(mix(0.17, 0.62, max(vLit.x, 0.25*vLit.z))*(1.0 - 0.72*vLit.y) + 0.25*vOwn.x, 0.0, 1.0)*uShow); }`);
   };
   mat.customProgramCacheKey = () => 'nervetrace';
   return mat;

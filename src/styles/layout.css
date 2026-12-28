@@ -18,9 +18,10 @@
   .nogl,.loading:has(.err:not([hidden])){left:calc(var(--side) + var(--col) + 40px)} /* no figure: the texts still work, so their column stays free */
   .chead{position:sticky;top:0;z-index:2;background:var(--ground)}
   .foot{position:fixed;z-index:6;left:var(--side);bottom:12px;width:330px}
-  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 140px);padding:12px} /* under the zoom buttons */
+  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 354px);padding:12px} /* under the zoom buttons and the layers */
   .keyopen{position:absolute;right:var(--side);bottom:12px}
 }
+@media (min-width:1320px) and (min-height:760px) and (pointer:coarse){ .key{max-height:calc(100% - 426px)} } /* the layers are higher there */
 @media (min-width:1320px) and (min-height:760px){ .keyopen{display:none} }
 @media (max-width:1319.98px),(max-height:759.98px){
   .key{display:none;border:1px solid var(--line);background:var(--ground)}
@@ -40,7 +41,6 @@
   .panel{scroll-margin-top:calc(var(--top) + var(--fig) + 20px)}
   .card.on~.panel{display:none}
   .keyopen{position:absolute;right:var(--side);bottom:2px}
-  .zoom{top:12px}
   .key{position:fixed;z-index:30;right:var(--side);width:min(400px,calc(100% - 2*var(--side)));padding:14px 16px;overscroll-behavior:contain}
   .caption{bottom:8px}
   .foot{padding:16px var(--side) 28px;border-top:1px solid var(--hair)}
@@ -51,10 +51,9 @@
   :root{--top:calc(60px + 44px*var(--rows))} /* 104px with one row of places */
   .tablist{flex-wrap:wrap;gap:0 22px}
   .morehelp{display:block}
-  /* large text: "Key and layers" goes up to the zoom buttons, in two lines, because the row of views needs the width */
-  .bigtext .keyopen{top:12px;bottom:auto;width:min-content;padding:3px 10px;line-height:1.1;text-align:left}
-  .bigtext .keyopen span{white-space:nowrap}
-  .bigtext .zoom{top:calc(28px + 39px*var(--ts))}
+  /* large text: "Key" goes up to the zoom buttons, because the row of views needs the width */
+  .bigtext .keyopen{top:12px;bottom:auto;padding:3px 10px;line-height:1.1}
+  .bigtext{--zoom:calc(28px + 39px*var(--ts))}
   .bigtext :is(.camrow,.tabs) button{line-height:1.1}
   .bigtext .top{gap:0 16px}
   .bigtext .hist{gap:10px}
@@ -73,7 +72,8 @@
   .stage{position:fixed;left:0;bottom:0;width:var(--half);height:auto;border-bottom:0;border-right:1px solid var(--hair)}
   .facts,.foot{margin-left:var(--half)}
   .keyopen{top:8px;bottom:auto;right:8px}
-  .zoom{top:calc(25px + 39px*var(--ts));right:8px}
+  :root:not(.bigtext){--zoom:calc(25px + 39px*var(--ts))}
+  .zoom{right:8px}
   .stage .key.on{left:var(--half);top:var(--top);bottom:0;border-width:0} /* over the facts, beside the figure that it changes */
   .controls{display:flex}
 }

@@ -34,7 +34,7 @@ export async function run() {
 
   /* ---- the sheet of a phone, moved without a finger ---- */
   for (const [side, value] of [['clientWidth', 400], ['clientHeight', 800]]) Object.defineProperty(root, side, { value });
-  const told = [], lit = { on: false, page: false, before: null }, sheet = U.createSheet({ title: () => (lit.page ? 'Soleus' : 'Muscles'), paged: () => lit.page, lit: () => lit.on, before: () => lit.before, back: () => told.push('back'), list: () => { told.push('list'); lit.page = false; }, clear: () => { told.push('clear'); lit.on = lit.page = false; }, shutKey: () => { told.push('key'); sheet.open('menu'); }, cover() {}, moved() {}, rested() {} });
+  const told = [], lit = { on: false, page: false, before: null }, sheet = U.createSheet({ title: () => (lit.page ? 'Soleus' : 'Muscles'), paged: () => lit.page, lit: () => lit.on, before: () => lit.before, back: () => told.push('back'), list: () => { told.push('list'); lit.page = false; }, clear: () => { told.push('clear'); lit.on = lit.page = false; }, shutKey: () => { told.push('key'); sheet.open('menu'); }, cover() {}, moved() {}, rested() {}, over: () => false });
   const st = () => { const s = sheet.state(); return `${s.at} ${s.page}`; }, strip = () => [$('#grip-t').textContent, $('#grip').getAttribute('aria-expanded'), $('#up').hidden ? null : $('#up').textContent, !$('#sheet-x').hidden], said = () => told.splice(0).join(' ');
   const inMenu = (s) => !!$(s).closest('#menu'); eq('the menu holds what stands around the figure elsewhere', ['#places', '.hist', '.camrow', '#layers-btn', '.foot'].map(inMenu), [true, true, true, true, true]); eq('the key is a page beside it', $('#lpop').parentNode === $('#facts'), true);
   eq('at the start', [st(), strip(), $('#sheet-in').inert], ['low menu', ['Swipe up for the menu', 'false', null, false], true]);
@@ -72,8 +72,8 @@ export async function run() {
 
   /* ---- the key ---- */
   const S = { peel: 0, ghostRemoved: true, labels: false, sex: 'm', spin: false }, none = () => {}, calls = [];
-  const view = U.createViewControls({ S, hasViewer: true, depth: none, peel: (n) => { calls.push(n); S.peel = n; view.peeled(); }, peelBy: none, layer: none, nerves: none, ghosts: none, map: none, sex: none, names: none, side: none, spin: none, smooth: none, key: none });
-  click('#layers-btn'); eq('the key opens', $('#lpop').classList.contains('on'), true); click('[data-peel="2"]'); eq('layers off: one control', [calls, all('#peel [aria-pressed=true]').map((b) => b.textContent), all('[data-depth]').length], [[2], ['1–2'], 0]);
+  const view = U.createViewControls({ S, hasViewer: true, depth: none, peel: (n) => { calls.push(n); S.peel = n; view.peeled(); }, peelBy: none, ghosts: none, sex: none, names: none, side: none, spin: none, smooth: none, key: none });
+  click('#layers-btn'); eq('the key opens', $('#lpop').classList.contains('on'), true); click('[data-peel="2"]'); eq('muscles off: one control', [calls, all('#peel [aria-pressed=true]').map((b) => b.textContent), all('[data-depth]').length], [[2], ['1–2'], 0]);
 
   /* ---- the note of a first visit ---- */
   const note = $('#welcome'), welcome = U.createWelcome(none), words = note.querySelector('p').textContent; welcome.show();

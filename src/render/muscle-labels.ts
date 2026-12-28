@@ -12,7 +12,7 @@ export interface MuscleLabelHooks {
   wanted(): boolean;                      // the names are switched on
   loaded(): boolean;
   muscles(): Part[];
-  covers(): { W: number; H: number; rects: Rect[] };
+  covers(): { W: number; H: number; rects: Rect[]; over?: Rect };
 }
 
 /** Returns queue(ms): places the names once the view has been quiet for that long, or takes them away when switched off. */
@@ -25,7 +25,7 @@ export function createMuscleLabels(hooks: MuscleLabelHooks) {
   function compute() {
     if (!wanted() || !hooks.loaded()) return;
     if (V.paused) { queue(); return; }
-    const { W, H, rects } = hooks.covers(); const sc = 4;
+    const { W, H, rects, over } = hooks.covers(); const sc = 4;
     const w = Math.max(1, Math.round(W / sc)), h = Math.max(1, Math.round(H / sc));
     if (labRT.width !== w || labRT.height !== h) { labRT.setSize(w, h); labBuf = new Uint8Array(w * h * 4); }
     const rd = V.renderer; rd.setRenderTarget(labRT); rd.setClearColor(0, 0); rd.clear(); rd.render(labelScene, V.camera); rd.readRenderTargetPixels(labRT, 0, 0, w, h, labBuf!); rd.setRenderTarget(null); rd.setClearColor(0, 0);
@@ -38,7 +38,7 @@ export function createMuscleLabels(hooks: MuscleLabelHooks) {
       a.n += labSum[i]; a.sx += labSum[i + 1]; a.sy += labSum[i + 2];
     }
     const items = [...acc.values()].filter(a => a.n > 6).sort((a, b) => b.n - a.n);
-    const placed = [...rects], named = new Set<string>(), r = canvas.getBoundingClientRect(); lineLabels.querySelectorAll<HTMLElement>('.lb:not(.hide)').forEach(e => { if (e.dataset.name) named.add(e.dataset.name); const b = e.getBoundingClientRect(); if (b.width) placed.push([b.left - r.left, b.top - r.top, b.right - r.left, b.bottom - r.top]); });
+    const placed = over ? [...rects, over] : [...rects], named = new Set<string>(), r = canvas.getBoundingClientRect(); lineLabels.querySelectorAll<HTMLElement>('.lb:not(.hide)').forEach(e => { if (e.dataset.name) named.add(e.dataset.name); const b = e.getBoundingClientRect(); if (b.width) placed.push([b.left - r.left, b.top - r.top, b.right - r.left, b.bottom - r.top]); });
     const seen = new Set<string>(); const out: { x: number; y: number; ax: number; ay: number; name: string; lead: boolean }[] = [];
     for (const a of items) {
       if (out.length >= MLMAX) break;

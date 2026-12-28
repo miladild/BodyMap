@@ -13,10 +13,11 @@ const HELP = `<button type="button" class="x">Close</button><h2 id="nav-help-h" 
 <tr><th scope="row">Previous view of the figure</th><td colspan="2">“Previous” in the key</td><td class="k"><kbd>Backspace</kbd></td></tr>
 <tr><th scope="row">What you looked at before</th><td class="m">Back and Forward at the top, or the side buttons</td><td class="t">Back and Forward at the top, on a phone in the menu</td><td class="k"><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></td></tr>
 <tr><th scope="row">Front, behind, left, right, three-quarter</th><td colspan="2">words under the feet, on a phone in the menu</td><td class="k"><kbd>1</kbd> to <kbd>5</kbd></td></tr>
-<tr><th scope="row">Take layers off</th><td colspan="2">“Layers off” in the key</td><td class="k"><kbd>[</kbd> <kbd>]</kbd></td></tr>
+<tr><th scope="row">Show or hide a layer</th><td colspan="2">its name at the right of the figure, on a phone “Layers”, then its name</td><td class="k"></td></tr>
+<tr><th scope="row">Take layers off</th><td colspan="2">“Deeper” at the right of the figure</td><td class="k"><kbd>[</kbd> <kbd>]</kbd></td></tr>
 <tr><th scope="row">Find anything</th><td colspan="2">“Find” at the top, on a phone the glass at the lower edge: muscles, nerves, root levels, lines, fascia, movements, bones</td><td class="k"><kbd>/</kbd></td></tr>
 <tr><th scope="row">What the colours mean</th><td colspan="2">“Colours now” in the key</td><td class="k"></td></tr>
-<tr><th scope="row">Fascial connections</th><td colspan="2">“Fascia map” in the key</td><td class="k"></td></tr>
+<tr><th scope="row">Fascial connections</th><td colspan="2">“Lines” at the right of the figure</td><td class="k"></td></tr>
 <tr><th scope="row">Close, clear</th><td colspan="2">“Close” at the facts</td><td class="k"><kbd>Esc</kbd></td></tr>
 </tbody></table><button type="button" class="helpmore" aria-expanded="false" aria-controls="nav-help-rest">More: views, layers, finding a part</button><p>The figure turns around what is in the middle of the view.<span class="m"> On a trackpad, scroll with two fingers or pinch to zoom.</span><span class="k"> The arrow keys work after you drag the figure or click beside it.</span></p>`;
 

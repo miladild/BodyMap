@@ -6,11 +6,12 @@ import type { CardData } from './muscle/panel';
 import type { LineId, Part } from './types';
 
 export type DepthKey = 's' | 'd'; export type Sex = 'm' | 'f'; export type CamName = 'front' | 'back' | 'left' | 'right' | 'q';
+export type Layer = 'lines' | 'nerve' | 'fas' | 'bone' | 'mus'; // the words at the right edge of the figure (src/ui/rail.ts)
 export interface Pose { target: Vector3; pos: Vector3 }
 
 export interface AppState {
   peel: number; ghostRemoved: boolean; labels: boolean; hidden: Set<number>; solo: Set<number>; autoPeeled: boolean; sex: Sex; m: number; depth: DepthKey;
-  sel: LineId[]; primary: LineId | null; step: number; playing: boolean; layers: Record<'sup' | 'deep' | 'fas' | 'bone', boolean>;
+  sel: LineId[]; primary: LineId | null; step: number; playing: boolean; layers: Record<Layer, boolean>; // layers: what the reader has switched on; what is drawn may differ, see showMapState() in main.ts
   hover: number; found: Set<number>; hot: Set<number>; // hot: muscles lit while an entry of a list is hovered or focused
   spin: boolean;
   train: TrainState | null; // exercise shown on the figure; it goes before the selected lines, which come back when it ends

@@ -15,7 +15,7 @@ export interface PartMeta {
   nv: number; nf: number; i32: boolean;    // vertex count, triangle count, 32-bit indices
   b: Bounds; bf: Bounds; ax: Vec3;         // male bounds, female bounds, principal axis
 }
-export type PartState = 'solid' | 'ghost' | 'hidden' | 'rghost' | 'rhidden';
+export type PartState = 'solid' | 'ghost' | 'hidden' | 'rghost' | 'rhidden' | 'off'; // off: its layer is switched off
 // Part of a merged pack plus what is attached at runtime. Fields are only valid after the step that sets them.
 export interface Part extends PartMeta {
   // loadBody (src/mesh); the arrays are views into the merged ones: read only

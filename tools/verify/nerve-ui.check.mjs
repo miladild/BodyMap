@@ -157,7 +157,7 @@ async function inTheApp({ N, eq, step, clean, named, bad, files }) {
   } });
   const { S } = app, { $, all, click, type, key, document } = ui, bar = () => $('.nvbar'), solid = () => [...app.rows().values()].flatMap((r) => r.parts).filter((p) => p._st === 'solid').map((p) => p.row), title = () => $('#nv-body .nvpage h2').textContent;
   await settle(100);
-  step('a link opens a nerve', () => { eq('page and figure', [$('#tab-nerves').hidden, title(), S.nerve?.key, bar().hidden, address.hash], [false, 'Axillary nerve', 'nerve axillary', false, '#nerve=axillary']); eq('only its muscles are solid', [...new Set(solid())].sort(), N.musclesOf('axillary').sort()); eq('the tick box says so', $('#ly-nerve').checked, true); });
+  step('a link opens a nerve', () => { eq('page and figure', [$('#tab-nerves').hidden, title(), S.nerve?.key, bar().hidden, address.hash], [false, 'Axillary nerve', 'nerve axillary', false, '#nerve=axillary']); eq('only its muscles are solid', [...new Set(solid())].sort(), N.musclesOf('axillary').sort()); eq('the word at the figure says so', $('#ly-nerve').getAttribute('aria-pressed'), 'true'); });
   step('every nerve', () => {
     click('#nv-body .tnav button'); eq('the group of the nerve is open, the others are not', all('#nv-body .fold ul').filter((x) => !x.hidden).map((x) => !!$('[data-nerve=axillary]', x)), [true]); click('#nv-body .mvall'); const ids = all('#nv-body .trow').map((b) => b.dataset.nerve); eq('listed', ids.length, N.nerveIds().length);
     for (const id of ids) {
@@ -192,7 +192,7 @@ async function inTheApp({ N, eq, step, clean, named, bad, files }) {
     click('#nv-body .trow[data-nerve=axillary]'); eq('a nerve lights all its branches', count().chosen >= 6 && count().way > 0, true); key('Escape', $('#gl')); click('#nv-body .tnav button');
   });
   step('all nerves, and back', () => {
-    const tick = $('#ly-nerve'); tick.checked = true; tick.dispatchEvent(ui.fakeEvent('change')); eq('all, over what is there', [S.nerve.ids, S.nerve.over, bar().hidden], [null, true, false]); click('#t-lines'); click(all('#lines .pick')[1]); eq('a line keeps them', S.nerve?.ids, null);
-    tick.checked = false; tick.dispatchEvent(ui.fakeEvent('change')); eq('off', S.nerve, null); click('#t-nerves'); type('#nv-find', ''); click('#nv-body .trow[data-nerve=ulnar]'); click('#nv-body .fav'); click('#t-lines'); click(all('#lines .pick')[2]); click('#h-back'); eq('Back', [title(), address.hash, S.nerve?.key], ['Ulnar nerve', '#nerve=ulnar', 'nerve ulnar']);
+    click('#ly-nerve'); eq('all, over what is there', [S.nerve.ids, S.nerve.over, bar().hidden], [null, true, false]); click('#t-lines'); click(all('#lines .pick')[1]); eq('a line keeps them', S.nerve?.ids, null);
+    click('#ly-nerve'); eq('off', S.nerve, null); click('#t-nerves'); type('#nv-find', ''); click('#nv-body .trow[data-nerve=ulnar]'); click('#nv-body .fav'); click('#t-lines'); click(all('#lines .pick')[2]); click('#h-back'); eq('Back', [title(), address.hash, S.nerve?.key], ['Ulnar nerve', '#nerve=ulnar', 'nerve ulnar']);
   });
 }

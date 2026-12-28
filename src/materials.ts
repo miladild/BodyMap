@@ -11,6 +11,11 @@ float vnoise(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
 float hash1(float n){ return fract(sin(n*12.9898)*43758.5453); }
 `;
 
+/** A number from 0 to 1 for every pixel, evenly spread among neighbours: what comes or goes dissolves by it. */
+export const GRAIN = /* glsl */`
+float grain(vec2 at) { return fract(52.9829189*fract(dot(at, vec2(0.06711056, 0.00583715)))); }
+`;
+
 // Shared uniforms for body materials. The conditions that hide a part in a vertex shader below are repeated in render/ranges.ts.
 export function makeShared(stateTex: THREE.DataTexture, tintTex: THREE.DataTexture): SharedUniforms {
   return {
@@ -96,9 +101,10 @@ varying vec3 vObj; varying vec4 vFib; varying vec4 vTis; varying vec4 vSt; varyi
       .replace('#include <common>', `#include <common>
 uniform float uPass; uniform float uGhostA; uniform float uHL; uniform float uFocus; uniform vec2 uCalm; uniform highp sampler3D uTissue; uniform mat3 normalMatrix;
 varying vec3 vObj; varying vec4 vFib; varying vec4 vTis; varying vec4 vSt; varying vec4 vTn; varying float vPid; varying vec4 vPe;
-${GLSL_NOISE}${RELIEF}${isBone ? '' : STRANDS}
+${GLSL_NOISE}${GRAIN}${RELIEF}${isBone ? '' : STRANDS}
 float gRough; float gTend; float gGrain; vec3 gBump;`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (uPass < 0.5 && vPe.g > 0.02 && grain(gl_FragCoord.xy) < vPe.g) discard; // a layer that is switched on or off
 gNear = uPass > 0.5 ? vec2(1.0) : contact(vViewPosition.z); if (gHidden) discard;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
 {
@@ -207,12 +213,12 @@ export function facingMaterial(shared: SharedUniforms) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-attribute float aPart; attribute vec4 aTis; varying float vRim; uniform sampler2D uState; uniform sampler2D uTint;`)
+attribute float aPart; attribute vec4 aTis; varying float vRim; varying float vGone; uniform sampler2D uState; uniform sampler2D uTint;`)
       .replace('#include <project_vertex>', `vec4 pe = texelFetch(uState, ivec2(int(aPart) % 1024, 1), 0), st = texelFetch(uState, ivec2(int(aPart) % 1024, 0), 0);
   transformed += (texelFetch(uTint, ivec2(int(aPart) % 1024, 1), 0).rgb * 2.0 - 1.0) * pe.r * 0.018;
 #include <project_vertex>
-  vRim = aTis.w; if (st.b < 0.5 || st.g > 0.5) gl_Position = vec4(4.0,4.0,4.0,1.0);`);
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vRim;\nvoid main() {\n\tif (vRim > 0.55) discard; // the frayed edge of a sheet, as in MUSCLE');
+  vRim = aTis.w; vGone = pe.g; if (st.b < 0.5 || st.g > 0.5) gl_Position = vec4(4.0,4.0,4.0,1.0);`);
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying float vRim; varying float vGone;${GRAIN}void main() {\n\tif (vRim > 0.55) discard; // the frayed edge of a sheet, as in MUSCLE\n\tif (vGone > 0.02 && grain(gl_FragCoord.xy) < vGone) discard; // as the body itself`);
     addMorph(sh, shared);
   };
   mat.customProgramCacheKey = () => 'facing';

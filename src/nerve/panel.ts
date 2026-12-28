@@ -13,7 +13,7 @@ import { showFacts, toHeading } from '../ui/layout';
 import { scroller } from '../ui/places';
 
 /** What is drawn of the nerves. ids: these bright, null = all alike; the layer (render.ts) lights their way to the spinal cord by itself. over: over what is on the figure now; otherwise on their own, with the muscles lit and the rest faded. to: only the branches to these muscles, with what leads there; without it the whole nerves. */
-export interface NerveView { key: string; title: string; ids: readonly string[] | null; muscles: readonly string[]; over: boolean; to?: readonly string[] }
+export interface NerveView { key: string; title: string; ids: readonly string[] | null; muscles: readonly string[]; over: boolean; to?: readonly string[]; layer?: true } // layer: the whole network as one of the layers of the figure, over everything and until it is switched off; not a page that Back leads to
 export interface NerveFigure {
   show(v: NerveView | null): void;                  // draws them, or takes them away; calls sync()
   shown(): NerveView | null;
@@ -85,11 +85,12 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
 
   /** Each nerve with its way to the spinal cord. */
   const viewOf = (id: string): NerveView => ({ key: 'nerve ' + id, title: nameOf(id), ids: withBranches(id), muscles: musclesOf(id), over: false });
-  const press = (b: HTMLElement) => b.setAttribute('aria-pressed', String(figure.shown()?.key === b.dataset.nv));
+  const drawn = (key?: string) => { const v = figure.shown(); return !!v && v.key === key && !v.layer; };
+  const press = (b: HTMLElement) => b.setAttribute('aria-pressed', String(drawn(b.dataset.nv)));
   /** A button that draws nerves over what is on the figure, and takes them away again. */
   function drawButton(cls: string, label: string, view: NerveView, before?: () => void, after?: () => void) {
     const b = btn(cls, () => {
-      if (figure.shown()?.key === view.key) { figure.show(null); api.announce('Nerves taken off the figure'); return; }
+      if (drawn(view.key)) { figure.show(null); api.announce('Nerves taken off the figure'); return; }
       before?.(); figure.show(view); after?.(); hooks.showStage(); api.announce(`${view.title} drawn on the figure, as schematic courses`);
     }, label);
     b.dataset.nv = view.key; press(b); return b;

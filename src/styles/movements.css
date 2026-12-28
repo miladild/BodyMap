@@ -162,7 +162,7 @@ body:has(.card.on) .viewport:has(.cmpbar:not([hidden])) .nvbar{display:flex;top:
 @media (max-width:1079.98px){ .trainbar{left:var(--side);right:auto;flex-direction:column;align-items:flex-start;gap:0;max-width:calc(50% - 90px);padding:4px 8px 0} .trainbar b{white-space:normal} .trainbar .x{text-align:left;margin-left:-4px} #mv-body h2{font-size:36px} #mv-body h2.two{font-size:30px} }
 /* the whole nerve network over a movement: its bar goes under the other one. Without room for both, one bar has the buttons of both */
 @media (max-width:1079.98px){ .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:150px} .bigtext .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{display:none} .bigtext .trainbar .nvoff:not([hidden]){display:block} }
-/* where "Key and layers" has the right corner at the top (layout.css: a tablet held across) the bar stands left of it,
+/* where "Key" has the right corner at the top (layout.css: a tablet held across) the bar stands left of it,
    narrow, one thing under the other, because the head of the figure begins next to it; while a chain is walked the caption names the station, and the steps take the place of the name */
 @media (min-width:900px) and (max-width:1079.98px) and (orientation:landscape) and (min-height:500.02px){
   .trainbar{left:8px;top:8px;max-width:140px;font-size:16px;line-height:1.25}

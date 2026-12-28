@@ -48,4 +48,4 @@ input[type=checkbox]{width:calc(18px*var(--ts));height:calc(18px*var(--ts));flex
 @media (pointer:coarse),(max-width:699.98px){
   .frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip{min-height:44px;min-width:44px}
 }
-@media (prefers-reduced-motion:reduce){ *,::before,::after{transition:none!important} }
+.still *,.still ::before,.still ::after{transition:none!important} /* while the figure does not glide either (reduceMotion in viewer.ts, set by main.ts) */

@@ -1,5 +1,5 @@
 /* Area e: how the figure is seen and drawn. The words under the feet, the key, zoom and body map (src/ui/view-controls.ts, src/nav/), the caption over the figure. */
-.seg,.nav-seg,.ticks{display:flex;flex-wrap:wrap;gap:0 14px}
+.seg,.nav-seg{display:flex;flex-wrap:wrap;gap:0 14px}
 :is(.seg,.nav-seg) button{min-height:30px;color:var(--text);border-bottom:2px solid transparent}
 @media (hover:hover){ :is(.seg,.nav-seg) button:hover:not(:disabled,[aria-disabled=true]){color:var(--bright);border-bottom-color:var(--under)} }
 :is(.seg button[aria-pressed=true],.nav-seg button[aria-expanded=true]){color:var(--bright);border-bottom-color:var(--bright)}
@@ -19,7 +19,6 @@
 .krow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:0 12px;align-items:baseline}
 .ctl-label{color:var(--quiet)}
 .key :is(.seg,.nav-seg) button{min-height:28px;text-align:left}
-.ticks label{display:flex;align-items:center;gap:8px;min-height:28px;color:var(--bright)}
 .key #peel{gap:0 4px}
 .key #peel button{min-width:24px;text-align:center}
 #peel :is(#peel-prev,#peel-next){font-size:20px;line-height:1}
@@ -46,7 +45,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
 @media (hover:hover){ .keyopen:hover{background:var(--lift);border-color:var(--bright)} }
 
 /* zoom at the figure: for a pen, a mouse without a wheel and a hand that cannot pinch */
-.zoom{position:absolute;z-index:4;right:var(--side);top:20px;display:grid;border:1px solid var(--line);background:var(--ground)}
+.zoom{position:absolute;z-index:4;right:var(--side);top:var(--zoom);display:grid;border:1px solid var(--line);background:var(--ground)}
 .zoom button{width:46px;height:46px;font-size:28px;line-height:1}
 .zoom button+button{border-top:1px solid var(--line)}
 @media (hover:hover){ .zoom button:hover{background:var(--lift)} }
@@ -100,7 +99,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
 .caption b{margin-right:6px;color:var(--lc)}
 .caption em{margin-left:6px;font-style:normal;color:var(--bright)}
 @media (pointer:coarse),(max-width:699.98px){
-  :is(.seg,.nav-seg) button,.key :is(.seg,.nav-seg) button,.key #peel button,.ticks label,.nav-turn,.keyx,.keymore{min-width:44px;min-height:44px}
+  :is(.seg,.nav-seg) button,.key :is(.seg,.nav-seg) button,.key #peel button,.nav-turn,.keyx,.keymore{min-width:44px;min-height:44px}
   .krow:has(#peel){grid-template-columns:minmax(0,1fr)} /* seven buttons for a finger need the whole line */
   .key #peel{flex-wrap:nowrap;gap:0 2px}
   .key #peel button{flex:0 1 44px;min-width:28px} /* seven in one line, also on 320 px */

@@ -4,7 +4,7 @@ import type { Part, Vec3 } from '../types';
 import { reduceMotion } from '../viewer';
 import type { Spot } from './classify';
 import { clearDistance, NEAR_ORBIT, Swing } from './clearance';
-import { createFingers } from './fingers';
+import { createFingers, SLOP } from './fingers';
 import { ViewHistory } from './history';
 import { createMap } from './map';
 import { axes, azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, wholeFrom, zoomAbout, type Pose, type Preset } from './pivot';
@@ -81,7 +81,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
 
   /* ---- fingers and pens (fingers.ts). OrbitControls never sees them: it cannot tell a palm from a finger and loses count when a touch is cancelled ---- */
   const SPIN = controls.autoRotateSpeed, BUTTON = 'button, a, input, select';
-  let parked: PointerEvent | null = null, opening = 0, open: (() => void) | null = null; // parked: a finger on a button over the figure, which only counts once a second one comes; open: what a tap opens unless a second one follows
+  let parked: PointerEvent | null = null, opening = 0, open: (() => void) | null = null; // parked: a finger on a button over the figure, which only counts once it moves on or a second one comes; open: what a tap opens unless a second one follows
   function hold(on: boolean) { held = on; controls.autoRotateSpeed = on ? 0 : SPIN; }
   function openNow() { clearTimeout(opening); const f = open; open = null; f?.(); }
   function shift(p: Pose, dx: number, dy: number): Pose { // the figure goes with the fingers: at the depth of the pivot a pixel is a pixel
@@ -90,7 +90,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
   /** The point at the depth of the pivot that is seen at a place of the picture. */
   function atPivot(p: Pose, cx: number, cy: number): Vec3 { const d = rayAt(p, cx, cy), f = forward(p), t = distance(p) / d.reduce((s, v, i) => s + v * f[i], 0); return p.eye.map((v, i) => v + d[i] * t) as Vec3; }
   const scaled = (p: Pose, cx: number, cy: number, by: number) => zoomAbout(p, atPivot(p, cx, cy), by, controls.minDistance, controls.maxDistance);
-  let from = [0, 0], aimed = false; // from: where a one-finger zoom began; aimed: the first finger came down on the figure or a name, not on a note over them
+  let from = [0, 0], aimed = false, slid = false; // slid: a finger went from a button to the figure, so the button was not pressed; from: where a one-finger zoom began; aimed: the first finger came down on the figure or a name, not on a note over them
   const fingers = createFingers<PointerEvent>({
     touched() { zoomLeft = 0; if (V.flying()) takeOver(); hold(true); own = true; hand?.touched(); },
     begin(drag, x, y) { controls.dampingFactor = 0.32; if (drag === 'turn') { if (dirty) repivot(); } else { from = [x, y]; aim(x, y); loose(); } },
@@ -113,7 +113,13 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
     if (fingers.count === 1) aimed = on === canvas || !!on.closest('.lb');
     if (fingers.second) { clearTimeout(opening); open = null; } else openNow();
   }
-  view.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') fingers.move(e); }, { capture: true, passive: true });
+  /** The finger on a button moves: it means the figure, or the sheet of a phone, and not the button. */
+  function unpark(e: PointerEvent) {
+    const p = parked; if (!p || p.pointerId !== e.pointerId || steady || Math.hypot(e.clientX - p.clientX, e.clientY - p.clientY) <= SLOP[p.pointerType === 'pen' ? 'pen' : 'touch']) return;
+    parked = null; letGo(); if (!fingers.down(p)) return; slid = true; aimed = false; try { canvas.setPointerCapture(p.pointerId); } catch { /* it has just been lifted */ }
+  }
+  window.addEventListener('pointerdown', () => { slid = false; }, true); window.addEventListener('click', e => { if (slid && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
+  view.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') return; unpark(e); fingers.move(e); }, { capture: true, passive: true });
   view.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') fingers.up(e); }, true);
   for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, e => { if ((e as PointerEvent).pointerId === parked?.pointerId) parked = null; }, true);
   view.addEventListener('pointercancel', e => fingers.cancel(e), true);

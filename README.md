@@ -2,7 +2,7 @@
 
 An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers' *Anatomy Trains* model. It runs as a Windows desktop app (.NET MAUI), a Blazor web app and a plain static site. All three show the same three.js page from `src/`.
 
-- **Fascia connection map:** the figure opens with all 11 myofascial lines drawn over the muscles, each in its own colour, dashes and marks, with a mark at every station. The lines that can be seen from where you look are named beside the figure; point at a name and the others step back. **Fascia map** in the key hides it, and brings it back from any muscle, nerve or movement.
+- **Fascia connection map:** the figure opens with all 11 myofascial lines drawn over the muscles, each in its own colour, dashes and marks, with a mark at every station. The lines that can be seen from where you look are named beside the figure; point at a name and the others step back. **Lines** at the right of the figure hides it, and brings it back from any muscle, nerve or movement.
 - **Fascial lines:** select one line and see it run through its muscles, with stations, how well studies support it and a play-through.
 - **Muscles:** browse, isolate or centre any of 207 muscles. **How to train it** (**About it** where nothing trains it) opens a guide with attachments, nerve, actions, training, stretching and fascial neighbours.
 - **Nerves:** 54 nerves, plexuses and parts of the cord, drawn through the muscles and fascia they belong to. From a nerve you see its muscles, its way to the spinal cord and the fascial lines of those muscles; from a muscle, a line or a movement you see its nerves, lit together on the figure, each only as far as it leads to those muscles. **Show the whole network** under Nerves shows all of them from head to foot; choose a muscle there, and its way to the spinal cord lights up. The courses are schematic: the model has no nerves.
@@ -10,6 +10,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 - **Movements:** 113 exercises and stretches in one place. Pick one from the list, which folds by kind of movement, or search for “chest press” or “straighten arm”: its page says how to do it and which muscles work, and lights them up on the figure. Sections under that open to show which joints move, where its muscles sit on a fascial line, which of them touch and share a bone, their nerves and the related studies. Step along the line on the figure, or open any muscle to see the layers around it. Every line lists what loads it, what lengthens it and what research shows.
 - **My session:** put movements together and see which muscles and lines the atlas lists for them, which movement patterns are missing and what would add the most. It counts lists; it does not measure volume or effort. A session opened from a link shows its set on the figure at once. Tap a line to draw it over the set on the figure. The set stays in the browser, unless you share it with **Copy link**.
 - **Learn:** tour a line station by station, with the muscles there, exercises for them and how sure the evidence is, or take a short quiz on the figure.
+- **Layers:** lines, nerves, fascia, bones and muscles, each switched on and off with one word at the right of the figure; on a phone “Layers” opens them.
 - **Dissection:** peel the muscles off in four layers (L1 superficial → L4 deepest → bones), and morph between male and female forms.
 
 ![Opening view of the first version](docs/screenshots/opening-v2.png)
@@ -28,7 +29,8 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 | Previous view | “Previous” in the key | “Previous” in the key | Backspace |
 | What you looked at before | Back and Forward at the top, side buttons | Back and Forward at the top; on a phone the words at the left of the sheet, or Back of the phone | Alt + `←` `→` |
 | Front, behind, left, right, three-quarter | words under the feet | words under the feet | `1` to `5` |
-| Peel layers | “Layers off” in the key | “Layers off” in the key | `[` `]` |
+| Show or hide a layer | its name at the right of the figure | “Layers”, then its name | |
+| Peel layers | “Deeper” at the right of the figure | “Layers”, then “Deeper” | `[` `]` |
 
 The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app; on a phone Help is in the menu. **Colours now** at the top of the key says what the colours of the figure mean at the moment; on a tablet the same words stand on the figure while a part is selected. **Smooth** (“Motion” in the key, under “More settings”) decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
 
@@ -155,6 +157,7 @@ The shapes of the muscles and bones are those of BodyParts3D, apart from four si
 - **Colours and wetness** are painted by the shaders.
 - **Soft shadows**: every vertex stores which directions around it are open, so no shadow map is drawn. A deep muscle is shaded as it looks once the layers over it are peeled off. The scalp is lit as fully open, so that tears left in its sheets do not look like black holes.
 - **Shade in narrow places** (`src/render/contact.ts`): before each frame the solid parts are drawn once more at half the resolution, and from their depth comes the fine shade where two muscles meet or a jaw covers the neck. The same depth tells which points are covered by something nearer, and their costly shading is skipped. Phones, small computers and a GPU that cannot keep up leave it out.
+- **Layers that come and go** dissolve pixel by pixel for a fifth of a second. That is an effect on the screen and says nothing about the tissue.
 - **Rounder outlines**: extra triangles on curved edges, used only for parts that are close to the camera. Phones and small computers leave them out.
 
 The packs, and everything measured on them (lines, layers, attachments), do not change: `mesh/detail` only makes a copy to draw.

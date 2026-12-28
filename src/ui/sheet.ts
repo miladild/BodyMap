@@ -21,7 +21,8 @@ export interface SheetHooks {
   clear(): void;                                            // the whole figure, with nothing chosen
   shutKey(): void;
   cover(right: number, bottom: number, ms: number): void;   // px of the figure that the sheet covers from now on
-  moved(): void;                                            // it goes to another position: what was sent to the middle of the free part goes there again
+  moved(from?: At): void;                                   // it goes to another position: what was sent to the middle of the free part goes there again
+  over(): boolean;                                          // something has been opened over the figure, which a step back closes first
   rested(): void;                                           // it has come there
 }
 export interface Sheet {
@@ -66,16 +67,16 @@ export function createSheet(hooks: SheetHooks): Sheet {
     else hooks.cover(0, Math.min(size[at], size.half, size.full - 120), ms);
   }
   function lift() { clearTimeout(timer); if (el.classList.contains('moving')) return; el.classList.add('moving'); el.style.height = `${size.full}px`; draw(size[at]); }
-  function rest() { clearTimeout(timer); el.classList.remove('moving'); el.style.transition = el.style.transform = ''; tall = size[at]; el.style.height = `${tall}px`; el.dataset.at = at; hooks.rested(); }
+  function rest() { clearTimeout(timer); el.classList.remove('moving'); el.style.transition = el.style.transform = ''; tall = size[at]; el.style.height = `${tall}px`; el.dataset.at = at; ways(); hooks.rested(); }
   function to(next: At, jump = false) {
     if (next === 'full' && size.half === size.full) next = 'half';
-    const moves = next !== at || el.classList.contains('moving'); at = next; if (next !== 'low') { byHand = false; learned(); }
+    const from = at, moves = next !== at || el.classList.contains('moving'); at = next; if (next !== 'low') { byHand = false; learned(); }
     if (next === 'low' && body.contains(document.activeElement)) focus(grip);
     body.inert = next === 'low'; const ms = jump || reduceMotion ? 0 : MS;
     if (!ms || !moves) rest();
     else { lift(); void el.offsetHeight; el.style.transition = `transform ${ms}ms cubic-bezier(.2,.8,.2,1)`; draw(size[next]); timer = window.setTimeout(rest, ms + 40); }
     root.style.setProperty('--cover', `${size.lying ? 0 : Math.min(size[next], size.half)}px`); root.style.setProperty('--beside', `${size.lying && next !== 'low' ? el.offsetWidth : 0}px`);
-    cover(ms); sync(); if (moves) hooks.moved(); guard();
+    cover(ms); sync(); if (moves) hooks.moved(from); guard();
   }
   function learned() { if (!hint) return; hint = false; try { localStorage.setItem(SEEN, '1'); } catch { /* no storage */ } }
   function putAway() { byHand = hooks.lit(); to('low'); }
@@ -111,17 +112,21 @@ export function createSheet(hooks: SheetHooks): Sheet {
   // Chrome goes on in thought after a quick swipe, although nothing scrolls here, and swallows the next tap: what is prevented leaves no such swing
   for (const e of [head, $('#viewport')]) e.addEventListener('touchmove', t => { if (on && t.cancelable) t.preventDefault(); }, { passive: false });
 
-  // In the page: pulled down from its very top the sheet goes along, otherwise the page scrolls. The browser asks only at the first move of a touch
+  // In the page: pulled down from its very top the sheet goes along, otherwise the page scrolls. Now and then Chrome sends touches that cannot be prevented, and would begin to
+  // scroll where there is nothing to scroll: so it is told beforehand which way it may (sheet.css)
+  const fixed = () => box.scrollHeight <= box.clientHeight + 1;
+  function ways() { const now = fixed() ? 'none' : box.scrollTop <= 0 ? 'down' : ''; if (box.dataset.scrolls !== now) box.dataset.scrolls = now; } // down: only what lies further down can be scrolled to
+  box.addEventListener('scroll', ways, { passive: true }); const grown = new ResizeObserver(ways); for (const e of [box, ...(box.children ?? [])]) grown.observe(e);
   let touch: { id: number; x: number; y: number; t: number } | null = null;
   const atTop = (e: Element | null) => { for (; e && e !== body; e = e.parentElement) if (e.scrollTop > 0) return false; return true; };
-  body.addEventListener('touchstart', e => { touch = on && e.touches.length === 1 ? { id: e.touches[0].identifier, x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null; if (!touch && pull?.id === -1) release(e.timeStamp); }, { passive: true });
+  body.addEventListener('touchstart', e => { ways(); touch = on && e.touches.length === 1 ? { id: e.touches[0].identifier, x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null; if (!touch && pull?.id === -1) release(e.timeStamp); }, { passive: true });
   const drawn = (e: TouchEvent) => {
     const t = touch && [...e.changedTouches].find(f => f.identifier === touch!.id); if (!t || !touch) return;
     if (pull?.id !== -1) {
       const dx = t.clientX - touch.x, dy = t.clientY - touch.y; if (!dx && !dy) return;
-      const down = dy > Math.abs(dx) && atTop(e.target as Element), rise = -dy > Math.abs(dx) && at === 'half' && size.full > size.half && box.scrollHeight <= box.clientHeight + 1; // nothing to scroll: up as well
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < SLOP) { if (down && e.cancelable && e.type === 'touchmove') e.preventDefault(); return; } // still a tap; the browser must not begin to scroll
-      if (!e.cancelable || pull || !down && !rise) { touch = null; return; } begin(-1, touch.y, touch.t, true);
+      const down = dy > Math.abs(dx) && atTop(e.target as Element), rise = -dy > Math.abs(dx) && at === 'half' && size.full > size.half && fixed(); // nothing to scroll: up as well
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < SLOP) { if ((down || rise) && e.cancelable && e.type === 'touchmove') e.preventDefault(); return; } // still a tap; the browser must not begin to scroll
+      if (pull || !down && !rise) { touch = null; return; } begin(-1, touch.y, touch.t, true);
     }
     if (e.cancelable) e.preventDefault(); follow(t.clientY, e.timeStamp);
   };
@@ -154,7 +159,7 @@ export function createSheet(hooks: SheetHooks): Sheet {
     sync(); return true;
   }
   function sync() {
-    const say = (e: HTMLElement, text: string) => { if (e.textContent !== text) e.textContent = text; }, title = page === 'menu' ? 'Menu' : page === 'key' ? 'Key and layers' : hooks.title(), low = at === 'low';
+    const say = (e: HTMLElement, text: string) => { if (e.textContent !== text) e.textContent = text; }, title = page === 'menu' ? 'Menu' : page === 'key' ? 'Key' : hooks.title(), low = at === 'low';
     say(name, low && hint && page === 'menu' ? 'Swipe up for the menu' : title); say(does, low ? ': open' : at === 'half' && size.full > size.half ? ': make it taller' : ': put it away'); grip.setAttribute('aria-expanded', String(!low));
     up.hidden = low || page === 'menu'; if (!up.hidden) say(up, `‹ ${page === 'place' && hooks.paged() ? hooks.before() ?? 'List' : 'Menu'}`);
     shut.hidden = low && !hooks.lit(); guard();
@@ -163,7 +168,7 @@ export function createSheet(hooks: SheetHooks): Sheet {
   /* ---- the back gesture of a phone in a browser. In the Android app the page is asked with `bodymap:back` (src/ui/layout.ts) ---- */
   type Watcher = EventTarget & { destroy(): void }; const Watch = (window as unknown as { CloseWatcher?: new () => Watcher }).CloseWatcher; let watcher: Watcher | null = null;
   function guard() {
-    if (!Watch || 'goBack' in window) return; const need = on && (at !== 'low' || hooks.lit());
+    if (!Watch || 'goBack' in window) return; const need = on && (at !== 'low' || hooks.lit() || hooks.over());
     if (!need) { watcher?.destroy(); watcher = null; } else if (!watcher) { watcher = new Watch(); watcher.addEventListener('close', () => { watcher = null; document.dispatchEvent(new CustomEvent('bodymap:back', { cancelable: true, detail: {} })); guard(); }); }
   }
 

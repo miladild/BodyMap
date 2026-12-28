@@ -6,7 +6,7 @@
 import { reduceMotion } from '../viewer';
 
 export type Rect = [x0: number, y0: number, x1: number, y1: number];
-export interface Covers { W: number; H: number; rects: Rect[]; middle?: [x: number, y: number] } // size of the canvas, what lies over it, in its pixels, and the middle of what is free where that is not its own
+export interface Covers { W: number; H: number; rects: Rect[]; middle?: [x: number, y: number]; over?: Rect } // size of the canvas, what lies over it, in its pixels, and the middle of what is free where that is not its own; over: what has been opened over the picture for a moment. Names do not move away from it, those under it are left out
 export type Mode = 'wide' | 'mid' | 'phone';
 
 const is = (q: string) => window.matchMedia(q).matches;
@@ -16,6 +16,8 @@ export const isWide = () => is('(min-width:1080px)');
 export const isNarrow = () => is('(max-width:1079.98px)');
 /** Upright or on its side: menu and facts are a sheet over the figure. */
 export const PHONE = '(max-width:699.98px),(max-width:1079.98px) and (max-height:500px)', isPhone = () => is(PHONE);
+/** Little room at the figure: the layers fold into one word (src/ui/rail.ts). Also a tablet or window that is too low for them. The widths stand in src/styles/rail.css as well: change both. */
+export const FOLDS = `${PHONE},(max-width:899.98px) and (max-height:889.98px),(max-width:1079.98px) and (max-height:579.98px)`, folds = () => is(FOLDS);
 /** The picture is so narrow that only short names fit beside the figure: a phone, and a tablet held across (names.css). */
 export const isTight = () => isPhone() || is('(min-width:900px) and (max-width:1079.98px) and (orientation:landscape)');
 /** What the rest of the page needs of the sheet of a phone. On other layouts it is not on. */
@@ -29,20 +31,20 @@ export const mode = (): Mode => isPhone() ? 'phone' : isNarrow() ? 'mid' : 'wide
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
 
 /** What may lie over the figure. Names keep clear of it. On a narrow page the facts and the foot scroll away behind the stage and cover nothing; the sheet of a phone comes on top of these. */
-const COVERS = '.card, .panel, .key, .keyopen, .zoom, .camrow, .foot, .trainbar, .legend, .welcome, .caption';
+const COVERS = '.card, .panel, .key, .keyopen, .zoom, .camrow, .foot, .trainbar, .legend, .welcome, .caption, .railfold, .railrows';
 
 /** Reads the covers once, and again when one of them changes its size: reading in every frame would lay out the page. */
 export function createCovers(canvas: HTMLElement, changed: () => void) {
-  let now: Covers | null = null;
+  let now: Covers | null = null; const words = $('#rail-rows');
   function get(): Covers {
-    if (now) return now; const r = canvas.getBoundingClientRect(), rects: Rect[] = [], narrow = isNarrow();
+    if (now) return now; const r = canvas.getBoundingClientRect(), rects: Rect[] = [], narrow = isNarrow(); let over: Rect | undefined;
     if (!narrow) { const b = $('#facts').getBoundingClientRect(); if (b.width) rects.push([0, 0, b.right - r.left + 4, r.height]); } // the ground of the column, from top to bottom (layout.css)
-    document.querySelectorAll<HTMLElement>(COVERS).forEach(e => { if (narrow && !e.closest('.stage')) return; const b = e.getBoundingClientRect(); if (b.width) rects.push([b.left - r.left - 4, b.top - r.top - 4, b.right - r.left + 4, b.bottom - r.top + 4]); });
+    document.querySelectorAll<HTMLElement>(COVERS).forEach(e => { if (narrow && !e.closest('.stage')) return; const b = e.getBoundingClientRect(), at: Rect = [b.left - r.left - 4, b.top - r.top - 4, b.right - r.left + 4, b.bottom - r.top + 4]; if (!b.width) return; if (e !== words || !folds()) rects.push(at); else if (e.closest('.rail.open')) over = at; });
     if (onSheet()) {
       const s = $('#shead').getBoundingClientRect(), { right, bottom } = covered, { width: W, height: H } = r;
-      rects.push([s.left - r.left, s.width < W - 1 ? s.top - r.top : H - Math.max(bottom, s.height), W, H]); return now = { W, H, rects, middle: [(W - right) / 2, (H - bottom) / 2] };
+      rects.push([s.left - r.left, s.width < W - 1 ? s.top - r.top : H - Math.max(bottom, s.height), W, H]); return now = { W, H, rects, middle: [(W - right) / 2, (H - bottom) / 2], over };
     }
-    return now = { W: r.width, H: r.height, rects };
+    return now = { W: r.width, H: r.height, rects, over };
   }
   return { get, renew() { now = null; changed(); }, watch() { const ro = new ResizeObserver(() => { now = null; changed(); }); [canvas, ...document.querySelectorAll(COVERS)].forEach(e => ro.observe(e)); } };
 }

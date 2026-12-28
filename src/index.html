@@ -24,6 +24,7 @@
 @import "styles/session.css";
 @import "styles/learn.css";
 @import "styles/view.css";
+@import "styles/rail.css";
 @import "styles/layout.css";
 @import "styles/sheet.css";
 @import "styles/access.css";
@@ -67,6 +68,18 @@
       <div class="caption" id="caption" aria-hidden="true"></div>
       <ul class="legend" id="legend" aria-hidden="true"><li class="col sel">chosen</li><li class="col near">touches it</li><li class="col held">its bones</li></ul>
       <div class="welcome" id="welcome" role="note" hidden><p>The coloured lines are the fascial connections. <span class="tap">Tap</span><span class="click">Click</span> a part of the figure, or find it by name.</p><button type="button">Got it</button></div>
+      <!-- the layers of the figure: src/ui/rail.ts -->
+      <div class="rail" id="rail" role="group" aria-label="Layers of the figure">
+        <div class="railrows" id="rail-rows">
+          <button type="button" id="fmap" aria-pressed="true" title="The fascial lines"><span>Lines</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-nerve" aria-pressed="false" aria-label="Nerves, schematic" title="The nerves, as schematic courses"><span>Nerves</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-fas" aria-pressed="true" aria-label="Fascia sheets and tendons" title="Fascia sheets and tendons"><span>Fascia</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-bone" aria-pressed="true"><span>Bones</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-mus" aria-pressed="true"><span>Muscles</span><i aria-hidden="true"></i></button>
+          <button type="button" class="act" id="deeper" title="Take one layer of muscles off (])"><span>Deeper</span></button>
+        </div>
+        <button type="button" class="railfold" id="rail-fold" aria-expanded="false" aria-controls="rail-rows"><span>Layers</span></button>
+      </div>
     </div>
     <!-- how the figure is seen and drawn: src/ui/view-controls.ts -->
     <div class="camrow">
@@ -78,7 +91,7 @@
         <button type="button" data-cam="right" aria-pressed="false">Right</button>
       </div>
     </div>
-    <button type="button" class="keyopen" id="layers-btn" aria-expanded="false" aria-controls="lpop"><span>Key and</span> layers</button>
+    <button type="button" class="keyopen" id="layers-btn" aria-expanded="false" aria-controls="lpop">Key</button>
     <section class="key" id="lpop" aria-labelledby="key-h">
       <h2 id="key-h">Key: what is drawn</h2>
       <div class="controls">
@@ -91,7 +104,7 @@
             <li class="col all">each line has its own: see Lines</li>
           </ul>
         </div>
-        <div class="krow"><span class="ctl-label" id="lab-peel">Layers off</span>
+        <div class="krow"><span class="ctl-label" id="lab-peel">Muscles off</span>
           <div class="seg" id="peel" role="group" aria-labelledby="lab-peel">
             <button type="button" id="peel-prev" aria-label="Restore one layer" title="Restore one layer ([)">‹</button>
             <button type="button" data-peel="0" aria-pressed="true" aria-label="None: all muscles">None</button>
@@ -102,18 +115,8 @@
             <button type="button" id="peel-next" aria-label="Remove one more layer" title="Remove one more layer (])">›</button>
           </div>
         </div>
-        <div class="krow"><span class="ctl-label" id="lab-ghost">Layers that are off</span>
+        <div class="krow"><span class="ctl-label" id="lab-ghost">Muscles that are off</span>
           <div class="seg" role="group" aria-labelledby="lab-ghost"><button type="button" id="ghostrm" aria-pressed="true">Stay faintly visible</button></div>
-        </div>
-        <div class="krow"><span class="ctl-label" id="lab-lay">Drawn</span>
-          <div class="ticks" role="group" aria-labelledby="lab-lay">
-            <label><input type="checkbox" id="ly-fas" checked> Fascia sheets, tendons</label>
-            <label><input type="checkbox" id="ly-bone" checked> Bones</label>
-            <label><input type="checkbox" id="ly-nerve"> Nerves (schematic)</label>
-          </div>
-        </div>
-        <div class="krow"><span class="ctl-label" id="lab-map">Fascia map</span>
-          <div class="seg" role="group" aria-labelledby="lab-map"><button type="button" class="fmap" id="fmap" aria-pressed="true">All eleven lines</button></div>
         </div>
         <div class="krow"><span class="ctl-label" id="lab-sex">Figure</span>
           <div class="seg sex" role="group" aria-labelledby="lab-sex" title="The myofascial lines are the same in both sexes; only proportions and muscle bulk differ.">
