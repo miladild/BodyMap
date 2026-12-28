@@ -12,7 +12,6 @@ import { loadUnderlay, underlayUrl } from './underlay';
 
 const FOV = 16, FOV_DESK = 28;                     // long lens on the phone (degrees); the desktop lens is restored when phone mode ends
 const PITCH = 4 * Math.PI / 180;                   // the camera looks this far down
-const TILT = 30 * Math.PI / 180;                   // turning up or down at most this far from the pitch
 const FIGURE = 687 / 844, BODY = 1.654;            // the figure is 687 px tall on an 844 px screen, for a 1.654 m model
 const VISIBLE = BODY / FIGURE;                     // metres that the screen height shows at the rest distance
 const FEET = 92;                                   // px: the feet stand this far above the bottom of the screen (the card of step 2 and its margin)
@@ -26,6 +25,7 @@ export interface PhoneHooks {
   rest(on: boolean): void;
   applyAll(): void;
   canvasHeight(): number;
+  camRest?(): void;                                 // the phone camera (camera.ts) runs the rest view when it is there
 }
 
 export function createPhone(h: PhoneHooks) {
@@ -43,10 +43,11 @@ export function createPhone(h: PhoneHooks) {
   /** Shows the underlay while the body is on the phone and nothing is peeled; called by the frame and after every change of the figure. */
   function showUnder() { if (under && under.visible !== (on && S.peel === 0)) { under.visible = on && S.peel === 0; V.request(); } }
   V.frameHooks.push(() => { showUnder(); });
-  const desk = { fov: FOV_DESK, min: 0, max: 0, maxD: 0, damping: true };
+  const desk = { fov: FOV_DESK, maxD: 0, damping: true, zoomCursor: true };  // the polar limits are camera.ts's (it restores them when it is disposed)
 
   /** The rest view: front, pitched down, the figure in the upper part of the screen, its feet above the card. */
   function placeRest() {
+    if (h.camRest) { h.camRest(); return; }
     const H = h.canvasHeight() || 844, ty = (0.5 - FEET / H) * VISIBLE, d = VISIBLE / (2 * Math.tan(FOV * Math.PI / 360));
     V.cancelFlight(); cs.target.set(0, ty, 0);
     cam.position.set(0, ty + Math.sin(PITCH) * d, Math.cos(PITCH) * d); cs.update(); V.request();
@@ -64,16 +65,16 @@ export function createPhone(h: PhoneHooks) {
   }
   function enter() {
     on = true; document.documentElement.classList.add('phone3d');
-    desk.fov = cam.fov; desk.min = cs.minPolarAngle; desk.max = cs.maxPolarAngle; desk.maxD = cs.maxDistance; desk.damping = cs.enableDamping;
+    desk.fov = cam.fov; desk.maxD = cs.maxDistance; desk.damping = cs.enableDamping; desk.zoomCursor = cs.zoomToCursor; cs.zoomToCursor = false; // nav's zoom to the pointer would move the pivot (camera.ts)
     cam.fov = FOV; cam.updateProjectionMatrix();
-    cs.minPolarAngle = Math.PI / 2 + PITCH - TILT; cs.maxPolarAngle = Math.PI / 2 + PITCH + TILT; cs.maxDistance = TAKE;
+    cs.maxDistance = TAKE;
     cs.enableDamping = true; // the glide after a turn; reduced motion turns it off in the frame loop
     V.leave(0, 0); h.rest(true); dress(true); placeRest(); h.applyAll(); fix(); ensureUnder(); // no cover: the sheet's cover would shrink the picture, see main.ts cover()
   }
   function leave() {
     on = false; document.documentElement.classList.remove('phone3d');
     cam.fov = desk.fov; cam.updateProjectionMatrix();
-    cs.minPolarAngle = desk.min; cs.maxPolarAngle = desk.max; cs.maxDistance = desk.maxD; cs.enableDamping = desk.damping;
+    cs.maxDistance = desk.maxD; cs.enableDamping = desk.damping; cs.zoomToCursor = desk.zoomCursor;
     dress(false); V.leave(0, 0); h.rest(false); h.applyAll(); showUnder(); V.request();
   }
   /** Colours the lit parts: the tapped muscle solid, its twin on the other side pale, nothing else lit or ghosted. Called after every change of the app state and every step of an animation. */

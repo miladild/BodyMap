@@ -10,7 +10,7 @@ import { createMap } from './map';
 import { axes, azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, wholeFrom, zoomAbout, type Pose, type Preset } from './pivot';
 import { regionAt, regionName, regionView } from './regions';
 import { createWheel } from './wheel';
-import { freeArea, isNarrow } from '../ui/layout';
+import { freeArea, isNarrow, isPhone } from '../ui/layout';
 
 // Getting around the figure: zoom to the pointer, a pivot that follows what is in view, fingers and pens, double click, body map, view history, keys.
 export interface Nav {
@@ -36,7 +36,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
   // dirty: the view moved off its pivot; free: the view may have left the figure. Neither after a flight, whose target was chosen on purpose
   let dirty = false, free = false, held = false, zoomLeft = 0, anchor: Vec3 = [0, 0, 0], anchorAt = [0, 0], lastInput = -1e9, own = true, timer = 0, loosed = 0;
   let due = false, flightAt = -1e9, stepping = false; // due: the picture still moved when it was time to settle; stepping: the flight goes through the history
-  function repivot() { dirty = false; const p = pose(); apply(retarget(p, pivotDepth(api.parts(), api.morph(), p), controls.minDistance, controls.maxDistance)); }
+  function repivot() { dirty = false; if (isPhone()) return; const p = pose(); apply(retarget(p, pivotDepth(api.parts(), api.morph(), p), controls.minDistance, controls.maxDistance)); }
   function loose() { dirty = free = true; loosed = performance.now(); }
   function takeOver() { if (V.flying()) { V.cancelFlight(); loose(); } api.stopPlay(); own = true; } // a flight that is cut short leaves its pivot in mid-air
   view.addEventListener('pointerdown', e => { // before OrbitControls sees it
@@ -57,6 +57,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
   }
   // Zoom and pan steps follow the distance to the pivot: put it as deep as the body is under the pointer, or between two fingers
   function aim(cx: number, cy: number): Vec3 {
+    if (isPhone()) return pose().target; // the phone's camera keeps its pivot (src/phone/camera.ts)
     const at = pointUnder(cx, cy), p = pose(), f = forward(p); apply(retarget(p, at.reduce((s, v, i) => s + (v - p.eye[i]) * f[i], 0), controls.minDistance, controls.maxDistance)); return at;
   }
   function zoom(by: number, at: Vec3) { // by: natural log of the distance ratio, negative = closer
@@ -251,7 +252,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
   let last: { t: number; x: number; y: number; part: Part | undefined; cam: Pose } | null = null;
   function tap(part: Part | undefined, e: PointerEvent, show: (p: Part) => void, second?: boolean) {
     const t = performance.now(), touch = e.pointerType !== 'mouse', first = last; clearTimeout(opening); open = null;
-    if (first && ready() && (second === undefined ? t - first.t < DOUBLE_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) < (touch ? 28 : 8) : second && t - first.t < 2000)) {
+    if (first && ready() && !isPhone() && (second === undefined ? t - first.t < DOUBLE_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) < (touch ? 28 : 8) : second && t - first.t < 2000)) {
       last = null; const p = first.part ?? part; if (p) flyToPart(p, first.cam, first.x, first.y); else whole(); return; // the first click may have opened the card, which already moves the camera
     }
     last = { t, x: e.clientX, y: e.clientY, part, cam: pose() }; if (!part) return;

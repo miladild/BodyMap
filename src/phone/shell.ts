@@ -18,7 +18,7 @@ const TABS: [Tab | 'search', string][] = [['mus', 'Muscles'], ['fas', 'Fascia'],
 const NAME: Partial<Record<CardView['kind'], string>> = { rest: 'Explore', grid: 'Fascial lines', search: 'Search results', layers: 'View options' };
 
 const ICON = {
-  sheets: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4 3.5 8.75 12 13.5l8.5-4.75L12 4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 13.5 12 18.25l8.5-4.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  sheets: '<svg width="22" height="22" viewBox="0 -0.9 24 24" fill="none" aria-hidden="true"><path d="M12 4 3.5 8.75 12 13.5l8.5-4.75L12 4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 13.5 12 18.25l8.5-4.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   search: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.75" stroke="currentColor" stroke-width="2"/><path d="m15.75 15.75 4.75 4.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   close: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   chevron: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',

@@ -7,7 +7,7 @@ import type { Nav } from '../nav';
 import { $ } from '../dom';
 import { sideWord } from '../ui/facts';
 import type { Hit } from '../ui/names';
-import type { Sheet } from '../ui/sheet';
+import type { Sheet } from '../phone/types';
 import type { Part, Viewer } from '../types';
 import type { AppState } from '../state';
 

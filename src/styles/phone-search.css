@@ -1,5 +1,5 @@
 /* Phone, the search card (src/phone/cards/search.ts; screens/7-search.png). Under .ph only. The field and its close button are the shell's. */
-.ph .ph-se-list{list-style:none;margin:0;padding:0}
+.ph .ph-se-list{list-style:none;margin:0;padding:0 20px}
 .ph .ph-se-list li+li{border-top:1px solid var(--ph-hair)}
 .ph .ph-se-row{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;box-sizing:border-box;padding:0;border:0;background:none;color:var(--ph-ink);font:inherit;text-align:left;cursor:pointer}
 .ph .ph-se-row:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
@@ -7,6 +7,6 @@
 .ph .ph-se-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .ph .ph-se-name{font:500 17px/22px var(--ph-font);font-stretch:84%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph .ph-se-sub{font:400 15px/20px var(--ph-font);color:var(--ph-quiet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph .ph-se-head{margin:14px 0 4px;font:500 14px/19px var(--ph-font);color:var(--ph-quiet)}
+.ph .ph-se-head{margin:14px 0 4px;padding:0 20px;font:500 14px/19px var(--ph-font);color:var(--ph-quiet)}
 .ph .ph-se-head:first-child{margin-top:0}
-.ph .ph-se-none{margin:12px 0 0;font:400 16px/22px var(--ph-font);color:var(--ph-quiet)}
+.ph .ph-se-none{margin:12px 0 0;padding:0 20px;font:400 16px/22px var(--ph-font);color:var(--ph-quiet)}

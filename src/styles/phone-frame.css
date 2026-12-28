@@ -1,0 +1,13 @@
+/* The frame of the phone view: the figure has the whole screen; the old menu sheet is not shown, and the card at the bottom (phone-shell.css) holds
+   the menu and the facts instead. Its panels stay in place in the page and the card moves them while it shows them (src/phone/controller.ts).
+   Everything outside the phone's media query is what the page has everywhere: its parts that hide, and where the panels wait. */
+.sheet,.sheetin{display:contents}
+.shead,.now,.menu,.nav-help .onphone{display:none}
+
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){
+  html,body{height:100%;overflow:hidden}
+  .stage{position:fixed;inset:0;height:auto;border:0}
+  .viewport{bottom:0}
+  /* nothing of the old chrome on the phone: the card has the dock, the layers and the back pill */
+  .sheet,.rail,.railfold,.railrows,.camrow,.zoom,.keyopen,.key,.hist,.foot,.nav,.top,.msearch,.welcome,.caption,.legend,.trainbar,.brand,.tabs,.labels,#labels{display:none!important}
+}

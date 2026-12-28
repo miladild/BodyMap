@@ -27,7 +27,7 @@
 @import "styles/view.css";
 @import "styles/rail.css";
 @import "styles/layout.css";
-@import "styles/sheet.css";
+@import "styles/phone-frame.css";
 @import "styles/phone.css";
 @import "styles/phone-shell.css";
 @import "styles/phone-muscle.css";
@@ -44,7 +44,7 @@
 <a class="skip" href="#facts">Skip to the facts</a>
 <header class="top">
   <h1 class="brand"><button type="button" id="home" title="The whole figure with the fascia map, as at the start">BodyMap</button></h1>
-  <!-- places: src/ui/places.ts. On a phone they, Back and Forward and the foot stand in the menu of the sheet (src/ui/sheet.ts) -->
+  <!-- places: src/ui/places.ts. On a phone they wait here, and the card moves the panels it shows (src/phone/controller.ts) -->
   <nav class="tabs" aria-label="Places">
     <div class="tablist" id="places" role="tablist" aria-label="Places">
       <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
@@ -154,7 +154,7 @@
     </div>
   </div>
   <!-- the column beside the figure: the facts of the selected part (src/ui/facts.ts), or else the open place (src/ui/places.ts) -->
-  <section class="sheet" id="sheet" data-at="low" data-page="menu"><!-- a box of its own only on a phone: src/ui/sheet.ts -->
+  <section class="sheet" id="sheet" data-at="low" data-page="menu"><!-- on a phone it is hidden (src/styles/phone-frame.css); its panels are moved into the card -->
   <div class="shead" id="shead">
     <button type="button" class="up" id="up" hidden></button>
     <button type="button" class="grip" id="grip" aria-expanded="false" aria-controls="sheet-in"><span id="grip-t">Menu</span><span class="sr" id="grip-do">: open</span></button>

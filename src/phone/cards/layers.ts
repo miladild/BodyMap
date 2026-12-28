@@ -43,7 +43,7 @@ function sexGroup(view: LayersView): HTMLElement {
   const bs = SEX.map(([s, t]) => btn('ph-seg-b', () => { cur = s; view.setSex(s); paint(); }, t));
   const paint = () => bs.forEach((b, i) => { const on = SEX[i][0] === cur; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); });
   paint();
-  const g = h('div', 'ph-seg', ...bs); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Form');
+  const g = h('div', 'ph-sex', ...bs); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Form');
   return g;
 }
 
@@ -57,5 +57,5 @@ export function layersCard(view: LayersView): HTMLElement[] {
   if (view.depth) parts.push(depthBlock(view.depth));
   parts.push(h('div', 'ph-layers-form', sexGroup(view), btn('ph-layers-about', () => view.about(), h('span', '', 'About'), chevron())));
   if (view.more.length) parts.push(h('div', 'ph-layers-more', h('h2', 'ph-layers-h', 'More'), ...view.more.map(goRow)));
-  return [h('div', 'ph-layers', ...parts)];
+  return [h('div', 'ph-layers-card', ...parts)];
 }

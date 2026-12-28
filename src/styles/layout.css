@@ -1,4 +1,4 @@
-/* Area f: where things stand on a wide page and a middle one, upright or held across. The phone is in sheet.css, which comes after this file and takes back what is
+/* Area f: where things stand on a wide page and a middle one, upright or held across. The phone is in phone-frame.css and phone-shell.css, which come after this file and takes back what is
    said here for every narrow page. The widths are those of src/ui/layout.ts: change both.
    A device may draw the text up to twice as large. That changes no width and no em, so --ts tells how much, and .bigtext stands on <html> from 1.25 on. */
 

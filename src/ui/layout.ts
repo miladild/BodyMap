@@ -1,8 +1,8 @@
 // Area f: the three layouts of the page and what they leave of the figure.
 //   wide   the figure fills the page, the facts column and the key lie over it
 //   mid    the figure on top, the facts under it, and the page scrolls. A tablet held across has the figure at the left and the facts at the right
-//   phone  upright or on its side: the figure has the whole screen, the menu and the facts are a sheet over it (src/ui/sheet.ts), and nothing else scrolls
-// The widths stand in src/styles/layout.css and sheet.css as well: change both.
+//   phone  upright or on its side: the figure has the whole screen, and the card at the bottom holds the menu and the facts (src/phone), and nothing else scrolls
+// The widths stand in src/styles/layout.css and phone-frame.css as well: change both.
 import { reduceMotion } from '../viewer';
 
 export type Rect = [x0: number, y0: number, x1: number, y1: number];
@@ -41,7 +41,7 @@ export function createCovers(canvas: HTMLElement, changed: () => void) {
     if (!narrow) { const b = $('#facts').getBoundingClientRect(); if (b.width) rects.push([0, 0, b.right - r.left + 4, r.height]); } // the ground of the column, from top to bottom (layout.css)
     document.querySelectorAll<HTMLElement>(COVERS).forEach(e => { if (narrow && !e.closest('.stage')) return; const b = e.getBoundingClientRect(), at: Rect = [b.left - r.left - 4, b.top - r.top - 4, b.right - r.left + 4, b.bottom - r.top + 4]; if (!b.width) return; if (e !== words || !folds()) rects.push(at); else if (e.closest('.rail.open')) over = at; });
     if (onSheet()) {
-      const s = $('#shead').getBoundingClientRect(), { right, bottom } = covered, { width: W, height: H } = r;
+      const s = (document.querySelector<HTMLElement>('.ph-card') ?? $('#shead')).getBoundingClientRect(), { right, bottom } = covered, { width: W, height: H } = r; // the card of the phone (src/phone/controller.ts)
       rects.push([s.left - r.left, s.width < W - 1 ? s.top - r.top : H - Math.max(bottom, s.height), W, H]); return now = { W, H, rects, middle: [(W - right) / 2, (H - bottom) / 2], over };
     }
     return now = { W: r.width, H: r.height, rects, over };

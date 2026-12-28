@@ -37,3 +37,24 @@ export interface Shell {
   height(): number;                   // px of the screen covered from the bottom, when the card has come to rest
   destroy(): void;
 }
+
+// The sheet contract main.ts calls (the old sheet.ts had it; on a phone the controller in controller.ts implements it, elsewhere it does nothing).
+export type At = 'low' | 'half' | 'full';
+export type Page = 'menu' | 'place' | 'key';
+export interface SheetState { at: At; page: Page }
+export interface Sheet {
+  on(): boolean;                                            // the phone's card is in use
+  state(): SheetState; restore(s: SheetState): void;
+  open(page: Page): void;                                   // 'key' opens the layers card; the rest is the places' business
+  reveal(): void;                                           // the facts of a part have opened: the card shows them
+  show(): void;
+  uncover(): void;
+  beside(): boolean;                                        // a tap on the ground: the figure goes back to rest
+  quiet(f: () => void): void;                               // runs f
+  take(e: PointerEvent, x: number, y: number): boolean;     // a finger on the figure never belongs to the card: false
+  step(): boolean;                                          // one step back (Escape, the browser's back). False: nothing to step back from
+  away(): void;                                             // back to rest, nothing chosen in the card
+  sync(): void;                                             // the page or what is chosen has changed
+  arrange(): void;
+  rest(): void;                                             // the camera goes back to the rest view (phone only; no-op elsewhere)
+}

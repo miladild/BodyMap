@@ -48,7 +48,10 @@ import { createLinesPlace, EVIDENCE } from './ui/lines';
 import { createNames, type Hit, type NameSet } from './ui/names';
 import { createPlaces, scroller } from './ui/places';
 import { createRail } from './ui/rail';
-import { createSheet, type Sheet } from './ui/sheet';
+import { createPhoneSheet } from './phone/controller';
+import type { Sheet, Tab } from './phone/types';
+import type { Hit as PhoneHit } from './phone/content/find';
+import type { LineId as PhoneLineId } from './phone/content/lines';
 import { hideLoading, noFigure, prog, reloads, setProg, showLoading } from './ui/loading';
 import { createViewControls } from './ui/view-controls';
 import { createWelcome } from './ui/welcome';
@@ -86,7 +89,7 @@ const S: AppState = { peel: 0, ghostRemoved: true, labels: false, hidden: new Se
 useNerves(NERVES_UPPER as unknown as NerveFile, NERVES_LOWER as unknown as NerveFile);
 window.__S = S;
 let trainUI: TrainUI | null = null, moveUI: MoveUI | null = null, learnUI: LearnUI | null = null, sessionUI: SessionUI | null = null, nerveUI: NerveUI | null = null, searchUI: SearchUI | null = null;
-let sheet: Sheet | null = null; // on a phone it holds the menu, the places and the facts (src/ui/sheet.ts)
+let sheet: Sheet | null = null; // on a phone it is the card (src/phone/controller.ts); elsewhere it does nothing
 let views: Views | null = null; // Back and Forward, favourites, the URL (src/history)
 /** The connection map: lines without one in the foreground, drawn over the figure as it is. It opens like that, with all of them. */
 const mapOn = () => S.sel.length > 0 && !S.primary;
@@ -186,7 +189,7 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   window.__stats = { tris, parts: ALLP.length };
   applyAll(true);
   camPreset('q', true);
-  phone = createPhone({ V, S, shared, parts: () => ALLP, stateBytes: sd, stateTex, rest: phoneRest, applyAll, canvasHeight: () => canvas.clientHeight }); // after the desktop start: on a phone it takes the view over
+  phone = createPhone({ V, S, shared, parts: () => ALLP, stateBytes: sd, stateTex, rest: phoneRest, applyAll, canvasHeight: () => canvas.clientHeight, camRest: () => sheet?.rest() }); // after the desktop start: on a phone it takes the view over
   linesUI.list(); linesUI.page();
   if (S.train) { const n = S.nerve; setTrain(S.train); if (n?.over) showNerves(n); } // picked while the model was loading; nerves drawn over it stay
   else if (S.nerve) showNerves(S.nerve);
@@ -456,7 +459,7 @@ let phoneSaved: { sel: LineId[]; primary: LineId | null; lines: boolean; labels:
 /** Entering the phone view lights nothing: no line, no label, no nerve. Leaving it brings back what was shown before. */
 function phoneRest(on: boolean) {
   if (on) { if (S.mus) leaveMuscle(); endTrain(); stopPlay(); phoneSaved = { sel: [...S.sel], primary: S.primary, lines: S.layers.lines, labels: S.labels }; S.sel = []; S.primary = null; S.step = -1; S.layers.lines = false; S.labels = false; if (S.nerve) showNerves(null); }
-  else if (phoneSaved) { Object.assign(S, { sel: phoneSaved.sel, primary: phoneSaved.primary, step: -1, labels: phoneSaved.labels }); S.layers.lines = phoneSaved.lines; phoneSaved = null; }
+  else if (phoneSaved) { Object.assign(S, { sel: phoneSaved.sel, primary: phoneSaved.primary, step: -1, labels: phoneSaved.labels }); S.layers.lines = phoneSaved.lines; phoneSaved = null; if (V && ALLP.length) { partState.settle(ALLP); camPreset('q', true); } }  // the phone wrote the body's state bytes: they are settled again // the desktop view it had at the start (build), not the phone's distance
   afterSel();
 }
 function clearLines() { mapUnder = false; S.sel = []; S.primary = null; S.step = -1; autoDepth(); afterSel(); }
@@ -571,11 +574,7 @@ const viewUI = createViewControls({
     setSmoothMotion(on); still(); V.controls.enableDamping = on; if (!on) S.spin = V.controls.autoRotate = false;
     partState.settle(ALLP); applyAll(); lastInteract = performance.now(); V.request(); announce(on ? 'Smooth motion on' : 'Smooth motion off: the view jumps to where you go');
   },
-  sex(s) {
-    S.sex = s; const x = S.mus; // src/nav moves the camera with the shorter or taller figure: what closing the card compares with and returns to moves alike
-    if (x && V) for (const p of [x.view, V.flying() ? null : x.dest]) if (p) { const y = p.target.y * ((1 - 0.045 * (s === 'f' ? 1 : 0)) / (1 - 0.045 * S.m) - 1); p.target.y += y; p.pos.y += y; }
-    if (V) morphTo(s === 'f' ? 1 : 0); announce((s === 'f' ? 'Female figure' : 'Male figure') + '. The myofascial lines are the same in both sexes.');
-  },
+  sex(s) { setSex(s); },
 });
 
 const rail = createRail({
@@ -969,19 +968,32 @@ views = api.views = createViews({
   openCard: (p, side) => openCard(p, null, { side, back: true }),
   session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), learn: (id, i) => learnUI?.open(id, i), nerve: id => nerveUI?.open(id), level: id => nerveUI?.level(id),
 });
-/* ---- the sheet of a phone (src/ui/sheet.ts) ---- */
+/* ---- the card of a phone (src/phone/controller.ts): the app's own actions, which it calls ---- */
 const placeName = (id: string) => $(`[role=tab][data-tab="${id === 'move' ? 'train' : id}"]`).textContent!;
-/** The page of one thing is open, or the facts of a part: not a list. */
-const paged = () => { const p = places.now(); return facts.isOpen() || p === 'move' || p === 'lines' && !linesUI.listed() || p === 'nerves' && nerveUI?.listed() === false; };
-const toPlaceList = () => { const id = places.now() === 'move' ? 'train' : places.now(); if (facts.isOpen()) { closeCard(); views?.closed(); } else { places.open(id); toList(id); } };
-sheet = createSheet({
-  paged, list: toPlaceList, before: () => views!.before(), back: () => views!.back(), shutKey: () => { viewUI.shut(); },
-  title() { const p = facts.part(); if (p) return partName(p); const place = placeName(places.now()); return paged() && (places.now() === 'lines' ? LBY[S.primary!]?.name : [...document.querySelectorAll('[role=tabpanel]:not([hidden]) h2')].find(e => !e.closest('[hidden]') && e.textContent !== place)?.textContent) || place; },
-  lit: () => !!(S.mus && !S.mus.quiet || S.train || S.nerve && !S.nerve.layer || S.solo.size || S.primary && linesOn()), over: rail.open,
-  clear() { if (facts.isOpen()) { facts.hide(); views!.closed(); } restFigure(); wholeFigure(true); if (paged()) toPlaceList(); atStart(); announce('The whole figure'); },
-  // on the phone view the camera sets its own framing (src/phone), so the sheet's cover does not move it
-  cover(right, bottom, ms) { setCovered(right, bottom); if (V && !phone?.on) V.leave(right, bottom, ms); }, rested() { covers.renew(); V?.request(); }, moved(from) { if (from === 'low' && sheet?.state().at !== 'low') rail.shut(); if (V && ALLP.length && wasSent()) camera.again(); },
+/** The layers added to each main layer on the phone (drawn in the later steps). Each main layer remembers its own. */
+const phoneAdded: Record<Tab, Tab[]> = { mus: [], fas: [], nerve: [] };
+/** Front | Back and the rest of the card read the app's search atlas (the same one the search box uses). */
+const phoneAtlas = { get rows() { return ROWS.values(); }, get parts() { return ALLP; }, lines: LINES, nameOf, movements: (q: string) => moveUI?.hits(q) ?? [] };
+/** Sex as the key sets it: the body morphs, and the words say so. */
+function setSex(s: 'm' | 'f') { S.sex = s; const x = S.mus; if (x && V) for (const p of [x.view, V.flying() ? null : x.dest]) if (p) { const y = p.target.y * ((1 - 0.045 * (s === 'f' ? 1 : 0)) / (1 - 0.045 * S.m) - 1); p.target.y += y; p.pos.y += y; } if (V) morphTo(s === 'f' ? 1 : 0); announce((s === 'f' ? 'Female figure' : 'Male figure') + '. The myofascial lines are the same in both sexes.'); }
+sheet = createPhoneSheet({
+  V, stage: $('#stage'), atlas: () => phoneAtlas, nameOf, what: k => (MUS[k] || ['', ''])[1], group: k => nameOf(k), linesOf: k => linesThrough(k).map(l => l.id as PhoneLineId), shown: () => true,
+  openMuscle(k, side) { const r = ROWS.get(k); if (r) openRow(r, side, null as unknown as HTMLElement); },
+  openLine(id) { selectOnly(id); }, // the card shows the line's page; the figure shows the line from its own view
+  openStop(id, station) { if (S.primary !== id || S.sel.length !== 1) selectOnly(id); focusStation(station); },
+  defaultStop: () => 0, // TODO step 4: defaultStop of src/phone/content/lines.ts, with the anchors
+  openNerve: id => nerveUI?.open(id),
+  openOther(hit: PhoneHit) { if (hit.kind === 'movement') openPlace('train'); else if (hit.kind === 'level') nerveUI?.level(hit.id); else { const part = partByGid.get(Number(hit.id)); if (part) openFound({ kind: 'bone', id: hit.id, part } as never); } },
+  rest() { if (facts.isOpen()) { closeCard(); views?.closed(); } restFigure(); atStart(); }, // the camera is the card's (src/phone/camera.ts)
+  factsOpen: () => facts.isOpen(), factsEl: () => $('#card'), factsTitle: () => { const p = facts.part(); return p ? partName(p) : ''; }, closeFacts() { closeCard(); views?.closed(); },
+  openPlace: id => openPlace(id), panel: id => document.querySelector<HTMLElement>(`#tab-${id}`),
+  help: () => $('#help-open').click(), helpEl: () => $('#nav-help'),
+  before: () => views!.before(), back: () => views!.back(),
+  peel: () => S.peel, setPeel: n => peelTo(n), sex: () => S.sex, setSex, about: () => $('#about-open').click(),
+  layersAdded: t => phoneAdded[t], setLayerAdded(main, add, on) { const a = phoneAdded[main].filter(x => x !== add); phoneAdded[main] = on ? [...a, add] : a; },
+  covered(bottom) { setCovered(0, bottom); covers.renew(); V?.request(); },
 });
+$('#find-open').addEventListener('click', () => { const f = $<HTMLInputElement>('#mv-q'); f.focus({ preventScroll: true }); f.select(); }); // the search of the page header (the phone has its own card)
 linesUI.list(); linesUI.page();
 if (V) boot(); // first, so that the downloads run during what follows
 setTimeout(() => {

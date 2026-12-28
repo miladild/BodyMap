@@ -37,7 +37,7 @@ export function searchCard(view: SearchView): HTMLElement[] {
     return [listOf('ph-se-list', view.rows.map((r: SearchRow) => rowOf(r.kind, r.name, r.latin ?? kindWord(r.kind), r.go)))];
   }
   // nothing typed: the eight regions, then what the person kept or opened
-  const out: HTMLElement[] = [h('h3', 'ph-se-head', 'Body regions'), listOf('ph-se-list', view.regions.map((r: Link) => rowOf('region', r.label, r.latin, r.go)))];
+  const out: HTMLElement[] = view.regions.length ? [h('h3', 'ph-se-head', 'Body regions'), listOf('ph-se-list', view.regions.map((r: Link) => rowOf('region', r.label, r.latin, r.go)))] : []; // the regions come with step 5
   if (view.recent.length) out.push(h('h3', 'ph-se-head', 'Favourites and recent'), listOf('ph-se-list', view.recent.map(r => rowOf(r.kind, r.name, r.latin ?? kindWord(r.kind), r.go))));
   return out;
 }

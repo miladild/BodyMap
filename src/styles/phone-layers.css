@@ -2,7 +2,7 @@
    Light card, one ink, quiet text, hairlines (DESIGN.md sections 2 and 4). Every rule is under .ph or the PHONE media query. */
 
 /* the card's body */
-.ph .ph-layers{padding:0 20px 12px;font-family:var(--ph-font);color:#000000;font-size:16px;line-height:22px}
+.ph .ph-layers-card{padding:0 20px 12px;font-family:var(--ph-font);color:#000000;font-size:16px;line-height:22px}
 .ph .ph-layers-h{margin:0;font-size:15px;line-height:20px;font-weight:600;color:#000000}
 .ph .ph-layers-head{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .ph .ph-layers-adds{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -30,7 +30,7 @@
 
 /* Male or Female, About */
 .ph .ph-layers-form{height:56px;box-sizing:border-box;border-top:1px solid #E6E9ED;display:flex;align-items:center;justify-content:space-between}
-.ph .ph-seg{display:flex;gap:2px}
+.ph .ph-sex{display:flex;gap:2px}
 .ph .ph-seg-b{height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:22px;background:none;color:#565B63;font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;cursor:pointer}
 .ph .ph-seg-b[aria-pressed=true],.ph .ph-seg-b.on{background:#EDEFF2;color:#000000;font-weight:600}
 .ph .ph-layers-about{min-height:44px;display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:#000000;font-family:var(--ph-font);font-size:16px;line-height:22px;font-weight:500;cursor:pointer}

@@ -51,7 +51,7 @@ export async function bundle(code, { stub = {}, iife = false } = {}) {
   const r = await build({
     stdin: { contents: code, resolveDir: src(), loader: 'ts', sourcefile: 'verify-entry.ts' },
     bundle: true, write: false, format: iife ? 'iife' : 'esm', platform: 'neutral', mainFields: ['module', 'main'], conditions: ['import'], target: 'es2022',
-    nodePaths: [modules], alias: { 'three-real': join(modules, 'three', 'build', 'three.module.js') }, loader: { '.json': 'json' }, logLevel: 'silent', plugins: [stubs],
+    nodePaths: [modules], alias: { 'three-real': join(modules, 'three', 'build', 'three.module.js') }, loader: { '.json': 'json', '.webp': 'dataurl' }, logLevel: 'silent', plugins: [stubs],
   });
   if (iife) return r.outputFiles[0].text;
   return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
