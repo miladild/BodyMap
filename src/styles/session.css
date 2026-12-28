@@ -10,9 +10,9 @@ label[for=ses-find]{margin-top:12px}
 #ses-msg button{margin-left:8px}
 .seslist,.seslines,.sesgap ul{list-style:none;margin:0;padding:0}
 .seslist li{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--hair)}
-.seslist li:hover{background:var(--lift)}
+@media (hover:hover){ .seslist li:hover{background:var(--lift)} }
 .seslist button{min-height:42px;padding:4px 0;line-height:1.25}
-.seslist button:hover{text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){ .seslist button:hover{text-decoration:underline;text-underline-offset:4px} }
 .seslist .ses-ex{flex:1;min-width:0;text-align:left;font-weight:500}
 .seslist .ses-rm{flex:none;color:var(--text);font-size:16px}
 .seslist small{margin-left:8px;font-weight:400;color:var(--quiet)}
@@ -22,7 +22,7 @@ label[for=ses-find]{margin-top:12px}
 .sesline{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;min-height:34px;align-items:baseline;text-align:left;line-height:1.25}
 .sesline b{color:var(--lc)}
 .sesline span{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.sesline:hover span{text-decoration-color:currentColor}
+@media (hover:hover){ .sesline:hover span{text-decoration-color:currentColor} }
 .seslines li.none .sesline span{color:var(--quiet)}
 .seslines li .sesline[aria-pressed=true] span{color:var(--bright);font-weight:700;text-decoration:underline 3px var(--lc)}
 .sesrow{margin:8px 0}
@@ -32,7 +32,7 @@ label[for=ses-find]{margin-top:12px}
 /* what could be added: words, not boxes */
 .sesgap ul{display:grid;gap:6px}
 .sesgap button{min-height:32px;padding:4px 0;border:0;font-size:17px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.sesgap button:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .sesgap button:hover{text-decoration-color:currentColor} }
 .sesgap small{display:block;color:var(--quiet)}
 .sesoffer{margin:12px 0;padding:12px 0 2px;border:solid var(--line);border-width:1px 0}
 .seslink{display:block;margin:10px 0;font-weight:700;color:var(--bright)}

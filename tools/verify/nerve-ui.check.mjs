@@ -67,7 +67,7 @@ export async function run() {
   const log = [], said = [], rows = new Map(ROWS.map(([name, k]) => [name, { id: name, name, key: k, parts: [{ s: 'R', n: name }, { s: 'L', n: name }] }])); let loaded = false, view = null, tab = 'lines', nerves;
   const api = { canvas: page.canvas, rows: () => (loaded ? rows : new Map()), parts: () => (loaded ? [1] : []), nameOf: (k) => MUS[k][0], announce: (t) => said.push(t), openCard: (p, from) => log.push(['card', p.n, p.s, !!from]), selectLine: (id) => log.push(['line', id]) };
   nerves = N.initNerves(api, {
-    body, selectTab: (id) => { tab = id; if (id === 'nerves') nerves?.tab(); }, showStage() {}, openMovement: (ex) => log.push(['movement', ex.id]), seen: (id) => log.push(['seen', id]),
+    body, alone: () => log.push(['alone']), selectTab: (id) => { tab = id; if (id === 'nerves') nerves?.tab(); }, showStage() {}, openMovement: (ex) => log.push(['movement', ex.id]), seen: (id) => log.push(['seen', id]),
     figure: { show: (v) => { view = v; nerves.sync(); }, shown: () => view, preview: (m) => log.push(['preview', m]) },
     musclesOn: () => ['Deltoid', 'Triceps brachii', 'Linea alba'], linesOf: (m) => (m === 'Deltoid' ? [{ id: 'SBAL', name: 'Superficial Back Arm Line', color: '#fff' }] : []), star: (id) => { const b = document.createElement('button'); b.textContent = 'star ' + id; return b; },
   });
@@ -101,10 +101,10 @@ export async function run() {
   step('taking it off', () => {
     nerves.open('axillary'); const play = $('.nvpage .play', body); eq('shown', play.getAttribute('aria-pressed'), 'true'); $('.x', bar()).focus(); click('.x', bar());
     eq('gone, the focus on the figure', [view, bar().hidden, play.getAttribute('aria-pressed'), document.activeElement === page.canvas], [null, true, 'false', true]); click(play); eq('again', view.key, 'nerve axillary'); click(btn('Clear')); eq('cleared', view, null);
-    click(btn('‹ All nerves')); click('[data-nv=all]', body); eq('all nerves', [view.ids, view.over, $('[data-nv=all]', body).getAttribute('aria-pressed')], [null, true, 'true']); click('[data-nv=all]', body); eq('and off', view, null);
+    click(btn('‹ All nerves')); eq('the marks are explained', all('.nvkey', body).filter((x) => !x.closest('[hidden]')).map((x) => all('li', x).length), [3]); log.length = 0; click('[data-nv=all]', body); eq('all nerves, with room made for them', [view.ids, view.over, $('[data-nv=all]', body).getAttribute('aria-pressed'), log], [null, true, 'true', [['alone']]]); click('[data-nv=all]', body); eq('and off', view, null);
   });
   step('a cranial nerve, one without muscles, the cord', () => {
-    nerves.open('facial'); const t = $('.nvpage', body).textContent; eq('it does not come from the cord', [t.includes('from the brain, not from the spinal cord'), t.includes('Its way to the spinal cord'), t.includes('no muscle of the model')], [true, false, true]);
+    nerves.open('facial'); const t = $('.nvpage', body).textContent; eq('it does not come from the cord', [t.includes('from the brain, not from the spinal cord'), t.includes('Its way to the spinal cord'), t.includes('no muscle of the model')], [true, false, true]); eq('nor does the key', $('.nvpage .nvkey', body).textContent.includes('spinal cord'), false);
     nerves.open('sural'); eq('no muscle', said.at(-1).includes('No muscle of the model listed'), true); nerves.open('spinal-cord-cervical'); eq('no list of nearly every movement', $('.nvpage', body).textContent.includes('Movements with'), false); clean('cord', body);
     const at = title(); nerves.open('nope'); eq('an unknown nerve changes nothing', title(), at);
   });
@@ -119,19 +119,20 @@ export async function run() {
   step('the muscle card', () => {
     eq('nothing listed', nerves.cardSection('Linea alba')[0].textContent, 'Nerve supply: the atlas lists no nerve for it.'); const [d] = nerves.cardSection('Deltoid'); $('#card .near').append(d);
     for (const s of ['Nerve supply', 'C5, C6', 'Axillary nerve', 'On to: Brachial plexus → Spinal cord, neck part', 'A made-up note.', 'schematic', 'Beta 2020']) if (!d.textContent.includes(s)) bad.push(`the card does not show "${s}"`);
-    clean('card', d); named('card', d, all); eq('open at first', d.open, true); const b = btn('Draw on', d); click(b); eq('over the card', [view.over, view.ids, view.muscles, b.getAttribute('aria-pressed')], [true, ['axillary'], [], 'true']); click(b); eq('off', [view, b.getAttribute('aria-pressed')], [null, 'false']);
+    clean('card', d); named('card', d, all); eq('open at first', d.open, true); const b = btn('Draw its path to the spinal cord', d); click(b); eq('over the card, only the branch to it', [view.over, view.ids, view.to, view.muscles, b.getAttribute('aria-pressed')], [true, ['axillary'], ['Deltoid'], [], 'true']); click(b); eq('off', [view, b.getAttribute('aria-pressed')], [null, 'false']);
+    N.useNerves({ nerves: { ...UPPER.nerves }, supply: { ...UPPER.supply, Frontalis: supply('facial', '') }, sources: UPPER.sources }, LOWER); eq('a cranial nerve', !!btn('Draw its path from the brain', nerves.cardSection('Frontalis')[0]), true); N.useNerves(UPPER, LOWER);
     d.open = false; d.dispatchEvent(ui.fakeEvent('toggle')); eq('stays closed on the next card', nerves.cardSection('Triceps brachii')[0].open, false); click('[data-nerve=axillary]', d); eq('to the page', title(), 'Axillary nerve');
   });
   step('a fascial line', () => {
     const el = document.createElement('div'); body.append(el); el.append(...nerves.lineSection({ id: 'SBAL', name: 'Superficial Back Arm Line', color: '#fff' }));
     eq('its nerves', all('.nvrows > li', el).map((li) => all('button', li).map((b) => b.firstChild.textContent)), [['Axillary nerve', 'Deltoid'], ['Radial nerve', 'Triceps brachii']]); eq('levels and the caution', [el.textContent.includes('muscles: C5–C8'), el.textContent.includes('need not share a nerve'), el.textContent.includes('schematic')], [true, true, true]); clean('line', el); named('line', el, all);
-    click(btn('Draw them', el)); eq('over the line', [view.over, view.ids, view.title], [true, ['axillary', 'radial'], 'Nerves: Superficial Back Arm Line']); click(btn('Draw them', el)); eq('off', view, null);
+    click(btn('Draw them', el)); eq('over the line, the branches to its muscles', [view.over, view.ids, view.to, view.title], [true, ['axillary', 'radial'], ['Deltoid', 'Triceps brachii', 'Linea alba'], 'Nerves: Superficial Back Arm Line']); click(btn('Draw them', el)); eq('off', view, null);
   });
   step('a movement', () => {
     const ex = { id: 'press', name: 'Press', pattern: 'Push', primary: ['pecMajor'], secondary: ['deltoid', 'triceps', 'wristExtensors'] }, order = []; const el = document.createElement('div'); body.append(el); el.append(...nerves.atWork(ex, () => order.push('exercise')));
     eq('rows', all('.nvrows > li', el).map((li) => all('button', li).map((b) => b.firstChild.textContent + (b.className === 'main' ? '*' : ''))), [['Lateral pectoral nerve', 'Pectoralis major*'], ['Medial pectoral nerve', 'Pectoralis major*'], ['Axillary nerve', 'Deltoid'], ['Radial nerve', 'Triceps brachii', 'Extensor carpi radialis longus'], ['Posterior interosseous nerve', 'Extensor carpi ulnaris']]);
     eq('levels of the main muscles', el.textContent.includes('main muscles: C5–T1'), true); eq('no claim about activity', el.textContent.includes('does not show how active'), true); clean('movement', el); named('movement', el, all);
-    click(btn('Draw them', el)); eq('the exercise first, then the nerves over it', [order, view.over, view.title, view.ids], [['exercise'], true, 'Nerves: Press', ['lateral-pectoral', 'medial-pectoral', 'axillary', 'radial', 'posterior-interosseous']]);
+    click(btn('Draw them', el)); eq('the exercise first, then the nerves over it', [order, view.over, view.title, view.ids], [['exercise'], true, 'Nerves: Press', ['lateral-pectoral', 'medial-pectoral', 'axillary', 'radial', 'posterior-interosseous']]); eq('to its muscles only', view.to, ['Pectoralis major', 'Deltoid', 'Triceps brachii', 'Extensor carpi radialis longus', 'Extensor carpi ulnaris']);
     eq('stretched', nerves.atWork({ ...ex, pattern: 'Mobility' }, () => {})[0].textContent, 'Nerves of the stretched muscles'); eq('nothing to say', nerves.atWork({ ...ex, primary: ['lineaAlba'], secondary: [] }, () => {}), []);
   });
   step('long lists fold', () => {
@@ -166,7 +167,7 @@ async function inTheApp({ N, eq, step, clean, named, bad, files }) {
   });
   step('Escape and the lines', () => {
     click('#t-lines'); click(all('#lines .pick')[0]); click('#t-nerves'); click('#nv-body .trow[data-nerve=radial]'); eq('no line over it', app.V.scene.children.some((o) => o.isGroup && o.visible && S.sel.length && o.children.length > 3 && o.children[0].material?.uniforms?.uFlow), false); key('Escape', $('#gl')); eq('gone', [S.nerve, bar().hidden, S.sel.length > 0], [null, true, true]);
-    click('#nv-body .play'); eq('again', S.nerve.key, 'nerve radial'); click('#t-lines'); click(all('#lines .pick')[0]); eq('a line ends it', [S.nerve, bar().hidden], [null, true]);
+    click('#nv-body .nvpage .play'); eq('again', S.nerve.key, 'nerve radial'); click('#t-lines'); click(all('#lines .pick')[0]); eq('a line ends it', [S.nerve, bar().hidden], [null, true]);
     const line = S.primary, draw = $('#detail .nvdraw button'); click(draw); eq('the nerves of a line are drawn over it', [S.nerve?.key, S.nerve?.over, S.nerve?.ids.length > 1, S.primary, draw.getAttribute('aria-pressed')], ['line ' + line, true, true, line, 'true']); click(all('#lines .pick')[1]); eq('the next line starts without them', [S.nerve, S.primary !== line], [null, true]);
     click('#t-nerves'); click('#nv-body .tline'); eq('from a nerve to a line, both on the figure', [S.nerve?.key, S.nerve?.over, S.sel.length, title()], ['nerve radial', true, 1, 'Radial nerve']); key('Escape', $('#gl')); eq('the line stays', [S.nerve, S.sel.length], [null, 1]);
   });
@@ -182,6 +183,13 @@ async function inTheApp({ N, eq, step, clean, named, bad, files }) {
     click('#mv-body .nvdraw button'); eq('brings the exercise back', [S.nerve?.over, !!S.train], [true, true]); click('.trainbar .x'); eq('both gone', [S.nerve, S.train], [null, null]);
   });
   step('the session', () => { click('#mv-body [data-ses]'); click('#t-session'); eq('its nerves', $('#ses-body').textContent.includes('Nerves at work'), true); clean('session', $('#ses-body')); });
+  step('the whole network', () => {
+    const lights = app.V.scene.children.find((o) => o.name === 'nerves').material.userData.lights.image.data, count = () => { const n = { chosen: 0, way: 0, dim: 0 }; for (let i = 0; i < lights.length; i += 4) n[lights[i] === 1 ? 'chosen' : lights[i] ? 'way' : lights[i + 2] ? 'dim' : 'rest'] = (n[lights[i] === 1 ? 'chosen' : lights[i] ? 'way' : lights[i + 2] ? 'dim' : 'rest'] ?? 0) + 1; return n; };
+    click('#t-lines'); click(all('#lines .pick')[0]); click('#t-nerves'); if (!$('#nv-body .nvpage').hidden) click('#nv-body .tnav button'); type('#nv-find', ''); click('#nv-body [data-nv=all]'); eq('alone on the figure, nothing dimmed', [S.nerve?.key, S.sel.length, S.train, S.mus, count().dim, count().chosen], ['all', 0, null, null, 0, 0]);
+    type('#nv-find', 'deltoid'); click(all('#nv-body .nvm')[0]); const card = count(); eq('a muscle lights its way in it', [S.nerve?.ids, !!S.mus, card.chosen > 0 && card.chosen < 12, card.way > 0, card.dim > 500], [null, true, true, true, true]);
+    click('#card .x'); eq('and lets go of it', [S.nerve?.key, count().chosen, count().dim], ['all', 0, 0]); type('#nv-find', ''); click('#nv-body [data-nv=all]'); eq('off: the lines are back', [S.nerve, S.sel.length], [null, 11]);
+    click('#nv-body .trow[data-nerve=axillary]'); eq('a nerve lights all its branches', count().chosen >= 6 && count().way > 0, true); key('Escape', $('#gl')); click('#nv-body .tnav button');
+  });
   step('all nerves, and back', () => {
     const tick = $('#ly-nerve'); tick.checked = true; tick.dispatchEvent(ui.fakeEvent('change')); eq('all, over what is there', [S.nerve.ids, S.nerve.over, bar().hidden], [null, true, false]); click('#t-lines'); click(all('#lines .pick')[1]); eq('a line keeps them', S.nerve?.ids, null);
     tick.checked = false; tick.dispatchEvent(ui.fakeEvent('change')); eq('off', S.nerve, null); click('#t-nerves'); type('#nv-find', ''); click('#nv-body .trow[data-nerve=ulnar]'); click('#nv-body .fav'); click('#t-lines'); click(all('#lines .pick')[2]); click('#h-back'); eq('Back', [title(), address.hash, S.nerve?.key], ['Ulnar nerve', '#nerve=ulnar', 'nerve ulnar']);

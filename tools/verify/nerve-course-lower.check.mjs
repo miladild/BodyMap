@@ -1,22 +1,26 @@
 // The nerve courses of the lower half against the model: every id is there, every path is joined to its nerve or to the nerve it comes
 // from, runs on the right side, outside the bones and under the cover that pipeline/nerve-cover.mjs computes over muscles and bones, ends inside the muscle it is meant for, and passes the
-// landmarks the textbook names. The same tests, less strict, on the female figure, where the points are moved with the body.
+// landmarks the textbook names. Every muscle, every head and every slip of a muscle that has one per rib space or vertebra has a branch that ends in it, on both
+// sides, from every nerve and root level that nerves-lower.json gives; no path ends in the air. The same tests, less strict, on the female figure, where the points are moved with the body.
 //   node tools/verify/nerve-course-lower.check.mjs    prints what was measured
 import { pathToFileURL } from 'node:url';
 import { read, has, report, need, root } from './lib.mjs';
-import { Mesh, loadBody, curve, dist, sub, dot, length, warp } from '../../pipeline/nerve-geometry-lower.mjs';
+import { Mesh, loadBody, pieces, curve, dist, sub, dot, length, warp } from '../../pipeline/nerve-geometry-lower.mjs';
 
 export const name = 'nerves lower';
 
 const IDS = ['spinal-cord-thoracolumbar', 'intercostal', 'subcostal', 'iliohypogastric', 'ilioinguinal', 'thoracolumbar-dorsal-rami', 'lumbar-plexus', 'genitofemoral', 'femoral', 'saphenous', 'obturator', 'sacral-plexus', 'superior-gluteal', 'inferior-gluteal', 'nerve-to-piriformis', 'nerve-to-obturator-internus', 'nerve-to-quadratus-femoris', 'pudendal', 'sciatic', 'tibial', 'common-fibular', 'deep-fibular', 'superficial-fibular', 'medial-plantar', 'lateral-plantar', 'sural'];
 // the nerve or nerves a course comes from
 const FROM = { intercostal: ['spinal-cord-thoracolumbar'], subcostal: ['spinal-cord-thoracolumbar'], 'thoracolumbar-dorsal-rami': ['intercostal', 'subcostal', 'lumbar-plexus', 'spinal-cord-thoracolumbar'], 'lumbar-plexus': ['spinal-cord-thoracolumbar'], 'sacral-plexus': ['spinal-cord-thoracolumbar', 'lumbar-plexus'], iliohypogastric: ['lumbar-plexus'], ilioinguinal: ['lumbar-plexus'], genitofemoral: ['lumbar-plexus'], femoral: ['lumbar-plexus'], obturator: ['lumbar-plexus'], saphenous: ['femoral'], 'superior-gluteal': ['sacral-plexus'], 'inferior-gluteal': ['sacral-plexus'], 'nerve-to-piriformis': ['sacral-plexus'], 'nerve-to-obturator-internus': ['sacral-plexus'], 'nerve-to-quadratus-femoris': ['sacral-plexus'], pudendal: ['sacral-plexus'], sciatic: ['sacral-plexus'], tibial: ['sciatic'], 'common-fibular': ['sciatic'], 'deep-fibular': ['common-fibular'], 'superficial-fibular': ['common-fibular'], 'medial-plantar': ['tibial'], 'lateral-plantar': ['tibial'], sural: ['tibial', 'common-fibular'] };
-// muscle -> nerve that must reach it with a branch
-const REACH = { 'Tensor fasciae latae': 'superior-gluteal', 'Gluteus medius': 'superior-gluteal', 'Gluteus minimus': 'superior-gluteal', 'Gluteus maximus': 'inferior-gluteal', Piriformis: 'nerve-to-piriformis', 'Obturator internus': 'nerve-to-obturator-internus', 'Gemellus superior': 'nerve-to-obturator-internus', 'Gemellus inferior': 'nerve-to-quadratus-femoris', 'Quadratus femoris': 'nerve-to-quadratus-femoris', 'Psoas major': 'lumbar-plexus', Iliacus: 'femoral', Pectineus: 'femoral', Sartorius: 'femoral', 'Rectus femoris': 'femoral', 'Vastus lateralis': 'femoral', 'Vastus intermedius': 'femoral', 'Vastus medialis': 'femoral', 'Obturator externus': 'obturator', 'Adductor longus': 'obturator', 'Adductor brevis': 'obturator', 'Adductor magnus': 'obturator', Gracilis: 'obturator', Semitendinosus: 'sciatic', Semimembranosus: 'sciatic', 'Biceps femoris': 'sciatic', Gastrocnemius: 'tibial', Soleus: 'tibial', Plantaris: 'tibial', Popliteus: 'tibial', 'Tibialis posterior': 'tibial', 'Flexor digitorum longus': 'tibial', 'Flexor hallucis longus': 'tibial', 'Tibialis anterior': 'deep-fibular', 'Extensor digitorum longus': 'deep-fibular', 'Extensor hallucis longus': 'deep-fibular', 'Fibularis tertius': 'deep-fibular', 'Extensor digitorum brevis': 'deep-fibular', 'Extensor hallucis brevis': 'deep-fibular', 'Fibularis longus': 'superficial-fibular', 'Fibularis brevis': 'superficial-fibular', 'Abductor hallucis': 'medial-plantar', 'Flexor digitorum brevis': 'medial-plantar', 'Flexor hallucis brevis': 'medial-plantar', 'First lumbrical of foot': 'medial-plantar', 'Flexor accessorius': 'lateral-plantar', 'Abductor digiti minimi of foot': 'lateral-plantar', 'Adductor hallucis': 'lateral-plantar', 'Dorsal interossei of foot': 'lateral-plantar', 'Rectus abdominis': 'intercostal', Pyramidalis: 'subcostal', 'Quadratus lumborum': 'subcostal', Multifidus: 'thoracolumbar-dorsal-rami', 'Longissimus thoracis': 'thoracolumbar-dorsal-rami', 'Iliocostalis lumborum': 'thoracolumbar-dorsal-rami' };
+// nerves whose own end lies under the skin or between the toes: what they feel there is no part of the model. All other paths end in a muscle or run into another nerve
+const SKIN = ['intercostal', 'iliohypogastric', 'ilioinguinal', 'genitofemoral', 'saphenous', 'pudendal', 'deep-fibular', 'superficial-fibular', 'medial-plantar', 'lateral-plantar', 'sural'];
+// muscles with a slip or an entry at every level: each root in the data has to be drawn, apart from the levels at which the model has no slip
+const LEVELLED = { 'External intercostal': [], 'Internal intercostal': ['T1'], 'Innermost intercostal': ['T1', 'T11'], 'Transversus thoracis': [], 'Levatores costarum breves': [], 'Levatores costarum longi': [], 'Serratus posterior superior': [], 'Serratus posterior inferior': [], 'Iliocostalis lumborum': [], 'Iliocostalis thoracis': [], 'Longissimus thoracis': [], 'Spinalis thoracis': [], 'Semispinalis thoracis': [], Multifidus: [], 'Thoracic rotator': ['T12'], 'Lumbar rotator': ['L5'], 'Interspinales thoracis': ['T3'], 'Interspinales lumborum': ['L4', 'L5'], 'Medial lumbar intertransversarii': ['L5'], 'Lateral lumbar intertransversarii': [], 'External oblique': [], 'Internal oblique': [], 'Transversus abdominis': [], 'Rectus abdominis': [], 'Quadratus lumborum': [], 'Psoas major': [] };
+const FROM_NECK = 'cervical-dorsal-rami'; // the top slip of the short and of the long levators of the ribs hangs from C7: its nerve is C8, drawn in courses-upper.json
 // The model has no canal in the sacrum: the roots to its openings and their first centimetre cross it.
 const THROUGH = { 'spinal-cord-thoracolumbar': ['Sacrum', 'Intervertebral disk of fifth lumbar vertebra'], 'sacral-plexus': ['Sacrum'] };
-const TOL = { bone: 0.0005, muscle: 0.0002, cover: 0.0009, join: 0.0015, shallow: 0.005, loose: 0.009 }; // metres: into bone, out of the muscle at the end, under the cover, gap where paths meet;
-// a point less than `shallow` below the cover lies at most `loose` away from a muscle or a bone: a nerve under the skin runs on them, not in the air beside them
+const TOL = { bone: 0.0005, muscle: 0.0002, cover: 0.0009, join: 0.0015, shallow: 0.005, loose: 0.009, left: 0.002 }; // metres: into bone, out of the muscle at the end, under the cover, gap where paths meet;
+// a point less than `shallow` below the cover lies at most `loose` away from a muscle or a bone: a nerve under the skin runs on them, not in the air beside them. left: the muscles of the two sides are not quite mirror images
 
 const mm = (x) => (x * 1000).toFixed(1) + ' mm', seg = (p, a, b) => { const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), d) / (dot(d, d) || 1))); return dist(p, [0, 1, 2].map((k) => a[k] + d[k] * t)); };
 const off = (p, line) => { let m = Infinity; for (let i = 1; i < line.length; i++) m = Math.min(m, seg(p, line[i - 1], line[i])); return m; };
@@ -58,7 +62,19 @@ export async function run(log) {
   const lines = Object.fromEntries(IDS.map((id) => [id, courses[id].paths.map((p) => curve(p.points, 0.002))])); let gap = 0;
   for (const id of IDS) lines[id].forEach((l, i) => { if (id === IDS[0] && i === 0) return; const on = [...lines[id].slice(0, i), ...(FROM[id] ?? []).flatMap((f) => lines[f])], d = Math.min(...on.map((o) => off(l[0], o))); gap = Math.max(gap, d); if (d > TOL.join) bad.push(`${id} ${i}: starts ${mm(d)} away from any nerve it can come from`); });
 
-  for (const [m, id] of Object.entries(REACH)) if (!courses[id].paths.some((p) => p.to === m)) bad.push(`${id} has no branch to ${m}`);
+  // every path ends in a muscle, runs into another nerve, or ends under the skin
+  const every = IDS.flatMap((id) => lines[id]), tip = (l) => every.some((o) => o !== l && off(l.at(-1), o) <= TOL.join);
+  for (const id of IDS) courses[id].paths.forEach((p, i) => { if (!p.to && !tip(lines[id][i]) && !(SKIN.includes(id))) bad.push(`${id} ${i}: ends in the air at ${p.points.at(-1)}`); });
+
+  // the data and the drawing name the same pairs of nerve and muscle
+  const { supply } = JSON.parse(read('src/nerve/nerves-lower.json')), moved = Object.entries(supply).filter(([, m]) => !m.note?.startsWith('Feeling only'));
+  for (const [m, s] of moved) for (const id of s.nerves) if (IDS.includes(id) && !courses[id].paths.some((p) => p.to === m)) bad.push(`${id} has no branch to ${m}`);
+  for (const id of IDS) for (const m of new Set(courses[id].paths.map((p) => p.to))) if (m && !supply[m]?.nerves.includes(id)) bad.push(`${id} is drawn to ${m}, but the data does not name it`);
+
+  // the root level of a path: back along the nerves it starts from, to the root that leaves the cord. The roots of T1 to S4 lie from the top down
+  const roots = lines[IDS[0]].slice(1).sort((a, b) => b.at(-1)[1] - a.at(-1)[1]), NAMES = [...Array.from({ length: 12 }, (_, i) => 'T' + (i + 1)), 'L1', 'L2', 'L3', 'L4', 'L5', 'S1', 'S2', 'S3', 'S4'], known = new Map(); need(roots.length === NAMES.length, `${roots.length} roots instead of ${NAMES.length}`);
+  const level = (id, i) => { const l = lines[id][i]; if (known.has(l)) return known.get(l); known.set(l, ''); const r = roots.findIndex((o) => dist(o.at(-1), l[0]) <= TOL.join); let is = NAMES[r]; if (r < 0) { let best = Infinity; for (const f of [id, ...(FROM[id] ?? []).filter((x) => x !== IDS[0])]) lines[f].forEach((o, k) => { if (f === id && k >= i) return; const d = off(l[0], o); if (d < best - 1e-9) { best = d; is = level(f, k); } }); } known.set(l, is ?? ''); return is ?? ''; };
+  for (const [m, none] of Object.entries(LEVELLED)) { const got = new Set(IDS.flatMap((id) => courses[id].paths.flatMap((p, i) => (p.to === m ? [level(id, i)] : [])))), want = supply[m].roots.filter((r) => NAMES.includes(r) && !none.includes(r)); for (const r of want) if (!got.has(r)) bad.push(`${m} has no branch of ${r}`); for (const r of got) if (!supply[m].roots.includes(r)) bad.push(`${m} has a branch of ${r || 'no level'}, which the data does not name`); }
 
   // the male figure
   const B = loadBody(here), male = measure(B, courses);
@@ -67,6 +83,14 @@ export async function run(log) {
     if (r.cover < TOL.cover) bad.push(`${r.id} ${r.i}: ${mm(r.cover)} under the cover`); if (r.out > 0) bad.push(`${r.id} ${r.i}: its tube comes ${mm(r.out)} out of the cover`);
     if (r.loose > TOL.loose) bad.push(`${r.id} ${r.i}: hangs ${mm(r.loose)} off the muscles and bones at ${r.off.map((v) => v.toFixed(3))}`);
     if (r.end > TOL.muscle) bad.push(`${r.id} ${r.i}: ends ${mm(r.end)} outside ${r.to}`);
+  }
+
+  // every head, and every slip where the model has several, on the right and mirrored on the left
+  const upper = has('src/nerve/courses-upper.json') ? JSON.parse(read('src/nerve/courses-upper.json')).courses[FROM_NECK]?.paths ?? [] : [], waiting = []; let slips = 0;
+  for (const [m] of moved) {
+    const ends = [...IDS.flatMap((id) => courses[id].paths), ...upper].filter((p) => p.to === m).map((p) => p.points.at(-1)), into = (part, p) => part.inside(p) || part.closest(p, TOL.muscle);
+    for (const head of B.heads(m)) pieces(head).forEach((part, i, all) => { slips++; if (ends.some((p) => into(part, p))) return; const what = all.length > 1 ? `${head.n}, slip ${i + 1} of ${all.length} from the top` : head.n; if (/^Levatores costarum/.test(m) && i === 0) waiting.push(`${what} (C8, ${FROM_NECK})`); else bad.push(`${what}: no branch ends in it`); });
+    const left = B.muscles.filter((x) => x.base === m && x.side !== 'R'); for (const p of ends) { const q = [-p[0], p[1], p[2]], d = Math.min(...left.map((x) => (x.inside(q) ? 0 : x.closest(q)?.d ?? 1))); if (d > TOL.left) bad.push(`${m}, left side: a branch ends ${mm(d)} outside it at ${q.map((v) => v.toFixed(3))}`); }
   }
 
   // the big trunks run between the muscles, not through them; the ones they really pierce or that cover them are listed
@@ -94,7 +118,7 @@ export async function run(log) {
     must(n === 1, `the obturator nerve crosses the obturator foramen ${n} times`); }
   { const s = hip.extreme([0.51, 0, -0.86], (p) => p[1] > hip.hi[1] - 0.72 * (hip.hi[1] - hip.lo[1]) && p[1] < hip.hi[1] - 0.58 * (hip.hi[1] - hip.lo[1])), d = off(s, trunk('pudendal')); must(d < 0.012, `the pudendal nerve passes ${mm(d)} from the ischial spine`); }
   const TH = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
-  const long = lines.intercostal.filter((l) => dist(l[0], [0, l[0][1], l[0][2]]) < 0.002); need(long.length === 11, `${long.length} intercostal trunks instead of 11`); long.sort((a, b) => b[0][1] - a[0][1]); long.push(trunk('subcostal'));
+  const long = lines.intercostal.filter((l) => roots.some((r) => dist(l[0], r.at(-1)) <= TOL.join)); need(long.length === 11, `${long.length} intercostal trunks instead of 11`); long.sort((a, b) => b[0][1] - a[0][1]); long.push(trunk('subcostal'));
   long.forEach((l, i) => { const rib = get(TH[i] + ' rib'), next = i < 11 ? get(TH[i + 1] + ' rib') : null, on = l.filter((p) => p[0] < rib.lo[0] * 0.5 && rib.closest(p, 0.006)); must(length(on) > length(l) * 0.2, `T${i + 1} does not follow its rib`); const below = on.filter((p) => { const c = rib.closest(p); return c.q[1] >= p[1] - 0.002; }); must(below.length > on.length * 0.8, `T${i + 1} is not at the lower edge of its rib`); if (next) { const bad2 = on.filter((p) => next.closest(p).q[1] > p[1] + 0.001).length; must(bad2 < on.length * 0.15, `T${i + 1} sinks below the next rib`); } });
   { const inside = trunk(IDS[0]).filter((p) => Math.abs(p[0]) < 0.002).length; must(inside === trunk(IDS[0]).length, 'the spinal cord leaves the midline'); }
   report(bad);
@@ -107,7 +131,7 @@ export async function run(log) {
   report(bad);
 
   const mb = worst(male, (r) => r.bone), ms = worst(male, (r) => -r.cover), ml = worst(male, (r) => r.loose); log?.({ male, female, gap });
-  return `${IDS.length} nerves, ${male.length} paths, ${male.filter((r) => r.to).length} end in their muscle; at most ${mm(mb.bone)} into bone, at least ${mm(ms.cover)} under the cover, at most ${mm(ml.loose)} off the tissue under it (female ${mm(fb.bone)}, ${mm(fs.cover)})`;
+  return `${IDS.length} nerves, ${male.length} paths, ${male.filter((r) => r.to).length} end in one of ${moved.length} muscles (all ${slips} heads and slips${waiting.length ? ` but ${waiting.join(', ')}` : ''}); at most ${mm(mb.bone)} into bone, at least ${mm(ms.cover)} under the cover, at most ${mm(ml.loose)} off the tissue under it (female ${mm(fb.bone)}, ${mm(fs.cover)})`;
 }
 
 if (process.argv[1]?.endsWith('nerve-course-lower.check.mjs')) run().then(console.log, (e) => { console.error(e.message); process.exitCode = 1; });

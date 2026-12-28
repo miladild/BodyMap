@@ -7,7 +7,7 @@
 .mshead{flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--hair)}
 .mscount{color:var(--quiet);font-size:16px}
 .msclose{min-height:44px;margin-left:auto;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.msclose:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .msclose:hover{text-decoration-color:currentColor} }
 .msclose:active{background:var(--hair)}
 .mslist{background:var(--ground);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
 .msearch .mspanel .mslist{flex:0 1 auto;min-height:0;max-height:none;border:0;padding-bottom:8px}
@@ -18,7 +18,8 @@
 .msopt{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding:4px 14px;color:var(--bright);line-height:1.25;scroll-margin-top:36px}
 .msopt span{min-width:0;font-weight:500;overflow-wrap:break-word}
 .msopt small{flex:0 1 46%;color:var(--quiet);text-align:right}
-.msopt:hover,.msopt.on{background:var(--lift)}
+.msopt.on{background:var(--lift)}
+@media (hover:hover){ .msopt:hover{background:var(--lift)} }
 .msopt.on{box-shadow:inset 3px 0 var(--bright)}
 .msopt:active{background:var(--hair)}
 .msopt:active small{color:var(--bright)}

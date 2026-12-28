@@ -11,7 +11,7 @@
   --hair:#3a4456;        /* rules between things: decoration only */
   --under:#5d6675;       /* underline of a link at rest */
   /* what the colours of the figure mean, in the text beside it */
-  --chosen:#f0a02c;--touches:#3f97b4;--bone:#cfe0ea;--nerve:#f2c94c;--nmus:#b9a0ff;
+  --chosen:#f0a02c;--touches:#3f97b4;--bone:#cfe0ea;--nerve:#f2c94c;--nway:#ff9a2e;--nmus:#b9a0ff;
   --main:#ff6a55;--assist:#f0dfc0;--both:#ffd23f;--other:#4db0ff; /* movements; both, other: a comparison of two */
   --good:#7fe0a8;--mid:#e8c46a;--bad:#f08a7a;                      /* evidence, answers */
   --font:'Alegreya Sans','Gill Sans','Trebuchet MS',sans-serif;

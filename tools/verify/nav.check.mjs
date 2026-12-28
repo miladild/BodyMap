@@ -208,10 +208,16 @@ async function driven(bad, parts) {
   opened.length = 0; tap(finger, fx, fy, 'touch'); await run(0.1); tap(finger, fx, fy, 'touch'); await rest('double tap'); if (opened.length) bad.push('a double tap opened the card over the figure'); tap(finger, 300, 300, 'touch'); await run(1); if (opened.length !== 1) bad.push('a single tap does not open the card');
   wholes.length = 0; tap(undefined, 20, 20); await run(0.1); tap(undefined, 20, 20); if (!wholes.length) bad.push('a double click beside the figure does not show the whole body'); await rest('whole body');
 
-  // pinch: towards the middle between the fingers, OrbitControls does the work
+  // pinch: towards the middle between the fingers
   const [cx, cy] = screen([0, 1.5, 0.15]), touch = (type, id, x, y) => on(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: x, clientY: y, pageX: x, pageY: y }); const before = dist();
   touch('pointerdown', 1, cx - 30, cy); touch('pointerdown', 2, cx + 30, cy); for (let i = 1; i <= 20; i++) { touch('pointermove', 1, cx - 30 - i * 4, cy); touch('pointermove', 2, cx + 30 + i * 4, cy); await page.frame(); } touch('pointerup', 2, cx + 110, cy); touch('pointerup', 1, cx - 110, cy); await rest('pinch');
   const [px, py] = screen([0, 1.5, 0.15]); if (!(dist() < before * 0.45)) bad.push(`a pinch went from ${before.toFixed(2)} m to ${dist().toFixed(2)} m`); if (Math.hypot(px - cx, py - cy) > 90) bad.push(`the head moved ${Math.hypot(px - cx, py - cy).toFixed(0)} px while pinching on it`);
+  // a cancelled touch leaves nothing behind, and the hand under a pen neither moves the camera nor stops the pen
+  key('1'); await rest('key 1'); touch('pointerdown', 1, 400, 300); touch('pointerdown', 2, 500, 300); touch('pointercancel', 1, 0, 0); touch('pointercancel', 2, 0, 0); const aim0 = dirOf();
+  touch('pointerdown', 3, 400, 300); for (let i = 1; i <= 10; i++) { touch('pointermove', 3, 400 + i * 10, 300); await page.frame(); } touch('pointerup', 3, 500, 300); await rest('turning after a cancelled pinch'); if (dot(aim0, dirOf()) > 0.97) bad.push('after a cancelled pinch one finger does not turn the figure');
+  const pen = (type, x, more) => on(type, { pointerId: 9, pointerType: 'pen', clientX: x, clientY: 300, pageX: x, pageY: 300, ...more }); pen('pointerdown', 400); pen('pointermove', 420); await run(1); const d1 = dist(), f1 = dirOf();
+  touch('pointerdown', 4, 600, 500); for (let i = 1; i <= 10; i++) { touch('pointermove', 4, 600 - i * 9, 500); await page.frame(); } if (dot(f1, dirOf()) < 0.9999 || Math.abs(dist() - d1) > 0.02) bad.push('the hand that holds the pen moves the camera');
+  for (let i = 1; i <= 10; i++) { pen('pointermove', 420 + i * 8); await page.frame(); } pen('pointerup', 500, { buttons: 0 }); touch('pointerup', 4, 510, 500); await rest('pen'); if (dot(f1, dirOf()) > 0.98) bad.push('the pen does not turn the figure while the hand lies on the screen');
 
   // the first click opens the card, which moves the camera: the double click still goes by what was clicked, in the view it was clicked in
   const thigh = parts.find((p) => /rectus femoris/i.test(p.n) && p.s === 'L'), ends = [];

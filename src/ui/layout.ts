@@ -24,7 +24,7 @@ export const mode = (): Mode => isPhone() ? 'phone' : isNarrow() ? 'mid' : 'wide
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
 
 /** What may lie over the figure. Names keep clear of it. On a narrow page the facts and the foot scroll away behind the stage and cover nothing. */
-const COVERS = '.card, .panel, .key, .keyopen, .camrow, .foot, .trainbar, .welcome, .caption';
+const COVERS = '.card, .panel, .key, .keyopen, .zoom, .camrow, .foot, .trainbar, .welcome, .caption';
 
 /** Reads the covers once, and again when one of them changes its size: reading in every frame would lay out the page. */
 export function createCovers(canvas: HTMLElement, changed: () => void) {

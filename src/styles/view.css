@@ -1,7 +1,7 @@
 /* Area e: how the figure is seen and drawn. The words under the feet, the key, zoom and body map (src/ui/view-controls.ts, src/nav/), the caption over the figure. */
 .seg,.nav-seg,.ticks{display:flex;flex-wrap:wrap;gap:0 14px}
 :is(.seg,.nav-seg) button{min-height:30px;color:var(--text);border-bottom:2px solid transparent}
-:is(.seg,.nav-seg) button:hover:not(:disabled,[aria-disabled=true]){color:var(--bright);border-bottom-color:var(--under)}
+@media (hover:hover){ :is(.seg,.nav-seg) button:hover:not(:disabled,[aria-disabled=true]){color:var(--bright);border-bottom-color:var(--under)} }
 :is(.seg button[aria-pressed=true],.nav-seg button[aria-expanded=true]){color:var(--bright);border-bottom-color:var(--bright)}
 /* they stand under the picture, not over the feet */
 .camrow{position:absolute;z-index:4;left:50%;bottom:8px;transform:translateX(-50%);max-width:100%;padding:0 10px}
@@ -13,7 +13,7 @@
 .keyhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ground)}
 .key h2{font-size:17px}
 .keyx,.keymore{min-height:28px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-:is(.keyx,.keymore):hover{text-decoration-color:currentColor}
+@media (hover:hover){ :is(.keyx,.keymore):hover{text-decoration-color:currentColor} }
 :is(.keyx,.keymore):active,.key :is(.seg,.nav-seg) button:active:not(:disabled,[aria-disabled=true]){background:var(--hair)}
 .controls{display:flex;flex-direction:column}
 .krow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:0 12px;align-items:baseline}
@@ -28,20 +28,29 @@
 .keymore[aria-expanded=true]::before{content:"−"}
 .keymore[aria-expanded=false]+.keyrare{display:none}
 .keyopen{z-index:5;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--ground)}
-.keyopen:hover,.keyopen[aria-expanded=true]{background:var(--lift);border-color:var(--bright)}
+.keyopen[aria-expanded=true]{background:var(--lift);border-color:var(--bright)}
+@media (hover:hover){ .keyopen:hover{background:var(--lift);border-color:var(--bright)} }
 
-/* zoom, views and the body map, at the end of the key */
+/* zoom at the figure: for a pen, a mouse without a wheel and a hand that cannot pinch */
+.zoom{position:absolute;z-index:4;right:var(--side);top:20px;display:grid;border:1px solid var(--line);background:var(--ground)}
+.zoom button{width:46px;height:46px;font-size:28px;line-height:1}
+.zoom button+button{border-top:1px solid var(--line)}
+@media (hover:hover){ .zoom button:hover{background:var(--lift)} }
+.zoom button:active{background:var(--hair)}
+.zoom button:focus-visible{outline-offset:-4px}
+
+/* views and the body map, at the end of the key */
 .nav{display:flex;flex-direction:column}
 .nav-btns{display:flex;flex-wrap:wrap;gap:0 14px}
 .nav-map{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:4px 12px;padding:6px 0;scroll-margin:48px 0 8px}
 .nav-fig{grid-area:1/1/3/2;display:block;width:120px;height:210px}
 .nav-turn{grid-area:1/2;justify-self:start;min-height:28px;text-align:left;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.nav-turn:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .nav-turn:hover{text-decoration-color:currentColor} }
 .nav-turn:active{background:var(--hair)}
 .nav-name{grid-area:2/2;color:var(--quiet)}
 .nav-name.hint{color:var(--bright)}
 .nav-r{fill:var(--under);stroke:var(--ground);stroke-width:2.4;cursor:pointer;outline:none}
-.nav-r:hover{fill:var(--quiet)}
+@media (hover:hover){ .nav-r:hover{fill:var(--quiet)} }
 .nav-r[aria-current]{fill:var(--chosen)}
 .nav-r:focus-visible{fill:var(--bright);stroke:var(--chosen);stroke-width:4}
 

@@ -10,7 +10,8 @@
 .tfil select{min-width:0}
 .tlist{list-style:none;margin:0;padding:0}
 .trow{display:grid;width:100%;min-height:48px;padding:6px 0;text-align:left;border-bottom:1px solid var(--hair)}
-.trow:hover,.trow[aria-pressed=true]{background:var(--lift)}
+.trow[aria-pressed=true]{background:var(--lift)}
+@media (hover:hover){ .trow:hover{background:var(--lift)} }
 .trow:active{background:var(--hair)}
 .trow[aria-pressed=true] .tn{font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .tn{font-size:18px;font-weight:500;line-height:1.25}
@@ -23,7 +24,7 @@
 .tbtns.words,.mvms{display:flex;flex-wrap:wrap;gap:0 10px;margin-left:-4px}
 .mv span.mvms{display:flex}
 .tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button{min-height:32px;padding:3px 4px;border:0;color:var(--bright);font-size:17px;line-height:1.25;text-align:left;text-decoration:underline 1px var(--under);text-underline-offset:5px}
-:is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):hover{background:var(--lift)}
+@media (hover:hover){ :is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):hover{background:var(--lift)} }
 :is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):active{background:var(--hair)}
 .tbtns.words.m button,:is(.mvms,.mvtouch,.mvoff) button:is(.main,.ca){border:0;text-decoration:underline 2px var(--main)}
 .tbtns.words.a button,:is(.mvms,.mvtouch,.mvoff) button.assist{border:0;text-decoration:underline 2px dashed var(--assist)}
@@ -38,10 +39,10 @@
 .trainbar{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:4px 16px;width:max-content;max-width:calc(100% - 24px);padding:0 8px 0 14px;background:var(--veil)}
 .trainbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trainbar .x{flex:none;min-width:44px;height:44px;padding:0 4px;text-align:center;text-decoration:underline 1px var(--under);text-underline-offset:4px}
-.trainbar .x:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .trainbar .x:hover{text-decoration-color:currentColor} }
 .trainbar .walk{display:flex;align-items:center;flex:none}
 .trainbar .walk button{width:40px;height:44px;text-align:center;font-size:20px}
-.trainbar .walk button:hover:not([aria-disabled=true]){background:var(--lift)}
+@media (hover:hover){ .trainbar .walk button:hover:not([aria-disabled=true]){background:var(--lift)} }
 .trainbar :is(.x,.walk button):active:not([aria-disabled=true]){background:var(--hair)}
 .trainbar .walk .n{min-width:48px;text-align:center}
 .trainbar:has(.walk:not([hidden])) .tkeys{display:none}
@@ -59,10 +60,11 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvtouch>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin-left:-4px;padding:2px 0}
 .mvtouch .mvms{margin:0}
 .mvall{min-height:36px;text-decoration:underline 1px var(--under);text-underline-offset:4px}
-.mvall:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .mvall:hover{text-decoration-color:currentColor} }
 .mvjoints>li{padding:8px 0;border-bottom:1px solid var(--hair)}
 .mvjoints>li:last-child{border-bottom:0}
-.mvjoints>li:is(:hover,:focus-within){background:var(--lift)}
+.mvjoints>li:focus-within{background:var(--lift)}
+@media (hover:hover){ .mvjoints>li:hover{background:var(--lift)} }
 .mvjoints p{margin:0}
 .mvjoints p small{margin-left:8px;color:var(--quiet)}
 .mvjoints .mvms{margin-left:0}
@@ -76,7 +78,7 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvkey i.passes{border-top:1px solid var(--under)}
 .mvlines{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-bottom:10px}
 .mvlines button{min-height:34px;padding:2px 0;text-align:left;border-bottom:1px solid var(--lc)}
-.mvlines button:hover{background:var(--lift)}
+@media (hover:hover){ .mvlines button:hover{background:var(--lift)} }
 .mvlines button:active{background:var(--hair)}
 .mvlines button[aria-pressed=true]{border-bottom-width:3px;font-weight:700}
 .mvlines span{color:var(--quiet)}
@@ -87,7 +89,8 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvat:empty{display:none}
 .mvchain{list-style:none;margin:6px 0 0;padding:0}
 .mvst{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:38px;padding:3px 0;text-align:left;line-height:1.25}
-.mvst:hover,.mvchain li.on>.mvst{background:var(--lift)}
+.mvchain li.on>.mvst{background:var(--lift)}
+@media (hover:hover){ .mvst:hover{background:var(--lift)} }
 .mvst:active{background:var(--hair)}
 .mvst .t{font-weight:700}
 .mvst small{color:var(--quiet)}
@@ -104,7 +107,7 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvjoin{padding-left:36px;color:var(--quiet);font-size:16px}
 .mvoff{margin-top:10px;color:var(--quiet)}
 .mvmore summary{min-height:38px;padding-top:7px;color:var(--bright)}
-.mvmore summary:hover{text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){ .mvmore summary:hover{text-decoration:underline;text-underline-offset:4px} }
 
 /* two movements beside each other: A only, both, B only, in the colours of the figure (main.ts CMP_COLORS) */
 .mv{container-type:inline-size}
@@ -130,7 +133,7 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 
 /* wide: the bar keeps clear of the column with the facts, and of the same width on the other side */
 @media (min-width:1080px){ .trainbar{max-width:calc(100% - 2*(var(--side) + var(--col) + 12px))} }
-@media (max-width:1079.98px){ :is(#tr-detail,#mv-body) h2{font-size:36px} #mv-body h2.two{font-size:30px} }
+@media (max-width:1079.98px){ .trainbar{max-width:calc(100% - 2*(var(--side) + 58px))} :is(#tr-detail,#mv-body) h2{font-size:36px} #mv-body h2.two{font-size:30px} }
 /* where "Key and layers" has the right corner at the top (layout.css: a phone, and what lies on its side) the bar stands left of it,
    its key in a second row; while a chain is walked the caption names the station, and the steps take the place of the name */
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px),(min-width:900px) and (max-width:1079.98px) and (orientation:landscape){

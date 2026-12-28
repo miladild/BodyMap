@@ -169,7 +169,7 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   initDissect(body.lift);
   for (const line of LINES) { await breathe(); buildLine(line); }
   await breathe();
-  nerveLayer = createNerveLayer({ courses: [COURSES_UPPER, COURSES_LOWER] as unknown as CourseFile[], parentOf: id => nerveOf(id)?.from, shared, state: sd, tint: td, width: STW, shape: all, touch: matchMedia('(pointer: coarse)').matches, request: () => V.request() });
+  nerveLayer = createNerveLayer({ courses: [COURSES_UPPER, COURSES_LOWER] as unknown as CourseFile[], parentOf: id => nerveOf(id)?.from, shared, state: sd, width: STW, shape: all, touch: matchMedia('(pointer: coarse)').matches, request: () => V.request() });
   V.scene.add(nerveLayer.object); V.pickScene.add(nerveLayer.pickObject); contact?.parts.add(nerveLayer.contactObject); drawNerves();
   ALLP.push(...all);
   V.frameHooks.push(tick);
@@ -273,6 +273,7 @@ const pulseParts = partState.pulse;
 function applyAll(instant?: boolean) {
   showMapState();
   if (!ALLP.length) return; // build() calls it when the model is there
+  lightNerves();
   HL.clear();
   const x = S.mus; shared.uFocus.value = x ? 1 : 0; shared.uGhostA.value = x?.fade ? 0.3 : 1;
   if (x) { x.lit.forEach(g => HL.set(g, MUS_LIT)); x.sel.forEach(g => HL.set(g, MUS_SEL)); x.preview.forEach(g => HL.set(g, MUS_PREVIEW)); }
@@ -326,7 +327,7 @@ function beside(names: NameSpec[]): NameSet { return { key: names.length ? 'besi
 /** The selected part, what it touches and the bones it is fixed to, the nearest first; and its nerve while that is drawn. */
 function exploredNames(x: Explore): NameSpec[] {
   const main = x.main[0], out: NameSpec[] = S.hidden.has(main.gid) || main._st === 'hidden' ? [] : [{ mark: '', text: partName(main), color: 'var(--chosen)', dots: x.main.flatMap(partDots), own: true, hit: { part: main } }], d = x.data;
-  if (S.nerve?.ids && nerveCard === x) out.push(...nerveSpecs(S.nerve.ids.slice(0, 2)));
+  if (S.nerve) out.push(...nerveSpecs((S.nerve.ids ? nerveCard === x ? S.nerve.ids : [] : cardNerves()?.ids ?? []).slice(0, 2)));
   if (!d) return out;
   // with the rest faded everything can be pointed at; with it solid only what lies open
   const open = (p: Part) => x.fade ? p._st === 'solid' || p._st === 'ghost' : p._st === 'solid' && (S.solo.size > 0 || (p.grp === 'b' ? S.peel === 4 : p.depth === S.peel + 1));
@@ -345,15 +346,12 @@ function suppliedNames(v: NerveView): NameSpec[] {
   }).slice(0, 24)];
 }
 function nerveSpecs(ids: readonly string[]): NameSpec[] { return ids.map((id): NameSpec => ({ mark: '', text: nerveOf(id)?.name ?? id, note: 'Schematic course', color: 'var(--nerve)', dots: nerveDots(id), hit: { nerve: id } })).filter(n => n.dots.length); }
-const nerveDotsOf = new Map<string, Dot[]>();
 /** Places along a drawn nerve, from its middle outwards, on both sides of the body. They are read from what is drawn, so they fit both figures. */
 function nerveDots(id: string): Dot[] {
-  const had = nerveDotsOf.get(id), g = (nerveLayer?.object as THREE.Mesh | undefined)?.geometry; if (had || !g) return had ?? [];
-  const { position, aPosF, normal, aNormF, aPart } = g.attributes, runs: [from: number, to: number][] = []; let was = -1, mine = false;
-  for (let i = 0; i < aPart.count; i++) { const gid = aPart.getX(i); if (gid !== was) { was = gid; mine = nerveLayer!.nerveAt(gid)?.id === id; if (mine) runs.push([i, i]); } if (mine) runs[runs.length - 1][1] = i; }
+  const g = (nerveLayer?.object as THREE.Mesh | undefined)?.geometry; if (!g) return [];
+  const { position, aPosF, normal, aNormF } = g.attributes, runs = nerveLayer!.course(id);
   const at = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number) => new THREE.Vector3().fromBufferAttribute(a, i);
-  const dots = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9].flatMap(k => runs.map(([a, b]): Dot => { const i = Math.round(a + (b - a) * k); return { pm: at(position, i), pf: at(aPosF, i), nm: at(normal, i), nf: at(aNormF, i), end: k < 0.3 || k > 0.7 }; }));
-  nerveDotsOf.set(id, dots); return dots;
+  return [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9].flatMap(k => runs.map(([a, b]): Dot => { const i = Math.round(a + (b - a) * k); return { pm: at(position, i), pf: at(aPosF, i), nm: at(normal, i), nf: at(aNormF, i), end: k < 0.3 || k > 0.7 }; }));
 }
 
 /* ---------------- animation tick ---------------- */
@@ -497,8 +495,10 @@ function wholeFigure(force: boolean) {
   if (!V || !ALLP.length) return; const { d, cy } = bodyFit(), c = V.camera.position, t = V.controls.target;
   if (force || c.distanceTo(t) < 0.85 * d || Math.abs(t.y - cy) > 0.15) camPreset(nearestPreset(Math.atan2(c.x - t.x, c.z - t.z)).name);
 }
+/** Nothing over the figure: the lines come back when the map of all nerves goes. */
+function makeRoom() { stopPlay(); leaveMuscle(); endTrain(); clearLines(); mapUnder = true; }
 /** The figure as at the start. The map of all nerves stays on until it is switched off. */
-function showFigure() { if (S.nerve && !S.nerve.ids) { stopPlay(); leaveMuscle(); endTrain(); clearLines(); mapUnder = true; } else showLines(); }
+function showFigure() { if (S.nerve && !S.nerve.ids) makeRoom(); else showLines(); }
 
 function stationSide(id: LineId, i: number) {
   const o = lineObjs[id]; if (!o || !o.nodes[i]) return '';
@@ -589,7 +589,6 @@ document.addEventListener('keydown', e => {
 /* ---------------- picking, tooltip ---------------- */
 const tip = $('#tip');
 function nameOf(k: string) { return (MUS[k] || [k])[0]; }
-const TAP = 12; // px
 let downAt: [x: number, y: number] | null = null;
 function doPick(e: PointerEvent) {
   if (!ALLP.length) return -1;
@@ -605,31 +604,29 @@ const hover = createHover<PointerEvent>({ busy: () => V.flying(), pick: e => {
 function moveTip(e: PointerEvent) { tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; }
 if (V) {
   V.controls.addEventListener('change', () => { lastInteract = performance.now(); });
-  canvas.addEventListener('pointerdown', e => {
-    lastInteract = performance.now(); downAt = e.isPrimary ? [e.clientX, e.clientY] : null; nameDown = null; // a second finger: not a tap
-    if (S.playing) stopPlay(); endFlight(); canvas.classList.add('dragging');
-  });
+  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { downAt = [e.clientX, e.clientY]; pressed(); } }); // fingers and pens: src/nav
   window.addEventListener('pointercancel', () => { downAt = nameDown = null; canvas.classList.remove('dragging'); });
   window.addEventListener('pointerup', () => { canvas.classList.remove('dragging'); });
   canvas.addEventListener('wheel', () => { lastInteract = performance.now(); if (S.playing) stopPlay(); endFlight(); }, { passive: true });
   canvas.addEventListener('pointermove', e => {
-    if (downAt && e.pointerType === 'touch') { // a finger slips: up to TAP it is still a tap, and OrbitControls (listening on the document) must not turn the figure
-      if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) <= TAP) { e.stopPropagation(); return; }
-      downAt = null; (V.controls as unknown as { _rotateStart: THREE.Vector2 })._rotateStart.set(e.pageX, e.pageY); // a drag from here on, without a jump
-    }
     if (e.buttons || e.pointerType === 'touch') { unhover(); return; }
     if (tip.classList.contains('on')) moveTip(e); hover.move(e);
   });
   canvas.addEventListener('pointerleave', unhover);
   canvas.addEventListener('pointerup', e => {
-    const moved = !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > (e.pointerType === 'touch' ? TAP : 5); downAt = null;
-    const hit = nameDown; nameDown = null;
-    if (moved || e.button !== 0) return;
-    if (quizzing()) { announce('Answer the question first: names on the figure are hidden until then.'); return; }
-    if (hit) { if ('part' in hit) openCard(hit.part); else if ('nerve' in hit) nerveUI?.open(hit.nerve); else if ('line' in hit) { selectOnly(hit.line); openPlace('lines'); } else if (chainOn()) walkChain(hit.station); else focusStation(hit.station); return; }
-    const gid = doPick(e), n = nerveLayer?.nerveAt(gid); if (n) { nerveUI?.open(n.id); return; }
-    nav!.tap(partByGid.get(gid), e, openCard); // a second tap at the same place flies there
+    if (e.pointerType !== 'mouse') return; const moved = !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5; downAt = null;
+    if (moved || e.button !== 0) nameDown = null; else choose(e);
   });
+}
+/** The mouse, a finger or a pen came down on the figure: what moves by itself stops. */
+function pressed() { lastInteract = performance.now(); nameDown = null; if (S.playing) stopPlay(); endFlight(); canvas.classList.add('dragging'); }
+/** A click or tap on the figure or on a name. second: it is the second one of a double tap; the clicks of a mouse are counted in src/nav. */
+function choose(e: PointerEvent, second?: boolean) {
+  const hit = nameDown; nameDown = null;
+  if (quizzing()) { announce('Answer the question first: names on the figure are hidden until then.'); return; }
+  if (hit) { if ('part' in hit) openCard(hit.part); else if ('nerve' in hit) nerveUI?.open(hit.nerve); else if ('line' in hit) { selectOnly(hit.line); openPlace('lines'); } else if (chainOn()) walkChain(hit.station); else focusStation(hit.station); return; }
+  const gid = doPick(e), n = nerveLayer?.nerveAt(gid); if (n) { nerveUI?.open(n.id); return; }
+  nav!.tap(partByGid.get(gid), e, openCard, second); // a second tap at the same place flies there
 }
 function endFlight() { if (V.flying()) { V.cancelFlight(); V.request(); } } // the names wait for the end of a flight: one more frame brings them back
 let flightsSeen = 0;
@@ -875,8 +872,12 @@ let nerveCard: Explore | null = null; // the muscle card they were drawn from
 function nerveAlone() { return !S.mus && !!S.nerve && !S.nerve.over; }
 function drawNerves() {
   viewUI.nerved(!!S.nerve);
-  nerveLayer?.setVisible(!!S.nerve); nerveLayer?.highlight(S.nerve?.ids ?? null);
+  nerveLayer?.setVisible(!!S.nerve); lightNerves();
 }
+/** In the map of all nerves: those of the muscle whose card is open. */
+function cardNerves() { const m = S.nerve && !S.nerve.ids && S.mus?.main[0].grp === 'm' ? S.mus.main[0].row : '', ids = supplyOf(m)?.nerves; return ids ? { ids, to: [m] } : null; }
+/** Lights the nerves in question, each with its way to the spinal cord; in the map of all nerves none, or those of the muscle in front. */
+function lightNerves() { const v = S.nerve?.ids ? S.nerve : cardNerves(); nerveLayer?.highlight(v?.ids ?? null, null, v?.to ?? null); }
 function showNerves(v: NerveView | null) {
   if (v && !v.over) { stopPlay(); leaveMuscle(); endTrain(); welcome.dismiss(); S.solo.clear(); caption.hide(); }
   if (v && !v.ids && mapOn()) { S.sel = []; mapUnder = true; afterSel(); } else if (!v) mapBack();
@@ -955,7 +956,7 @@ const api: AppApi = {
   focusParts: ps => focusParts(ps), openCard: (p, from) => openCard(p, from), selectLine: selectOnly, showFigure, camPreset: k => camPreset(k), setTrain, stopPlay, announce, showChain, chain: () => S.train?.chain ?? null, walkChain, light, comparing: () => !!S.train?.both,
   keepFigure, tourStation: (id, i) => { if (S.primary !== id || S.sel.length !== 1) { if (views) views.mute(() => selectOnly(id)); else selectOnly(id); } focusStation(i); },
 };
-const nav = V ? createNav(api) : null;
+const nav = V ? createNav(api, { touched() { unhover(); pressed(); }, tapped: choose }) : null;
 views = api.views = createViews({
   api, lines: LINES, closeCard, selectTab: openPlace, openCard: (p, side) => openCard(p, null, { side, back: true }),
   session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), exercise: ex => trainUI?.open(ex), learn: (id, i) => learnUI?.open(id, i), nerve: id => nerveUI?.open(id), level: id => nerveUI?.level(id),
@@ -967,6 +968,7 @@ setTimeout(() => {
   nerveUI = initNerves(api, {
     body: $('#nv-body'), selectTab: openPlace, showStage: trainUI.showStage, openMovement: ex => moveUI?.open(ex),
     figure: { show: showNerves, shown: () => S.nerve, preview: ms => lightParts(ms ? MUSP.filter(p => ms.includes(p.row)) : []) },
+    alone() { makeRoom(); if (S.solo.size) S.solo.clear(); wholeFigure(false); },
     linesOf: m => LINES.filter(l => L3D[l.id].hl.some(i => MUSP[i]?.row === m)), musclesOn: l => [...new Set(L3D[l.id].hl.map(i => MUSP[i]?.row).filter(Boolean))],
     seen: id => views?.seen({ kind: 'nerve', id }), seenLevel: id => views?.seen({ kind: 'level', id }), star: id => views!.star({ kind: 'nerve', id }),
   });

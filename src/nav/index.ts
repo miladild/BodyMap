@@ -4,6 +4,7 @@ import type { Part, Vec3 } from '../types';
 import { reduceMotion } from '../viewer';
 import type { Spot } from './classify';
 import { clearDistance, NEAR_ORBIT, Swing } from './clearance';
+import { createFingers } from './fingers';
 import { ViewHistory } from './history';
 import { createMap } from './map';
 import { axes, azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, zoomAbout, type Pose, type Preset } from './pivot';
@@ -11,41 +12,41 @@ import { regionAt, regionName, regionView } from './regions';
 import { createWheel } from './wheel';
 import { freeArea, isNarrow } from '../ui/layout';
 
-// Getting around the figure: zoom to the pointer, a pivot that follows what is in view, double click, body map, view history, keys.
+// Getting around the figure: zoom to the pointer, a pivot that follows what is in view, fingers and pens, double click, body map, view history, keys.
 export interface Nav {
-  tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void): void; // a click or tap on the figure that was not a drag
+  tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void, second?: boolean): void; // a click or tap on the figure that was not a drag. second: known to be the second one of a double tap, or not
 }
+/** What main.ts does with a finger or pen on the figure. The clicks of a mouse it reads itself. */
+export interface Hand { touched(): void; tapped(e: PointerEvent, second: boolean): void }
 
 const BUTTONS: [act: string, word: string, label: string][][] = [
-  [['in', 'Larger', 'Zoom in (+)'], ['out', 'Smaller', 'Zoom out (−)'], ['whole', 'Whole', 'Whole body (0)']],
-  [['back', 'Previous', 'Previous view (Backspace)'], ['next', 'Next', 'Next view']],
+  [['whole', 'Whole', 'Whole body (0)'], ['back', 'Previous', 'Previous view (Backspace)'], ['next', 'Next', 'Next view']],
   [['map', 'Body map', 'Body map: pick a region to go to']],
 ];
 const PRESET_KEYS: Preset[] = ['front', 'back', 'left', 'right', 'q'], STORE = 'bodymap.map', DOUBLE_MS = 350;
 
-export function createNav(api: AppApi): Nav {
+export function createNav(api: AppApi, hand?: Hand): Nav {
   const { V, canvas } = api, { camera, controls } = V, view = canvas.parentElement!, hist = new ViewHistory();
   const ready = () => api.parts().length > 0 && !V.paused, narrow = isNarrow;
   const pose = (): Pose => ({ eye: camera.position.toArray() as Vec3, target: controls.target.toArray() as Vec3 }), lens = () => ({ fov: camera.fov, aspect: camera.aspect });
   function apply(p: Pose) { if (![...p.eye, ...p.target].every(Number.isFinite)) return; camera.position.set(...p.eye); controls.target.set(...p.target); camera.lookAt(controls.target); V.request(); }
 
-  /* ---- controls: direct rather than floaty; wheel zoom is done here, pinch and middle drag by OrbitControls ---- */
+  /* ---- controls: direct rather than floaty; wheel zoom, fingers and pens are done here, the mouse buttons by OrbitControls ---- */
   controls.minDistance = 0.16; controls.maxPolarAngle = Math.PI * 0.8; controls.panSpeed = 1; controls.dampingFactor = 0.2; controls.zoomToCursor = true; controls.enableZoom = false; if (reduceMotion) controls.enableDamping = false;
   // dirty: the view moved off its pivot; free: the view may have left the figure. Neither after a flight, whose target was chosen on purpose
-  let dirty = false, free = false, held = false, zoomLeft = 0, anchor: Vec3 = [0, 0, 0], anchorAt = [0, 0], lastInput = -1e9, own = true, timer = 0, loosed = 0, finger = [0, 0];
+  let dirty = false, free = false, held = false, zoomLeft = 0, anchor: Vec3 = [0, 0, 0], anchorAt = [0, 0], lastInput = -1e9, own = true, timer = 0, loosed = 0;
   let due = false, flightAt = -1e9, stepping = false; // due: the picture still moved when it was time to settle; stepping: the flight goes through the history
   function repivot() { dirty = false; const p = pose(); apply(retarget(p, pivotDepth(api.parts(), api.morph(), p), controls.minDistance, controls.maxDistance)); }
   function loose() { dirty = free = true; loosed = performance.now(); }
   function takeOver() { if (V.flying()) { V.cancelFlight(); loose(); } api.stopPlay(); own = true; } // a flight that is cut short leaves its pivot in mid-air
   view.addEventListener('pointerdown', e => { // before OrbitControls sees it
-    if (e.target !== canvas) return;
-    const touch = e.pointerType === 'touch', moves = (touch && !e.isPrimary) || e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey;
-    controls.enableZoom = touch || e.button === 1; controls.zoomSpeed = touch ? 1 : 8; controls.dampingFactor = touch ? 0.32 : 0.2;
+    controls.enabled = e.pointerType === 'mouse'; if (!controls.enabled) { fingerDown(e); return; }
+    if (e.target !== canvas) return; const moves = e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey;
+    controls.enableZoom = e.button === 1; controls.zoomSpeed = 8; controls.dampingFactor = 0.2;
     zoomLeft = 0; if (!ready()) return; if (V.flying()) takeOver();
-    if (touch && !e.isPrimary) aim((finger[0] + e.clientX) / 2, (finger[1] + e.clientY) / 2); else if (moves) aim(e.clientX, e.clientY); else if (dirty) repivot();
-    finger = [e.clientX, e.clientY]; if (moves) loose();
+    if (moves) aim(e.clientX, e.clientY); else if (dirty) repivot();
+    if (moves) loose();
   }, true);
-  view.addEventListener('pointermove', e => { if (e.pointerType === 'touch' && e.isPrimary) finger = [e.clientX, e.clientY]; }, { capture: true, passive: true });
   controls.addEventListener('start', () => { held = true; own = true; });
   controls.addEventListener('end', () => { held = false; rest(); });
 
@@ -64,7 +65,8 @@ export function createNav(api: AppApi): Nav {
   function zoomMiddle(by: number) { if (!ready()) return; takeOver(); if (!zoomLeft && dirty) repivot(); zoom(by, pose().target); }
   const wheel = createWheel();
   view.addEventListener('wheel', e => {
-    if (e.target !== canvas || !ready()) return; e.preventDefault(); controls.enableZoom = false;
+    if (!ready()) return; e.preventDefault(); if (e.target !== canvas) { e.stopPropagation(); canvas.dispatchEvent(new WheelEvent('wheel', e)); return; } // over a name or a note
+    controls.enableZoom = false;
     const by = wheel.step(e, performance.now()); if (!by || flightAt > wheel.since) { e.stopPropagation(); return; } // sideways, or the tail of a flick from before a flight: it must not stop the flight
     if (!zoomLeft || Math.hypot(e.clientX - anchorAt[0], e.clientY - anchorAt[1]) > 2) {
       takeOver(); anchorAt = [e.clientX, e.clientY]; anchor = aim(e.clientX, e.clientY);
@@ -73,9 +75,53 @@ export function createNav(api: AppApi): Nav {
   }, { capture: true, passive: false });
   let spread = 1; // Safari on a Mac reports a trackpad pinch this way; with fingers on the screen the pointer events already do the work
   for (const t of ['gesturestart', 'gesturechange']) view.addEventListener(t, ev => {
-    const e = ev as MouseEvent & { scale: number }; if (e.target !== canvas) return; e.preventDefault(); if (held || !ready() || !(e.scale > 0)) return;
+    const e = ev as MouseEvent & { scale: number }; e.preventDefault(); if (held || !ready() || !(e.scale > 0)) return;
     if (t === 'gesturechange' && e.scale !== spread) { takeOver(); zoom(1.6 * Math.log(spread / e.scale), aim(e.clientX, e.clientY)); } spread = e.scale;
   }, { passive: false });
+
+  /* ---- fingers and pens (fingers.ts). OrbitControls never sees them: it cannot tell a palm from a finger and loses count when a touch is cancelled ---- */
+  const SPIN = controls.autoRotateSpeed, BUTTON = 'button, a, input, select';
+  let parked: PointerEvent | null = null, opening = 0, open: (() => void) | null = null; // parked: a finger on a button over the figure, which only counts once a second one comes; open: what a tap opens unless a second one follows
+  function hold(on: boolean) { held = on; controls.autoRotateSpeed = on ? 0 : SPIN; }
+  function openNow() { clearTimeout(opening); const f = open; open = null; f?.(); }
+  function shift(p: Pose, dx: number, dy: number): Pose { // the figure goes with the fingers: at the depth of the pivot a pixel is a pixel
+    const [r, u] = axes(p), k = 2 * half(lens()) * distance(p) / (canvas.clientHeight || 1) * controls.panSpeed; return move(p, r.map((v, i) => u[i] * dy * k - v * dx * k) as Vec3);
+  }
+  /** The point at the depth of the pivot that is seen at a place of the picture. */
+  function atPivot(p: Pose, cx: number, cy: number): Vec3 { const d = rayAt(p, cx, cy), f = forward(p), t = distance(p) / d.reduce((s, v, i) => s + v * f[i], 0); return p.eye.map((v, i) => v + d[i] * t) as Vec3; }
+  const scaled = (p: Pose, cx: number, cy: number, by: number) => zoomAbout(p, atPivot(p, cx, cy), by, controls.minDistance, controls.maxDistance);
+  let from = [0, 0], aimed = false; // from: where a one-finger zoom began; aimed: the first finger came down on the figure or a name, not on a note over them
+  const fingers = createFingers<PointerEvent>({
+    touched() { zoomLeft = 0; if (V.flying()) takeOver(); hold(true); own = true; hand?.touched(); },
+    begin(drag, x, y) { controls.dampingFactor = 0.32; if (drag === 'turn') { if (dirty) repivot(); } else { from = [x, y]; aim(x, y); loose(); } },
+    drag(drag, dx, dy) {
+      if (drag === 'turn') { const s = 2 * Math.PI * controls.rotateSpeed / (canvas.clientHeight || 1); if (dx) controls.rotateLeft(dx * s); if (dy) controls.rotateUp(dy * s); }
+      else apply(drag === 'move' ? shift(pose(), dx, dy) : scaled(pose(), from[0], from[1], Math.exp(-dy * 0.008)));
+    },
+    spread(x, y) { aim(x, y); loose(); },
+    pinch(by, x, y, dx, dy) { apply(shift(scaled(pose(), x - dx, y - dy, by), dx, dy)); },
+    tap(e, second) { if (aimed) hand?.tapped(e, second); },
+    gone() { hold(false); rest(); },
+  });
+  function fingerDown(e: PointerEvent) {
+    if (!ready()) return; const on = e.target as Element;
+    if (!fingers.count && on !== canvas && on.closest(BUTTON)) { parked = parked ?? e; if (parked === e) return; }
+    const both = parked && parked !== e ? [parked, e] : [e]; parked = null; letGo();
+    const taken = both.filter(f => fingers.down(f)); if (!taken.length) return;
+    for (const f of taken) try { canvas.setPointerCapture(f.pointerId); } catch { /* it has just been lifted */ } // names are drawn anew under a finger: the canvas stays
+    if (fingers.count === 1) aimed = on === canvas || !!on.closest('.lb');
+    if (fingers.second) { clearTimeout(opening); open = null; } else openNow();
+  }
+  view.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') fingers.move(e); }, { capture: true, passive: true });
+  view.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') fingers.up(e); }, true);
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, e => { if ((e as PointerEvent).pointerId === parked?.pointerId) parked = null; }, true);
+  view.addEventListener('pointercancel', e => fingers.cancel(e), true);
+  view.addEventListener('contextmenu', e => e.preventDefault()); // the side button of a pen, or a finger that rests on a name
+  // A page that was enlarged on its text can fill the screen with the figure: two fingers then belong to the page, or there would be no way back
+  const eye = window.visualViewport; eye?.addEventListener('resize', () => view.classList.toggle('magnified', eye.scale > 1.02));
+
+  let steady = 0, holding = 0, went = false; // a zoom button that is held down: the direction, the wait for it, and whether its click is used up
+  function letGo() { clearTimeout(holding); steady = 0; }
 
   /* ---- turning close up: keep clear of the neighbour ---- */
   let swing: Swing | null = null, turning = false, states = 0, was = { target: [0, 0, 0] as Vec3, dir: [0, 0, 1] as Vec3, d: 0 }; // was: the view of the last frame
@@ -113,7 +159,7 @@ export function createNav(api: AppApi): Nav {
     if (free && !held && performance.now() - loosed > 3000) free = false; // whatever happens, the picture comes to rest
     if (V.flying()) { due = true; onTheWay(); return false; }
     if (due && ready() && !held && !zoomLeft && !easing) { due = false; rest(); }
-    dt = Math.min(dt, 1 / 30); let keep = ready() && clear(dt); if (!(zoomLeft || free)) return keep; let p = pose();
+    dt = Math.min(dt, 1 / 30); if (steady) zoomMiddle(steady * dt * 1.1); let keep = ready() && clear(dt); if (!(zoomLeft || free)) return keep; let p = pose();
     if (zoomLeft) {
       const by = Math.abs(zoomLeft) < 0.004 ? zoomLeft : zoomLeft * (1 - Math.exp(-dt * (reduceMotion ? 24 : 14))), d = distance(p); // always glides, for a tenth of a second at least: jumps of a fifth lose the eye
       p = zoomAbout(p, anchor, Math.exp(by), controls.minDistance, controls.maxDistance); zoomLeft = Math.abs(distance(p) / d - 1) < 1e-5 ? 0 : zoomLeft - by; keep = true;
@@ -191,21 +237,28 @@ export function createNav(api: AppApi): Nav {
   }
 
   /* ---- click, double click ---- */
-  let last: { t: number; x: number; y: number; part: Part | undefined; cam: Pose } | null = null, opening = 0;
-  function tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void) {
-    const t = performance.now(), touch = e.pointerType === 'touch', first = last; clearTimeout(opening);
-    if (first && ready() && t - first.t < DOUBLE_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) < (touch ? 28 : 8)) {
+  let last: { t: number; x: number; y: number; part: Part | undefined; cam: Pose } | null = null;
+  function tap(part: Part | undefined, e: PointerEvent, show: (p: Part) => void, second?: boolean) {
+    const t = performance.now(), touch = e.pointerType !== 'mouse', first = last; clearTimeout(opening); open = null;
+    if (first && ready() && (second === undefined ? t - first.t < DOUBLE_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) < (touch ? 28 : 8) : second && t - first.t < 2000)) {
       last = null; const p = first.part ?? part; if (p) flyToPart(p, first.cam, first.x, first.y); else whole(); return; // the first click may have opened the card, which already moves the camera
     }
     last = { t, x: e.clientX, y: e.clientY, part, cam: pose() }; if (!part) return;
-    if (touch) // the page may scroll to the facts and take the figure from under a second tap: wait for it first
-      opening = window.setTimeout(() => open(part), DOUBLE_MS); else open(part);
+    if (touch) { open = () => show(part); opening = window.setTimeout(openNow, DOUBLE_MS); } else show(part); // the page may scroll to the facts and take the figure from under a second tap: wait for it first
   }
 
   /* ---- buttons, map, help ---- */
   const el = document.createElement('div'); el.className = 'nav';
   el.innerHTML = `<div class="nav-btns" role="group" aria-label="Move around the figure">${BUTTONS.map(g => `<div class="nav-seg">${g.map(([a, w, l]) => `<button type="button" data-nav="${a}" title="${l}">${w}</button>`).join('')}</div>`).join('')}</div>`;
   const map = createMap(goRegion, turn); el.appendChild(map.el); (document.querySelector('#nav-here') ?? view).appendChild(el); // in the key (src/index.html)
+  // Zoom in sight at the figure: a pen has one point, and not every hand can pinch. A press is a step, held down it goes on
+  const zoomer = document.createElement('div'); zoomer.className = 'zoom'; zoomer.setAttribute('role', 'group'); zoomer.setAttribute('aria-label', 'Zoom');
+  zoomer.innerHTML = '<button type="button" data-nav="in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" data-nav="out" aria-label="Zoom out" title="Zoom out (−)">−</button>'; view.appendChild(zoomer);
+  zoomer.addEventListener('pointerdown', e => {
+    const a = (e.target as Element).closest<HTMLElement>('[data-nav]')?.dataset.nav; letGo(); went = false; if (!a || e.button) return;
+    holding = window.setTimeout(() => { if (!ready()) return; went = true; steady = a === 'in' ? -1 : 1; V.request(); }, 350);
+  });
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, letGo, true); zoomer.addEventListener('pointerleave', letGo);
   const btn = (a: string) => el.querySelector<HTMLElement>(`[data-nav="${a}"]`)!;
   function buttons() { btn('back').setAttribute('aria-disabled', String(!hist.canBack)); btn('next').setAttribute('aria-disabled', String(!hist.canForward)); }
   function openMap(on: boolean) { if (!on && map.el.contains(document.activeElement)) btn('map').focus({ preventScroll: true }); map.el.hidden = !on; btn('map').setAttribute('aria-expanded', String(on)); if (on) lookedAt(); }
@@ -214,7 +267,7 @@ export function createNav(api: AppApi): Nav {
     in: () => zoomMiddle(-0.45), out: () => zoomMiddle(0.45), back: () => travel('back'), next: () => travel('forward'), whole,
     map: () => { const on = !!map.el.hidden; openMap(on); if (on) map.el.scrollIntoView?.({ block: 'nearest' }); try { localStorage.setItem(STORE, on ? '1' : '0'); } catch { /* storage may be blocked */ } },
   };
-  el.addEventListener('click', e => { const a = (e.target as Element).closest<HTMLElement>('[data-nav]')?.dataset.nav; if (a) acts[a](); });
+  for (const x of [el, zoomer]) x.addEventListener('click', e => { const a = (e.target as Element).closest<HTMLElement>('[data-nav]')?.dataset.nav, done = went; went = false; if (a && !done) acts[a](); });
 
   let female = false, behind = false, seenAt = 0;
   function lookedAt() { // follow the camera on the map
@@ -242,7 +295,7 @@ export function createNav(api: AppApi): Nav {
     if (on.closest('input, textarea, select')) return;
     const n = PRESET_KEYS[+e.key - 1], a = ARROWS[e.key]; let used = true;
     if (!ready()) used = false;
-    else if (a) { if (on === canvas || on.closest('.nav-btns')) arrow(a[0], a[1], e.shiftKey, e.repeat); else used = false; }
+    else if (a) { if (on === canvas || on.closest('.nav-btns, .zoom')) arrow(a[0], a[1], e.shiftKey, e.repeat); else used = false; }
     else if (e.key === '+' || e.key === '=') zoomMiddle(-0.13); else if (e.key === '-' || e.key === '_') zoomMiddle(0.13);
     else if (e.key === '0' || (e.key === 'Home' && (on === document.body || view.contains(on)))) whole();
     else if (e.key === 'Backspace') travel('back');

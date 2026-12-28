@@ -17,14 +17,14 @@
   .card.on~.panel{visibility:hidden} /* it keeps its place in the list */
   .chead{position:sticky;top:0;z-index:2;background:var(--ground)}
   .foot{position:fixed;z-index:6;left:var(--side);bottom:12px;width:330px}
-  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 24px);padding:12px}
+  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 140px);padding:12px} /* under the zoom buttons */
   .keyopen{position:absolute;right:var(--side);bottom:12px}
 }
 @media (min-width:1320px) and (min-height:760px){ .keyopen{display:none} }
 @media (max-width:1319.98px),(max-height:759.98px){
   .key{display:none;border:1px solid var(--line);background:var(--ground)}
   .key.on{display:block}
-  .key.on{bottom:62px;max-height:calc(100% - 74px)}
+  .key.on{bottom:62px;max-height:calc(100% - 74px)} /* a low page: over the zoom buttons, until it is closed */
 }
 @media (min-width:1080px) and (max-width:1319.98px){ :root{--col:340px;--side:28px} .top{gap:22px} .tablist{gap:16px} .msearch input{width:170px} .camrow{margin-left:40px} }
 
@@ -39,6 +39,7 @@
   .panel{scroll-margin-top:calc(var(--top) + var(--fig) + 20px)}
   .card.on~.panel{display:none}
   .keyopen{position:absolute;right:var(--side);bottom:2px}
+  .zoom{top:12px}
   .key{position:fixed;z-index:30;right:var(--side);width:min(400px,calc(100% - 2*var(--side)));padding:14px 16px;overscroll-behavior:contain}
   .caption{bottom:8px}
   .foot{padding:16px var(--side) 28px;border-top:1px solid var(--hair)}
@@ -72,6 +73,7 @@
   .camrow button{flex:none;min-width:44px}
   .camrow button:focus-visible{outline-offset:-2px} /* the row cuts off what stands out */
   .keyopen{bottom:auto;top:8px;width:5.4em;padding:3px 10px;line-height:1.1;text-align:left} /* two lines: clear of the head */
+  .zoom{top:64px}
   .caption{width:calc(100% - 24px);max-width:none;padding:6px 10px;font-size:16px;line-height:1.3}
   .foot button{min-height:44px}
 }
@@ -85,6 +87,7 @@
   .stage{position:fixed;left:0;bottom:0;width:var(--half);height:auto;border-bottom:0;border-right:1px solid var(--hair)}
   .facts,.foot{margin-left:var(--half)}
   .keyopen{top:8px;bottom:auto;right:8px}
+  .zoom{top:64px;right:8px}
   .stage .key.on{left:var(--half);top:var(--top);bottom:0;border-width:0} /* over the facts, beside the figure that it changes */
   .controls{display:flex}
 }

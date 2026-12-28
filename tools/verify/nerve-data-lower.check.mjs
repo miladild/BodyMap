@@ -14,7 +14,7 @@ const FEELING = list('Thoracolumbar fascia; Plantar fascia; Long plantar ligamen
 const FROM_NECK = list(`Diaphragm; Latissimus dorsi; Levator scapulae; Pectoralis major; Pectoralis minor; Rhomboid major; Rhomboid minor; Serratus anterior; Subclavius; Trapezius;
   Iliocostalis cervicis; Longissimus capitis; Longissimus cervicis; Spinalis cervicis; Semispinalis capitis; Semispinalis cervicis; Interspinales cervicis; Cervical rotator;
   Anterior cervical intertransversarii; Posterior cervical intertransversarii`); // in muscles-trunk.json, but with a nerve from the neck: nerves-upper.json
-const BOTH = { Multifidus: ['cervical-dorsal-rami'] };                               // muscles with a nerve of the other file
+const BOTH = { Multifidus: ['cervical-dorsal-rami'], 'Levatores costarum breves': ['cervical-dorsal-rami'], 'Levatores costarum longi': ['cervical-dorsal-rami'] };                               // muscles with a nerve of the other file
 const EXTRA_ROOT = { Coccygeus: ['S5'] };                                            // S5 has no nerve id of its own
 const ROOT = /^(T([1-9]|1[0-2])|[LS][1-5])$/, NECK = /^C[1-8]$/, LONGEST = { name: 70, summary: 330, feels: 230, note: 230, title: 300, ref: 300 };
 

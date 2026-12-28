@@ -24,7 +24,7 @@
   --hair:#3a4456;        /* rules between things: decoration only */
   --under:#5d6675;       /* underline of a link at rest */
   /* what the colours of the figure mean, in the text beside it */
-  --chosen:#f0a02c;--touches:#3f97b4;--bone:#cfe0ea;--nerve:#f2c94c;--nmus:#b9a0ff;
+  --chosen:#f0a02c;--touches:#3f97b4;--bone:#cfe0ea;--nerve:#f2c94c;--nway:#ff9a2e;--nmus:#b9a0ff;
   --main:#ff6a55;--assist:#f0dfc0;--both:#ffd23f;--other:#4db0ff; /* movements; both, other: a comparison of two */
   --good:#7fe0a8;--mid:#e8c46a;--bad:#f08a7a;                      /* evidence, answers */
   --font:'Alegreya Sans','Gill Sans','Trebuchet MS',sans-serif;
@@ -47,10 +47,11 @@ body{font:400 17px/1.4 var(--font);font-variant-numeric:lining-nums;-webkit-font
 h1,h2,h3,h4,h5{margin:0;color:var(--bright);font-weight:700;text-wrap:balance}
 p{margin:0 0 8px}
 a{color:var(--bright);text-decoration-color:var(--under);text-underline-offset:4px}
-a:hover{text-decoration-color:currentColor}
+@media (hover:hover){ a:hover{text-decoration-color:currentColor} }
 button,input,select{font:inherit;color:inherit;border-radius:0}
 button{border:0;background:transparent;padding:0;color:var(--bright)}
 b{color:var(--bright)}
+button,summary,a,label,select,input,[role=option]{touch-action:manipulation} /* pressing + twice is not a double tap that enlarges the page; two fingers still do */
 a[href],button,select,summary,label[for],label:has(input),[role=option],[role=tab],input[type=checkbox]{cursor:pointer}
 button:disabled,button[aria-disabled=true]{cursor:not-allowed;color:var(--line)}
 :focus-visible{outline:2px solid var(--bright);outline-offset:3px}
@@ -66,7 +67,7 @@ small{font-size:15px}
 /* a button with a border */
 .frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip{
   min-height:38px;padding:4px 12px;border:1px solid var(--line);background:transparent;color:var(--bright);font-size:16px;line-height:1.25;text-align:left}
-:is(.frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip):hover:not(:disabled,[aria-disabled=true]){background:var(--lift);border-color:var(--bright)}
+@media (hover:hover){ :is(.frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip):hover:not(:disabled,[aria-disabled=true]){background:var(--lift);border-color:var(--bright)} }
 :is(.frame,.play,.mini button,.tnav button,.tbtns button,.lchoices button,.sesadd,.fav,.acts button,.mvwalk button,.nvdraw button,.sesgap button):active:not(:disabled,[aria-disabled=true]){background:var(--hair)}
 :is(.frame,.play,.mini button,.tbtns button,.sesadd,.fav,.acts button,.nvdraw button)[aria-pressed=true]{border-color:var(--bright);box-shadow:inset 0 -3px var(--bright)}
 :is(.mini button,.tnav button,.mvwalk button):is(:disabled,[aria-disabled=true]){border-color:var(--hair);color:var(--line)}
@@ -75,7 +76,7 @@ small{font-size:15px}
 
 /* fields */
 input[type=search],select,.sescopy{width:100%;min-height:44px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--bright);font-size:17px;padding:0 2px}
-input[type=search]:hover,select:hover{border-bottom-color:var(--bright)}
+@media (hover:hover){ input[type=search]:hover,select:hover{border-bottom-color:var(--bright)} }
 select{background:var(--ground)}
 input::placeholder{color:var(--quiet);opacity:1}
 input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
@@ -94,15 +95,18 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .brand button{font-weight:700;min-height:44px}
 .tablist{display:flex;gap:22px}
 .tabs button{min-height:44px;color:var(--text);border-bottom:2px solid transparent;white-space:nowrap}
-.tabs button:hover{color:var(--bright);border-bottom-color:var(--under)}
+@media (hover:hover){ .tabs button:hover{color:var(--bright);border-bottom-color:var(--under)} }
 .tabs [role=tab][aria-selected=true]{color:var(--bright);border-bottom-color:var(--bright)}
 .morebtn{display:none}
 .hist{display:flex;gap:18px;margin-left:auto}
 .hist button{min-height:44px;min-width:44px}
-.hist button:hover:not([aria-disabled=true]){text-decoration:underline;text-underline-offset:5px}
+@media (hover:hover){ .hist button:hover:not([aria-disabled=true]){text-decoration:underline;text-underline-offset:5px} }
 
 .stage{background:var(--ground)}
-.viewport{position:absolute;inset:0}
+/* Fingers and pens on the figure, and on what lies over it, turn and zoom the figure (src/nav/fingers.ts): not the page, and they select no text */
+.viewport{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* the page has been enlarged on its text and may be filled with the figure: two fingers make it small again */
+.viewport.magnified,.viewport.magnified *{touch-action:pinch-zoom!important}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #gl.dragging{cursor:grabbing}
 #gl:focus-visible{outline-offset:-3px}
@@ -123,7 +127,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;color:var(--quiet);font-size:15px}
 .foot button{min-height:32px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.foot button:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .foot button:hover{text-decoration-color:currentColor} }
 .foot p{flex-basis:100%;margin:0}
 
 /* dialogs: About (native) and Help */
@@ -136,7 +140,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 /* "Close" stays in reach while the text scrolls */
 .about-x,.nav-help .x{position:sticky;top:8px;z-index:1;float:right;background:var(--ground);min-height:44px;min-width:44px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 .nav-help .x{top:-14px} /* its own padding counts here */
-:is(.about-x,.nav-help .x):hover{text-decoration-color:currentColor}
+@media (hover:hover){ :is(.about-x,.nav-help .x):hover{text-decoration-color:currentColor} }
 .nav-help table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.35}
 .nav-help :is(th,td){text-align:left;vertical-align:top;padding:5px 10px 5px 0;border-bottom:1px solid var(--hair)}
 .nav-help tbody th{font-weight:500;color:var(--bright)}
@@ -172,7 +176,8 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .lb{display:flex;align-items:baseline;gap:7px;padding:0 4px;pointer-events:auto;cursor:pointer;touch-action:none;transition:opacity .2s}
 .lb .k{color:var(--lc);font-weight:700;min-width:12px;text-align:center}
 .lb .t{max-width:240px;overflow:hidden;text-overflow:ellipsis}
-.lb:is(:hover,.on) .n{text-decoration:underline;text-underline-offset:4px}
+.lb.on .n{text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){ .lb:hover .n{text-decoration:underline;text-underline-offset:4px} }
 .lb.on .k{background:var(--lc);color:var(--ground);text-shadow:none;padding:0 5px}
 /* around a selected part: the name, and under it what it has to do with that part */
 .lb.by{font-size:19px}
@@ -199,7 +204,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .chead h3{flex:1;min-width:0;font-size:42px;font-weight:300;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word;padding-bottom:4px}
 .card .x{flex:none;min-height:44px;min-width:44px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 .card .x:focus-visible{outline-offset:-2px} /* the edge of the column cuts off what stands out */
-.card .x:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .card .x:hover{text-decoration-color:currentColor} }
 .card .act{margin:10px 0 8px;color:var(--bright);font-size:19px;line-height:1.36;text-wrap:pretty}
 .card .side{margin-bottom:14px;color:var(--quiet)}
 .card .role{margin:0 0 14px;color:var(--bright);font-weight:700}
@@ -208,7 +213,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .card .cback,.acts button{min-height:32px;padding:4px 6px;border:0;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 .card .cback{display:block;max-width:calc(100% + 12px);margin:0 -6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acts button{color:var(--text)}
-.card .cback:hover,.acts button:hover{color:var(--bright);text-decoration-color:currentColor}
+@media (hover:hover){ .card .cback:hover,.acts button:hover{color:var(--bright);text-decoration-color:currentColor} }
 .acts button[aria-pressed=true]{color:var(--bright);text-decoration-line:none;box-shadow:inset 0 -2px var(--bright)}
 .card ul{list-style:none;margin:0;padding:0}
 .card h4{font-size:17px;color:var(--text)}
@@ -222,19 +227,21 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .sec>summary small{margin-left:auto;color:var(--quiet);text-align:right}
 .sec>summary::after{flex:none;width:12px;text-align:center;color:var(--quiet);content:"+";content:"+" / ""}
 .sec[open]>summary::after{content:"\2212";content:"\2212" / ""}
-.sec>summary:hover::after{color:var(--bright)}
+@media (hover:hover){ .sec>summary:hover::after{color:var(--bright)} }
 .depth{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 -8px 6px}
 .depth button{display:grid;align-content:center;min-width:0;min-height:48px;padding:4px 8px;text-align:left;line-height:1.25}
 .depth button span{font-size:16px;color:var(--quiet)}
 .depth button small{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 .depth button[aria-disabled=true] small{color:var(--quiet);text-decoration:none}
-.depth button:hover:not([aria-disabled=true]){background:var(--lift)}
-.depth button:hover small{text-decoration-color:currentColor}
+@media (hover:hover){ .depth button:hover:not([aria-disabled=true]){background:var(--lift)} }
+@media (hover:hover){ .depth button:hover small{text-decoration-color:currentColor} }
 /* entries: a name that can be followed. The colour bar is the colour the part has on the figure */
 .card li button.go,.stack li.here{display:flex;align-items:baseline;gap:8px;min-height:32px;padding:4px 8px;text-align:left;line-height:1.25;color:var(--bright)}
 .card li button.go .n,.card li button.nerve,.card .ln{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.card li button.go:is(:hover,:focus-visible){background:var(--lift);text-decoration-color:currentColor}
-.card li button.go:is(:hover,:focus-visible) .n,.card .ln:hover{text-decoration-color:currentColor}
+.card li button.go:focus-visible{background:var(--lift);text-decoration-color:currentColor}
+@media (hover:hover){ .card li button.go:hover{background:var(--lift);text-decoration-color:currentColor} }
+.card li button.go:focus-visible .n{text-decoration-color:currentColor}
+@media (hover:hover){ .card li button.go:hover .n,.card .ln:hover{text-decoration-color:currentColor} }
 .stack button.go{width:100%}
 .stack li.here{font-weight:700;border-left:3px solid var(--chosen)}
 .card :is(.here,.go) small{margin-left:auto;font-weight:400;color:var(--quiet)}
@@ -271,7 +278,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .mshead{flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--hair)}
 .mscount{color:var(--quiet);font-size:16px}
 .msclose{min-height:44px;margin-left:auto;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.msclose:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .msclose:hover{text-decoration-color:currentColor} }
 .msclose:active{background:var(--hair)}
 .mslist{background:var(--ground);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
 .msearch .mspanel .mslist{flex:0 1 auto;min-height:0;max-height:none;border:0;padding-bottom:8px}
@@ -282,7 +289,8 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .msopt{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding:4px 14px;color:var(--bright);line-height:1.25;scroll-margin-top:36px}
 .msopt span{min-width:0;font-weight:500;overflow-wrap:break-word}
 .msopt small{flex:0 1 46%;color:var(--quiet);text-align:right}
-.msopt:hover,.msopt.on{background:var(--lift)}
+.msopt.on{background:var(--lift)}
+@media (hover:hover){ .msopt:hover{background:var(--lift)} }
 .msopt.on{box-shadow:inset 3px 0 var(--bright)}
 .msopt:active{background:var(--hair)}
 .msopt:active small{color:var(--bright)}
@@ -324,13 +332,13 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
 .tkeys{display:flex;flex-wrap:wrap;gap:4px 14px}
 .tstud{margin:6px 0 0;padding-left:18px;color:var(--quiet);font-size:16px}
 
-/* the note for a first visit (src/ui/welcome.ts): in the right margin over the key, away from the figure; on a narrow page above the list */
+/* the note for a first visit (src/ui/welcome.ts): in the right margin over the key and beside the zoom buttons, away from the figure; on a narrow page above the list */
 .welcome{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .welcome p{margin:0}
 body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
-.viewport>.welcome{position:absolute;z-index:4;right:40px;top:12px;width:352px;padding:12px;background:var(--veil)}
+.viewport>.welcome{position:absolute;z-index:4;right:calc(var(--side) + 58px);top:12px;width:286px;padding:12px;background:var(--veil)}
 .stage:has(:is(.keymore,[data-nav=map])[aria-expanded=true]) .welcome{display:none} /* the body map or more settings make the key too high for both */
-@media (max-width:1319.98px){ .viewport>.welcome{right:calc(var(--side) - 12px);width:250px} }
+@media (max-width:1319.98px){ .viewport>.welcome{width:250px} }
 .panel>.welcome{margin-bottom:18px;padding:0 0 18px;border-bottom:1px solid var(--hair)}
 .panel>.welcome p{max-width:560px}
 
@@ -342,16 +350,17 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 .lrow .pick{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;align-content:center;gap:0 12px;min-height:46px;padding:3px 0;text-align:left;line-height:1.2}
 .lrow .pick small{grid-column:2;color:var(--quiet)}
 .lrow .nm{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.lrow .pick:hover .nm{text-decoration-color:currentColor}
-.lrow .pick:hover,.lrow.primary .pick{background:var(--lift)}
+@media (hover:hover){ .lrow .pick:hover .nm{text-decoration-color:currentColor} }
+.lrow.primary .pick{background:var(--lift)}
+@media (hover:hover){ .lrow .pick:hover{background:var(--lift)} }
 .lrow.primary .nm{font-weight:700;text-decoration-color:currentColor}
 .sw{grid-row:1/3;width:30px;height:12px;display:block;stroke:var(--lc);fill:var(--ground)}
 .ab,.abbr{color:var(--lc);font-weight:700}
 .lrow .ab{margin-right:6px}
 .lrow .add{display:grid;place-items:center}
-.lrow .add:hover{background:var(--lift)}
+@media (hover:hover){ .lrow .add:hover{background:var(--lift)} }
 .lrow .bx{width:18px;height:18px;border:1px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1;color:transparent}
-.lrow .add:hover .bx{border-color:var(--bright)}
+@media (hover:hover){ .lrow .add:hover .bx{border-color:var(--bright)} }
 .lrow .add[aria-pressed=true] .bx{background:var(--lc);border-color:var(--lc);color:var(--ground)}
 .dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:8px}
 .sum{margin:0 0 10px}
@@ -360,7 +369,8 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 .evbox{display:flex;gap:12px;align-items:baseline;margin-bottom:12px}
 .steps{list-style:none;margin:0;padding:0;max-width:560px}
 .steps button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;width:100%;min-height:40px;padding:6px 0;text-align:left;line-height:1.25}
-.steps button:hover,.steps li.on button{background:var(--lift)}
+.steps li.on button{background:var(--lift)}
+@media (hover:hover){ .steps button:hover{background:var(--lift)} }
 .steps .n{color:var(--lc);font-weight:700;text-align:center}
 .steps li.on .n{background:var(--lc);color:var(--ground)}
 .steps li.on .t{font-weight:700}
@@ -384,19 +394,19 @@ body:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
 .mrow,.mcols{display:grid;grid-template-columns:minmax(0,1fr) 42px 40px 48px 52px;align-items:center}
 .mcols{position:sticky;top:0;z-index:1;margin:8px 0 0;padding:4px 0;background:var(--ground);color:var(--quiet);font-size:15px;text-align:center}
 .mcols span:first-child{grid-column:2}
-.mrow:hover{background:var(--lift)}
+@media (hover:hover){ .mrow:hover{background:var(--lift)} }
 .mname{min-height:36px;padding:4px 0;text-align:left;line-height:1.2;overflow-wrap:break-word;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.mname:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .mname:hover{text-decoration-color:currentColor} }
 .lv{font-size:15px;text-align:center;color:var(--quiet)}
 /* its layer is taken off */
 .mrow.peeled .mname{color:var(--quiet)}
 .mrow.peeled .lv{text-decoration:line-through}
 .mside{min-height:36px;font-size:15px;text-align:center;color:var(--text)}
 .mside.na{display:grid;place-items:center;color:var(--quiet)}
-button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){ button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-offset:4px} }
 .mi{display:grid;place-items:center;min-height:36px;color:var(--quiet)}
 .mi svg{width:17px;height:17px}
-.mi:hover{color:var(--bright)}
+@media (hover:hover){ .mi:hover{color:var(--bright)} }
 .mi.solo[aria-pressed=true]{color:var(--ground);background:var(--bright)}
 /* hidden: the eye is struck through */
 .mi.eye[aria-pressed=false]{position:relative;color:var(--bad)}
@@ -419,7 +429,8 @@ button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-
 .tfil select{min-width:0}
 .tlist{list-style:none;margin:0;padding:0}
 .trow{display:grid;width:100%;min-height:48px;padding:6px 0;text-align:left;border-bottom:1px solid var(--hair)}
-.trow:hover,.trow[aria-pressed=true]{background:var(--lift)}
+.trow[aria-pressed=true]{background:var(--lift)}
+@media (hover:hover){ .trow:hover{background:var(--lift)} }
 .trow:active{background:var(--hair)}
 .trow[aria-pressed=true] .tn{font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .tn{font-size:18px;font-weight:500;line-height:1.25}
@@ -432,7 +443,7 @@ button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-
 .tbtns.words,.mvms{display:flex;flex-wrap:wrap;gap:0 10px;margin-left:-4px}
 .mv span.mvms{display:flex}
 .tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button{min-height:32px;padding:3px 4px;border:0;color:var(--bright);font-size:17px;line-height:1.25;text-align:left;text-decoration:underline 1px var(--under);text-underline-offset:5px}
-:is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):hover{background:var(--lift)}
+@media (hover:hover){ :is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):hover{background:var(--lift)} }
 :is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):active{background:var(--hair)}
 .tbtns.words.m button,:is(.mvms,.mvtouch,.mvoff) button:is(.main,.ca){border:0;text-decoration:underline 2px var(--main)}
 .tbtns.words.a button,:is(.mvms,.mvtouch,.mvoff) button.assist{border:0;text-decoration:underline 2px dashed var(--assist)}
@@ -447,10 +458,10 @@ button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-
 .trainbar{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:4px 16px;width:max-content;max-width:calc(100% - 24px);padding:0 8px 0 14px;background:var(--veil)}
 .trainbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trainbar .x{flex:none;min-width:44px;height:44px;padding:0 4px;text-align:center;text-decoration:underline 1px var(--under);text-underline-offset:4px}
-.trainbar .x:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .trainbar .x:hover{text-decoration-color:currentColor} }
 .trainbar .walk{display:flex;align-items:center;flex:none}
 .trainbar .walk button{width:40px;height:44px;text-align:center;font-size:20px}
-.trainbar .walk button:hover:not([aria-disabled=true]){background:var(--lift)}
+@media (hover:hover){ .trainbar .walk button:hover:not([aria-disabled=true]){background:var(--lift)} }
 .trainbar :is(.x,.walk button):active:not([aria-disabled=true]){background:var(--hair)}
 .trainbar .walk .n{min-width:48px;text-align:center}
 .trainbar:has(.walk:not([hidden])) .tkeys{display:none}
@@ -468,10 +479,11 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvtouch>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin-left:-4px;padding:2px 0}
 .mvtouch .mvms{margin:0}
 .mvall{min-height:36px;text-decoration:underline 1px var(--under);text-underline-offset:4px}
-.mvall:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .mvall:hover{text-decoration-color:currentColor} }
 .mvjoints>li{padding:8px 0;border-bottom:1px solid var(--hair)}
 .mvjoints>li:last-child{border-bottom:0}
-.mvjoints>li:is(:hover,:focus-within){background:var(--lift)}
+.mvjoints>li:focus-within{background:var(--lift)}
+@media (hover:hover){ .mvjoints>li:hover{background:var(--lift)} }
 .mvjoints p{margin:0}
 .mvjoints p small{margin-left:8px;color:var(--quiet)}
 .mvjoints .mvms{margin-left:0}
@@ -485,7 +497,7 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvkey i.passes{border-top:1px solid var(--under)}
 .mvlines{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-bottom:10px}
 .mvlines button{min-height:34px;padding:2px 0;text-align:left;border-bottom:1px solid var(--lc)}
-.mvlines button:hover{background:var(--lift)}
+@media (hover:hover){ .mvlines button:hover{background:var(--lift)} }
 .mvlines button:active{background:var(--hair)}
 .mvlines button[aria-pressed=true]{border-bottom-width:3px;font-weight:700}
 .mvlines span{color:var(--quiet)}
@@ -496,7 +508,8 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvat:empty{display:none}
 .mvchain{list-style:none;margin:6px 0 0;padding:0}
 .mvst{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:38px;padding:3px 0;text-align:left;line-height:1.25}
-.mvst:hover,.mvchain li.on>.mvst{background:var(--lift)}
+.mvchain li.on>.mvst{background:var(--lift)}
+@media (hover:hover){ .mvst:hover{background:var(--lift)} }
 .mvst:active{background:var(--hair)}
 .mvst .t{font-weight:700}
 .mvst small{color:var(--quiet)}
@@ -513,7 +526,7 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvjoin{padding-left:36px;color:var(--quiet);font-size:16px}
 .mvoff{margin-top:10px;color:var(--quiet)}
 .mvmore summary{min-height:38px;padding-top:7px;color:var(--bright)}
-.mvmore summary:hover{text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){ .mvmore summary:hover{text-decoration:underline;text-underline-offset:4px} }
 
 /* two movements beside each other: A only, both, B only, in the colours of the figure (main.ts CMP_COLORS) */
 .mv{container-type:inline-size}
@@ -539,7 +552,7 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 
 /* wide: the bar keeps clear of the column with the facts, and of the same width on the other side */
 @media (min-width:1080px){ .trainbar{max-width:calc(100% - 2*(var(--side) + var(--col) + 12px))} }
-@media (max-width:1079.98px){ :is(#tr-detail,#mv-body) h2{font-size:36px} #mv-body h2.two{font-size:30px} }
+@media (max-width:1079.98px){ .trainbar{max-width:calc(100% - 2*(var(--side) + 58px))} :is(#tr-detail,#mv-body) h2{font-size:36px} #mv-body h2.two{font-size:30px} }
 /* where "Key and layers" has the right corner at the top (layout.css: a phone, and what lies on its side) the bar stands left of it,
    its key in a second row; while a chain is walked the caption names the station, and the steps take the place of the name */
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px),(min-width:900px) and (max-width:1079.98px) and (orientation:landscape){
@@ -562,6 +575,14 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .nvpage h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
 .nvsay{margin:10px 0 12px;color:var(--bright);font-size:19px;line-height:1.36}
 .nvschem{margin:12px 0 0;color:var(--quiet);font-size:16px}
+/* what the marks on the figure mean */
+.nvkey{list-style:none;margin:10px 0 12px;padding:0;color:var(--quiet);font-size:16px}
+.nvkey li{display:flex;align-items:center;gap:10px;padding:2px 0}
+.nvkey i{flex:none;width:28px;height:6px;background:var(--nerve)}
+.nvkey .branch{height:2px}
+.nvkey .way{background:var(--nway)}
+.nvkey .enters{height:2px;position:relative}
+.nvkey .enters::after{content:"";position:absolute;right:0;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--nmus)}
 .nvrows,.nvchain{list-style:none;margin:0;padding:0}
 .nvrows>li{padding:6px 0;border-bottom:1px solid var(--hair)}
 .nvrows>li:last-child{border-bottom:0}
@@ -569,7 +590,7 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .nvrows .mvms button{padding-left:0;padding-right:0}
 .nvn{display:inline-block;min-height:32px;padding:4px 0;color:var(--bright);font-weight:700;line-height:1.25;text-align:left}
 button.nvn{text-decoration:underline 2px var(--nerve);text-underline-offset:5px}
-button.nvn:hover{background:var(--lift)}
+@media (hover:hover){ button.nvn:hover{background:var(--lift)} }
 button.nvn:active{background:var(--hair)}
 .nvn small{display:inline-block;margin-left:8px;font-weight:400;color:var(--quiet)}
 .mvms button.nvm{text-decoration:underline 2px var(--nmus)}
@@ -603,9 +624,9 @@ label[for=ses-find]{margin-top:12px}
 #ses-msg button{margin-left:8px}
 .seslist,.seslines,.sesgap ul{list-style:none;margin:0;padding:0}
 .seslist li{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--hair)}
-.seslist li:hover{background:var(--lift)}
+@media (hover:hover){ .seslist li:hover{background:var(--lift)} }
 .seslist button{min-height:42px;padding:4px 0;line-height:1.25}
-.seslist button:hover{text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){ .seslist button:hover{text-decoration:underline;text-underline-offset:4px} }
 .seslist .ses-ex{flex:1;min-width:0;text-align:left;font-weight:500}
 .seslist .ses-rm{flex:none;color:var(--text);font-size:16px}
 .seslist small{margin-left:8px;font-weight:400;color:var(--quiet)}
@@ -615,7 +636,7 @@ label[for=ses-find]{margin-top:12px}
 .sesline{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;min-height:34px;align-items:baseline;text-align:left;line-height:1.25}
 .sesline b{color:var(--lc)}
 .sesline span{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.sesline:hover span{text-decoration-color:currentColor}
+@media (hover:hover){ .sesline:hover span{text-decoration-color:currentColor} }
 .seslines li.none .sesline span{color:var(--quiet)}
 .seslines li .sesline[aria-pressed=true] span{color:var(--bright);font-weight:700;text-decoration:underline 3px var(--lc)}
 .sesrow{margin:8px 0}
@@ -625,7 +646,7 @@ label[for=ses-find]{margin-top:12px}
 /* what could be added: words, not boxes */
 .sesgap ul{display:grid;gap:6px}
 .sesgap button{min-height:32px;padding:4px 0;border:0;font-size:17px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.sesgap button:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .sesgap button:hover{text-decoration-color:currentColor} }
 .sesgap small{display:block;color:var(--quiet)}
 .sesoffer{margin:12px 0;padding:12px 0 2px;border:solid var(--line);border-width:1px 0}
 .seslink{display:block;margin:10px 0;font-weight:700;color:var(--bright)}
@@ -668,7 +689,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 /* Area e: how the figure is seen and drawn. The words under the feet, the key, zoom and body map (src/ui/view-controls.ts, src/nav/), the caption over the figure. */
 .seg,.nav-seg,.ticks{display:flex;flex-wrap:wrap;gap:0 14px}
 :is(.seg,.nav-seg) button{min-height:30px;color:var(--text);border-bottom:2px solid transparent}
-:is(.seg,.nav-seg) button:hover:not(:disabled,[aria-disabled=true]){color:var(--bright);border-bottom-color:var(--under)}
+@media (hover:hover){ :is(.seg,.nav-seg) button:hover:not(:disabled,[aria-disabled=true]){color:var(--bright);border-bottom-color:var(--under)} }
 :is(.seg button[aria-pressed=true],.nav-seg button[aria-expanded=true]){color:var(--bright);border-bottom-color:var(--bright)}
 /* they stand under the picture, not over the feet */
 .camrow{position:absolute;z-index:4;left:50%;bottom:8px;transform:translateX(-50%);max-width:100%;padding:0 10px}
@@ -680,7 +701,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 .keyhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ground)}
 .key h2{font-size:17px}
 .keyx,.keymore{min-height:28px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-:is(.keyx,.keymore):hover{text-decoration-color:currentColor}
+@media (hover:hover){ :is(.keyx,.keymore):hover{text-decoration-color:currentColor} }
 :is(.keyx,.keymore):active,.key :is(.seg,.nav-seg) button:active:not(:disabled,[aria-disabled=true]){background:var(--hair)}
 .controls{display:flex;flex-direction:column}
 .krow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:0 12px;align-items:baseline}
@@ -695,20 +716,29 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
 .keymore[aria-expanded=true]::before{content:"−"}
 .keymore[aria-expanded=false]+.keyrare{display:none}
 .keyopen{z-index:5;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--ground)}
-.keyopen:hover,.keyopen[aria-expanded=true]{background:var(--lift);border-color:var(--bright)}
+.keyopen[aria-expanded=true]{background:var(--lift);border-color:var(--bright)}
+@media (hover:hover){ .keyopen:hover{background:var(--lift);border-color:var(--bright)} }
 
-/* zoom, views and the body map, at the end of the key */
+/* zoom at the figure: for a pen, a mouse without a wheel and a hand that cannot pinch */
+.zoom{position:absolute;z-index:4;right:var(--side);top:20px;display:grid;border:1px solid var(--line);background:var(--ground)}
+.zoom button{width:46px;height:46px;font-size:28px;line-height:1}
+.zoom button+button{border-top:1px solid var(--line)}
+@media (hover:hover){ .zoom button:hover{background:var(--lift)} }
+.zoom button:active{background:var(--hair)}
+.zoom button:focus-visible{outline-offset:-4px}
+
+/* views and the body map, at the end of the key */
 .nav{display:flex;flex-direction:column}
 .nav-btns{display:flex;flex-wrap:wrap;gap:0 14px}
 .nav-map{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:4px 12px;padding:6px 0;scroll-margin:48px 0 8px}
 .nav-fig{grid-area:1/1/3/2;display:block;width:120px;height:210px}
 .nav-turn{grid-area:1/2;justify-self:start;min-height:28px;text-align:left;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.nav-turn:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .nav-turn:hover{text-decoration-color:currentColor} }
 .nav-turn:active{background:var(--hair)}
 .nav-name{grid-area:2/2;color:var(--quiet)}
 .nav-name.hint{color:var(--bright)}
 .nav-r{fill:var(--under);stroke:var(--ground);stroke-width:2.4;cursor:pointer;outline:none}
-.nav-r:hover{fill:var(--quiet)}
+@media (hover:hover){ .nav-r:hover{fill:var(--quiet)} }
 .nav-r[aria-current]{fill:var(--chosen)}
 .nav-r:focus-visible{fill:var(--bright);stroke:var(--chosen);stroke-width:4}
 
@@ -772,14 +802,14 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   .card.on~.panel{visibility:hidden} /* it keeps its place in the list */
   .chead{position:sticky;top:0;z-index:2;background:var(--ground)}
   .foot{position:fixed;z-index:6;left:var(--side);bottom:12px;width:330px}
-  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 24px);padding:12px}
+  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 140px);padding:12px} /* under the zoom buttons */
   .keyopen{position:absolute;right:var(--side);bottom:12px}
 }
 @media (min-width:1320px) and (min-height:760px){ .keyopen{display:none} }
 @media (max-width:1319.98px),(max-height:759.98px){
   .key{display:none;border:1px solid var(--line);background:var(--ground)}
   .key.on{display:block}
-  .key.on{bottom:62px;max-height:calc(100% - 74px)}
+  .key.on{bottom:62px;max-height:calc(100% - 74px)} /* a low page: over the zoom buttons, until it is closed */
 }
 @media (min-width:1080px) and (max-width:1319.98px){ :root{--col:340px;--side:28px} .top{gap:22px} .tablist{gap:16px} .msearch input{width:170px} .camrow{margin-left:40px} }
 
@@ -794,6 +824,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   .panel{scroll-margin-top:calc(var(--top) + var(--fig) + 20px)}
   .card.on~.panel{display:none}
   .keyopen{position:absolute;right:var(--side);bottom:2px}
+  .zoom{top:12px}
   .key{position:fixed;z-index:30;right:var(--side);width:min(400px,calc(100% - 2*var(--side)));padding:14px 16px;overscroll-behavior:contain}
   .caption{bottom:8px}
   .foot{padding:16px var(--side) 28px;border-top:1px solid var(--hair)}
@@ -827,6 +858,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   .camrow button{flex:none;min-width:44px}
   .camrow button:focus-visible{outline-offset:-2px} /* the row cuts off what stands out */
   .keyopen{bottom:auto;top:8px;width:5.4em;padding:3px 10px;line-height:1.1;text-align:left} /* two lines: clear of the head */
+  .zoom{top:64px}
   .caption{width:calc(100% - 24px);max-width:none;padding:6px 10px;font-size:16px;line-height:1.3}
   .foot button{min-height:44px}
 }
@@ -840,6 +872,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
   .stage{position:fixed;left:0;bottom:0;width:var(--half);height:auto;border-bottom:0;border-right:1px solid var(--hair)}
   .facts,.foot{margin-left:var(--half)}
   .keyopen{top:8px;bottom:auto;right:8px}
+  .zoom{top:64px;right:8px}
   .stage .key.on{left:var(--half);top:var(--top);bottom:0;border-width:0} /* over the facts, beside the figure that it changes */
   .controls{display:flex}
 }
@@ -983,7 +1016,7 @@ body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){vis
             <button type="button" id="spin" aria-pressed="false" title="The figure turns slowly by itself">Turning</button>
           </div>
         </div>
-        <div class="krow"><span class="ctl-label">Size and view</span><div id="nav-here"></div></div><!-- filled by src/nav/index.ts -->
+        <div class="krow"><span class="ctl-label">View</span><div id="nav-here"></div></div><!-- filled by src/nav/index.ts -->
       </div>
     </section>
     <div class="loading" id="loading">

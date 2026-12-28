@@ -121,6 +121,19 @@ export function loadBody(root, female = false) {
   return { all, cover, bones, muscles, get, heads };
 }
 
+/** The separate slips of a muscle that is one part in the model (one per rib space, per vertebra ...), right-hand and midline, from the top down.
+ *  Chips are left out: pieces under 20 triangles, or under a twentieth of the largest piece. */
+export function pieces(m) {
+  if (m._pieces) return m._pieces;
+  const up = Array.from({ length: m.nv }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, same = new Map(), I = m.I, sets = new Map();
+  for (let i = 0; i < m.nv; i++) { const k = m.v(i).map((x) => Math.round(x * 2e4)).join(); if (same.has(k)) up[top(i)] = top(same.get(k)); else same.set(k, i); }
+  for (let t = 0; t < I.length; t += 3) { up[top(I[t])] = top(I[t + 1]); up[top(I[t + 2])] = top(I[t + 1]); }
+  for (let t = 0; t < I.length; t += 3) { const k = top(I[t]); (sets.get(k) ?? sets.set(k, []).get(k)).push(I[t], I[t + 1], I[t + 2]); }
+  const most = Math.max(...[...sets.values()].map((l) => l.length)), out = [];
+  for (const l of sets.values()) { if (l.length < Math.max(60, most / 20)) continue; const at = new Map(), P = [], J = l.map((i) => { if (!at.has(i)) { at.set(i, at.size); P.push(...m.v(i)); } return at.get(i); }), p = new Mesh({ n: m.n, l: 'muscle', s: m.side }, P, J); if (p.lo[0] + p.hi[0] < 0.001) out.push(p); }
+  return (m._pieces = out.sort((a, b) => b.hi[1] - a.hi[1]));
+}
+
 /** Points along a centripetal Catmull-Rom curve through `pts` (the curve of three.js), about `step` apart. */
 export function curve(pts, step) {
   const out = [pts[0]]; const n = pts.length;

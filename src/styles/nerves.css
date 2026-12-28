@@ -3,6 +3,14 @@
 .nvpage h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
 .nvsay{margin:10px 0 12px;color:var(--bright);font-size:19px;line-height:1.36}
 .nvschem{margin:12px 0 0;color:var(--quiet);font-size:16px}
+/* what the marks on the figure mean */
+.nvkey{list-style:none;margin:10px 0 12px;padding:0;color:var(--quiet);font-size:16px}
+.nvkey li{display:flex;align-items:center;gap:10px;padding:2px 0}
+.nvkey i{flex:none;width:28px;height:6px;background:var(--nerve)}
+.nvkey .branch{height:2px}
+.nvkey .way{background:var(--nway)}
+.nvkey .enters{height:2px;position:relative}
+.nvkey .enters::after{content:"";position:absolute;right:0;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--nmus)}
 .nvrows,.nvchain{list-style:none;margin:0;padding:0}
 .nvrows>li{padding:6px 0;border-bottom:1px solid var(--hair)}
 .nvrows>li:last-child{border-bottom:0}
@@ -10,7 +18,7 @@
 .nvrows .mvms button{padding-left:0;padding-right:0}
 .nvn{display:inline-block;min-height:32px;padding:4px 0;color:var(--bright);font-weight:700;line-height:1.25;text-align:left}
 button.nvn{text-decoration:underline 2px var(--nerve);text-underline-offset:5px}
-button.nvn:hover{background:var(--lift)}
+@media (hover:hover){ button.nvn:hover{background:var(--lift)} }
 button.nvn:active{background:var(--hair)}
 .nvn small{display:inline-block;margin-left:8px;font-weight:400;color:var(--quiet)}
 .mvms button.nvm{text-decoration:underline 2px var(--nmus)}

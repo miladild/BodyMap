@@ -10,19 +10,19 @@
 .mrow,.mcols{display:grid;grid-template-columns:minmax(0,1fr) 42px 40px 48px 52px;align-items:center}
 .mcols{position:sticky;top:0;z-index:1;margin:8px 0 0;padding:4px 0;background:var(--ground);color:var(--quiet);font-size:15px;text-align:center}
 .mcols span:first-child{grid-column:2}
-.mrow:hover{background:var(--lift)}
+@media (hover:hover){ .mrow:hover{background:var(--lift)} }
 .mname{min-height:36px;padding:4px 0;text-align:left;line-height:1.2;overflow-wrap:break-word;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
-.mname:hover{text-decoration-color:currentColor}
+@media (hover:hover){ .mname:hover{text-decoration-color:currentColor} }
 .lv{font-size:15px;text-align:center;color:var(--quiet)}
 /* its layer is taken off */
 .mrow.peeled .mname{color:var(--quiet)}
 .mrow.peeled .lv{text-decoration:line-through}
 .mside{min-height:36px;font-size:15px;text-align:center;color:var(--text)}
 .mside.na{display:grid;place-items:center;color:var(--quiet)}
-button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){ button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-offset:4px} }
 .mi{display:grid;place-items:center;min-height:36px;color:var(--quiet)}
 .mi svg{width:17px;height:17px}
-.mi:hover{color:var(--bright)}
+@media (hover:hover){ .mi:hover{color:var(--bright)} }
 .mi.solo[aria-pressed=true]{color:var(--ground);background:var(--bright)}
 /* hidden: the eye is struck through */
 .mi.eye[aria-pressed=false]{position:relative;color:var(--bad)}

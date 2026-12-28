@@ -23,7 +23,8 @@
 .lb{display:flex;align-items:baseline;gap:7px;padding:0 4px;pointer-events:auto;cursor:pointer;touch-action:none;transition:opacity .2s}
 .lb .k{color:var(--lc);font-weight:700;min-width:12px;text-align:center}
 .lb .t{max-width:240px;overflow:hidden;text-overflow:ellipsis}
-.lb:is(:hover,.on) .n{text-decoration:underline;text-underline-offset:4px}
+.lb.on .n{text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){ .lb:hover .n{text-decoration:underline;text-underline-offset:4px} }
 .lb.on .k{background:var(--lc);color:var(--ground);text-shadow:none;padding:0 5px}
 /* around a selected part: the name, and under it what it has to do with that part */
 .lb.by{font-size:19px}

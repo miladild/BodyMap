@@ -1,10 +1,10 @@
 // Area d: the help on getting around, opened from the foot of the page or with "?".
 // m, t, k: mouse, touch, keys. A narrow page shows only what fits the device (src/styles/shell.css).
 const HELP = `<button type="button" class="x">Close</button><h2 id="nav-help-h" tabindex="-1">Getting around</h2>
-<table><thead><tr><td></td><th class="m" scope="col">Mouse</th><th class="t" scope="col">Touch</th><th class="k" scope="col">Keys</th></tr></thead><tbody>
-<tr><th scope="row">Rotate</th><td class="m">drag</td><td class="t">one finger</td><td class="k"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
-<tr><th scope="row">Move</th><td class="m">right-drag or <kbd>Shift</kbd> + drag</td><td class="t">two fingers</td><td class="k"><kbd>Shift</kbd> + arrows</td></tr>
-<tr><th scope="row">Zoom</th><td class="m">scroll; it zooms to the pointer</td><td class="t">pinch</td><td class="k"><kbd>+</kbd> <kbd>−</kbd></td></tr>
+<table><thead><tr><td></td><th class="m" scope="col">Mouse</th><th class="t" scope="col">Touch, pen</th><th class="k" scope="col">Keys</th></tr></thead><tbody>
+<tr><th scope="row">Rotate</th><td class="m">drag</td><td class="t">one finger or the pen</td><td class="k"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
+<tr><th scope="row">Move</th><td class="m">right-drag or <kbd>Shift</kbd> + drag</td><td class="t">two fingers; the pen with its side button held</td><td class="k"><kbd>Shift</kbd> + arrows</td></tr>
+<tr><th scope="row">Zoom</th><td class="m">scroll, to the pointer; or + and − at the figure</td><td class="t">pinch; or + and − at the figure; or tap twice, hold and drag</td><td class="k"><kbd>+</kbd> <kbd>−</kbd></td></tr>
 <tr><th scope="row">Go to a part</th><td class="m">double-click it</td><td class="t">double-tap it</td><td class="k">“Body map” in the key</td></tr>
 <tr><th scope="row">Whole body</th><td class="m">double-click beside it</td><td class="t">double-tap beside it</td><td class="k"><kbd>0</kbd> <kbd>Home</kbd></td></tr>
 <tr><th scope="row">Previous view of the figure</th><td colspan="2">“Previous” in the key</td><td class="k"><kbd>Backspace</kbd></td></tr>

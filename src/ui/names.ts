@@ -27,7 +27,7 @@ export interface NamesHooks {
   step(): number;                             // the station that is gone to, -1 = none
   morph(): number;                            // 0 male .. 1 female
   covers(): Covers;                           // src/ui/layout.ts
-  pressed(hit: Hit): void;                    // the pointer went down on a name; the canvas gets the event too, so that a drag turns the figure
+  pressed(hit: Hit): void;                    // the pointer went down on a name. A drag from there turns the figure: the canvas gets the event of a mouse, fingers and pens are read by src/nav
 }
 export interface Names {
   refresh(): void;                            // what is named may have changed
@@ -48,7 +48,6 @@ function svg(tag: string, cls: string, ...kids: SVGElement[]) { const e = docume
 
 export function createNames(hooks: NamesHooks): Names {
   const { V, canvas } = hooks, layer = document.querySelector<HTMLElement>('#labels')!;
-  layer.addEventListener('wheel', e => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
   const leads = svg('svg', 'leads');
   let labels: Label[] = [], key = '', place: NameSet['place'] = 'column', dirty = true, away = false; // away: names beside a part are out of sight while the camera flies to it
   const seenFrom = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(); let seenMorph = -1;
@@ -59,7 +58,7 @@ export function createNames(hooks: NamesHooks): Names {
     labels = set.names.map(spec => {
       const el = document.createElement('div'), text = `<span class="t"><span class="n">${spec.text}</span>${spec.note ? `<small>${spec.note}</small>` : ''}</span>`; el.className = 'lb' + (place === 'beside' ? ' by' : 'line' in spec.hit ? ' map' : ''); el.style.transform = OFFSTAGE; el.style.setProperty('--lc', spec.color);
       el.dataset.name = spec.text; el.innerHTML = spec.mark ? `<span class="k">${spec.mark}</span>${text}` : text;
-      el.addEventListener('pointerdown', e => { canvas.dispatchEvent(new PointerEvent('pointerdown', e)); hooks.pressed(spec.hit); });
+      el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') canvas.dispatchEvent(new PointerEvent('pointerdown', e)); hooks.pressed(spec.hit); });
       layer.appendChild(el);
       const ways = [svg('path', 'hl'), svg('path', 'ld')], dot = 'part' in spec.hit || 'nerve' in spec.hit ? svg('circle', 'dt') : null, ln = svg('g', '', ...ways, ...(dot ? [dot] : [])); ln.style.setProperty('--lc', spec.color); leads.appendChild(ln); // stations have a dot of their own on the figure
       for (const on of ['pointerenter', 'pointerleave']) el.addEventListener(on, () => ln.classList.toggle('lit', on === 'pointerenter'));
