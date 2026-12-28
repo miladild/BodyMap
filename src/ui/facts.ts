@@ -4,6 +4,7 @@
 import { h, slug } from '../dom';
 import { leftPart, rowParts } from '../muscle/rows';
 import { connections, layerStack, lineList, type CardData, type LineRow, type PanelHooks, type Station } from '../muscle/panel';
+import { onSheet } from './layout';
 import type { Views } from '../history';
 import type { AppState, Explore } from '../state';
 import type { Line, Part, Row, SideChoice } from '../types';
@@ -79,7 +80,7 @@ export function createFacts(hooks: FactsHooks): Facts {
     first.hidden = !first.childElementCount;
     const lines = bone ? [] : hooks.linesOf(p); body(p, data, lines);
     el.classList.add('on'); hooks.front(true);
-    if (!o.keep) el.scrollTop = 0;
+    if (!o.keep) { el.scrollTop = 0; if (onSheet()) el.parentElement!.scrollTop = 0; }
     const to = o.keep ? el.querySelector<HTMLElement>(o.keep) : null;
     stepping = true; (to || title).focus({ preventScroll: true }); stepping = false;
     if (to) to.scrollIntoView({ block: 'nearest' });

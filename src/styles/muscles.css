@@ -41,5 +41,4 @@
 .nim li{padding:3px 0;color:var(--quiet)}
 @media (min-width:540px) and (max-width:1079.98px){ .mlist{max-width:none} .mrow{border-bottom:1px solid var(--hair)} } /* as in lines.css */
 @media (max-width:1079.98px){ .fold{--stuck:calc(var(--top) + var(--fig))} }
-@media (max-width:539.98px) and (max-height:300px){ .fold{--stuck:0px} }
 @media (pointer:coarse),(max-width:699.98px){ .fold{--head:calc(34px + 12px*var(--ts))} .mrow,.mcols{grid-template-columns:minmax(0,1fr) 38px 44px 46px 48px} .mname,.mside,.mi{min-height:46px} }

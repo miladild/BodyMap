@@ -6,7 +6,7 @@
 .tabs button{min-height:44px;color:var(--text);border-bottom:2px solid transparent;white-space:nowrap}
 @media (hover:hover){ .tabs button:hover{color:var(--bright);border-bottom-color:var(--under)} }
 .tabs [role=tab][aria-selected=true]{color:var(--bright);border-bottom-color:var(--bright)}
-.morebtn,.morehelp{display:none}
+.morehelp{display:none}
 .hist{display:flex;gap:18px;margin-left:auto}
 .hist button{min-height:44px;min-width:44px}
 @media (hover:hover){ .hist button:hover:not([aria-disabled=true]){text-decoration:underline;text-underline-offset:5px} }

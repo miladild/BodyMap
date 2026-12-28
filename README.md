@@ -26,11 +26,11 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 | Go to a part | double-click it | double-tap it | body map |
 | Whole body | double-click beside it | double-tap beside it | `0` or Home |
 | Previous view | “Previous” in the key | “Previous” in the key | Backspace |
-| What you looked at before | Back and Forward at the top, side buttons | Back and Forward at the top; on a phone Forward is under “More” | Alt + `←` `→` |
+| What you looked at before | Back and Forward at the top, side buttons | Back and Forward at the top; on a phone the words at the left of the sheet, or Back of the phone | Alt + `←` `→` |
 | Front, behind, left, right, three-quarter | words under the feet | words under the feet | `1` to `5` |
 | Peel layers | “Layers off” in the key | “Layers off” in the key | `[` `]` |
 
-The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app; on a phone Help is under “More”. **Colours now** at the top of the key says what the colours of the figure mean at the moment; on a phone and a tablet the same words stand on the figure while a part is selected. **Smooth** (“Motion” in the key, under “More settings”) decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
+The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app; on a phone Help is in the menu. **Colours now** at the top of the key says what the colours of the figure mean at the moment; on a tablet the same words stand on the figure while a part is selected. **Smooth** (“Motion” in the key, under “More settings”) decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
 
 **Back and Forward** go through the muscles, nerves, movements, lines, tour stations and the session you opened. Back returns to the list you came from, as far down as it was. **☆ Favourite** on a muscle or movement keeps it in the browser; an empty search box lists favourites and recent views. **Links:** the address names what is shown, for example `#muscle=soleus&side=L`, `#movement=bench-press`, `#line=SBL`, `#nerve=radial` or `#session`, so a bookmark or a reload opens it again. `#session` alone opens the reader’s own set; **Copy link** in My session makes a link that carries your movements (`#session=back-squat,deadlift`). Opening one never overwrites a saved set: the reader chooses to add, replace or ignore.
 
@@ -61,7 +61,9 @@ The desktop folder needs no .NET installation on the target PC, but it does need
 
 ### Phones and tablets
 
-The page follows the text size of an Android phone up to 200 %: the search and the bar of places take a second row, buttons grow with their words, and the row of views scrolls. `src/ui/layout.ts` measures the size, because Android enlarges the text without changing any width that CSS could ask for.
+On a phone the figure has the whole screen. Menu, lists and facts are one sheet that comes up from the lower edge (on a phone on its side: at the right), with three positions: only its strip, half, and full. Swipe up near the lower edge or tap the strip to open it, pull down to put it away; inside it the page scrolls, and pulling down at its top lowers it. The steps are always the same: figure, menu, list, one thing. “‹” at the left of the strip names where a step back leads, Back of the phone takes the same step, and Close shows the whole figure again. View buttons, zoom and the key are in the menu. The code is `src/ui/sheet.ts`, the look `src/styles/sheet.css`.
+
+The page follows the text size of an Android phone up to 200 %: on a tablet the search and the places take a second row, buttons grow with their words, and the row of views scrolls. `src/ui/layout.ts` measures the size, because Android enlarges the text without changing any width that CSS could ask for.
 
 The desktop project also has Android and iOS targets. They are off by default, so that the desktop app builds without their workloads; `-p:BodyMapMobile=android` or `=ios` switches to one of them. A signed Android package has been built on Windows; it has been tried in an Android 14 emulator (loading, tapping, search, back, turning the figure, landscape), not yet on a phone. The iOS target has only been type-checked.
 

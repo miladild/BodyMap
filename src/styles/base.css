@@ -1,7 +1,7 @@
 /* Elements, and the few shapes that every place uses: .box (a button with a border), words as buttons, fields, headings. */
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{scroll-padding:calc(var(--top) + var(--fig) + 8px) 0 calc(var(--places) + 8px)} /* what gets the focus stops beside the figure and the bar, not behind them (WCAG 2.4.11) */
+html{scroll-padding:calc(var(--top) + var(--fig) + 8px) 0 8px} /* what gets the focus stops under the figure, not behind it (WCAG 2.4.11) */
 html,body{margin:0;background:var(--ground);color:var(--text)}
 body{font:400 17px/1.4 var(--font);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4,h5{margin:0;color:var(--bright);font-weight:700;text-wrap:balance}

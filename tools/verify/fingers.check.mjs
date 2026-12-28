@@ -29,6 +29,12 @@ export async function run() {
   s.t += 1000; f.down(P(100, 100, { button: 5, buttons: 32 })); f.move(P(140, 100, { buttons: 32 })); f.up(P(140, 100, { buttons: 0 })); same('the eraser end', s.said(), 'begin turn, gone');
   f.down(P(100, 100)); f.move(P(120, 100)); f.move(P(300, 100, { buttons: 0 })); same('a pen whose lifting got lost', [s.said(), f.count], ['begin turn, gone', 0]);
 
+  // a swipe that belongs to something else (the sheet of a phone)
+  { const said = []; let mine = true; const g = createFingers({ touched() {}, yields: (e, x, y) => mine && (said.push(`gives ${x} ${y}`), true), begin: (d) => said.push('begin ' + d), drag() { said.push('drag'); }, spread: () => said.push('spread'), pinch() {}, tap: () => said.push('tap'), gone: () => said.push('gone') }, () => 1);
+    g.down(T(1, 100, 700)); g.move(T(1, 100, 670)); g.move(T(1, 100, 500)); g.up(T(1, 100, 500)); same('a swipe that is given away is no tap and turns nothing', [said.splice(0), g.count], [['gives 100 700', 'gone'], 0]);
+    g.down(T(1, 100, 700)); g.down(T(2, 200, 700)); g.move(T(1, 100, 600)); same('two fingers are never given away', said.splice(0), ['spread']); g.cancel(T(1, 0, 0)); g.cancel(T(2, 0, 0)); said.length = 0;
+    mine = false; g.down(T(1, 100, 700)); g.move(T(1, 100, 670)); g.up(T(1, 100, 670)); same('one that is not wanted turns the figure', said[0], 'begin turn'); }
+
   // two fingers
   s = make(); f = s.f; f.down(T(1, 100, 100)); f.down(T(2, 200, 100)); for (let i = 1; i <= 20; i++) { const w = i % 2 ? 2 : -2; f.move(T(1, 100 - w, 100 + i)); f.move(T(2, 200 + w, 100 + i)); } same('two fingers side by side, a little unsteady', [s.zoom, s.x, s.y], [1, 0, 20]);
   for (let i = 1; i <= 100; i++) f.move(T(2, 200 + i, 120)); if (!(s.zoom > 0.45 && s.zoom < 0.6)) bad.push(`fingers twice as far apart change the distance by ${s.zoom.toFixed(2)}`); s.said(); const x = s.x, zoom = s.zoom;

@@ -144,14 +144,14 @@ function layout(bad) {
     if (low - num(/\.facts\{[^}]*bottom:(\d+)px/, wide) - num(/\.facts\{[^}]*top:(\d+)px/, wide) < 480) bad.push(`${w}x${h}: the facts are too low to read`);
     out.push(`${w}x${h}`);
   }
-  for (const [w, h, at] of [[768, 1024, /@media \(max-width:1079\.98px\)\{ :root\{[^\n]*/], [390, 844, /@media \(max-width:699\.98px\)\{ :root\{[^\n]*/], [360, 640, /@media \(max-width:699\.98px\)\{ :root\{[^\n]*/]]) {
-    const text = root(at), vh = num(/,(\d+)vh/, text), min = num(/--fig:[a-z]+\((\d+)px/, text), fig = Math.max(min, vh * h / 100), rest = h - num(/--top:(\d+)px/, text) - fig - (w < 700 ? 58 : 0);
+  for (const [w, h, at] of [[768, 1024, /@media \(max-width:1079\.98px\)\{ :root\{[^\n]*/]]) {
+    const text = root(at), vh = num(/,(\d+)vh/, text), min = num(/--fig:[a-z]+\((\d+)px/, text), fig = Math.max(min, vh * h / 100), rest = h - num(/--top:(\d+)px/, text) - fig;
     if (fig < h / 3 || rest < 200) bad.push(`${w}x${h}: ${Math.round(fig)} px for the figure and ${Math.round(rest)} px for the facts`); out.push(`${w}x${h}`);
   }
-  const beside = root(/@media \(min-width:540px\) and \(max-width:1079\.98px\) and \(max-height:500px\),\(min-width:900px\) and \(max-width:1079\.98px\) and \(orientation:landscape\)\{\n[\s\S]*?\n\}/), low = root(/@media \(min-width:540px\) and \(max-width:1079\.98px\) and \(max-height:500px\)\{\n[\s\S]*?\n\}/);
+  const beside = root(/@media \(min-width:900px\) and \(max-width:1079\.98px\) and \(orientation:landscape\)\{\n[\s\S]*?\n\}/);
   need(/\.stage\{position:fixed;left:0;[^}]*width:var\(--half\)/.test(beside) && /\.facts,\.foot\{margin-left:var\(--half\)/.test(beside), 'layout CSS: on a page that is lying the figure and the facts are not beside each other');
-  for (const [w, h] of [[1024, 768], [844, 390], [667, 375]]) {
-    const text = h <= 500 ? low : beside, half = num(/--half:(\d+)%/, text) / 100 * w, side = h <= 500 ? num(/--side:(\d+)px/, low) : num(/--side:(\d+)px/, root(/@media \(max-width:1079\.98px\)\{ :root\{[^\n]*/)), tall = h - (h <= 500 ? num(/--top:(\d+)px/, low) : num(/--top:(\d+)px/, root(/@media \(max-width:1079\.98px\)\{ :root\{[^\n]*/))), read = w - half - 2 * side;
+  for (const [w, h] of [[1024, 768]]) {
+    const text = root(/@media \(max-width:1079\.98px\)\{ :root\{[^\n]*/), half = num(/--half:(\d+)%/, beside) / 100 * w, tall = h - num(/--top:(\d+)px/, text), read = w - half - 2 * num(/--side:(\d+)px/, text);
     if (half < w / 3 || tall < h / 2 || read < 300) bad.push(`${w}x${h}: ${Math.round(half)}x${tall} px for the figure and a column of ${Math.round(read)} px for the facts`); out.push(`${w}x${h}`);
   }
   return out.join(', ');

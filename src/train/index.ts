@@ -9,7 +9,7 @@ import { withParts } from '../info/parts';
 import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed } from './index-data';
 import { h, type Kid } from '../dom';
 import { createFolds, type Fold } from '../ui/fold';
-import { isWide } from '../ui/layout';
+import { isWide, onSheet, showFigure } from '../ui/layout';
 
 export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; page(ex: Exercise): void } // page: opens that of one exercise, also on the figure
 export interface TrainUI {
@@ -35,7 +35,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   const ix = buildIndex(DATA, { name: api.nameOf, region: k => REGION[k] || '' });
   const panel = get('aside.panel'), browse = get('#tr-browse'), list = get('#tr-list'), count = get('#tr-count'), clearB = get<HTMLButtonElement>('#tr-clear');
   const find = get<HTMLInputElement>('#tr-find'), pat = get<HTMLSelectElement>('#tr-pat'), eq = get<HTMLSelectElement>('#tr-eq');
-  const wide = isWide; // figure and facts side by side
+  const wide = () => isWide() || onSheet(); // figure and facts side by side
   let lit: Exercise | null = null; const watching: (() => void)[] = [];
 
   /* ---- on the figure ---- */
@@ -50,6 +50,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
     api.announce(`${ex.name} shown on the figure. ${isStretch(ex) ? 'Stretches' : 'Main'}: ${names(ex.primary)}.${ex.secondary.length ? ` ${isStretch(ex) ? 'Also stretches' : 'Assists'}: ${names(ex.secondary)}.` : ''}`);
   }
   function showStage() { // on small screens the figure is above the panel
+    if (showFigure()) return;
     const st = get('#stage'), r = st.getBoundingClientRect(), seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
     if (seen < Math.min(r.height, innerHeight) * 0.6) st.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
   }

@@ -19,9 +19,7 @@
   --col:372px;           /* width of the facts column */
   --side:48px;           /* margin left and right */
   --fig:0px;             /* height of the figure where the facts stand under it (layout.css) */
-  --places:0px;          /* height of the bar with the places at the bottom of a phone (layout.css) */
   --ts:1;--rows:1;       /* how much larger the system draws text, and the rows the words of the places take: set by src/ui/layout.ts */
   color-scheme:dark;
 }
 @media (max-width:1079.98px){ :root{--top:104px;--side:28px;--fig:max(300px,48vh)} }
-@media (max-width:699.98px){ :root{--top:56px;--side:16px;--fig:clamp(260px,43vh,400px)} }

@@ -61,6 +61,8 @@ export interface Viewer {
   onLost?: (() => void) | null; onRestored?: (() => void) | null;                // onRestored replaces the request() after a restored context
   slow: boolean;                           // the GPU does not keep up, see render/quality.ts
   request(): void; resize(): void;
+  leave(right: number, bottom: number, ms?: number): void; // px of the canvas that something covers from now on: the camera looks at the middle of the rest
+  free(): { w: number; h: number }; aspect(): number;      // the size of that rest now, and its shape once it has come to rest
   prepare(): void;                         // the environment light: needed before compile(), compiles shaders of its own
   upload(): Promise<void>;                 // sends the big buffers to the GPU one at a time; after compile()
   compile(...idScenes: Scene[]): Promise<unknown>; // all shaders of the scene, the pick scene and other scenes drawn to a target

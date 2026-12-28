@@ -4,6 +4,7 @@ export interface Contact { pointerId: number; pointerType: string; clientX: numb
 export type Drag = 'turn' | 'move' | 'zoom';                     // move: a pen with its side button held; zoom: a second tap that is held and dragged
 export interface Meanings<E> {
   touched(): void;                                               // a finger or the pen came down
+  yields?(e: E, x: number, y: number): boolean;                  // it has moved so far that it is no tap, coming from x, y. True: something else takes this finger, and nothing comes of it here
   begin(drag: Drag, x: number, y: number): void;                 // it has moved so far that it is no tap. zoom: x, y are the place that was tapped
   drag(drag: Drag, dx: number, dy: number): void;
   spread(x: number, y: number): void;                            // two fingers are down, with this point between them
@@ -45,6 +46,7 @@ export function createFingers<E extends Contact>(to: Meanings<E>, now = () => pe
     }
     if (drag) { c.x = e.clientX; c.y = e.clientY; if (dx || dy) to.drag(drag, dx, dy); return; }
     c.x = e.clientX; c.y = e.clientY; if (Math.hypot(c.x - c.x0, c.y - c.y0) <= slop(c.pen)) return;
+    if (!side && !(tapping && second) && to.yields?.(e, c.x0, c.y0)) { on.delete(e.pointerId); tapping = second = false; to.gone(); return; }
     drag = side || c.pen && e.buttons & 2 || e.shiftKey || e.ctrlKey || e.metaKey ? 'move' : tapping && second ? 'zoom' : 'turn'; tapping = false; if (drag === 'zoom') to.begin(drag, c.x0, c.y0); else to.begin(drag, c.x, c.y); // from here on, without a jump
   }
   return {

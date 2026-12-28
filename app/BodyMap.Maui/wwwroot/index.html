@@ -26,10 +26,13 @@ html,body{margin:0;background:#0a0e16;color:#efe6d6}
   }
   window.setWindowHidden = on => { if (on !== hidden) { hidden = on; document.dispatchEvent(new Event('visibilitychange')); } };
   // Android's back button. True when the page used it; otherwise the app goes to the background. The app can take it over by
-  // cancelling 'bodymap:back'. Without that: close an open dialog, then the view history, which cancels Alt + Left when it has a step to take.
+  // cancelling 'bodymap:back', or say with detail.leave that there is nothing left to go back to. Without either: close an open dialog, then the view
+  // history, which cancels Alt + Left when it has a step to take.
   const send = e => !document.body.dispatchEvent(e);
   window.goBack = () => {
-    if (send(new CustomEvent('bodymap:back', { bubbles: true, cancelable: true }))) return true;
+    const asked = new CustomEvent('bodymap:back', { bubbles: true, cancelable: true, detail: { leave: false } });
+    if (send(asked)) return true;
+    if (asked.detail.leave) return false;
     const dialog = document.querySelector('dialog[open]');
     if (dialog) { dialog.close(); return true; }
     return send(new KeyboardEvent('keydown', { key: 'ArrowLeft', code: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true }));

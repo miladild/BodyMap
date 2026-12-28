@@ -78,9 +78,9 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .key.away{display:none}
   .stage:has(.key.away) .keyopen{display:block}
 }
-/* tablet and phone: the key opens under the figure, over the facts, so that the figure shows what changes. On a low screen it covers part of it */
+/* tablet: the key opens under the figure, over the facts, so that the figure shows what changes. On a low screen it covers part of it */
 @media (max-width:1079.98px){
-  .stage .key.on{left:0;right:0;width:auto;top:min(var(--top) + var(--fig),100dvh - var(--places) - 260px);bottom:var(--places);max-height:none;padding:0 var(--side) 16px;border-width:1px 0 0}
+  .stage .key.on{left:0;right:0;width:auto;top:min(var(--top) + var(--fig),100dvh - 260px);bottom:0;max-height:none;padding:0 var(--side) 16px;border-width:1px 0 0}
   .key{font-size:17px}
   :is(.nav-map,.keyrare,.keymore){order:0}
   .krow:has(#nav-here)>.ctl-label{align-self:baseline}
@@ -93,9 +93,6 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .controls>*{grid-column:1}
   .controls>.krow:has(#nav-here){grid-area:1/2/-1/3}
   .keymore{justify-self:start}
-}
-@media (max-width:699.98px){
-  .stage .camrow .seg{gap:6px;padding:0 6px}
 }
 
 .caption{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:min(560px,92%);padding:8px 14px;background:var(--veil);border:1px solid var(--hair);display:none;pointer-events:none}

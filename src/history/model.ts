@@ -48,6 +48,7 @@ export interface Where {
   pressed?: Pressed;               // what they pressed on the page: Back from the facts of a part gives it the focus again
   look: Pose & { fit: number } | null; // the camera, unless a view had sent it there; fit: how far the whole figure was away then, which changes with the window
   net: boolean;                    // the whole nerve network was drawn, by itself or over something else
+  sheet?: { at: 'low' | 'half' | 'full'; page: 'menu' | 'place' | 'key' }; // on a phone: how far the sheet was up, and what was in it
   under?: View;                    // what the figure still showed when the reader had gone to a list by hand
 }
 const PLACE: Partial<Record<Kind, string>> = { line: 'lines', nerve: 'nerves', level: 'nerves', movement: 'move', compare: 'move', session: 'session', learn: 'learn' };
@@ -60,6 +61,7 @@ export class Trail {
   constructor(private max = 60) {}
   get here() { return this.list[this.at].v; }
   get left() { return this.list[this.at].left; } // where this one was left, if it was
+  get before() { return this.at > 0 ? this.list[this.at - 1] : null; } // what Back leads to
   get canBack() { return this.at > 0; }
   get canForward() { return this.at < this.list.length - 1; }
   push(v: View) {

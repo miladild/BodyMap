@@ -1,8 +1,8 @@
-// Area d: the places of the atlas (the names in the header, on a phone the bar at the bottom) and their pages in the facts column.
+// Area d: the places of the atlas (the names in the header, on a phone the menu in the sheet) and their pages in the facts column.
 // A page is a [role=tabpanel] with the id "tab-" + place; what stands in it is drawn by the module of that place:
 //   lines src/ui/lines.ts · mus src/muscle/list.ts · nerves src/nerve/panel.ts · train src/train/index.ts · move src/movement/panel.ts ·
 //   session src/session/panel.ts · learn src/learn/index.ts
-import { isNarrow, scrollRow } from './layout';
+import { isNarrow, onSheet, scrollRow } from './layout';
 
 export type Place = 'lines' | 'mus' | 'nerves' | 'train' | 'move' | 'session' | 'learn';
 export interface PlacesHooks {
@@ -17,8 +17,8 @@ export interface Places {
 
 /** Movements has two pages: the list with how to do an exercise ("train"), and what a movement does ("move"). Its name stands for both and opens the one that was there last. */
 const UNDER: Partial<Record<Place, Place>> = { move: 'train' };
-/** What scrolls the pages: the column, or on a narrow page the document. */
-export const scroller = (): Element => (isNarrow() && document.scrollingElement) || document.querySelector('aside.panel')!;
+/** What scrolls the pages: the column, on a narrow page the document, on a phone the page in the sheet. */
+export const scroller = (): Element => onSheet() ? document.querySelector('#facts')! : (isNarrow() && document.scrollingElement) || document.querySelector('aside.panel')!;
 
 export function createPlaces(hooks: PlacesHooks): Places {
   const tabs = [...document.querySelectorAll<HTMLElement>('[role=tab]')], pages = [...document.querySelectorAll<HTMLElement>('[role=tabpanel]')];
@@ -33,13 +33,14 @@ export function createPlaces(hooks: PlacesHooks): Places {
     hooks.opened(place, was);
   }
   function ask(t: HTMLElement) {
-    const id = t.dataset.tab as Place, again = !over && id === tabOf(place);
+    const id = t.dataset.tab as Place, again = onSheet() || !over && id === tabOf(place); // from the menu of a phone always to the list
     hooks.asked(id); open(again ? id : last[id] ?? id); if (again) hooks.list(id);
   }
   tabs.forEach(t => t.addEventListener('click', () => ask(t)));
   document.querySelector('.tablist')!.addEventListener('keydown', ev => {
     const e = ev as KeyboardEvent, i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
     const n = { ArrowRight: tabs[(i + 1) % tabs.length], ArrowLeft: tabs[(i + tabs.length - 1) % tabs.length], Home: tabs[0], End: tabs[tabs.length - 1] }[e.key]; if (!n) return;
+    if (onSheet()) { const at = tabs.indexOf(e.target as HTMLElement), to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key]!; e.preventDefault(); tabs[(to + tabs.length) % tabs.length].focus(); return; } // the menu goes when one is opened: a key only points
     e.preventDefault(); ask(n); n.focus(); // Home and End would scroll the page
   });
   return { open, now, front(p) { if (p === over) return; over = p; mark(); } };

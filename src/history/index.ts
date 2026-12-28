@@ -14,6 +14,7 @@ export interface ViewHooks {
   session(shared?: string): void; movement(ex: Exercise): void; compare(a: Exercise, b: Exercise): void; learn(line: LineId, step: number): void; nerve(id: string): void; level(id: string): void;
   where(): Where;                                   // what the reader has in front now
   home(at: Where | null, focus: boolean, under: (() => void) | null): void; // the figure as at the start, or as under() puts it, and the list that was open; focus: the row that was opened gets it
+  homeName(at: Where | null): string;               // what the start is called: the list that was open there
   line(id: LineId): void;                           // the page of a line, its heading gets the focus as on the other pages
   behind(at: Where): void;                          // a card opens over this place again
   scroll(at: Where): void;                          // as far down as it was
@@ -22,6 +23,8 @@ export interface ViewHooks {
 }
 export interface Mine { view: View; text: string; sub: string; run(): void }
 export interface Views {
+  before(): string | null;      // the name of what Back leads to; null: nowhere
+  back(): void;
   seen(v: View): void;          // the reader is looking at this now
   mute(f: () => void): void;    // what f shows is not noted (a tour showing its line)
   closed(): void;               // the reader closed the muscle card
@@ -159,6 +162,8 @@ export function createViews(hooks: ViewHooks): Views {
   function loaded() { const v = pending; pending = null; if (v) show(v); else if (dead) hooks.deadLink(); dead = false; }
 
   return {
+    before() { const p = trail.before; return !p ? null : p.v.kind !== 'home' ? label(p.v) ?? null : hooks.homeName(p.left); },
+    back() { travel(-1); },
     seen,
     mute(f) { muted++; try { f(); } finally { muted--; } },
     closed() { trail.closed(); if (isNetwork(shows()) && !hooks.where().net) trail.push(HOME); address(shows()); buttons(); }, // it may have been taken off while the card was open

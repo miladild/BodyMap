@@ -50,6 +50,7 @@ const COLUMN: Record<ReturnType<typeof mode>, PlaceOptions> = { wide: { first: 1
 const MAP: Record<ReturnType<typeof mode>, PlaceOptions> = { wide: { gap: 24 }, mid: { gap: 34 }, phone: { gap: 20 } }; // the lines, on the side of the figure they are seen on
 const STAY = 24; // px that another station must be nearer before the name changes
 const CORNER = 0.22; // of the height of the picture: more a name may not take in its corner. Three lines on a phone
+const TALL = 400; // px: on a phone, where the figure has the whole screen, a higher picture has no larger corner
 const LOOK = 320; // ms between two looks while the view moves
 const room = () => isTight() ? 'phone' : mode();
 const AWAY: Seen = { x: 0, y: 0, facing: -1, off: true };
@@ -60,7 +61,7 @@ export function createNames(hooks: NamesHooks): Names {
   const { V, canvas } = hooks, layer = document.querySelector<HTMLElement>('#labels')!;
   const leads = svg('svg', 'leads');
   let labels: Label[] = [], tissue: readonly Part[] = [], key = '', place: NameSet['place'] = 'column', dirty = true, away = false; // away: names beside a part are out of sight while the camera flies to it
-  const seenFrom = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(); let seenMorph = -1, looking = 0, fresh = false; // fresh: the last look was from here
+  const seenFrom = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(); let seenMorph = -1, looking = 0, fresh = false, mid = [0, 0]; // fresh: the last look was from here
 
   const corner = document.createElement('div'); corner.className = 'lb stname'; let nearKey = '', nearBox: Rect | null = null, nearHit: Hit | null = null; // see nameNear()
   corner.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') canvas.dispatchEvent(new PointerEvent('pointerdown', e)); if (nearHit) hooks.pressed(nearHit); });
@@ -113,7 +114,7 @@ export function createNames(hooks: NamesHooks): Names {
       if (away) { hide(false); dirty = true; ownAt = -1; labels.forEach(L => { L.at = -1; }); } // chosen anew for the view it has arrived at
     }
     const moved = seenMorph !== hooks.morph() || !_m.equals(seenFrom); if (!dirty && !moved) return; if (place === 'map' && moved && !looked) lookSoon(); seenFrom.copy(_m); seenMorph = hooks.morph(); dirty = false; // the flowing dashes redraw the figure without moving it
-    const { W, H, rects } = hooks.covers();
+    const { W, H, rects, middle } = hooks.covers(); mid = middle ?? [W / 2, H / 2];
     if (place === 'column') { if ('station' in labels[0].spec.hit) stations(W, H, rects); return; }
     if (place === 'map') { inColumns(fresh ? labels : labels.filter(L => L.at >= 0), W, H, rects, MAP[room()], !fresh); return; }
     const own = labels.find(L => L.spec.own), line = own ? titleLine(own, W, H, rects) : null; drawTitle(line, own?.spec.color);
@@ -152,7 +153,7 @@ export function createNames(hooks: NamesHooks): Names {
     let best: Label | null = null, least = Infinity; const now = all.find(L => L.el.classList.contains('near'));
     for (const L of all) {
       const d = seen(L.spec.dots[0], W, H, rects); if (d.off) continue; if (on(L)) return L;
-      const far = Math.hypot(d.x - W / 2, d.y - H / 2) + (d.facing < 0 ? W : 0) - (L === now ? STAY : 0); if (far < least) { least = far; best = L; } // those on the far side come last
+      const far = Math.hypot(d.x - mid[0], d.y - mid[1]) + (d.facing < 0 ? W : 0) - (L === now ? STAY : 0); if (far < least) { least = far; best = L; } // those on the far side come last
     }
     return best;
   }
@@ -160,7 +161,7 @@ export function createNames(hooks: NamesHooks): Names {
   function nameNear(L: Label | null): Rect | null {
     const key = L ? L.spec.mark + L.spec.text : ''; if (key === nearKey) return nearBox; nearKey = key; nearBox = null; if (!L) { corner.remove(); return null; } layer.append(corner);
     corner.style.setProperty('--lc', L.spec.color); nearHit = L.spec.hit; const c = canvas.getBoundingClientRect(); let b!: DOMRect;
-    for (const n of L.spec.full ?? [L.spec.text]) { corner.innerHTML = `<span class="k">${L.spec.mark}</span><span class="n">${n}</span>`; b = corner.getBoundingClientRect(); if (b.height <= CORNER * c.height) break; }
+    for (const n of L.spec.full ?? [L.spec.text]) { corner.innerHTML = `<span class="k">${L.spec.mark}</span><span class="n">${n}</span>`; b = corner.getBoundingClientRect(); if (b.height <= CORNER * (hooks.covers().middle ? Math.min(c.height, TALL) : c.height)) break; }
     return nearBox = [b.left - c.left - 4, b.top - c.top - 4, b.right - c.left + 4, b.bottom - c.top + 4];
   }
 

@@ -25,6 +25,7 @@
 @import "styles/learn.css";
 @import "styles/view.css";
 @import "styles/layout.css";
+@import "styles/sheet.css";
 @import "styles/access.css";
 </style>
 </head>
@@ -34,22 +35,17 @@
 <a class="skip" href="#facts">Skip to the facts</a>
 <header class="top">
   <h1 class="brand"><button type="button" id="home" title="The whole figure with the fascia map, as at the start">BodyMap</button></h1>
-  <!-- places: src/ui/places.ts. On a phone this is the bar at the bottom; the data-more ones open with "More" (src/ui/layout.ts) -->
+  <!-- places: src/ui/places.ts. On a phone they, Back and Forward and the foot stand in the menu of the sheet (src/ui/sheet.ts) -->
   <nav class="tabs" aria-label="Places">
     <div class="tablist" id="places" role="tablist" aria-label="Places">
       <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
       <button type="button" role="tab" id="t-nerves" data-tab="nerves" aria-selected="false" aria-controls="tab-nerves" tabindex="-1">Nerves</button>
       <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Lines</button>
       <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train tab-move" tabindex="-1">Movements</button>
-      <button type="button" role="tab" id="t-session" data-tab="session" data-more aria-selected="false" aria-controls="tab-session" tabindex="-1">My session</button>
-      <button type="button" role="tab" id="t-learn" data-tab="learn" data-more aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button>
+      <button type="button" role="tab" id="t-session" data-tab="session" aria-selected="false" aria-controls="tab-session" tabindex="-1">My session</button>
+      <button type="button" role="tab" id="t-learn" data-tab="learn" aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button>
     </div>
-    <div class="morehelp" id="more-help"><!-- on a narrow page the foot is far down: both are in "More" of a phone, Help in the row of places on a tablet -->
-      <button type="button" data-more data-open="fwd" hidden>Forward (undo Back)</button><!-- on a phone, in place of the one in the header -->
-      <button type="button" data-more data-open="help" aria-haspopup="dialog">Help</button>
-      <button type="button" data-more data-open="about" aria-haspopup="dialog">About and credits</button>
-    </div>
-    <button type="button" class="morebtn" id="more-btn" aria-expanded="false" aria-controls="places more-help">More</button>
+    <button type="button" class="morehelp" data-open="help" aria-haspopup="dialog">Help</button><!-- on a tablet: the foot is far down there -->
   </nav>
   <div class="hist" role="group" aria-label="History">
     <button type="button" id="h-back" title="Back to what you looked at before (Alt+Left)" aria-disabled="true">Back</button>
@@ -147,7 +143,17 @@
     </div>
   </div>
   <!-- the column beside the figure: the facts of the selected part (src/ui/facts.ts), or else the open place (src/ui/places.ts) -->
+  <section class="sheet" id="sheet" data-at="low" data-page="menu"><!-- a box of its own only on a phone: src/ui/sheet.ts -->
+  <div class="shead" id="shead">
+    <button type="button" class="up" id="up" hidden></button>
+    <button type="button" class="grip" id="grip" aria-expanded="false" aria-controls="sheet-in"><span id="grip-t">Menu</span><span class="sr" id="grip-do">: open</span></button>
+    <button type="button" class="findopen" id="find-open" aria-label="Find a muscle, nerve, line or movement"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+    <button type="button" class="sheetx" id="sheet-x" hidden>Close</button>
+  </div>
+  <div class="sheetin" id="sheet-in">
+  <div class="now" id="now"></div>
   <div class="facts" id="facts" tabindex="-1">
+    <div class="menu" id="menu"></div>
     <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-h">
       <div class="chead"><h3 id="card-h" tabindex="-1"></h3><button class="x" type="button" aria-label="Close the facts">Close</button></div>
       <div class="side"></div>
@@ -228,6 +234,8 @@
     </div>
   </aside>
   </div>
+  </div>
+  </section>
 </main>
 <footer class="foot">
   <button type="button" id="help-open" aria-haspopup="dialog">Help</button>

@@ -17,7 +17,7 @@ export interface Nav {
   tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void, second?: boolean): void; // a click or tap on the figure that was not a drag. second: known to be the second one of a double tap, or not
 }
 /** What main.ts does with a finger or pen on the figure. The clicks of a mouse it reads itself. */
-export interface Hand { touched(): void; tapped(e: PointerEvent, second: boolean): void }
+export interface Hand { touched(): void; tapped(e: PointerEvent, second: boolean): void; yields?(e: PointerEvent, x: number, y: number): boolean } // yields: see fingers.ts
 
 const BUTTONS: [act: string, word: string, label: string][][] = [
   [['whole', 'Whole', 'Whole body (0)'], ['back', 'Previous', 'Previous view (Backspace)'], ['next', 'Next', 'Next view']],
@@ -51,7 +51,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
   controls.addEventListener('end', () => { held = false; rest(); });
 
   /* ---- zoom ---- */
-  function rayAt(p: Pose, cx: number, cy: number) { const r = canvas.getBoundingClientRect(); return rayThrough(p, lens(), (cx - r.left) / (r.width || 1) * 2 - 1, 1 - (cy - r.top) / (r.height || 1) * 2); }
+  function rayAt(p: Pose, cx: number, cy: number) { const r = canvas.getBoundingClientRect(), { w, h } = V.free(); return rayThrough(p, lens(), (cx - r.left) / w * 2 - 1, 1 - (cy - r.top) / h * 2); }
   function pointUnder(cx: number, cy: number): Vec3 {
     const p = pose(), d = rayAt(p, cx, cy), t = lookedUpon(api.parts(), api.morph(), p.eye, d)?.front ?? distance(p); return p.eye.map((v, i) => v + d[i] * t) as Vec3;
   }
@@ -85,7 +85,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
   function hold(on: boolean) { held = on; controls.autoRotateSpeed = on ? 0 : SPIN; }
   function openNow() { clearTimeout(opening); const f = open; open = null; f?.(); }
   function shift(p: Pose, dx: number, dy: number): Pose { // the figure goes with the fingers: at the depth of the pivot a pixel is a pixel
-    const [r, u] = axes(p), k = 2 * half(lens()) * distance(p) / (canvas.clientHeight || 1) * controls.panSpeed; return move(p, r.map((v, i) => u[i] * dy * k - v * dx * k) as Vec3);
+    const [r, u] = axes(p), k = 2 * half(lens()) * distance(p) / V.free().h * controls.panSpeed; return move(p, r.map((v, i) => u[i] * dy * k - v * dx * k) as Vec3);
   }
   /** The point at the depth of the pivot that is seen at a place of the picture. */
   function atPivot(p: Pose, cx: number, cy: number): Vec3 { const d = rayAt(p, cx, cy), f = forward(p), t = distance(p) / d.reduce((s, v, i) => s + v * f[i], 0); return p.eye.map((v, i) => v + d[i] * t) as Vec3; }
@@ -95,9 +95,10 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
     touched() { zoomLeft = 0; if (V.flying()) takeOver(); hold(true); own = true; hand?.touched(); },
     begin(drag, x, y) { controls.dampingFactor = 0.32; if (drag === 'turn') { if (dirty) repivot(); } else { from = [x, y]; aim(x, y); loose(); } },
     drag(drag, dx, dy) {
-      if (drag === 'turn') { const s = 2 * Math.PI * controls.rotateSpeed / (canvas.clientHeight || 1); if (dx) controls.rotateLeft(dx * s); if (dy) controls.rotateUp(dy * s); }
+      if (drag === 'turn') { const { w, h } = V.free(), s = 2 * Math.PI * controls.rotateSpeed / Math.min(h, 1.2 * w); /* across a tall, narrow picture as well */ if (dx) controls.rotateLeft(dx * s); if (dy) controls.rotateUp(dy * s); }
       else apply(drag === 'move' ? shift(pose(), dx, dy) : scaled(pose(), from[0], from[1], Math.exp(-dy * 0.008)));
     },
+    yields: (e, x, y) => !!hand?.yields?.(e, x, y),
     spread(x, y) { aim(x, y); loose(); },
     pinch(by, x, y, dx, dy) { apply(shift(scaled(pose(), x - dx, y - dy, by), dx, dy)); },
     tap(e, second) { if (aimed) hand?.tapped(e, second); },
