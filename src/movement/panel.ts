@@ -1,23 +1,25 @@
 // The page of one movement, in the place "Movements": how to do it and its muscles first, then sections that open: what moves, the fascial lines, what touches, nerves, studies.
 // The list it is opened from is src/train/index.ts. Its search is part of the one in the page header (src/search).
-import aliasData from './aliases.json';
-import { searchMovements, missingMovement, splitVersus, type Aliases, type MatchReason, type SearchHit } from './search';
-import { compareMovements, COMPARE_NOTE, type Comparison, type JointSide } from './compare';
-import { analyseMovement, CAVEATS, type LineAnalysis, type MovementAnalysis, type Station, type WorkedMuscle } from './analyse';
+import { missingMovement, splitVersus, type SearchHit } from './search';
+import { compareMovements, type Comparison } from './compare';
+import { analyseMovement, CAVEATS, type LineAnalysis, type MovementAnalysis, type Station } from './analyse';
 import { contacts, type Contact } from './contact';
 import { jointActions, type JointAction } from './actions';
-import { PARTS_NOTE, partsBasis, rests, withParts } from '../info/parts';
+import { PARTS_NOTE, partsBasis } from '../info/parts';
 import { DATA } from '../train/data';
-import { citations, LEVELS, roles, sourceGroups, sourcesOf, studied, STUDIES_NOTE } from '../train/index-data';
+import { LEVELS, roles, STUDIES_NOTE } from '../train/index-data';
 import type { TrainUI } from '../train';
 import type { AppApi } from '../app-api';
-import type { Exercise, MuscleKey, Source } from '../info/schema';
+import type { Exercise, MuscleKey } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
-import { h, type Kid } from '../dom';
+import { $, btn, h, type Kid } from '../dom';
 import { createFolds, type Fold } from '../ui/fold';
 import { showFacts, toHeading } from '../ui/layout';
-import { combo, type Group, type Option, type Suggestions } from '../search/combo';
+import type { Group, Suggestions } from '../search/combo';
 import type { MovementHit } from '../search/find';
+import { columns, count, createPieces, fold, key, own, refs, showAll, studies } from './pieces';
+import { ALIASES, createSuggest } from './suggest';
+import { createComparePage, sides } from './compare-page';
 
 export interface MoveHooks { lines: readonly Line[]; lines3d: Readonly<Record<string, { hl: readonly number[] }>>; train: TrainUI; selectTab(id: string): void; sessionButton?(ex: Exercise): HTMLButtonElement; nerves?(ex: Exercise, before: () => void): HTMLElement[] }
 export interface MoveUI {
@@ -34,11 +36,7 @@ export interface MoveUI {
   submit(q: string): void;                                 // what q says as a movement, or that nothing matches
 }
 export const EXAMPLES = ['chest press', 'squat', 'pull up'];
-const SHOWN = 7, PAIRS = 3, PARTNERS = 3, OFF = 3; // suggestions; rows, partners per row and muscles off the lines before "Show all"
-const ALIASES = aliasData as unknown as Aliases;
-
-function btn(cls: string, act: (b: HTMLButtonElement) => void, ...kids: Kid[]) { const b = h('button', cls, ...kids); b.type = 'button'; b.addEventListener('click', () => act(b)); return b; }
-const get = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E;
+const PAIRS = 3, PARTNERS = 3, OFF = 3; // rows, partners per row and muscles off the lines before "Show all"
 
 const STATUS = { main: 'main muscle', assist: 'assisting muscle', passes: 'passes through' } as const;
 const STRETCH_STATUS = { main: 'stretched', assist: 'also stretched', passes: 'passes through' } as const;
@@ -46,36 +44,13 @@ const EV_CLASS = { strong: 'strong', partial: 'partial', moderate: 'partial', no
 
 export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   const { train } = hooks;
-  const input = get<HTMLInputElement>('#mv-q'), body = get('#mv-body'), panel = get('aside.panel');
-  const byId = new Map(DATA.exercises.map(e => [e.id, e]));
-  const find = (q: string) => searchMovements(q, DATA.exercises, ALIASES, api.nameOf);
+  const input = $<HTMLInputElement>('#mv-q'), body = $('#mv-body'), panel = $('aside.panel');
+  const { byId, find, why, versusSuggestions, missing, picker } = createSuggest(api, { choose, compare });
 
   let other: Exercise | null = null; // the second exercise while two are compared; current is the first
   let current: Exercise | null = null, result: MovementAnalysis | null = null, touching: Contact[] = [], focus: LineId | null = null, query = '', others: SearchHit[] = [], form = -1; // form: male or female, when what touches was measured
   const folds = createFolds('bodymap.movement.open'); // what the reader opens stays open, for the next movement too
 
-  /* ---------------- the search ---------------- */
-  function why(r: MatchReason | undefined, ex: Exercise, typedText: string) {
-    const typed = !r || r.kind === 'name' || (r.kind === 'alias' && r.matched === typedText.trim().toLowerCase()); // repeating what was typed says nothing: name the muscles
-    const t = typed ? ex.primary.slice(0, 2).map(api.nameOf).join(', ') + (ex.primary.length > 2 ? ' …' : '') : r.kind === 'alias' ? `for “${r.matched}”` : r.kind === 'muscle' ? `${r.role === 'main' ? 'main' : 'assists'}: ${r.matched}` : r.matched;
-    return r?.typo ? t + ' · spelling' : t;
-  }
-  const hitOption = (id: string, sub: string, q: string): Option => { const ex = byId.get(id)!; return { text: ex.name, sub, run: () => choose(ex, q, find(q)) }; };
-  /** Exercises to set against a, best first. With nothing typed: others of the same pattern. */
-  const seconds = (a: Exercise, q: string): { ex: Exercise; sub: string }[] => q
-    ? find(q).filter(x => x.id !== a.id).slice(0, SHOWN).map(x => ({ ex: byId.get(x.id)!, sub: why(x.why[0], byId.get(x.id)!, q) }))
-    : DATA.exercises.filter(e => e.pattern === a.pattern && e.id !== a.id).slice(0, 5).map(ex => ({ ex, sub: ex.pattern }));
-  const noMatch = (q: string) => { const m = missingMovement(q, ALIASES); return m ? `“${m.name}” is not in the atlas.` : q.length < 2 ? 'Type a little more' : 'No exercise matches. Try a movement or a muscle.'; };
-  const plain = (options: Option[], note: string): Suggestions => ({ groups: options.length ? [{ label: '', options }] : [], note });
-  function versusSuggestions([x, y]: [string, string]): Suggestions {
-    const first = find(x)[0]; if (!first) return plain([], noMatch(x));
-    const a = byId.get(first.id)!, list = seconds(a, y);
-    return plain(list.map(s => ({ text: `${a.name} vs ${s.ex.name}`, sub: 'compare', run: () => compare(a, s.ex) })), list.length ? y ? '' : 'Type the second movement' : y ? noMatch(y) : 'Type the second movement');
-  }
-  function missing(q: string) {
-    const m = missingMovement(q, ALIASES); if (!m) return null;
-    return { note: `“${m.name}” is not in the atlas. Closest:`, group: { label: 'Movements', options: m.closest.filter(id => byId.has(id)).map(id => hitOption(id, byId.get(id)!.pattern, byId.get(id)!.name)) } };
-  }
   /** The best exercise for what was typed, or what to say when there is none. */
   function submit(text: string) {
     const q = text.trim(); if (!q) return;
@@ -89,29 +64,6 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     }
     const one = vs ? vs[0] : q, hits = find(one);
     if (hits.length) choose(byId.get(hits[0].id)!, one, hits); else notFound(one);
-  }
-  /** A button that opens a second search box, for the movement to set against a. */
-  function picker(a: Exercise, label: string): [HTMLButtonElement, HTMLElement] {
-    const field = h('input'); field.type = 'search'; field.id = 'mv-cmp-q'; field.autocomplete = 'off'; field.spellcheck = false; field.placeholder = 'Second movement, e.g. push up';
-    for (const [k, v] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-expanded', 'false'], ['aria-controls', 'mv-cmp-list']]) field.setAttribute(k, v);
-    const list = h('div', 'mslist'); list.id = 'mv-cmp-list'; list.hidden = true; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Movements to compare with');
-    const name = h('label', 'flabel', `Compare ${a.name} with`); name.htmlFor = field.id;
-    const wrap = h('div', 'mvpick', name, h('div', 'msfield', field), list); wrap.hidden = true;
-    const close = () => { wrap.hidden = true; open.setAttribute('aria-expanded', 'false'); field.value = ''; };
-    const open = btn('frame', () => {
-      if (!wrap.hidden) return close();
-      wrap.hidden = false; open.setAttribute('aria-expanded', 'true'); field.focus();
-    }, label);
-    open.classList.add('cmpopen'); open.setAttribute('aria-expanded', 'false');
-    const second = combo(field, list, 'mv-cmp-opt-', api.announce, q => {
-      const found = seconds(a, q);
-      return plain(found.map(s => ({ text: s.ex.name, sub: s.sub, run: () => compare(a, s.ex) })), found.length ? q ? '' : 'Type a movement or a muscle' : q ? noMatch(q) : 'Type a movement or a muscle');
-    }, q => {
-      const text = q.trim(); if (!text) return;
-      const hit = find(text)[0];
-      if (hit && hit.id !== a.id) { second.shut(); compare(a, byId.get(hit.id)!); } else api.announce(hit ? `That is ${a.name} already. Pick another movement.` : noMatch(text));
-    }, () => { close(); open.focus(); });
-    return [open, wrap];
   }
 
   /* ---------------- on the figure ---------------- */
@@ -137,11 +89,11 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   barPrev.setAttribute('aria-label', 'Previous station'); barNext.setAttribute('aria-label', 'Next station'); barStep.hidden = true;
   document.querySelector('.trainbar .tkeys')?.after(barStep); // before the close button
 
-  const key = (cls: string, letter: string, ...text: Kid[]) => h('span', 'tk', h('i', cls, letter), ...text);
+
   const cmpBar = h('div', 'trainbar cmpbar', h('span', 'tkeys', key('ca', 'A', 'only'), key('cab', 'AB', 'both'), key('cb', 'B', 'only')),
     h('span', 'off', btn('x', () => { if (current) choose(current, query, others); api.canvas.focus({ preventScroll: true }); }, 'Leave')));
   cmpBar.setAttribute('role', 'group'); cmpBar.querySelector('.x')!.setAttribute('aria-label', 'Leave the comparison'); cmpBar.hidden = true;
-  get('#viewport').append(cmpBar);
+  $('#viewport').append(cmpBar);
 
   function sync() {
     const comparing = !!other && api.comparing();
@@ -173,36 +125,10 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     hooks.selectTab('train'); train.list(ex);
   }
   const nav = () => h('div', 'tnav', btn('', () => toList(false), '‹ All movements'), btn('', () => toList(true), 'Clear'));
-  const link = (s: Source, label: string) => { const a = h('a', '', label); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
-  const studies = (ids: string[]) => { const ss = sourcesOf(DATA, ids); return h('ul', 'tstud', ...ss.map((s, i) => h('li', '', link(s, citations(ss)[i]), studied(s)))); };
-  const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
-  const muscle = (key: MuscleKey, cls: string, parts: readonly string[] = []) => { // parts: the ones an exercise names, of any muscle
-    const b = btn(cls, x => train.showMuscle(key, x), withParts(api.nameOf(key), key, new Set(parts))); b.dataset.k = key; tagParts(b, parts); return b;
-  };
-  const tagParts = (b: HTMLElement, parts: readonly string[]) => { const mine = parts.filter(x => x.startsWith(b.dataset.k + '.')); if (mine.length) b.dataset.parts = mine.join(' '); };
-  const muscles = (ws: WorkedMuscle[]) => h('span', 'mvms', ...ws.map(w => muscle(w.key, w.role)));
   const exButtons = (ids: string[]) => h('div', 'tbtns words',...ids.filter(id => byId.has(id)).map(id => btn('', () => choose(byId.get(id)!, query, others), byId.get(id)!.name)));
 
-  let pointed = false; // a click or tap also moves the focus; only the keyboard's focus lights, or a muscle would stay green after "Show all"
-  document.addEventListener('pointerdown', () => { pointed = true; }, true); document.addEventListener('keydown', () => { pointed = false; }, true);
-  /** Hovering or focusing inside el lights muscles on the figure; pick gets the muscle of the button under the pointer. */
-  function lights(el: HTMLElement, pick: (k?: MuscleKey) => MuscleKey[]) {
-    const on = (e: Event) => {
-      const keys = pick((e.target as Element).closest<HTMLElement>('button[data-k]')?.dataset.k);
-      api.light(keys, new Set([...el.querySelectorAll<HTMLElement>('button[data-parts]')].filter(b => keys.includes(b.dataset.k as MuscleKey)).flatMap(b => b.dataset.parts!.split(' '))));
-    };
-    el.addEventListener('pointermove', on); el.addEventListener('focus', e => { if (!pointed) on(e); }, true);
-    el.addEventListener('pointerleave', () => api.light(null)); el.addEventListener('blur', () => api.light(null), true);
-    return el;
-  }
-  /** The button that brings out what was folded away. */
-  const showAll = (label: string, hidden: HTMLElement[], gone: HTMLElement[] = []) => hidden.length > 0 && btn('mvall', b => {
-    hidden.forEach(x => x.hidden = false); gone.forEach(x => x.remove()); b.hidden = true;
-    (hidden[0].tagName === 'BUTTON' ? hidden[0] : hidden[0].querySelector('button'))?.focus();
-  }, label);
-
-  const fold = (name: string, note: string, ...body: Kid[]): Fold => ({ name, note, body: h('div', '', ...body) });
-  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  const { muscle, muscles, chip, lights, group } = createPieces(api, train);
+  const comparePage = createComparePage(api, { muscle, muscles, chip, lights, group });
 
   function movesSection(ex: Exercise): Fold | null {
     const rank = (j: JointAction) => j.holds ? 2 : j.muscles.some(k => ex.primary.includes(k)) ? 0 : 1; // what the main muscles move comes first, what is held last
@@ -291,7 +217,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     return fold(head.textContent!, count(rest.find(e => e.classList.contains('nvrows'))?.childElementCount ?? 0, 'nerve'), ...rest);
   }
   const studySection = (ids: string[] = []) => ids.length ? fold('Related studies', ids.length === 1 ? '1 study' : `${ids.length} studies`, h('p', 'trefs', STUDIES_NOTE), studies(ids)) : null;
-  const toLine = (id: LineId) => { api.selectLine(id); hooks.selectTab('lines'); toHeading(get('#detail h2')); };
+  const toLine = (id: LineId) => { api.selectLine(id); hooks.selectTab('lines'); toHeading($('#detail h2')); };
 
   const about = (ex: Exercise) => [ex.pattern, LEVELS[ex.level], ex.equipment.join(', '), query && query.toLowerCase() !== ex.name.toLowerCase() && `best match for “${query}”`].filter(Boolean).join(' · ');
   function render() {
@@ -333,52 +259,6 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
     const a = current!, b = other!;
     api.setTrain({ primary: new Set([...c.aOnly.main, ...c.aOnly.assist]), secondary: new Set([...c.bOnly.main, ...c.bOnly.assist]), both: new Set(c.both.map(x => x.key)), parts: new Set(c.parts), partsOf: c.partsOf, note: p => sides(a, b, p) });
   }
-  /** For the card of a muscle of a comparison: which side it is on, in the letters of the figure, and its role in each. */
-  function sides(a: Exercise, b: Exercise, p: Part) {
-    const [x, y] = [a, b].map(ex => {
-      const stretch = ex.pattern === 'Mobility', k = p.k as MuscleKey;
-      const role = ex.primary.includes(k) ? stretch ? 'stretched' : 'main' : ex.secondary.includes(k) ? stretch ? 'also stretched' : 'assisting' : '';
-      const other = !!role && rests(new Set(ex.parts), p);
-      return { in: !!role && !other, text: `${ex.name}: ${role ? role + (other ? ', another part named' : '') : 'not listed'}` };
-    });
-    const head = x.in && y.in ? 'Both A and B' : x.in ? 'A only' : y.in ? 'B only' : '';
-    return `${head ? head + '. ' : ''}A, ${x.text}. B, ${y.text}.`;
-  }
-  const chip = (key: MuscleKey, cls: string, parts?: readonly string[], note?: string) => {
-    const b = muscle(key, cls, parts);
-    if (note) b.append(h('small', '', note));
-    return b;
-  };
-  /** Three columns: only A, both, only B. */
-  const columns = (cells: (Kid | Kid[])[]) => h('div', 'mvcmp', ...([['ca', 'A only'], ['cab', 'Both'], ['cb', 'B only']] as const).map(([cls, title], i) => {
-    const kids = [cells[i]].flat().filter((k): k is Node | string => !!k);
-    const col = h('div', cls, h('h4', '', title), ...(kids.length ? kids : [h('p', 'none', 'none')])); col.setAttribute('role', 'group'); col.setAttribute('aria-label', title);
-    return col;
-  }));
-  const own = (k?: MuscleKey) => k ? [k] : []; // lights the muscle under the pointer only
-  const group = (label: string, chips: HTMLElement[]) => chips.length > 0 && lights(h('div', 'mvrole', h('span', 'w', label), h('span', 'mvms', ...chips)), own);
-  function muscleColumns(a: Exercise, b: Exercise, c: Comparison) {
-    const words = (ex: Exercise) => ex.pattern === 'Mobility' ? ['Stretched', 'Also stretched'] as const : ['Main', 'Assisting'] as const;
-    const side = (ex: Exercise, s: Comparison['aOnly'], cls: string) => [group(words(ex)[0], s.main.map(k => chip(k, cls, ex.parts))), group(words(ex)[1], s.assist.map(k => chip(k, cls, ex.parts)))];
-    const shared = (k: MuscleKey) => { // the part of it each one names, when they differ
-      const [x, y] = [a, b].map(ex => withParts(api.nameOf(k), k, new Set(ex.parts)));
-      return x === y ? { parts: a.parts, lit: a.parts, note: '' } : { parts: [], lit: x !== api.nameOf(k) && y !== api.nameOf(k) ? [...a.parts!, ...b.parts!] : [], note: [x !== api.nameOf(k) && `A: ${x.slice(api.nameOf(k).length + 2, -1)}`, y !== api.nameOf(k) && `B: ${y.slice(api.nameOf(k).length + 2, -1)}`].filter(Boolean).join(', ') };
-    };
-    const inBoth = (pick: (s: Comparison['both'][number]) => boolean, note: (s: Comparison['both'][number]) => string) =>
-      c.both.filter(pick).map(s => { const p = shared(s.key); const el = chip(s.key, 'cab', p.parts, [note(s), p.note].filter(Boolean).join(' · ')); tagParts(el, p.lit ?? []); return el; });
-    const mixed = a.pattern === 'Mobility' || b.pattern === 'Mobility';
-    return columns([
-      side(a, c.aOnly, 'ca'),
-      [group(mixed ? 'Main in both lists' : 'Main in both', inBoth(s => s.a === 'main' && s.b === 'main', () => '')), group('Main in one', inBoth(s => s.a !== s.b, s => `main in ${s.a === 'main' ? 'A' : 'B'}`)), group(mixed ? 'Second in both lists' : 'Assisting in both', inBoth(s => s.a === 'assist' && s.b === 'assist', () => ''))],
-      side(b, c.bOnly, 'cb'),
-    ]);
-  }
-  function jointList(c: Comparison): Kid[] {
-    const say = (letter: 'A' | 'B', l: JointSide[]) => h('div', letter === 'A' ? 'ca' : 'cb', h('i', '', letter), ...(l.length ? l.map(e => h('p', '', e.action, e.holds && h('small', '', 'holding'))) : [h('p', 'none', 'not listed')]));
-    return [h('h3', '', 'Joint actions that differ'),
-      c.jointsDiffer.length ? h('ul', 'mvjoints mvdiff', ...c.jointsDiffer.map(j => lights(h('li', '', h('p', '', h('b', '', j.joint)), say('A', j.a), say('B', j.b)), () => j.muscles))) : h('p', 'mvnote', 'None in the atlas’s lists.'),
-      c.jointsSame.length > 0 && h('p', 'mvnote', `Listed alike for both: ${c.jointsSame.join(', ')}.`)];
-  }
   function lineColumns(c: Comparison): Kid[] {
     const names = (ids: LineId[]) => ids.length > 0 && h('ul', 'mvcmpl', ...ids.map(id => { const l = hooks.lines.find(x => x.id === id)!; const li = h('li', '', l.name); li.style.setProperty('--lc', l.color); return li; }));
     return [h('h3', '', 'Fascial lines'), columns([names(c.lines.aOnly), names(c.lines.both), names(c.lines.bOnly)]),
@@ -387,21 +267,9 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
   }
   function renderCompare() {
     const a = current!, b = other!, c = comparison();
-    const title = h('h2', 'two', `${a.name} vs ${b.name}`); title.tabIndex = -1;
     const [again, pickB] = picker(a, 'Change B');
-    const stretched = [a, b].filter(ex => ex.pattern === 'Mobility');
-    body.replaceChildren(...[
-      nav(), title,
-      h('p', 'mvnote', COMPARE_NOTE),
-      stretched.length > 0 && h('p', 'mvnote', `${stretched.map(x => x.name).join(' and ')}: a mobility exercise, its muscles are stretched, not trained.`),
-      h('div', 'mvcmpkey', key('ca', 'A', a.name), key('cb', 'B', b.name)),
-      h('div', 'playrow', btn('play', () => { show(); train.showStage(); }, 'Show on figure'), btn('frame', () => { choose(a, query, others); body.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); }, `Back to ${a.name}`), again),
-      pickB,
-      h('h3', '', 'Muscles'), muscleColumns(a, b, c),
-      c.parts.length > 0 && h('p', 'mvnote', PARTS_NOTE),
-      ...jointList(c),
-      ...lineColumns(c),
-    ].filter((k): k is HTMLElement => !!k));
+    const play = [btn('play', () => { show(); train.showStage(); }, 'Show on figure'), btn('frame', () => { choose(a, query, others); body.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); }, `Back to ${a.name}`), again];
+    body.replaceChildren(...comparePage(a, b, c, nav(), play, pickB, lineColumns(c)));
     sync();
   }
   function compare(a: Exercise, b: Exercise) {

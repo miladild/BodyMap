@@ -2,12 +2,12 @@
 import { reduceMotion } from '../viewer';
 import { REGION } from '../dissect-data';
 import type { AppApi } from '../app-api';
-import type { Exercise, MuscleKey, Source } from '../info/schema';
+import type { Exercise, MuscleKey } from '../info/schema';
 import type { Line, LineId, Part } from '../types';
 import { DATA } from './data';
 import { withParts } from '../info/parts';
 import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed } from './index-data';
-import { h, type Kid } from '../dom';
+import { $, btn, h, sourceLink } from '../dom';
 import { createFolds, type Fold } from '../ui/fold';
 import { isWide, onSheet, showFigure } from '../ui/layout';
 
@@ -28,20 +28,17 @@ export interface TrainUI {
 }
 const MAX_TRAIN = 8, MAX_STRETCH = 4; // buttons in the muscle card before "All ..."
 
-function btn(cls: string, act: (b: HTMLButtonElement) => void, ...kids: Kid[]) { const b = h('button', cls, ...kids); b.type = 'button'; b.addEventListener('click', () => act(b)); return b; }
-const get = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E;
-
 export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   const ix = buildIndex(DATA, { name: api.nameOf, region: k => REGION[k] || '' });
-  const panel = get('aside.panel'), browse = get('#tr-browse'), list = get('#tr-list'), count = get('#tr-count'), clearB = get<HTMLButtonElement>('#tr-clear');
-  const find = get<HTMLInputElement>('#tr-find'), pat = get<HTMLSelectElement>('#tr-pat'), eq = get<HTMLSelectElement>('#tr-eq');
+  const panel = $('aside.panel'), browse = $('#tr-browse'), list = $('#tr-list'), count = $('#tr-count'), clearB = $<HTMLButtonElement>('#tr-clear');
+  const find = $<HTMLInputElement>('#tr-find'), pat = $<HTMLSelectElement>('#tr-pat'), eq = $<HTMLSelectElement>('#tr-eq');
   const wide = () => isWide() || onSheet(); // figure and facts side by side
   let lit: Exercise | null = null; const watching: (() => void)[] = [];
 
   /* ---- on the figure ---- */
   const barName = h('b'), bar = h('div', 'trainbar', barName, h('span', 'tkeys'), h('span', 'off', btn('x', () => { api.setTrain(null); api.canvas.focus({ preventScroll: true }); api.announce('Exercise highlight cleared'); }, 'Clear')));
   bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Exercise shown on the figure'); bar.querySelector('.x')!.setAttribute('aria-label', 'Clear the exercise highlight'); bar.hidden = true;
-  get('#viewport').append(bar);
+  $('#viewport').append(bar);
   const keys = (ex: Exercise) => roles(ex).map((w, i) => h('span', 'tk', h('i', i ? 'a' : 'm', w[0].toUpperCase()), w));
   function light(ex: Exercise) {
     lit = ex; api.setTrain({ primary: new Set(ex.primary), secondary: new Set(ex.secondary), parts: new Set(ex.parts) });
@@ -51,7 +48,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   }
   function showStage() { // on small screens the figure is above the panel
     if (showFigure()) return;
-    const st = get('#stage'), r = st.getBoundingClientRect(), seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    const st = $('#stage'), r = st.getBoundingClientRect(), seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
     if (seen < Math.min(r.height, innerHeight) * 0.6) st.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
   }
   function showMuscle(k: MuscleKey, from: HTMLElement) {
@@ -64,8 +61,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   /* ---- shared pieces ---- */
   const exBtn = (ex: Exercise, act: (ex: Exercise) => void, role?: string) => btn('', () => act(ex), ex.name, role && h('small', '', role));
   const named = (ex: Exercise, k: MuscleKey) => withParts(api.nameOf(k), k, new Set(ex.parts));
-  const link = (s: Source, text: string) => { const a = h('a', '', text); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.title = `${s.title}. ${s.ref}`; return a; };
-  const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, link(s, citations(ss)[i])])));
+  const refs = (ids?: string[]) => sourceGroups(sourcesOf(DATA, ids || [])).map(([title, ss]) => h('p', 'trefs', title + ': ', ...ss.flatMap((s, i) => [i ? ', ' : null, sourceLink(s, citations(ss)[i])])));
   const block = (title: string, ...body: (HTMLElement | string | null | undefined | false)[]) => { const kids = body.filter((k): k is HTMLElement => !!k); return kids.length ? [h('h3', '', title), ...kids] : []; };
   const para = (t?: string) => t ? h('p', '', t) : null;
 
@@ -119,7 +115,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   const guide = h('div', 'guide'); guide.id = 'card-guide'; guide.hidden = true; guide.tabIndex = 0; guide.setAttribute('role', 'region'); guide.setAttribute('aria-label', 'Muscle guide');
   const guideB = btn('', () => { guideOpen = !guideOpen; showGuide(); if (guideOpen) guide.scrollTop = 0; }, 'How to train it'); guideB.setAttribute('aria-controls', 'card-guide');
   let guideOpen = false, guideKey = '';
-  function showGuide() { const on = guideOpen && !!guide.childElementCount; guide.hidden = !on; guideB.setAttribute('aria-expanded', String(on)); get('#card').classList.toggle('gopen', on); }
+  function showGuide() { const on = guideOpen && !!guide.childElementCount; guide.hidden = !on; guideB.setAttribute('aria-expanded', String(on)); $('#card').classList.toggle('gopen', on); }
   function fromCard(ex: Exercise) { hooks.closeCard(); hooks.page(ex); if (!wide()) api.canvas.focus({ preventScroll: true }); } // there the figure is what the reader is looking at
   function cardGuide(p: Part, acts: HTMLElement) {
     if (guide.parentElement !== acts.parentElement) acts.after(guide);
@@ -158,9 +154,9 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   }
 
   /* ---- sources ---- */
-  const used = sourcesUsed(DATA), srcEl = get('#tr-sources');
+  const used = sourcesUsed(DATA), srcEl = $('#tr-sources');
   srcEl.hidden = !used.length; srcEl.querySelector('summary')!.textContent = `Studies, references and further reading (${used.length})`;
-  srcEl.append(...sourceGroups(used).flatMap(([title, ss]) => [h('h3', '', title), h('ul', '', ...ss.map(s => h('li', '', link(s, s.title), ' ' + s.ref)))]),
+  srcEl.append(...sourceGroups(used).flatMap(([title, ss]) => [h('h3', '', title), h('ul', '', ...ss.map(s => h('li', '', sourceLink(s, s.title), ' ' + s.ref)))]),
     h('p', '', 'Most attachments and nerves were compared with StatPearls chapters; the rest follow standard anatomy. The textbooks were not consulted.'));
   renderList();
   // when the highlight ends, the bar goes away and Clear is switched off: neither may keep the focus

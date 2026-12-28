@@ -111,9 +111,10 @@ src/                 the app (TypeScript, edit here)
   index.html         page shell, markup of all places, credits: the single source for all three versions
   styles/            the CSS, one file per area of the page; index.html lists the files and the build puts them into its one style block
   state.ts           the shape of what the app holds
-  ui/                the page around the figure: names with leader lines, facts, places, key and views, layouts, help
-  main.ts            app: scene, lines, picking, UI, peel layers, muscle browser
-  dom.ts             small element and text helpers shared by the panels
+  ui/                the page around the figure: names with leader lines, facts, places, key and views, loading, layouts, help
+  main.ts            holds the state and what the figure does with it (lines, peel, nerves), and wires the parts together
+  figure/            where the camera is put, the pointer on the figure, what is named beside it
+  dom.ts             small element, button, lookup and source-link helpers shared by the panels
   viewer.ts          renderer, camera, on-demand frame loop
   materials.ts       shaders: muscle, tendon, fascia and bone, soft light on tissue, ghost, fascial lines
   mesh/              loads and decodes the mesh packs in Web Workers
@@ -121,10 +122,10 @@ src/                 the app (TypeScript, edit here)
   render/            studio light, tissue pattern, frame pacing, what each pass draws, resolution on slow GPUs, hover, part states, muscle names
   nav/               camera movement, fingers and pens, body map, view history, keys
   train/             list of movements, muscle guide, highlight on the figure
-  muscle/            muscle card: layers over and under, attachments, neighbours, best view, list of the Muscles tab
-  nerve/             Nerves tab, which nerve supplies which muscle with sources, and the drawn courses (`courses-*.json`, generated)
+  muscle/            muscle card: layers over and under, attachments, neighbours, best view; muscle rows and the list of the Muscles tab
+  nerve/             Nerves tab, the nerves shown in other panels, which nerve supplies which muscle with sources, and the drawn courses (`courses-*.json`, generated)
   search/            the search box at the top: finds every kind of thing by name and opens it
-  movement/          page of a movement: how to do it, which muscles work, which of them touch, and what they do along the lines
+  movement/          page of a movement: how to do it, which muscles work, which of them touch, and what they do along the lines; comparing two, search suggestions
   session/           My session: what a set of movements covers
   history/           Back and Forward, favourites, recent views, links
   learn/             Learn tab: tour of a line, quiz

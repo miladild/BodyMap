@@ -1,7 +1,7 @@
 // What the app holds: the one state object (made in main.ts) and the shapes of what can be on the figure.
 import type { Vector3 } from 'three';
 import type { Chain } from './app-api';
-import type { NerveView } from './nerve/panel';
+import type { NerveView } from './nerve/view';
 import type { CardData } from './muscle/panel';
 import type { LineId, Part } from './types';
 

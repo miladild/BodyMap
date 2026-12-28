@@ -11,7 +11,7 @@ import type { AppApi } from '../app-api';
 import type { Exercise, MuscleKey } from '../info/schema';
 import type { Line, LineId } from '../types';
 import { asExercise, cleanIds, coverage, linkHash, readLink, SESSION_ID, stationMarks, type Coverage, type CoverageData, type LineCover, type MuscleStatus, type Suggestion } from './coverage';
-import { h, type Kid } from '../dom';
+import { $, btn, h } from '../dom';
 import { isWide } from '../ui/layout';
 
 export interface SessionHooks { lines: readonly Line[]; train: TrainUI; selectTab(id: string): void; nerves?(ex: Exercise, before: () => void): HTMLElement[] }
@@ -24,16 +24,13 @@ export interface SessionUI {
 const KEY = 'bodymap.session', FOUND = 6, SHARED_ID = 'shared-session';
 const ALIASES = aliasData as unknown as Aliases;
 
-function btn(cls: string, act: (b: HTMLButtonElement) => void, ...kids: Kid[]) { const b = h('button', cls, ...kids); b.type = 'button'; b.addEventListener('click', () => act(b)); return b; }
-const get = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as E;
-
 export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
   const { train } = hooks;
   const data: CoverageData = { exercises: DATA.exercises, lines: hooks.lines, stations: STATIONS as unknown as CoverageData['stations'], aside: k => REGION[k] === 'Head & neck' };
   const byId = new Map(DATA.exercises.map(e => [e.id, e]));
-  const tab = get('#t-session'), sheet = get('#tab-session'), panel = get('aside.panel');
-  const intro = get('#tab-session .mvnote'); // only while the session is empty: after that its movements stand there
-  const input = get<HTMLInputElement>('#ses-find'), found = get('#ses-found'), msg = get('#ses-msg'), body = get('#ses-body');
+  const tab = $('#t-session'), sheet = $('#tab-session'), panel = $('aside.panel');
+  const intro = $('#tab-session .mvnote'); // only while the session is empty: after that its movements stand there
+  const input = $<HTMLInputElement>('#ses-find'), found = $('#ses-found'), msg = $('#ses-msg'), body = $('#ses-body');
 
   let ids: string[] = [], before: string[] | null = null, due = ''; // before: the set as it was until the last removal; due: what to say when the hidden panel is drawn
   try { ids = cleanIds(JSON.parse(localStorage.getItem(KEY) || '[]'), DATA.exercises); } catch { /* no storage, or not ours: starts empty */ }
@@ -56,10 +53,10 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
 
   /** Whatever had the focus is drawn anew: it goes to the same control, or to the heading. */
   function keepFocus(draw: () => void) {
-    const at = document.activeElement as HTMLElement | null, inside = !!at && get('#tab-session').contains(at), key = at?.dataset.f;
+    const at = document.activeElement as HTMLElement | null, inside = !!at && $('#tab-session').contains(at), key = at?.dataset.f;
     draw();
     if (!inside || at!.isConnected && !at!.closest('[hidden]')) return;
-    (key && get('#tab-session').querySelector<HTMLElement>(`[data-f="${key}"]`) || get('#tab-session h2')).focus({ preventScroll: true });
+    (key && $('#tab-session').querySelector<HTMLElement>(`[data-f="${key}"]`) || $('#tab-session h2')).focus({ preventScroll: true });
   }
   const keyed = <E extends HTMLElement>(e: E, key: string) => { e.dataset.f = key; return e; };
 
@@ -227,7 +224,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
   function openPanel() {
     hooks.selectTab('session'); panel.scrollTop = 0;
     if (panel.getBoundingClientRect().top < 0 || !isWide()) panel.scrollIntoView({ block: 'start' });
-    get('#tab-session h2').focus({ preventScroll: true });
+    $('#tab-session h2').focus({ preventScroll: true });
   }
   render();
   return {
