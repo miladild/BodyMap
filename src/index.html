@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <style>
 @import "styles/tokens.css";
 @import "styles/base.css";
@@ -27,6 +28,13 @@
 @import "styles/rail.css";
 @import "styles/layout.css";
 @import "styles/sheet.css";
+@import "styles/phone.css";
+@import "styles/phone-shell.css";
+@import "styles/phone-muscle.css";
+@import "styles/phone-line.css";
+@import "styles/phone-nerve.css";
+@import "styles/phone-search.css";
+@import "styles/phone-layers.css";
 @import "styles/access.css";
 </style>
 </head>
@@ -60,7 +68,7 @@
   </div>
 </header>
 <main>
-  <div class="stage" id="stage">
+  <div class="stage" id="stage" data-underlay="underlay.json">
     <div class="viewport" id="viewport">
       <canvas id="gl" tabindex="0" aria-label="3D anatomical figure. Drag or use the arrow keys to rotate, Shift and arrows to move, plus and minus to zoom, 0 for the whole body, Backspace for the previous view, question mark for help, Escape to clear the selection." role="application"></canvas>
       <div class="mlabels" id="mlabels-layer" aria-hidden="true"></div>

@@ -1,0 +1,22 @@
+/* Phone, the nerve card (src/phone/cards/nerve.ts; screens/6-nerve.png). Every rule sits under .ph, so nothing reaches the desktop. */
+/* base.css paints every h1-h5 in the cream --bright: the card's headings are ink on white */
+.ph .ph-nv-name{margin:8px 0 0;color:var(--ph-ink);font:600 28px/32px var(--ph-font);font-stretch:84%;letter-spacing:-.01em}
+.ph .ph-nv-from{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet);font-family:var(--ph-font)}
+/* chips run on one line; the row scrolls sideways past the card edge rather than cutting a name off */
+.ph .ph-nv-chips{display:flex;gap:6px;margin:16px -20px 0;padding:0 20px;overflow-x:auto;scrollbar-width:none}
+.ph .ph-nv-chips::-webkit-scrollbar{display:none}
+.ph .ph-nv-chip{flex:none;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font:500 15px/20px var(--ph-font);white-space:nowrap;cursor:pointer}
+.ph .ph-nv-chip:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+/* the app's own blocks, restyled light: ink text, hairline rows, no coloured underlines (nerves.css) */
+.ph .ph-nv-more{margin-top:20px;padding-bottom:20px;color:var(--ph-ink);font:400 16px/22px var(--ph-font)}
+.ph .ph-nv-more ul{list-style:none;margin:0;padding:0}
+.ph .ph-nv-more h3,.ph .ph-nv-more h4{margin:20px 0 8px;font:600 17px/22px var(--ph-font);color:var(--ph-ink)}
+.ph .ph-nv-more .nvrows>li{padding:8px 0;border-bottom:1px solid var(--ph-hair)}
+.ph .ph-nv-more .nvrows>li:last-child{border-bottom:0}
+.ph .ph-nv-more .nvn,.ph .ph-nv-more .nvl,.ph .ph-nv-more .mvms button{min-height:44px;color:var(--ph-ink);font:500 16px/22px var(--ph-font);text-decoration:none;background:none;border:0;padding:0 10px 0 0;text-align:left}
+.ph .ph-nv-more .nvn small,.ph .ph-nv-more .nvl small{color:var(--ph-quiet);font-weight:400}
+.ph .ph-nv-more .nvchain>li::before{border-left-color:var(--ph-grab)}
+.ph .ph-nv-more .nvchain>li::after{background:var(--ph-ink)}
+.ph .ph-nv-more .nvs,.ph .ph-nv-more .nvdraw small{color:var(--ph-quiet)}
+.ph .ph-nv-more .nvkey{color:var(--ph-quiet)}
+.ph .ph-nv-more .nvkey i{background:var(--ph-faint)}

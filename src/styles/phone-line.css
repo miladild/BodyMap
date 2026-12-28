@@ -1,0 +1,56 @@
+/* Phone view, fascia: the grid of 11 figures, one line card (240) and its stops card (522). Every rule sits under .ph.
+   Values from screens-source/fascia.html, line.html, stops.html; evidence capsules as DESIGN.md section 4 says. Colours from tokens.css. */
+
+/* ---- the grid: replaces the body while Fascia is open; the card is the dock below ---- */
+.ph .ph-line-grid{position:fixed;left:0;right:0;top:0;bottom:var(--ph-dock-space,92px);z-index:1;box-sizing:border-box;overflow-y:auto;padding:62px 14px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:6px;row-gap:12px;align-content:start;background:var(--ph-ground);color:var(--ph-ink);font-family:var(--ph-font);font-size:16px;line-height:22px}
+.ph .ph-line-head{padding-left:6px}
+.ph .ph-line-grid .ph-name{margin:0;font-size:28px;line-height:30px;font-weight:600;font-stretch:84%;letter-spacing:-0.01em}
+.ph .ph-line-quiet{margin:8px 0 0;font-size:14px;line-height:19px;color:var(--ph-quiet)}
+.ph .ph-line-fig{display:flex;flex-direction:column;align-items:center;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--ph-ink);font-family:inherit;cursor:pointer}
+.ph .ph-line-thumb{display:block;width:85px;height:176px;object-fit:contain}
+.ph .ph-line-figname{margin-top:8px;font-size:14px;line-height:18px;font-weight:600;font-stretch:84%;white-space:nowrap}
+.ph .ph-line-code{font-size:12px;line-height:16px;color:var(--ph-quiet);white-space:nowrap}
+
+/* ---- one line (240): name, from and to, follow, previous, count, next ---- */
+.ph .ph-line-body{padding:0 20px}
+.ph .ph-line-title{margin:8px 0 0;font-size:28px;line-height:32px;font-weight:600;font-stretch:84%;letter-spacing:-0.01em}
+.ph .ph-line-from{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet)}
+.ph .ph-line-actions{margin-top:16px;display:flex;align-items:center;gap:8px}
+.ph .ph-line-follow{flex:0 1 auto;min-width:0;min-height:44px;box-sizing:border-box;padding:10px 20px;border:0;border-radius:22px;background:var(--ph-ink);color:#FFFFFF;font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:600;text-align:center;cursor:pointer}
+.ph .ph-line-steps{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ph .ph-line-step{flex:none;width:44px;height:44px;box-sizing:border-box;padding:0;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ph .ph-line-count{min-width:52px;text-align:center;font-size:14px;line-height:19px;color:var(--ph-quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---- stops (522): the card box is the shell's; the header stays, the list scrolls ---- */
+.ph .ph-line-stopsbody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.ph .ph-line-shead{flex:none;padding:0 20px}
+.ph .ph-line-does{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet);text-wrap:balance}
+.ph .ph-line-ev{margin-top:10px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:19px;color:var(--ph-quiet)}
+.ph .ph-line-caps{flex:none;display:flex;gap:4px}
+.ph .ph-line-caps.wide{gap:3px}
+.ph .ph-line-cap{display:block;flex:none;box-sizing:border-box;width:14px;height:6px;border-radius:3px;border:1.5px solid var(--ph-faint);background:none}
+.ph .ph-line-caps.wide .ph-line-cap{width:7px}
+.ph .ph-line-cap.on{border-color:var(--ph-ink);background:var(--ph-ink)}
+.ph .ph-line-evtext{min-width:0}
+.ph .ph-line-scroll{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:14px;padding-bottom:12px;border-top:1px solid var(--ph-hair);-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+.ph .ph-line-track{position:relative}
+/* the ribbon carried on into the card: a blue strip down the left, the dots sit on it */
+.ph .ph-line-strip{position:absolute;left:24px;top:0;bottom:0;width:12px;background:var(--ph-signal)}
+.ph .ph-line-stops{position:relative;margin:0;padding:0;list-style:none}
+.ph .ph-line-item{position:relative}
+.ph .ph-line-row{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;justify-content:space-between;column-gap:12px;width:100%;min-height:44px;box-sizing:border-box;padding:10px 20px 10px 60px;border:0;background:none;color:var(--ph-ink);font-family:var(--ph-font);text-align:left;cursor:pointer}
+.ph .ph-line-plain{min-width:0;font-size:17px;line-height:22px;font-weight:500;overflow-wrap:anywhere}
+.ph .ph-line-plain.cur{font-weight:700}
+.ph .ph-line-latin{min-width:0;font-size:15px;line-height:20px;color:var(--ph-quiet);font-stretch:84%;overflow-wrap:anywhere;text-align:right}
+.ph .ph-line-dot{position:absolute;left:27px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#FFFFFF}
+.ph .ph-line-dot.cur{left:18px;width:24px;height:24px;margin-top:-12px;background:var(--ph-signal)}
+.ph .ph-line-dot.cur::after{content:"";position:absolute;left:7px;top:7px;width:10px;height:10px;border-radius:50%;background:#FFFFFF}
+/* one line under the name; the whole note stays in the text for screen readers */
+.ph .ph-line-note{margin:0;padding:0 20px 0 60px;font-size:14px;line-height:19px;color:var(--ph-quiet)}
+.ph .ph-line-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 20px 10px 60px}
+.ph .ph-line-chip{flex:none;min-height:40px;box-sizing:border-box;padding:10px 14px;border:0;border-radius:20px;background:var(--ph-fill);color:var(--ph-ink);font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;text-align:left;cursor:pointer}
+.ph .ph-line-sec{margin-top:20px;padding:0 20px}
+.ph .ph-line-h{margin:0;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-line-p{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet)}
+
+.ph .ph-line-fig:focus-visible,.ph .ph-line-step:focus-visible,.ph .ph-line-follow:focus-visible,.ph .ph-line-row:focus-visible,.ph .ph-line-chip:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}

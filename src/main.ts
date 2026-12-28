@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { loadBody, type Body, type PackName } from './mesh';
 import { bodyGeometry } from './body';
 import { createContact } from './render/contact';
+import { createPhone } from './phone';
 import { createViewer, reduceMotion, setSmoothMotion } from './viewer';
 import { createCallouts } from './figure/callouts';
 import { createCamera } from './figure/camera';
@@ -185,6 +186,7 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   window.__stats = { tris, parts: ALLP.length };
   applyAll(true);
   camPreset('q', true);
+  phone = createPhone({ V, S, shared, parts: () => ALLP, stateBytes: sd, stateTex, rest: phoneRest, applyAll, canvasHeight: () => canvas.clientHeight }); // after the desktop start: on a phone it takes the view over
   linesUI.list(); linesUI.page();
   if (S.train) { const n = S.nerve; setTrain(S.train); if (n?.over) showNerves(n); } // picked while the model was loading; nerves drawn over it stay
   else if (S.nerve) showNerves(S.nerve);
@@ -293,6 +295,7 @@ function applyAll(instant?: boolean) {
   if (net) { shared.uFocus.value = 1; MUSP.forEach(p => { if (p.d !== 1 && p.depth > S.peel) HL.set(p.gid, FLESH); }); } // the whole map: muscles as a red veil, fascia pearl, bones solid
   S.hot.forEach(g => HL.set(g, MUS_PREVIEW));
   partState.apply(ALLP, instant);
+  phone?.fix(); // the phone view colours the tapped muscle and its twin itself
   styleLines();
   figNames.refresh(); queueMuscleLabels();
   lastInteract = performance.now(); V.request();
@@ -330,6 +333,7 @@ const covers = createCovers(canvas, () => { figNames.stale(true); V.request(); q
 const sight = createSight(V, labelScene);
 const figNames = createNames({ V, canvas, parts: () => ALLP, set: nameSet, step: () => chainOn()?.step ?? S.step, morph: () => S.m, covers: covers.get, over: hit => pointAt(hit && 'line' in hit ? hit.line : null), look: sight.look, open: (d, x, y) => d.gid === undefined || sight.sees(d.gid, x, y), pressed: hit => pointer.setNameDown(hit) });
 function nameSet(): NameSet {
+  if (phone?.on) return { key: '', place: 'column', names: [] }; // the phone view names the thing in its card, not on the figure (DESIGN.md section 10)
   const chain = chainOn(), id = chain ? chain.focus : S.primary;
   if (!chain && mapOn() && linesOn()) return { key: 'map ' + S.sel.join(), place: 'map', names: S.sel.map(l => ({ mark: l, text: LBY[l].name.replace(/ Line$/, ''), color: LBY[l].color, dots: [...lineObjs[l].dots, ...lineObjs[l].along], hit: { line: l } })) }; // the name of every line that can be seen from here, at one of its stations
   if (S.mus) return beside(exploredNames(S.mus)); if (nerveAlone()) return beside(suppliedNames(S.nerve!));
@@ -372,7 +376,7 @@ function tick(dt: number, t: number) {
   pointer.watchFlight();
   if (calm.k < 1) { calm.k = Math.min(1, reduceMotion ? 1 : calm.k + (calm.k ? dt : Math.min(dt, 1 / 60)) / CALM); shared.uCalm.value.lerpVectors(calm.from, calm.to, calm.k); keep = true; } // a first frame may come after a long rest
   if (nerveLayer?.step(dt)) keep = true;
-  if (partState.step(reduceMotion ? 0 : dt)) keep = true;
+  if (partState.step(reduceMotion ? 0 : dt)) { keep = true; phone?.fix(); } // an animation writes the ghosts again: the phone view puts them back
   return keep;
 }
 function setMorph(m: number) {
@@ -447,6 +451,14 @@ function keepFigure() {
 }
 /** No line is in front any more: the address must not go on naming one. */
 function atStart() { views?.seen(netView() ? NETWORK : HOME); }
+let phone: ReturnType<typeof createPhone> | null = null; // the phone view (src/phone): its look and its rest
+let phoneSaved: { sel: LineId[]; primary: LineId | null; lines: boolean; labels: boolean } | null = null;
+/** Entering the phone view lights nothing: no line, no label, no nerve. Leaving it brings back what was shown before. */
+function phoneRest(on: boolean) {
+  if (on) { if (S.mus) leaveMuscle(); endTrain(); stopPlay(); phoneSaved = { sel: [...S.sel], primary: S.primary, lines: S.layers.lines, labels: S.labels }; S.sel = []; S.primary = null; S.step = -1; S.layers.lines = false; S.labels = false; if (S.nerve) showNerves(null); }
+  else if (phoneSaved) { Object.assign(S, { sel: phoneSaved.sel, primary: phoneSaved.primary, step: -1, labels: phoneSaved.labels }); S.layers.lines = phoneSaved.lines; phoneSaved = null; }
+  afterSel();
+}
 function clearLines() { mapUnder = false; S.sel = []; S.primary = null; S.step = -1; autoDepth(); afterSel(); }
 /* ---- the fascia connection map: all lines over the figure, on when the app opens and one click away from anywhere (#fmap) ---- */
 const ALL_LINES = LINES.map(l => l.id);
@@ -967,7 +979,8 @@ sheet = createSheet({
   title() { const p = facts.part(); if (p) return partName(p); const place = placeName(places.now()); return paged() && (places.now() === 'lines' ? LBY[S.primary!]?.name : [...document.querySelectorAll('[role=tabpanel]:not([hidden]) h2')].find(e => !e.closest('[hidden]') && e.textContent !== place)?.textContent) || place; },
   lit: () => !!(S.mus && !S.mus.quiet || S.train || S.nerve && !S.nerve.layer || S.solo.size || S.primary && linesOn()), over: rail.open,
   clear() { if (facts.isOpen()) { facts.hide(); views!.closed(); } restFigure(); wholeFigure(true); if (paged()) toPlaceList(); atStart(); announce('The whole figure'); },
-  cover(right, bottom, ms) { setCovered(right, bottom); if (V) V.leave(right, bottom, ms); }, rested() { covers.renew(); V?.request(); }, moved(from) { if (from === 'low' && sheet?.state().at !== 'low') rail.shut(); if (V && ALLP.length && wasSent()) camera.again(); },
+  // on the phone view the camera sets its own framing (src/phone), so the sheet's cover does not move it
+  cover(right, bottom, ms) { setCovered(right, bottom); if (V && !phone?.on) V.leave(right, bottom, ms); }, rested() { covers.renew(); V?.request(); }, moved(from) { if (from === 'low' && sheet?.state().at !== 'low') rail.shut(); if (V && ALLP.length && wasSent()) camera.again(); },
 });
 linesUI.list(); linesUI.page();
 if (V) boot(); // first, so that the downloads run during what follows

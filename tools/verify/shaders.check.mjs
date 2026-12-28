@@ -27,9 +27,11 @@ const run1 = (exe, args) => new Promise((resolve) => execFile(exe, args, { maxBu
 /* ---- the materials: this list, plus every call with other arguments found in src/ ---- */
 const DEFAULTS = {
   bodyMaterial: [`'muscle', 0, shared`, `'bone', 0, shared`, `'muscle', 1, shared`, `'bone', 1, shared`],
-  stationMaterial: ['shared, line.color'], idMaterial: ['shared', 'shared, true'], ghostDepthMaterial: ['shared, 1.0', 'shared, 0.5'],
+  underlayMaterial: ['shared'], stationMaterial: ['shared, line.color'], idMaterial: ['shared', 'shared, true'], ghostDepthMaterial: ['shared, 1.0', 'shared, 0.5'],
   lineMaterial: ['line.color, line.dash, 0', 'line.color, line.dash, 1', 'line.color, line.dash, 2'],
   nerveMaterial: ['shared, 0, null', 'shared, 1, null'], idNerveMaterial: ['shared, null'], // the texture of what is lit
+  plasterMaterial: ['shared, false', 'shared, true'], // the phone view's look (src/phone/look.ts)
+  glassDepthMaterial: ['shared'], glassMaterial: ['shared'], litRedrawMaterial: ['shared'], // the phone view's glass body and lit redraw (src/phone/glass.ts, scene.ts)
 };
 // loop variables that such a call may use, with every value they take
 const LOOPS = { pass: [0, 1, 2], k: ['muscle', 'bone'], kind: ['muscle', 'bone'] };

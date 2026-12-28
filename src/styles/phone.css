@@ -1,0 +1,2 @@
+/* The phone view (src/phone): a light ground behind the plaster body. Only while the page has class phone3d, which src/phone sets. */
+html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-ground); }

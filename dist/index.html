@@ -9,12 +9,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <style>
 /* ==== src/styles/tokens.css ==== */
 /* Colours, type and sizes of the labelled plate: a dark ground, plain words, thin rules. Square corners, no shadows; the only gradients fade the figure out where it ends (layout.css).
    Every pair of text and ground here is checked by tools/verify/contrast.check.mjs. */
 :root{
   --ground:#0a0e17;      /* the page and the figure's surroundings */
+  --phone-ground:#DCDFE3; /* the phone view: the light ground behind the plaster body (DESIGN.md section 2) */
   --veil:rgba(10,14,23,.9); /* the ground behind text that lies over the figure */
   --lift:#1a2130;        /* pointed at, or chosen, in a list */
   --bright:#ece8df;      /* names, titles, what is chosen */
@@ -35,6 +37,11 @@
   --zoom:20px;           /* top of the zoom buttons; the layers stand under them (rail.css) */
   --ts:1;--rows:1;       /* how much larger the system draws text, and the rows the words of the places take: set by src/ui/layout.ts */
   color-scheme:dark;
+}
+/* the phone view (DESIGN.md of the redesign, section 2): a light page, one blue for the lit thing */
+:root{
+  --ph-ground:#DCDFE3; --ph-card:#FFFFFF; --ph-ink:#000000; --ph-quiet:#565B63; --ph-fill:#EDEFF2; --ph-hair:#E6E9ED; --ph-grab:#C3C8CF; --ph-faint:#8A9099; --ph-signal:#2348FF;
+  --ph-font:'Instrument Sans','Segoe UI',system-ui,sans-serif;
 }
 @media (max-width:1079.98px){ :root{--top:104px;--side:28px;--fig:max(300px,48vh);--zoom:12px} }
 
@@ -1161,6 +1168,296 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   html:not(.bigtext) .caption{max-width:min(100% - var(--beside) - 144px,100% - max(42%,310px) - 24px)} /* not under the strip */
 }
 
+/* ==== src/styles/phone.css ==== */
+/* The phone view (src/phone): a light ground behind the plaster body. Only while the page has class phone3d, which src/phone sets. */
+html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-ground); }
+
+/* ==== src/styles/phone-shell.css ==== */
+/* phone view: the shell (src/phone/shell.ts). Every rule sits under .ph and in the phone's media query, so nothing reaches the desktop. Colours come from tokens.css (--ph-*). */
+@media (max-width:699.98px), (max-width:1079.98px) and (max-height:500px) {
+.ph { position: absolute; inset: 0; pointer-events: none; overflow: hidden; --ph-h: 82px; font-family: var(--ph-font); color: var(--ph-ink); font-size: 16px; line-height: 22px; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+.ph *, .ph *::before, .ph *::after { box-sizing: border-box; }
+.ph [hidden] { display: none !important; }
+.ph button, .ph input { font: inherit; color: inherit; }
+.ph button { pointer-events: auto; cursor: pointer; -webkit-touch-callout: none; }
+.ph.ph-still, .ph.ph-still * { transition: none !important; animation: none !important; }
+
+/* text classes shared by the cards */
+.ph .ph-name { margin: 0; font-stretch: 84%; font-weight: 600; font-size: 28px; line-height: 32px; letter-spacing: -0.01em; color: var(--ph-ink); }
+.ph .ph-row { font-stretch: 84%; font-weight: 500; font-size: 17px; line-height: 22px; }
+.ph .ph-quiet { color: var(--ph-quiet); font-size: 16px; line-height: 22px; }
+.ph .ph-chip { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--ph-fill); color: var(--ph-ink); font-size: 15px; line-height: 20px; font-weight: 500; text-decoration: none; }
+.ph .ph-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--ph-fill); color: var(--ph-ink); font-size: 15px; line-height: 20px; font-weight: 600; }
+.ph .ph-btn.ph-primary { background: var(--ph-ink); color: var(--ph-card); }
+
+/* figure grid of the Fascia state, over the stage */
+.ph .ph-over { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.ph .ph-over > * { pointer-events: auto; }
+
+/* shoulder row: 10 px above the card, moves with it */
+.ph .ph-shoulder { position: absolute; left: 10px; right: 10px; bottom: calc(var(--ph-h) + 20px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; transition: bottom 600ms cubic-bezier(.22,.8,.24,1); }
+.ph .ph-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-left: auto; }
+.ph .ph-back { display: flex; align-items: center; gap: 6px; max-width: 70%; height: 44px; padding: 0 18px 0 12px; border: 0; border-radius: 22px; background: var(--ph-card); color: var(--ph-ink); font-size: 15px; line-height: 20px; font-weight: 500; white-space: nowrap; }
+.ph .ph-back svg { flex: none; }
+.ph .ph-back-name { overflow: hidden; text-overflow: ellipsis; }
+.ph .ph-layers { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: var(--ph-card); color: var(--ph-ink); }
+.ph .ph-layers.on { background: var(--ph-ink); color: var(--ph-card); }
+.ph .ph-face { display: flex; height: 44px; padding: 4px; border-radius: 22px; background: var(--ph-card); }
+.ph .ph-seg { height: 36px; min-width: 54px; padding: 0 10px; border: 0; border-radius: 18px; background: none; color: var(--ph-quiet); font-size: 14px; line-height: 18px; font-weight: 500; }
+.ph .ph-seg[aria-pressed="true"] { background: var(--ph-fill); color: var(--ph-ink); font-weight: 600; }
+
+/* rest prompt, left of the legs */
+.ph .ph-prompt { position: absolute; left: 20px; bottom: calc(var(--ph-h) + 24px + env(safe-area-inset-bottom, 0px)); width: 118px; margin: 0; font-size: 17px; line-height: 22px; font-weight: 500; pointer-events: none; transition: bottom 600ms cubic-bezier(.22,.8,.24,1); }
+
+/* the card: 10 px from the sides and bottom, radius 34 */
+.ph .ph-card { position: absolute; left: 10px; right: 10px; bottom: 10px; height: calc(var(--ph-h) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; overflow: hidden; border-radius: 34px; background: var(--ph-card); pointer-events: auto; touch-action: none; transition: height 600ms cubic-bezier(.22,.8,.24,1); }
+.ph .ph-grab { flex: none; align-self: center; width: 96px; height: 24px; padding: 8px 0 0; border: 0; background: none; display: flex; justify-content: center; align-items: flex-start; touch-action: none; }
+.ph .ph-grab-bar { display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--ph-grab); }
+.ph .ph-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ph .ph-page { padding: 8px 20px 12px; }
+.ph .ph-page-title { padding: 8px 20px 0; }
+.ph .ph-foot { flex: none; }
+
+/* dock: the last row of the card */
+.ph .ph-dock { display: flex; align-items: center; gap: 2px; padding: 10px 10px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.ph .ph-tab { position: relative; flex: 1 1 0; height: 52px; padding: 0; border: 0; border-radius: 26px; background: none; color: var(--ph-quiet); font-size: 16px; line-height: 22px; font-weight: 500; display: flex; align-items: center; justify-content: center; }
+.ph .ph-tab[aria-current] { background: var(--ph-fill); color: var(--ph-ink); font-weight: 600; }
+.ph .ph-tab-search { flex: none; width: 52px; color: var(--ph-ink); }
+.ph .ph-dot { position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background: var(--ph-ink); }
+
+/* search field, in the dock's place */
+.ph .ph-srow { display: flex; align-items: center; gap: 8px; padding: 0 10px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.ph .ph-qbox { display: flex; flex: 1 1 0; min-width: 0; height: 52px; align-items: center; gap: 10px; padding: 0 18px; border-radius: 26px; background: var(--ph-fill); color: var(--ph-quiet); }
+.ph .ph-q::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.ph .ph-qbox svg { flex: none; }
+.ph .ph-q { flex: 1 1 auto; width: 100%; min-width: 0; height: 22px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ph-ink); font-size: 17px; line-height: 22px; font-weight: 500; caret-color: var(--ph-signal); outline-offset: 4px; -webkit-appearance: none; appearance: none; }
+.ph .ph-x { display: flex; flex: none; align-items: center; justify-content: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 26px; background: var(--ph-fill); color: var(--ph-ink); }
+}
+
+/* ==== src/styles/phone-muscle.css ==== */
+/* phone view: the muscle card (src/phone/cards/muscle.ts; screens/5-muscle.png). Every selector sits under .ph, so nothing leaks to desktop.
+   The shell (phone-shell.css) owns the card box and its scroll; the name, quiet text and chip base come from there too. */
+.ph .ph-m-head{display:flex;align-items:flex-start;gap:8px;margin-top:8px}
+.ph .ph-m-title{flex:0 1 auto;min-width:0;margin:0;overflow-wrap:anywhere}
+.ph .ph-m-head>:not(.ph-m-title){flex:none;margin-top:2px}
+.ph .ph-m-latin{margin:2px 0 0;font-size:15px;line-height:20px;overflow-wrap:anywhere}
+.ph .ph-m-what{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet);text-wrap:balance}
+.ph .ph-m-h{margin:14px 0 0;font-size:15px;line-height:20px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-near .ph-m-h{margin-top:10px}
+
+/* Connects to: a row of 54 px, a hairline between rows, the chevron at the right */
+.ph .ph-m-row{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ph-ink);font-family:var(--ph-font);text-align:left;cursor:pointer}
+.ph .ph-m-rowb{border-top:1px solid var(--ph-hair)}
+.ph .ph-m-row svg{flex:none;display:block}
+.ph .ph-m-rtext{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.ph .ph-m-rname{font-size:17px;line-height:22px;font-weight:500;font-stretch:84%;overflow-wrap:anywhere}
+.ph .ph-m-rsub{font-size:15px;line-height:20px;color:var(--ph-quiet);overflow-wrap:anywhere}
+
+/* Nearby: chips in one row that scrolls sideways; the row runs to the card's edge, so a cut chip shows that there is more */
+.ph .ph-m-chips{display:flex;gap:6px;margin:8px -20px 0 0;padding-bottom:2px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.ph .ph-m-chips::-webkit-scrollbar{display:none}
+.ph .ph-chip{flex:none;display:flex;align-items:center;box-sizing:border-box;height:44px;margin:0;padding:0 14px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}
+.ph .ph-row:focus-visible,.ph .ph-chip:focus-visible,.ph .ph-m-row:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+
+/* the app's own blocks (view.more), restyled for the light card: they stand under a hairline, and read in the same type as the rest */
+.ph .ph-m-more{margin-top:14px;padding-top:4px;border-top:1px solid var(--ph-hair);color:var(--ph-ink);font-family:var(--ph-font)}
+.ph .ph-m-more h3,.ph .ph-m-more h4{margin:14px 0 4px;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-more h3:first-child,.ph .ph-m-more h4:first-child{margin-top:8px}
+.ph .ph-m-more h5{margin:10px 0 2px;font-size:15px;line-height:20px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-more p{margin:0 0 8px;padding:0;font-size:16px;line-height:22px;color:var(--ph-quiet)}
+.ph .ph-m-more ul,.ph .ph-m-more ol{margin:0;padding:0;list-style:none}
+.ph .ph-m-more .tacts{list-style:disc;padding:0 0 0 18px;color:var(--ph-ink)}
+.ph .ph-m-more .tacts li{margin:0 0 4px}
+.ph .ph-m-more li{margin:0}
+.ph .ph-m-more .end,.ph .ph-m-more .fine{font-size:15px;line-height:20px;color:var(--ph-quiet)}
+
+/* folding sections: a 44 px summary with a plus or minus at its right */
+.ph .ph-m-more .sec{padding:0;border-top:1px solid var(--ph-hair)}
+.ph .ph-m-more .sec>summary{display:flex;align-items:baseline;gap:10px;min-height:44px;padding:10px 0;cursor:pointer;list-style:none}
+.ph .ph-m-more .sec>summary::-webkit-details-marker{display:none}
+.ph .ph-m-more .sec>summary h4{margin:0;flex:none;font-size:17px;line-height:22px}
+.ph .ph-m-more .sec>summary small{margin-left:auto;font-size:15px;line-height:20px;color:var(--ph-quiet);text-align:right}
+.ph .ph-m-more .sec>summary::after{flex:none;width:12px;text-align:center;color:var(--ph-quiet);content:"+"}
+.ph .ph-m-more .sec[open]>summary::after{content:"\2212"}
+.ph .ph-m-more .sec[open]{padding-bottom:8px}
+
+/* buttons in the blocks: pills like the chips; the pressed one is black, never blue */
+.ph .ph-m-more button{display:inline-flex;align-items:center;min-height:44px;margin:0 6px 6px 0;padding:0 14px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;text-align:left;cursor:pointer}
+.ph .ph-m-more button[aria-pressed=true]{background:var(--ph-ink);color:#FFFFFF}
+.ph .ph-m-more button[aria-disabled=true]{color:var(--ph-quiet)}
+.ph .ph-m-more button:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+.ph .ph-m-more .depth{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
+.ph .ph-m-more .depth button{display:grid;min-height:48px;margin:0;padding:6px 12px;border-radius:14px}
+.ph .ph-m-more .depth button span{font-size:15px;color:var(--ph-quiet)}
+.ph .ph-m-more .depth button small{font-size:16px;font-weight:600;color:var(--ph-ink)}
+
+/* the stack of layers and the lines through a muscle: a bold row for the one picked, a thick edge in black */
+.ph .ph-m-more .stack{margin:0 0 6px}
+.ph .ph-m-more .stack li{margin:0 0 2px}
+.ph .ph-m-more .stack li.here{padding:4px 0 4px 8px;border-left:3px solid var(--ph-ink);font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-more .lv{display:inline-block;min-width:24px;font-size:13px;line-height:20px;color:var(--ph-quiet)}
+.ph .ph-m-more .st{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;padding:2px 0}
+.ph .ph-m-more .st .w{flex:none;width:70px;font-size:15px;color:var(--ph-quiet)}
+.ph .ph-m-more .ln{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--ph-ink);font-weight:500;text-align:left}
+.ph .ph-m-more .ln i{flex:none;width:16px;height:4px}
+.ph .ph-m-more .flines>li{padding:2px 0 8px}
+.ph .ph-m-more .flines .t{display:block;font-size:15px;line-height:20px;color:var(--ph-quiet)}
+
+/* ==== src/styles/phone-line.css ==== */
+/* Phone view, fascia: the grid of 11 figures, one line card (240) and its stops card (522). Every rule sits under .ph.
+   Values from screens-source/fascia.html, line.html, stops.html; evidence capsules as DESIGN.md section 4 says. Colours from tokens.css. */
+
+/* ---- the grid: replaces the body while Fascia is open; the card is the dock below ---- */
+.ph .ph-line-grid{position:fixed;left:0;right:0;top:0;bottom:var(--ph-dock-space,92px);z-index:1;box-sizing:border-box;overflow-y:auto;padding:62px 14px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:6px;row-gap:12px;align-content:start;background:var(--ph-ground);color:var(--ph-ink);font-family:var(--ph-font);font-size:16px;line-height:22px}
+.ph .ph-line-head{padding-left:6px}
+.ph .ph-line-grid .ph-name{margin:0;font-size:28px;line-height:30px;font-weight:600;font-stretch:84%;letter-spacing:-0.01em}
+.ph .ph-line-quiet{margin:8px 0 0;font-size:14px;line-height:19px;color:var(--ph-quiet)}
+.ph .ph-line-fig{display:flex;flex-direction:column;align-items:center;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--ph-ink);font-family:inherit;cursor:pointer}
+.ph .ph-line-thumb{display:block;width:85px;height:176px;object-fit:contain}
+.ph .ph-line-figname{margin-top:8px;font-size:14px;line-height:18px;font-weight:600;font-stretch:84%;white-space:nowrap}
+.ph .ph-line-code{font-size:12px;line-height:16px;color:var(--ph-quiet);white-space:nowrap}
+
+/* ---- one line (240): name, from and to, follow, previous, count, next ---- */
+.ph .ph-line-body{padding:0 20px}
+.ph .ph-line-title{margin:8px 0 0;font-size:28px;line-height:32px;font-weight:600;font-stretch:84%;letter-spacing:-0.01em}
+.ph .ph-line-from{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet)}
+.ph .ph-line-actions{margin-top:16px;display:flex;align-items:center;gap:8px}
+.ph .ph-line-follow{flex:0 1 auto;min-width:0;min-height:44px;box-sizing:border-box;padding:10px 20px;border:0;border-radius:22px;background:var(--ph-ink);color:#FFFFFF;font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:600;text-align:center;cursor:pointer}
+.ph .ph-line-steps{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ph .ph-line-step{flex:none;width:44px;height:44px;box-sizing:border-box;padding:0;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ph .ph-line-count{min-width:52px;text-align:center;font-size:14px;line-height:19px;color:var(--ph-quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---- stops (522): the card box is the shell's; the header stays, the list scrolls ---- */
+.ph .ph-line-stopsbody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.ph .ph-line-shead{flex:none;padding:0 20px}
+.ph .ph-line-does{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet);text-wrap:balance}
+.ph .ph-line-ev{margin-top:10px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:19px;color:var(--ph-quiet)}
+.ph .ph-line-caps{flex:none;display:flex;gap:4px}
+.ph .ph-line-caps.wide{gap:3px}
+.ph .ph-line-cap{display:block;flex:none;box-sizing:border-box;width:14px;height:6px;border-radius:3px;border:1.5px solid var(--ph-faint);background:none}
+.ph .ph-line-caps.wide .ph-line-cap{width:7px}
+.ph .ph-line-cap.on{border-color:var(--ph-ink);background:var(--ph-ink)}
+.ph .ph-line-evtext{min-width:0}
+.ph .ph-line-scroll{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:14px;padding-bottom:12px;border-top:1px solid var(--ph-hair);-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+.ph .ph-line-track{position:relative}
+/* the ribbon carried on into the card: a blue strip down the left, the dots sit on it */
+.ph .ph-line-strip{position:absolute;left:24px;top:0;bottom:0;width:12px;background:var(--ph-signal)}
+.ph .ph-line-stops{position:relative;margin:0;padding:0;list-style:none}
+.ph .ph-line-item{position:relative}
+.ph .ph-line-row{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;justify-content:space-between;column-gap:12px;width:100%;min-height:44px;box-sizing:border-box;padding:10px 20px 10px 60px;border:0;background:none;color:var(--ph-ink);font-family:var(--ph-font);text-align:left;cursor:pointer}
+.ph .ph-line-plain{min-width:0;font-size:17px;line-height:22px;font-weight:500;overflow-wrap:anywhere}
+.ph .ph-line-plain.cur{font-weight:700}
+.ph .ph-line-latin{min-width:0;font-size:15px;line-height:20px;color:var(--ph-quiet);font-stretch:84%;overflow-wrap:anywhere;text-align:right}
+.ph .ph-line-dot{position:absolute;left:27px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#FFFFFF}
+.ph .ph-line-dot.cur{left:18px;width:24px;height:24px;margin-top:-12px;background:var(--ph-signal)}
+.ph .ph-line-dot.cur::after{content:"";position:absolute;left:7px;top:7px;width:10px;height:10px;border-radius:50%;background:#FFFFFF}
+/* one line under the name; the whole note stays in the text for screen readers */
+.ph .ph-line-note{margin:0;padding:0 20px 0 60px;font-size:14px;line-height:19px;color:var(--ph-quiet)}
+.ph .ph-line-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 20px 10px 60px}
+.ph .ph-line-chip{flex:none;min-height:40px;box-sizing:border-box;padding:10px 14px;border:0;border-radius:20px;background:var(--ph-fill);color:var(--ph-ink);font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;text-align:left;cursor:pointer}
+.ph .ph-line-sec{margin-top:20px;padding:0 20px}
+.ph .ph-line-h{margin:0;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-line-p{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet)}
+
+.ph .ph-line-fig:focus-visible,.ph .ph-line-step:focus-visible,.ph .ph-line-follow:focus-visible,.ph .ph-line-row:focus-visible,.ph .ph-line-chip:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+
+/* ==== src/styles/phone-nerve.css ==== */
+/* Phone, the nerve card (src/phone/cards/nerve.ts; screens/6-nerve.png). Every rule sits under .ph, so nothing reaches the desktop. */
+/* base.css paints every h1-h5 in the cream --bright: the card's headings are ink on white */
+.ph .ph-nv-name{margin:8px 0 0;color:var(--ph-ink);font:600 28px/32px var(--ph-font);font-stretch:84%;letter-spacing:-.01em}
+.ph .ph-nv-from{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet);font-family:var(--ph-font)}
+/* chips run on one line; the row scrolls sideways past the card edge rather than cutting a name off */
+.ph .ph-nv-chips{display:flex;gap:6px;margin:16px -20px 0;padding:0 20px;overflow-x:auto;scrollbar-width:none}
+.ph .ph-nv-chips::-webkit-scrollbar{display:none}
+.ph .ph-nv-chip{flex:none;height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font:500 15px/20px var(--ph-font);white-space:nowrap;cursor:pointer}
+.ph .ph-nv-chip:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+/* the app's own blocks, restyled light: ink text, hairline rows, no coloured underlines (nerves.css) */
+.ph .ph-nv-more{margin-top:20px;padding-bottom:20px;color:var(--ph-ink);font:400 16px/22px var(--ph-font)}
+.ph .ph-nv-more ul{list-style:none;margin:0;padding:0}
+.ph .ph-nv-more h3,.ph .ph-nv-more h4{margin:20px 0 8px;font:600 17px/22px var(--ph-font);color:var(--ph-ink)}
+.ph .ph-nv-more .nvrows>li{padding:8px 0;border-bottom:1px solid var(--ph-hair)}
+.ph .ph-nv-more .nvrows>li:last-child{border-bottom:0}
+.ph .ph-nv-more .nvn,.ph .ph-nv-more .nvl,.ph .ph-nv-more .mvms button{min-height:44px;color:var(--ph-ink);font:500 16px/22px var(--ph-font);text-decoration:none;background:none;border:0;padding:0 10px 0 0;text-align:left}
+.ph .ph-nv-more .nvn small,.ph .ph-nv-more .nvl small{color:var(--ph-quiet);font-weight:400}
+.ph .ph-nv-more .nvchain>li::before{border-left-color:var(--ph-grab)}
+.ph .ph-nv-more .nvchain>li::after{background:var(--ph-ink)}
+.ph .ph-nv-more .nvs,.ph .ph-nv-more .nvdraw small{color:var(--ph-quiet)}
+.ph .ph-nv-more .nvkey{color:var(--ph-quiet)}
+.ph .ph-nv-more .nvkey i{background:var(--ph-faint)}
+
+/* ==== src/styles/phone-search.css ==== */
+/* Phone, the search card (src/phone/cards/search.ts; screens/7-search.png). Under .ph only. The field and its close button are the shell's. */
+.ph .ph-se-list{list-style:none;margin:0;padding:0}
+.ph .ph-se-list li+li{border-top:1px solid var(--ph-hair)}
+.ph .ph-se-row{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;box-sizing:border-box;padding:0;border:0;background:none;color:var(--ph-ink);font:inherit;text-align:left;cursor:pointer}
+.ph .ph-se-row:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+.ph .ph-se-ico,.ph .ph-se-go{flex:none;display:flex}
+.ph .ph-se-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.ph .ph-se-name{font:500 17px/22px var(--ph-font);font-stretch:84%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .ph-se-sub{font:400 15px/20px var(--ph-font);color:var(--ph-quiet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .ph-se-head{margin:14px 0 4px;font:500 14px/19px var(--ph-font);color:var(--ph-quiet)}
+.ph .ph-se-head:first-child{margin-top:0}
+.ph .ph-se-none{margin:12px 0 0;font:400 16px/22px var(--ph-font);color:var(--ph-quiet)}
+
+/* ==== src/styles/phone-layers.css ==== */
+/* phone view: the layers card (src/phone/cards/layers.ts) and the About and help dialogs on the phone.
+   Light card, one ink, quiet text, hairlines (DESIGN.md sections 2 and 4). Every rule is under .ph or the PHONE media query. */
+
+/* the card's body */
+.ph .ph-layers{padding:0 20px 12px;font-family:var(--ph-font);color:#000000;font-size:16px;line-height:22px}
+.ph .ph-layers-h{margin:0;font-size:15px;line-height:20px;font-weight:600;color:#000000}
+.ph .ph-layers-head{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.ph .ph-layers-adds{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+
+/* "Also show": a pill with a round checkbox */
+.ph .ph-check{height:44px;box-sizing:border-box;padding:0 14px 0 11px;border-radius:22px;background:#EDEFF2;display:flex;align-items:center;gap:8px;font-size:15px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer;color:#000000}
+.ph .ph-round{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border-radius:50%;border:1.5px solid #8A9099;background:#FFFFFF;cursor:pointer}
+.ph .ph-round:checked{border-color:#000000;background:#000000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px 22px no-repeat}
+.ph .ph-round:focus-visible,.ph .ph-depth-range:focus-visible{outline:2px solid #000000;outline-offset:2px}
+
+/* Depth: one slider, five stops */
+.ph .ph-depth{padding-top:12px;border-top:1px solid #E6E9ED}
+.ph .ph-depth-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ph .ph-depth-now{font-size:15px;line-height:20px;color:#565B63;text-align:right}
+.ph .ph-depth-box{position:relative;height:44px;margin-top:8px}
+.ph .ph-depth-rail{position:absolute;left:0;right:0;top:19px;height:6px;border-radius:3px;background:#EDEFF2}
+.ph .ph-depth-fill{position:absolute;left:0;top:19px;height:6px;border-radius:3px;background:#000000}
+.ph .ph-depth-mark{position:absolute;top:20px;width:4px;height:4px;border-radius:50%;background:#8A9099}
+.ph .ph-depth-range{-webkit-appearance:none;appearance:none;position:absolute;left:0;top:0;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+.ph .ph-depth-range::-webkit-slider-runnable-track{height:44px;background:transparent;border:0}
+.ph .ph-depth-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:8px;border:0;border-radius:50%;background:#000000}
+.ph .ph-depth-range::-moz-range-track{height:44px;background:transparent;border:0}
+.ph .ph-depth-range::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#000000}
+.ph .ph-depth-ends{margin:4px 0 12px;display:flex;justify-content:space-between;font-size:14px;line-height:19px;color:#565B63}
+
+/* Male or Female, About */
+.ph .ph-layers-form{height:56px;box-sizing:border-box;border-top:1px solid #E6E9ED;display:flex;align-items:center;justify-content:space-between}
+.ph .ph-seg{display:flex;gap:2px}
+.ph .ph-seg-b{height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:22px;background:none;color:#565B63;font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;cursor:pointer}
+.ph .ph-seg-b[aria-pressed=true],.ph .ph-seg-b.on{background:#EDEFF2;color:#000000;font-weight:600}
+.ph .ph-layers-about{min-height:44px;display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:#000000;font-family:var(--ph-font);font-size:16px;line-height:22px;font-weight:500;cursor:pointer}
+
+/* More: the links of the other pages, as rows */
+.ph .ph-layers-more{padding-top:12px;border-top:1px solid #E6E9ED}
+.ph .ph-layers-more .ph-layers-h{margin-bottom:4px}
+.ph .ph-layers-row{width:100%;min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0;border:0;background:none;color:#000000;font-family:var(--ph-font);font-size:17px;line-height:22px;font-weight:500;font-stretch:84%;text-align:left;cursor:pointer}
+.ph .ph-layers-row + .ph-layers-row{border-top:1px solid #E6E9ED}
+
+/* The About dialog and the help dialog, light on the phone. Their own colour names are reset here, so the rules in shell.css
+   keep their shape and read the light values. Desktop keeps the dark plate. */
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){
+  .about,.nav-help{--ground:#FFFFFF;--text:#565B63;--bright:#000000;--quiet:#565B63;--line:#C3C8CF;--hair:#E6E9ED;--under:#8A9099;
+    background:#FFFFFF;color:#000000;font-family:var(--ph-font);font-size:16px;line-height:22px;-webkit-font-smoothing:antialiased}
+  .about{border:0;border-radius:34px}
+  .about::backdrop{background:rgba(220,223,227,.8)}
+  .about h2,.nav-help h2{font-size:28px;line-height:32px;font-weight:600;font-stretch:84%;letter-spacing:-0.01em;color:#000000;margin:0 70px 12px 0}
+  .about h3{font-size:17px;line-height:22px;font-weight:600;color:#000000;margin:16px 0 4px}
+  .about p,.nav-help p{color:#565B63}
+  .about a,.nav-help a{color:#000000;text-decoration-color:#8A9099;text-underline-offset:4px}
+  :is(.about-x,.nav-help .x){min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:22px;background:#EDEFF2;color:#000000;text-decoration:none;font-family:var(--ph-font);font-size:15px;font-weight:500}
+  .nav-help .helpmore{color:#000000;text-decoration-color:#8A9099}
+}
+
 /* ==== src/styles/access.css ==== */
 /* Last, so that it wins: more contrast, and the forced colours of Windows contrast themes. */
 @media (prefers-contrast:more){
@@ -1212,7 +1509,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   </div>
 </header>
 <main>
-  <div class="stage" id="stage">
+  <div class="stage" id="stage" data-underlay="underlay.json">
     <div class="viewport" id="viewport">
       <canvas id="gl" tabindex="0" aria-label="3D anatomical figure. Drag or use the arrow keys to rotate, Shift and arrows to move, plus and minus to zoom, 0 for the whole body, Backspace for the previous view, question mark for help, Escape to clear the selection." role="application"></canvas>
       <div class="mlabels" id="mlabels-layer" aria-hidden="true"></div>

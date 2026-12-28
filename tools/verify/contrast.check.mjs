@@ -21,6 +21,9 @@ export async function run() {
   const vars = Object.fromEntries([...css.slice(0, css.indexOf('@media')).matchAll(/(--[\w-]+):([^;}\n]+)/g)].map((m) => [m[1], m[2].trim()]));
   const colour = (v) => rgba(v.replace(/var\((--[\w-]+)\)/g, (all, k) => vars[k] ?? all));
   const problems = []; let pairs = 0;
+  // blocks that set --ground to a light colour: [selector, colour]
+  const lightScopes = [...css.matchAll(/([^{}]+)\{([^{}]*--ground:\s*(#[\da-f]{6})\b[^{}]*)\}/gi)].filter(m => lum(rgba(m[3])) > 0.5)
+    .map(m => ({ sels: m[1].split(',').map(x => x.trim()), ground: m[3], vars: Object.fromEntries([...m[2].matchAll(/(--[\w-]+):\s*(#[\da-f]{6})\b/gi)].map(v => [v[1], v[2]])) }));
   const check = (what, fg, bg, min = 4.5, alpha = 1) => {
     pairs++; const back = over(colour(bg), colour(PANEL)), front = colour(fg), r = ratio(over(front, back, front[3] * alpha), back);
     if (r < min) problems.push(`${what}: ${fg}${alpha < 1 ? ` at opacity ${alpha}` : ''} on ${bg} is ${r.toFixed(2)}:1, needs ${min}:1`);
@@ -33,6 +36,15 @@ export async function run() {
     if (!fg || /^(inherit|currentColor|transparent|canvas|canvastext|highlighttext|buttontext|linktext|var\(--lc\))$/i.test(fg) || /disabled/.test(s)) continue;
     const alpha = +(get('opacity') ?? 1) || 1; // 0 = hidden until shown
     if (fg === 'var(--ground)') continue; // checked against the light fills below
+    // the phone view (.ph, src/styles/phone*.css) is light: its text stands on the card or the ground behind the card
+    if (/^\.ph\b/.test(s)) { for (const bg of own && !/^(none|transparent)$/i.test(own) ? [own] : ['var(--ph-card)', 'var(--ph-ground)']) check(s, fg, bg, 4.5, alpha); continue; }
+    // a block that sets its own light --ground (the about sheet on the phone) is checked on that ground
+    const local = lightScopes.find(L => s.split(',').some(p => L.sels.some(sel => p.trim().startsWith(sel))));
+    if (local) {
+      const lf = fg.replace(/var\((--[\w-]+)\)/g, (all, k) => local.vars[k] ?? all);
+      const lo = own?.replace(/var\((--[\w-]+)\)/g, (all, k) => local.vars[k] ?? all);
+      for (const bg of lo && !/^(none|transparent)$/i.test(lo) ? [lo] : [local.ground]) check(s, lf, bg, 4.5, alpha); continue;
+    }
     const solid = own && /^(#[\da-f]+|var\(--(ground|bright|lift)\))$/i.test(own) ? own : null;
     if (solid) check(s, fg, solid, 4.5, alpha);
     else if (/^\.tip\b/.test(s)) check(s, fg, TIP, 4.5, alpha);

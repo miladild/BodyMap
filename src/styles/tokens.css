@@ -2,6 +2,7 @@
    Every pair of text and ground here is checked by tools/verify/contrast.check.mjs. */
 :root{
   --ground:#0a0e17;      /* the page and the figure's surroundings */
+  --phone-ground:#DCDFE3; /* the phone view: the light ground behind the plaster body (DESIGN.md section 2) */
   --veil:rgba(10,14,23,.9); /* the ground behind text that lies over the figure */
   --lift:#1a2130;        /* pointed at, or chosen, in a list */
   --bright:#ece8df;      /* names, titles, what is chosen */
@@ -22,5 +23,10 @@
   --zoom:20px;           /* top of the zoom buttons; the layers stand under them (rail.css) */
   --ts:1;--rows:1;       /* how much larger the system draws text, and the rows the words of the places take: set by src/ui/layout.ts */
   color-scheme:dark;
+}
+/* the phone view (DESIGN.md of the redesign, section 2): a light page, one blue for the lit thing */
+:root{
+  --ph-ground:#DCDFE3; --ph-card:#FFFFFF; --ph-ink:#000000; --ph-quiet:#565B63; --ph-fill:#EDEFF2; --ph-hair:#E6E9ED; --ph-grab:#C3C8CF; --ph-faint:#8A9099; --ph-signal:#2348FF;
+  --ph-font:'Instrument Sans','Segoe UI',system-ui,sans-serif;
 }
 @media (max-width:1079.98px){ :root{--top:104px;--side:28px;--fig:max(300px,48vh);--zoom:12px} }
