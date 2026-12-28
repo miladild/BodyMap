@@ -8,6 +8,7 @@ import { DATA } from './data';
 import { withParts } from '../info/parts';
 import { buildIndex, citations, EQUIPMENT, exercisesFor, exercisesOnLine, isStretch, LEVELS, PATTERNS, roles, search, sourceGroups, sourcesOf, sourcesUsed } from './index-data';
 import { h, type Kid } from '../dom';
+import { createFolds, type Fold } from '../ui/fold';
 import { isWide } from '../ui/layout';
 
 export interface TrainHooks { lines: Record<LineId, Line>; selectTab(id: string): void; closeCard(): void; page(ex: Exercise): void } // page: opens that of one exercise, also on the figure
@@ -18,6 +19,7 @@ export interface TrainUI {
   showMuscle(key: MuscleKey, from: HTMLElement): void;    // the muscle card; from gets the focus back
   showStage(): void;                                      // on small screens: scroll up to the figure
   roles(): [main: string, other: string];                 // what the two highlight colours mean for the exercise on the figure
+  watch(changed: () => void): void;                       // called when something else, or nothing, is on the figure
   ended(): void;                                          // the highlight is gone from the figure (line chosen, Escape, isolate ...)
   cardGuide(p: Part, acts: HTMLElement): void;            // after the card's action buttons were drawn
   lineSection(id: LineId): HTMLElement | null;            // goes under the line detail
@@ -34,7 +36,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   const panel = get('aside.panel'), browse = get('#tr-browse'), list = get('#tr-list'), count = get('#tr-count'), clearB = get<HTMLButtonElement>('#tr-clear');
   const find = get<HTMLInputElement>('#tr-find'), pat = get<HTMLSelectElement>('#tr-pat'), eq = get<HTMLSelectElement>('#tr-eq');
   const wide = isWide; // figure and facts side by side
-  let lit: Exercise | null = null;
+  let lit: Exercise | null = null; const watching: (() => void)[] = [];
 
   /* ---- on the figure ---- */
   const barName = h('b'), bar = h('div', 'trainbar', barName, h('span', 'tkeys'), btn('x', () => { api.setTrain(null); api.canvas.focus({ preventScroll: true }); api.announce('Exercise highlight cleared'); }, 'Clear'));
@@ -73,25 +75,42 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
     const b = btn('trow', () => hooks.page(ex), h('span', 'tn', ex.name), h('span', 'tm', [withPattern && ex.pattern, LEVELS[ex.level], ex.equipment.join(', ')].filter(Boolean).join(' · ')), why && h('span', 'tw', (isStretch(ex) ? 'Stretches ' : 'Works ') + why));
     b.dataset.ex = ex.id; return h('li', '', b);
   }
+  const folds = createFolds('bodymap.movements.open'), all = DATA.exercises.length;
+  // what is chosen in the two fields, under the number it leads to: each comes off with one press, and both together
+  const applied = h('div', 'tapplied'); applied.setAttribute('role', 'group'); applied.setAttribute('aria-label', 'Chosen filters'); count.after(applied);
+  /** What was pressed goes away: the field that it stood for shows what holds now, over the start of the new list. */
+  function unfilter(...fields: HTMLSelectElement[]) { fields.forEach(f => { f.value = ''; }); renderList(); fields[0].focus(); }
+  function renderFilters() {
+    const on = [pat, eq].filter(f => f.value); applied.hidden = !on.length;
+    applied.replaceChildren(...on.map(f => { const b = btn('frame', () => unfilter(f), f.value + ' ', h('span', '', '×')); b.setAttribute('aria-label', `${f.value}: remove this filter`); return b; }), ...(on.length > 1 ? [btn('mvall', () => unfilter(...on), 'Clear filters')] : []));
+  }
   function renderList() {
-    const { hits, used } = search(ix, { q: find.value, pattern: pat.value, equipment: eq.value }); const asked = !!find.value.trim();
-    count.textContent = used ? `No exact match. Showing “${used}”: ${hits.length}` : hits.length ? `${hits.length} exercise${hits.length === 1 ? '' : 's'}` : DATA.exercises.length ? 'No exercise matches. Try another word or remove a filter.' : 'The exercise list is empty.';
+    const { hits, used } = search(ix, { q: find.value, pattern: pat.value, equipment: eq.value }), asked = !!find.value.trim(), filtered = !!(pat.value || eq.value);
+    count.textContent = used ? `No exact match. Showing “${used}”: ${hits.length}` : hits.length ? `${hits.length === all ? all : `${hits.length} of ${all}`} exercises` : all ? `No exercise matches. ${[asked && 'Try another word', filtered && 'remove a filter'].filter(Boolean).join(' or ').replace(/^r/, 'R')}.` : 'The exercise list is empty.';
+    renderFilters();
     if (asked) list.replaceChildren(h('ul', 'tlist', ...hits.map(x => row(x.ex, true, x.why))));
-    else list.replaceChildren(...PATTERNS.flatMap(p => { const xs = hits.filter(x => x.ex.pattern === p); return xs.length ? [h('h3', 'mreg', p, h('span', '', String(xs.length))), h('ul', 'tlist', ...xs.map(x => row(x.ex, false, '')))] : []; }));
+    else list.replaceChildren(...folds.draw(PATTERNS.flatMap((p): Fold[] => {
+      const xs = hits.filter(x => x.ex.pattern === p); if (!xs.length) return [];
+      const note = eq.value ? `${xs.length} of ${DATA.exercises.filter(e => e.pattern === p).length} · ${eq.value}` : String(xs.length); // the heading stays in view when the fields do not
+      return [{ name: p, note, body: h('ul', 'tlist', ...xs.map(x => row(x.ex, false, ''))) }];
+    }), filtered, 'kinds'));
     sync();
   }
   function sync() {
     list.querySelectorAll<HTMLElement>('[data-ex]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ex === lit?.id)));
-    clearB.disabled = !lit;
+    clearB.disabled = !lit; watching.forEach(f => f());
   }
   find.addEventListener('input', renderList); pat.addEventListener('change', renderList); eq.addEventListener('change', renderList);
   clearB.addEventListener('click', clear);
   function clear() { const was = lit; api.setTrain(null); focusRow(was); api.announce('Exercise highlight cleared'); }
 
   /** The place is open: what had the focus may just have gone with the page of an exercise. */
-  function toList(focus: Exercise | null = null) { if (focus || document.activeElement?.closest('[hidden]')) focusRow(focus); }
+  function toList(focus: Exercise | null = null) { reveal(focus ?? lit); if (focus || document.activeElement?.closest('[hidden]')) focusRow(focus); }
+  /** Its kind opens, so that its row can be seen. "My session" is on the figure like an exercise, but is none of the list. */
+  function reveal(ex: Exercise | null) { if (ex && ix.byId.has(ex.id)) folds.reveal(ex.pattern); }
   function focusRow(ex: Exercise | null) { // not the search field: on a phone that would open the keyboard
-    const b = ex && list.querySelector<HTMLElement>(`[data-ex="${CSS.escape(ex.id)}"]`) || list.querySelector<HTMLElement>('[data-ex]') || browse.querySelector<HTMLElement>('h2');
+    reveal(ex); const rows = [...list.querySelectorAll<HTMLElement>('[data-ex]')].filter(r => !r.closest('[hidden]'));
+    const b = rows.find(r => r.dataset.ex === ex?.id) || rows[0] || list.querySelector<HTMLElement>('.mreg button') || browse.querySelector<HTMLElement>('h2');
     if (b) { if (b.localName === 'h2') b.tabIndex = -1; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
   }
 
@@ -144,5 +163,5 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
     h('p', '', 'Most attachments and nerves were compared with StatPearls chapters; the rest follow standard anatomy. The textbooks were not consulted.'));
   renderList();
   // when the highlight ends, the bar goes away and Clear is switched off: neither may keep the focus
-  return { light, lit: () => lit, open: hooks.page, showMuscle, showStage, roles: () => lit ? roles(lit) : ['main', 'assists'], ended() { const at = document.activeElement; if (bar.contains(at) || at === clearB) api.canvas.focus({ preventScroll: true }); lit = null; bar.hidden = true; sync(); }, cardGuide, lineSection, list: toList, listed: () => true };
+  return { light, lit: () => lit, open: hooks.page, showMuscle, showStage, watch: f => { watching.push(f); }, roles: () => lit ? roles(lit) : ['main', 'assists'], ended() { const at = document.activeElement; if (bar.contains(at) || at === clearB) api.canvas.focus({ preventScroll: true }); lit = null; bar.hidden = true; sync(); }, cardGuide, lineSection, list: toList, listed: () => true };
 }

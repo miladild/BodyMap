@@ -1,5 +1,6 @@
 /* Area f: where things stand on a wide page, a middle one and a phone. The widths are those of src/ui/layout.ts: change both.
    The page needs no safe areas: the mobile app pads it. The bar of places on a phone, "More" and the sizes of the shell for a finger are here too.
+   A phone may draw the text up to twice as large. That changes no width and no em, so --ts tells how much, and .bigtext stands on <html> from 1.25 on.
    Two arrangements depend on the height as well: a phone on its side, and a tablet held across. */
 
 /* wide: the figure fills the page under the header; the facts, the key and the foot lie over it */
@@ -48,14 +49,30 @@
 @media (min-width:700px) and (max-width:1079.98px) and (min-height:500.02px){
   .top{flex-wrap:wrap;gap:0 24px;align-content:center}
   .tabs{order:4;flex-basis:100%;display:flex;justify-content:space-between}
+  :root{--top:calc(60px + 44px*var(--rows))} /* 104px with one row of places */
+  .tablist{flex-wrap:wrap;gap:0 22px}
   .morehelp{display:block}
+  /* large text: "Key and layers" goes up to the zoom buttons, in two lines, because the row of views needs the width */
+  .bigtext .keyopen{top:12px;bottom:auto;width:min-content;padding:3px 10px;line-height:1.1;text-align:left}
+  .bigtext .keyopen span{white-space:nowrap}
+  .bigtext .zoom{top:calc(28px + 39px*var(--ts))}
+  .bigtext :is(.camrow,.tabs) button{line-height:1.1}
+  .bigtext .top{gap:0 16px}
+  .bigtext .hist{gap:10px}
+  .bigtext .msearch{flex:1 1 0;min-width:0}
+  .bigtext .msearch input{width:100%;min-width:0;text-overflow:ellipsis}
+  .bigtext .controls{display:flex}
+  .bigtext .key #peel{gap:0 14px}
+  .bigtext :is(.mrow,.mcols){grid-template-columns:minmax(0,1fr) repeat(4,calc(10px + 40px*var(--ts)))}
+  .bigtext .lb.map .t{max-width:calc(84px*var(--ts))}
   .morehelp :is([data-open=about],[data-open=fwd]){display:none}
   .card.on{max-width:760px}
 }
 
 /* phone, upright or on its side: the places are a bar at the bottom */
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){
-  :root{--places:58px}
+  :root{--row:57px;--places:calc(var(--rows)*var(--row) + 1px)} /* 1px: the rule above the bar */
+  :root.wraps{--row:46px}
   body{font-size:18px;padding-bottom:var(--places)}
   .top{gap:12px;padding:0 var(--side)}
   .hist{gap:4px}
@@ -64,31 +81,70 @@
   .hist{order:2;margin-left:0}
   .msearch input{width:100%;min-width:0;text-overflow:ellipsis}
   .tabs{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;align-items:flex-end;padding:0 4px;background:var(--ground);border-top:1px solid var(--line)}
-  .tablist{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:0 2px}
-  .tabs button{min-height:calc(var(--places) - 1px);padding:0 6px;font-size:16px} /* 1px: the rule above the bar */
-  .tabs .morebtn{display:block;flex:none;width:3em;padding:0}
+  .tablist{--more:calc(1em + 2em*var(--ts));flex:1;min-width:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 2px;font-size:16px}
+  .tabs button{min-height:var(--row);padding:0 6px;font-size:16px;line-height:1.2}
+  .bigtext .tabs button{padding:0 4px}
+  .tabs .morebtn{display:block;flex:none;width:calc(1em + 2em*var(--ts));padding:0}
   /* "More": the places that are missing in the bar, one in a row above it; the bar itself stays as it is */
   .tabs:not(.more) [data-more]{display:none}
-  .tabs.more [data-more]{order:-1;grid-column:1/-1;margin-right:-3em;padding:0 12px;text-align:left}
+  .tabs.more [data-more]{order:-1;flex:1 0 100%;margin-right:calc(-1*var(--more));padding:0 12px;text-align:left}
   .tabs.more [data-more]:not([aria-selected=true]){border-bottom-color:var(--hair)}
   /* Help and About come last, right above the bar. They are no places, so they stand outside the tablist, over a gap that it leaves for them */
   .tabs.more .morehelp{position:absolute;left:0;right:0;bottom:calc(var(--places) - 1px);display:grid;padding:0 4px;border-top:1px solid var(--line);background:var(--ground)}
   .tabs.more .morehelp button{margin-right:0}
   .tabs.more .morehelp button:last-child{border-bottom-color:var(--line)}
-  .tabs.more .tablist::after{content:"";order:-1;grid-column:1/-1;height:calc(2*var(--places) - 1px)}
-  .tabs.more:has([data-open=fwd]:not([hidden])) .tablist::after{height:calc(3*var(--places) - 1px)}
+  .tabs.more .tablist::after{content:"";order:-1;flex:none;width:100%;height:calc(2*var(--row) + 1px)}
+  .tabs.more:has([data-open=fwd]:not([hidden])) .tablist::after{height:calc(3*var(--row) + 1px)}
   .tabs.more .morebtn,.tabs:has([data-more][aria-selected=true]) .morebtn{color:var(--bright);border-bottom-color:var(--bright)}
   .camrow{right:var(--side);overflow-x:auto;scrollbar-width:none}
   .stage .camrow .seg{justify-content:space-between;gap:0 2px;width:auto;padding:0}
-  .camrow button{flex:none;min-width:44px}
+  .camrow button{flex:none;min-width:44px;line-height:1.1}
+  .bigtext .camrow{right:0;padding-right:var(--side)}
+  .bigtext .stage .camrow .seg{gap:0 18px;width:max-content;min-width:100%}
+  /* what goes on at an end fades out there (ui/view-controls.ts) */
+  .camrow.before{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px);mask-image:linear-gradient(to right,transparent,#000 48px)}
+  .camrow.after{-webkit-mask-image:linear-gradient(to left,transparent,#000 48px);mask-image:linear-gradient(to left,transparent,#000 48px)}
+  .camrow.before.after{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px calc(100% - 48px),transparent)}
   .camrow button:focus-visible{outline-offset:-2px} /* the row cuts off what stands out */
-  .keyopen{bottom:auto;top:8px;width:5.4em;padding:3px 10px;line-height:1.1;text-align:left} /* two lines: clear of the head */
-  .zoom{top:64px}
+  .keyopen{bottom:auto;top:8px;width:min-content;min-width:5.4em;padding:3px 10px;line-height:1.1;text-align:left} /* two lines: clear of the head */
+  .keyopen span{white-space:nowrap}
+  .zoom{top:calc(25px + 39px*var(--ts))} /* under these two lines */
   .caption{width:calc(100% - 24px);max-width:none;padding:6px 10px;font-size:16px;line-height:1.3}
   .foot button{min-height:44px}
 }
 @media (max-width:699.98px){ #h-fwd{display:none} } /* the search needs the room: Forward is in "More" (ui/layout.ts) */
 @media (max-width:379.98px){ .top{gap:8px} .brand{font-size:20px} .caption{left:12px;transform:none;width:calc(100% - 84px)} } /* the caption is beside the zoom buttons, not under them */
+/* large text on an upright phone: the search gets a row of its own, the figure a little less, and what stood beside each other goes under each other */
+@media (max-width:699.98px){
+  .bigtext:root{--top:104px;--fig:clamp(260px,38vh,400px)}
+  .bigtext .top{flex-wrap:wrap;align-content:center;gap:0 12px}
+  .bigtext .hist{order:0;margin-left:auto}
+  .bigtext .msearch{order:3;flex:1 0 100%}
+  .bigtext .krow{grid-template-columns:minmax(0,1fr);padding-bottom:6px}
+  .bigtext .key #peel{flex-wrap:wrap}
+  .bigtext .key #peel button{flex:none;min-width:44px;padding:0 6px}
+  .bigtext .tfil{display:block}
+  .bigtext .tfil select{margin-bottom:10px}
+  .bigtext .trainbar{max-width:min(90px + 35px*var(--ts),46%);line-height:1.15}
+  .bigtext .trainbar b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3} /* its button stays over the views; the heading under the figure has the whole name */
+  .bigtext .nav-help :is(tr,th,td){display:block}
+  .bigtext .nav-help thead{display:none}
+  .bigtext .nav-help tbody :is(th,td){width:auto;padding:0;border:0}
+  .bigtext .nav-help tbody tr{padding:8px 0;border-bottom:1px solid var(--hair)}
+}
+/* the same phone, also on its side */
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){
+  .bigtext :is(.mrow,.mcols){grid-template-columns:repeat(4,minmax(0,1fr))} /* the name over its four switches */
+  .bigtext .mname{grid-column:1/-1}
+  .bigtext .mcols span:first-child{grid-column:1}
+  .bigtext .caption{left:12px;bottom:4px;transform:none;width:calc(100% - 84px);padding:3px 8px;line-height:1.15} /* beside the zoom buttons, and no higher than under the steps of a walk */
+  .bigtext .caption.on{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+  .bigtext .viewport:has(.walk:not([hidden])) .caption b{display:none} /* the steps say which station */
+  .bigtext .viewport:has(.caption.on) .stname{visibility:hidden} /* it names the station too */
+  .bigtext .viewport:has(.nvbar:not([hidden])):not(:has(.trainbar:not(.nvbar,[hidden]))) .stname{visibility:hidden} /* the bar of the nerves reaches down to its place */
+  .bigtext .trainbar :is(.tk,.nvs){white-space:normal}
+}
+@media (max-width:699.98px) and (pointer:coarse){ .bigtext:root:has(.msearch input:focus){--top:56px} }
 /* typing on a phone: the search gets the whole header */
 @media (max-width:699.98px) and (pointer:coarse){ .top:has(.msearch input:focus) :is(.brand,.hist){display:none} }
 
@@ -98,12 +154,12 @@
   .stage{position:fixed;left:0;bottom:0;width:var(--half);height:auto;border-bottom:0;border-right:1px solid var(--hair)}
   .facts,.foot{margin-left:var(--half)}
   .keyopen{top:8px;bottom:auto;right:8px}
-  .zoom{top:64px;right:8px}
+  .zoom{top:calc(25px + 39px*var(--ts));right:8px}
   .stage .key.on{left:var(--half);top:var(--top);bottom:0;border-width:0} /* over the facts, beside the figure that it changes */
   .controls{display:flex}
 }
 @media (min-width:540px) and (max-width:1079.98px) and (max-height:500px){
-  :root{--top:48px;--side:16px;--half:45%;--places:46px}
+  :root{--top:48px;--side:16px;--half:45%;--row:45px}
   .tabs{left:var(--half)}
   .camrow{left:8px;right:8px}
   .camrow button{min-width:32px;font-size:16px}
@@ -114,7 +170,7 @@
 @media (max-width:1079.98px) and (max-height:500px){ body:has(input:is([type=search],[type=text]):focus) .tabs{display:none} html:has(input:is([type=search],[type=text]):focus){scroll-padding-bottom:8px} }
 @media (max-width:539.98px) and (max-height:500px){ :root{--fig:max(130px,36vh)} }
 @media (max-width:539.98px) and (max-height:300px){ /* nothing but the bar stays in place */
-  :root{--places:46px}
+  :root{--row:45px}
   html{scroll-padding-top:8px}
   .top,.stage{position:relative;top:auto}
   .facts,.panel{scroll-margin-top:0}

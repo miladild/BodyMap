@@ -5,11 +5,13 @@ export type Kind = 'home' | 'muscle' | 'bone' | 'movement' | 'compare' | 'line' 
 export interface View { kind: Kind; id: string; b?: string; side?: 'L' | 'R' | 'B'; step?: number } // b: second movement of a comparison, or the list a session link carries; step: station of a tour, from 0
 
 export const HOME: View = { kind: 'home', id: '' };
+export const NETWORK: View = { kind: 'nerve', id: 'all' }; // the whole nerve network, with the list of all nerves beside it
 const KINDS: Kind[] = ['muscle', 'bone', 'movement', 'compare', 'line', 'learn', 'session', 'nerve', 'level'];
 const OLD: Record<string, Kind> = { exercise: 'movement' }; // links and storage from when a movement had two pages
 const ID = /^[\w.-]{1,80}$/;
 
 export const same = (a: View, b: View) => a.kind === b.kind && a.id === b.id && a.b === b.b && a.step === b.step; // another side of a muscle is the same view
+export const isNetwork = (v: View) => same(v, NETWORK);
 export const onCard = (v: View) => v.kind === 'muscle' || v.kind === 'bone';
 
 export function toHash(v: View): string {
@@ -45,11 +47,12 @@ export interface Where {
   text: string;                    // in the search field of the list
   pressed?: Pressed;               // what they pressed on the page: Back from the facts of a part gives it the focus again
   look: Pose & { fit: number } | null; // the camera, unless a view had sent it there; fit: how far the whole figure was away then, which changes with the window
+  net: boolean;                    // the whole nerve network was drawn, by itself or over something else
   under?: View;                    // what the figure still showed when the reader had gone to a list by hand
 }
 const PLACE: Partial<Record<Kind, string>> = { line: 'lines', nerve: 'nerves', level: 'nerves', movement: 'move', compare: 'move', session: 'session', learn: 'learn' };
 /** The reader has the page of this view in front, not something else that was opened since by the name of a place or "All nerves". */
-export const inFront = (v: View, w: Where) => onCard(v) ? w.card : !w.card && (v.kind === 'home' || PLACE[v.kind] === w.place && w.list === (v.kind === 'level' || v.kind === 'session'));
+export const inFront = (v: View, w: Where) => onCard(v) ? w.card : !w.card && (v.kind === 'home' || PLACE[v.kind] === w.place && w.list === (v.kind === 'level' || v.kind === 'session' || isNetwork(v)));
 
 /** Back and Forward over the views, like a browser. It starts at the page as it opens. */
 export class Trail {
@@ -79,7 +82,7 @@ export class Trail {
 
 export interface Kept { recent: View[]; favs: View[] }
 export const RECENT = 12, FAVS = 30;
-export const starrable = (v: View) => v.kind === 'muscle' || v.kind === 'movement' || v.kind === 'nerve';
+export const starrable = (v: View) => v.kind === 'muscle' || v.kind === 'movement' || v.kind === 'nerve' && !isNetwork(v);
 const listed = (v: View) => v.kind !== 'home' && v.kind !== 'learn' && v.kind !== 'session';
 
 /** What storage held; anything that is not a view is dropped. */

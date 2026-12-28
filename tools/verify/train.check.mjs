@@ -74,6 +74,14 @@ export async function run() {
 
   /* ---- the list and one exercise ---- */
   const rows = () => all('#tr-list [data-ex]'), rowOf = (id) => $(`#tr-list [data-ex="${id}"]`), open = (e) => { if (!$('#tab-move').hidden) click('#mv-body .tnav button'); return click(rowOf(e.id)); };
+  const heads = () => all('#tr-list .mreg button'), shut = () => heads().filter((b) => b.getAttribute('aria-expanded') !== 'true').length, shown = () => rows().filter((b) => !b.closest('[hidden]')), kinds = (p) => exercises.filter((e) => e.pattern === p).length;
+  step('kinds of movement open and close', () => {
+    click('#t-train'); const n = new Set(exercises.map((e) => e.pattern)).size; eq('all closed at first', [heads().length, shut()], [n, n]);
+    const e = byName['Bench press']; globalThis.__t.hooks.page(e); click('#mv-body .tnav button'); eq('back from a movement found elsewhere: its kind is open, its row has the focus', [n - shut(), document.activeElement.dataset.ex, localStorage.getItem('bodymap.movements.open')], [1, e.id, null]);
+    click(heads()[0]); eq('opened by hand it is kept', [n - shut(), JSON.parse(localStorage.getItem('bodymap.movements.open'))], [2, ['Squat']]);
+    click('.trainbar .x'); click(rowOf('back-squat')); click('#mv-body .tnav button'); eq('from an open kind nothing else closes', n - shut(), 2); click('.trainbar .x');
+    click('#tr-list .mvall'); eq('all open', [shut(), shown().length, $('#tr-list .mvall').textContent], [0, exercises.length, 'Close all kinds']);
+  });
   step('Train tab', () => {
     click('#t-train'); eq('visible tab', all('[role=tabpanel]').filter((p) => !p.hidden).map((p) => p.id), ['tab-train']);
     eq('listed exercises', rows().map((b) => b.dataset.ex).sort(), exercises.map((e) => e.id).sort()); need($('#tr-count').textContent.includes(String(exercises.length)), `the count says "${$('#tr-count').textContent}"`); eq('Clear without an exercise', $('#tr-clear').disabled, true); clean('list', $('#tab-train'));
@@ -104,7 +112,12 @@ export async function run() {
     type('#tr-find', 'glutes'); if (!rows().length || !rows().every((b) => { const x = exercises.find((q) => q.id === b.dataset.ex); return /glute/i.test(x.name) || [...x.primary, ...x.secondary].some((k) => k.startsWith('glute')); })) problem('search "glutes"', 'finds nothing or something without a glute muscle');
     type('#tr-find', ''); type('#tr-pat', 'Hinge', 'change'); eq('filter Hinge', rows().map((b) => b.dataset.ex).sort(), exercises.filter((e) => e.pattern === 'Hinge').map((e) => e.id).sort());
     type('#tr-eq', 'Barbell', 'change'); eq('and Barbell', rows().map((b) => b.dataset.ex).sort(), exercises.filter((e) => e.pattern === 'Hinge' && e.equipment.includes('Barbell')).map((e) => e.id).sort());
-    type('#tr-pat', '', 'change'); type('#tr-eq', '', 'change'); eq('without filters', rows().length, exercises.length);
+    const chips = () => all('.tapplied button').map((b) => b.textContent); eq('the filters are named', [chips(), $('.tapplied').hidden, $('#tr-count').textContent.startsWith(`${rows().length} of ${exercises.length} `)], [['Hinge ×', 'Barbell ×', 'Clear filters'], false, true]);
+    eq('the heading names the equipment', $('#tr-list .mreg').textContent, `Hinge ${rows().length} of ${kinds('Hinge')} · Barbell`);
+    click('.tapplied button'); eq('one comes off, its field gets the focus', [$('#tr-pat').value, $('#tr-eq').value, chips(), document.activeElement.id], ['', 'Barbell', ['Barbell ×'], 'tr-pat']);
+    type('#tr-pat', 'Carry', 'change'); type('#tr-eq', 'Machine', 'change'); eq('nothing left', [rows().length, $('#tr-count').textContent], [0, 'No exercise matches. Remove a filter.']);
+    click(all('.tapplied button')[2]); eq('both come off', [$('#tr-pat').value, $('#tr-eq').value, $('.tapplied').hidden, rows().length], ['', '', true, exercises.length]);
+    click('#tr-list .mvall'); type('#tr-pat', 'Pull', 'change'); eq('a chosen kind is open', [shown().length, shut()], [kinds('Pull'), 0]); type('#tr-pat', '', 'change'); eq('and closed as before without it', shown().length, 0); click('#tr-list .mvall');
   });
 
   /* ---- guide in the muscle card ---- */

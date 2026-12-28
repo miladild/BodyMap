@@ -73,9 +73,22 @@ function initSkips() {
 /** A dialog has closed: the focus goes back to what opened it. A row of "More" is out of sight by then and cannot take it. */
 export function toOpener(from: HTMLElement | null) { from?.focus({ preventScroll: true }); if (from?.closest('.morehelp') && isPhone()) $('#more-btn').focus({ preventScroll: true }); }
 
+const LARGE = 1.25; // from here on the layout for large text
+/** Android draws text up to twice as large as the page asks for, and changes neither widths nor em. So a hidden letter is measured, and the rows that the words of the places take.
+    layout.css goes by --ts, --rows and the two classes. */
+function fitText(bar: HTMLElement) {
+  const root = document.documentElement, probe = document.createElement('span'), words = [...bar.querySelectorAll<HTMLElement>('[role=tab]')]; probe.className = 'probe'; $('main').appendChild(probe);
+  function fit() {
+    const ts = Math.max(1, Math.round(probe.getBoundingClientRect().height) / 100); root.style.setProperty('--ts', String(ts)); root.classList.toggle('bigtext', ts >= LARGE);
+    const tops = words.filter(b => !(isPhone() && b.dataset.more !== undefined)).map(b => b.getBoundingClientRect()).filter(r => r.height).map(r => Math.round(r.top)); if (!tops.length) return; // the bar is away while the keyboard is open
+    const rows = isWide() ? 1 : new Set(tops).size; root.style.setProperty('--rows', String(rows)); root.classList.toggle('wraps', rows > 1);
+  }
+  fit(); const ro = new ResizeObserver(fit); [probe, bar, ...words].forEach(e => ro.observe(e));
+}
+
 /** The bar at the bottom of a phone: "More" adds the places that have no room in it, and the help, in rows above it. */
 export function initLayout() {
-  initSkips();
+  initSkips(); fitText($('.tabs'));
   const bar = $('.tabs'), more = $('#more-btn'), again = $('[data-open=fwd]'), extras = () => [...bar.querySelectorAll<HTMLElement>('[data-more]')].filter(b => !b.hidden);
   const isOpen = () => bar.classList.contains('more');
   function set(on: boolean) {

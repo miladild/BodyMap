@@ -56,6 +56,12 @@ export async function run() {
     click('#card .first [aria-controls=card-guide]'); eq('the guide opens under its button', [$('#card-guide').hidden, order.indexOf($('#card-guide'))], [false, at('.first') + 1]); click('#card .x');
     $('#mv-q').focus(); type('#mv-q', 'clavicle'); ui.key('Enter', $('#mv-q')); await settle(); eq('a bone', [$('#card h3').textContent, $('#card .first').hidden, all('#card .figacts button').map((b) => b.textContent)], ['Clavicle', true, ['Centre it']]); click('#card .x'); click('#t-mus');
   });
+  await step('the corner of a phone', async () => { // its element tree gives every box 120 x 24: the whole name fits
+    const mm = globalThis.matchMedia, { LINES } = JSON.parse(read('src/content.json')); globalThis.matchMedia = (q) => ({ ...mm(q), matches: /max-width:699/.test(q) });
+    try { for (const { id, st } of LINES) { click('#t-lines'); if ($('#tab-lines').dataset.view === 'page') click('#allln'); click(`#lines [data-id="${id}"] .pick`); await settle(1500);
+      for (let i = 0; i < st.length; i++) { click(all('#detail [data-st]')[i]); await settle(1500); const at = $('#labels .stname'), text = at.textContent; need(text.startsWith(String(i + 1)) && text.length > String(i + 1).length + 2, `${id} ${i + 1}: "${text}"`); if (/TFL|SCM|FDL|FHL|\(|undefined/.test(text)) bad.push(`${id} ${i + 1} is not written out: "${text}"`); if (id === 'LL' && i === 3) eq('in full', text, '4Tensor fasciae latae & gluteus maximus\u00a0/ medius'); } }
+    } finally { globalThis.matchMedia = mm; } click('#home'); click('#t-mus');
+  });
   await step('nothing is called that', async () => {
     type('#mfind', 'zzzz'); const text = $('#mlist').textContent; need(!/Closest|No exact match/.test(text) && text.includes('No muscle of the model is called “zzzz”'), text); const b = $('#mlist button'); eq('one way on', [all('#mlist button').length, b.textContent], [1, 'Search the whole atlas for “zzzz”']);
     type('#mfind', '<b>sciatic x</b>'); eq('markup is text', all('#mlist b').length, 0); type('#mfind', 'c6 zz'); click('#mlist button'); await settle(200); eq('the search has it', [$('#mv-q').value, document.activeElement === $('#mv-q'), $('#mv-list').hidden], ['c6 zz', true, false]);

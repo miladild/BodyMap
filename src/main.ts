@@ -20,6 +20,7 @@ import { findRows as searchRows, leftPart, rowParts, sideTxt } from './muscle/ro
 import { createNav } from './nav';
 import { nearestPreset } from './nav/pivot';
 import { createViews, type Views } from './history';
+import { HOME, NETWORK } from './history/model';
 import { initTrain, type TrainUI } from './train';
 import { initMovement, type MoveUI } from './movement/panel';
 import { initSearch, type SearchHooks, type SearchUI } from './search';
@@ -193,7 +194,7 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   else linesUI.refind();
   moveUI?.loaded(); nerveUI?.loaded(); sessionUI?.loaded();
   views?.loaded(); searchUI?.loaded();
-  if (!S.train && !facts.isOpen()) welcome.show();
+  if (!S.train && !S.nerve && !facts.isOpen()) welcome.show();
 }
 
 /* ---------------- fascial lines: tubes + nodes ---------------- */
@@ -320,6 +321,8 @@ function styleLines() {
 function pointAt(id: LineId | null) { if (id === pointedLine) return; pointedLine = id; if (V && ALLP.length) { styleLines(); V.request(); } }
 /* ---------------- what is named on the figure (src/ui/names.ts draws it) ---------------- */
 function shortName(n: string) { const s = n.replace(/ \(.*?\)/, ''); return s.startsWith('Wrist & ') ? s : s.split(/ & | \/ |, /)[0]; } // "Wrist" alone would name the joint
+const IN_FULL: Record<string, string> = { TFL: MUS.tfl[0], SCM: MUS.scm[0], FDL: MUS.fdl[0], FHL: MUS.fhl[0] }; // what the stations call by letters only
+function fullName(n: string) { return n.replace(/ \(.*?\)/, '').replace(/\b[A-Z]{3}\b/g, (w, at: number) => { const s = IN_FULL[w]; return !s ? w : at ? s[0].toLowerCase() + s.slice(1) : s; }).replace(/ \//g, '\u00a0/'); } // no line begins with the stroke
 const covers = createCovers(canvas, () => { figNames.stale(true); V.request(); queueMuscleLabels(); });
 const sight = createSight(V, labelScene);
 let nameDown: Hit | null = null; // the name the pointer went down on
@@ -333,7 +336,7 @@ function nameSet(): NameSet {
   const line = LBY[id];
   return { key: chain ? 'chain ' + id + chain.marks.join() : id, place: 'column', names: lineObjs[id].nodes.map(n => {
     const mark = chain?.marks[n.si], text = line.st[n.si][0]; // of a movement in full: the second muscle may be the one that works
-    return { mark: String(n.si + 1), text: chain ? text.replace(/ \(.*?\)/, '') : shortName(text), color: mark === 'main' ? 'var(--main)' : mark === 'assist' ? 'var(--assist)' : line.color, dots: [n], faint: mark === 'passes', hit: { station: n.si } };
+    return { mark: String(n.si + 1), text: chain ? text.replace(/ \(.*?\)/, '') : shortName(text), full: [fullName(text), fullName(shortName(text))], color: mark === 'main' ? 'var(--main)' : mark === 'assist' ? 'var(--assist)' : line.color, dots: [n], faint: mark === 'passes', hit: { station: n.si } };
   }) };
 }
 /** The muscles an exercise works, or a comparison, each with its role. */
@@ -500,7 +503,7 @@ function keepFigure() {
   };
 }
 /** No line is in front any more: the address must not go on naming one. */
-function atStart() { views?.seen({ kind: 'home', id: '' }); }
+function atStart() { views?.seen(netOn() ? NETWORK : HOME); }
 function clearLines() { mapUnder = false; S.sel = []; S.primary = null; S.step = -1; autoDepth(); afterSel(); }
 /* ---- the fascia connection map: all lines over the figure, on when the app opens and one click away from anywhere (#fmap) ---- */
 const ALL_LINES = LINES.map(l => l.id);
@@ -533,7 +536,7 @@ function wholeFigure(force: boolean) {
 /** Nothing over the figure: the lines come back when the map of all nerves goes. */
 function makeRoom() { stopPlay(); leaveMuscle(); endTrain(); clearLines(); mapUnder = true; }
 /** The figure as at the start. The map of all nerves stays on until it is switched off. */
-function showFigure() { if (S.nerve && !S.nerve.ids) makeRoom(); else showLines(); }
+function showFigure() { if (netOn()) makeRoom(); else showLines(); }
 
 function stationSide(id: LineId, i: number) {
   const o = lineObjs[id]; if (!o || !o.nodes[i]) return '';
@@ -586,7 +589,7 @@ function play() {
 /* ---------------- how the figure is seen and drawn (src/ui/view-controls.ts has the controls) ---------------- */
 function setDepth(d: DepthKey, silent?: boolean) { setPeel(d === 's' ? 0 : 2, { silent }); }
 const viewUI = createViewControls({
-  S, hasViewer: !!V, map: toggleMap, nerves: on => showNerves(on ? ALL_NERVES : null),
+  S, hasViewer: !!V, map: toggleMap, nerves: tickNerves,
   depth(d) { S.autoPeeled = false; setDepth(d); }, peel(n) { setFade(false); S.autoPeeled = false; setPeel(n); }, peelBy,
   layer(k, on) { S.layers[k] = on; if (V && ALLP.length) applyAll(); },
   ghosts(on) { S.ghostRemoved = on; applyAll(); announce(on ? 'Removed layers shown as ghosts' : 'Removed layers hidden'); },
@@ -859,20 +862,22 @@ function where(): Where {
   const place = places.now(), card = facts.isOpen(), box = card && !isNarrow() ? $('#card') : scroller(); let look: Where['look'] = null;
   if (V && ALLP.length && !V.flying() && !wasSent()) look = { target: V.controls.target.clone(), pos: V.camera.position.clone(), fit: bodyFit().d };
   const list = place === 'lines' ? linesUI.listed() : place === 'nerves' ? nerveUI?.listed() ?? true : place === 'train' ? trainUI?.listed() ?? true : place === 'mus' || place === 'session';
-  return { place, list, card, top: box.scrollTop, box, text: FIELDS[place] ? $<HTMLInputElement>(FIELDS[place]).value : '', look };
+  return { place, list, card, top: box.scrollTop, box, text: FIELDS[place] ? $<HTMLInputElement>(FIELDS[place]).value : '', net: netOn(), look };
 }
 /** Back at a list, or at the start. */
 function toHome(at: Where | null, focus: boolean, under: (() => void) | null) {
   const line = S.primary, ex = trainUI?.lit() ?? null, away = !!V && !!ALLP.length && wasSent();
   if (under) under(); else showFigure();
   if (away && !under) { if (at?.look && Math.abs(at.look.fit - bodyFit().d) < 0.01) { V.flyTo(at.look.target, at.look.pos, 900); sent = null; viewUI.side(null); } else wholeFigure(true); }
-  const place = !at || at.place === 'learn' ? 'lines' : at.place === 'move' ? 'train' : at.place, field = FIELDS[place] && $<HTMLInputElement>(FIELDS[place]);
+  const place = !at || at.place === 'learn' ? 'lines' : at.place === 'move' ? 'train' : at.place, field = FIELDS[place];
   openPlace(place);
   if (place === 'nerves') nerveUI?.list(focus); else if (place === 'train') trainUI?.list(focus ? ex : null); else toList(place);
   if (place === 'lines' && focus && line) linesUI.toRow(line);
   const on = document.activeElement; if (focus && (!on || on === document.body || on.closest('[hidden]'))) { const h = $('[role=tabpanel]:not([hidden]) h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); } // what had the focus went with its page
-  if (at && field && field.value !== at.text) { field.value = at.text; field.dispatchEvent(new Event('input')); } // a root level writes itself into it
+  if (at && field) refill(field, at.text);
 }
+/** What was typed in the search field of a list: a root level writes itself into it. */
+function refill(field: string, text: string) { const f = $<HTMLInputElement>(field); if (f.value !== text) { f.value = text; f.dispatchEvent(new Event('input')); } }
 
 function whatsBeneath(p: Part, side: SideChoice) {
   setFade(false); S.solo.clear(); S.autoPeeled = false; setPeel(p.depth - 1, { silent: true });
@@ -943,7 +948,16 @@ function cardNerves() { const m = S.nerve && !S.nerve.ids && S.mus?.main[0].grp 
 function lightNerves() { const v = S.nerve?.ids ? S.nerve : cardNerves(); nerveLayer?.highlight(v?.ids ?? (S.mus ? [] : null), S.mus && oneSide(S.mus), v?.to ?? null); }
 /** The side of the body the chosen muscle is on; null for both, or the middle. */
 function oneSide(x: Explore): Side | null { const s = x.main[0].s; return s !== 'C' && [...x.sel].every(g => partByGid.get(g)!.s === s) ? s : null; }
+/** The whole nerve network is drawn. */
+function netOn() { return !!S.nerve && !S.nerve.ids; }
+/** The tick box in the key. Over a line, a muscle or a movement the network is one more layer; otherwise it is what is looked at, as from the list of the nerves. */
+function tickNerves(on: boolean) {
+  if (!on || S.mus || S.train || S.solo.size || linesOn() && !mapOn()) { showNerves(on ? ALL_NERVES : null); return; }
+  const lines = S.sel.length > 0 || mapUnder, close = nerveAlone(); if (places.now() === 'nerves') nerveUI?.list();
+  makeRoom(); mapUnder = lines; caption.hide(); if (close) wholeFigure(false); showNerves(ALL_NERVES); views?.seen(NETWORK);
+}
 function showNerves(v: NerveView | null) {
+  const net = netOn();
   if (v && !v.over) { stopPlay(); leaveMuscle(); endTrain(); welcome.dismiss(); S.solo.clear(); caption.hide(); }
   if (v && !v.ids && mapOn()) { S.sel = []; mapUnder = true; afterSel(); } else if (!v) mapBack();
   S.nerve = v && { ...v, peel: S.peel }; nerveCard = v?.over && v.ids ? S.mus : null; drawNerves();
@@ -954,7 +968,7 @@ function showNerves(v: NerveView | null) {
     const at = viewFor(ps, S.m), own = v?.ids && !v.over ? nerveLayer?.box([...v.ids, ...pathToCord(v.ids[0]).filter(id => !isCord(id))], S.m, at && at.min[0] > 0.05 ? 'L' : null) : null;
     if (at) own?.union(new THREE.Box3(new THREE.Vector3(...at.min), new THREE.Vector3(...at.max))); if (own && !own.isEmpty()) frameBox(own, at ? at.az : null);
   }
-  nerveUI?.sync();
+  nerveUI?.sync(); if (net && !v) views?.netGone();
 }
 /** Something else is shown: the nerves of what was there go. The whole layer stays until it is switched off. */
 function endNerves() {
@@ -1025,7 +1039,8 @@ const nav = V ? createNav(api, { touched() { unhover(); pressed(); }, tapped: ch
 views = api.views = createViews({
   api, lines: LINES, closeCard, selectTab: openPlace, where, home: toHome,
   line(id) { selectOnly(id); openPlace('lines'); linesUI.title().focus({ preventScroll: true }); },
-  behind(at) { places.open(at.place); }, scroll(at) { if (at.box === (at.card && !isNarrow() ? $('#card') : scroller())) at.box.scrollTop = at.top; },
+  behind(at) { places.open(at.place); }, network(on) { if (on !== netOn()) showNerves(on ? ALL_NERVES : null); },
+  scroll(at) { if (at.net && at.place === 'nerves' && at.list) refill(FIELDS.nerves, at.text); if (at.box === (at.card && !isNarrow() ? $('#card') : scroller())) at.box.scrollTop = at.top; },
   deadLink() { const m = 'This link names nothing in the atlas'; announce(m); caption.show({ mark: 'Link', name: m }, '#ece8df', true); caption.hide(8000); },
   openCard: (p, side) => openCard(p, null, { side, back: true }),
   session: shared => sessionUI?.open(shared), movement: ex => moveUI?.open(ex), compare: (a, b) => moveUI?.compare(a, b), learn: (id, i) => learnUI?.open(id, i), nerve: id => nerveUI?.open(id), level: id => nerveUI?.level(id),
@@ -1037,7 +1052,7 @@ setTimeout(() => {
   nerveUI = initNerves(api, {
     body: $('#nv-body'), selectTab: openPlace, showStage: trainUI.showStage, openMovement: ex => moveUI?.open(ex),
     figure: { show: showNerves, shown: () => S.nerve, preview: ms => lightParts(ms ? MUSP.filter(p => ms.includes(p.row)) : []) },
-    alone() { makeRoom(); if (S.solo.size) S.solo.clear(); wholeFigure(false); },
+    alone() { makeRoom(); welcome.dismiss(); caption.hide(); if (S.solo.size) S.solo.clear(); wholeFigure(false); },
     linesOf: m => LINES.filter(l => L3D[l.id].hl.some(i => MUSP[i]?.row === m)), musclesOn: l => [...new Set(L3D[l.id].hl.map(i => MUSP[i]?.row).filter(Boolean))],
     seen: id => views?.seen({ kind: 'nerve', id }), seenLevel: id => views?.seen({ kind: 'level', id }), star: id => views!.star({ kind: 'nerve', id }),
   });

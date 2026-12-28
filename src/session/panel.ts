@@ -21,7 +21,7 @@ export interface SessionUI {
   tab(): void;                             // its tab is in front now
   loaded(): void;                          // the model has arrived
 }
-const KEY = 'bodymap.session', FOUND = 6;
+const KEY = 'bodymap.session', FOUND = 6, SHARED_ID = 'shared-session';
 const ALIASES = aliasData as unknown as Aliases;
 
 function btn(cls: string, act: (b: HTMLButtonElement) => void, ...kids: Kid[]) { const b = h('button', cls, ...kids); b.type = 'button'; b.addEventListener('click', () => act(b)); return b; }
@@ -42,10 +42,10 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
   const count = () => `${ids.length} movement${ids.length === 1 ? '' : 's'}`;
 
   /* ---------------- changing the set ---------------- */
-  function change(next: string[], said: string, undoable: boolean) {
+  function change(next: string[], said: string, undoable: boolean, light = false) { // light: on the figure too, also when it was not there
     const line = drawnLine();
     before = undoable ? ids : null; ids = next; linkText = ''; save();
-    if (train.lit()?.id === SESSION_ID) { show(); if (line && train.lit()?.id === SESSION_ID) draw(line); } // the figure follows
+    if (light || train.lit()?.id === SESSION_ID) { show(); if (line && train.lit()?.id === SESSION_ID) draw(line); } // the figure follows
     keepFocus(() => { render(said); results(); });
     api.announce(`${said} ${count()} in your session.`);
   }
@@ -81,6 +81,17 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
     if (ex) train.light(ex); else if (train.lit()?.id === SESSION_ID) api.setTrain(null);
   }
 
+  /** The movements of a link, while the reader has not said what to do with them. Under a name of their own: they are not in "My session". */
+  function showOffer() { const ex = offer && asExercise(coverage(offer, data)); if (ex) train.light({ ...ex, id: SHARED_ID, name: 'Shared session' }); }
+  /** What is on the figure needs no button that shows it. */
+  function showButtons() {
+    for (const [key, id] of [['show', SESSION_ID], ['offer-show', SHARED_ID]]) {
+      const b = body.querySelector<HTMLElement>(`[data-f="${key}"]`); if (!b) continue;
+      const had = b === document.activeElement; b.hidden = train.lit()?.id === id; if (had && b.hidden) b.parentElement!.querySelector<HTMLElement>('button:not([hidden])')?.focus({ preventScroll: true }); // it stays in its row, which is in view
+    }
+  }
+  train.watch(showButtons);
+
   /** The line drawn over the session on the figure. */
   const drawnLine = () => train.lit()?.id === SESSION_ID ? api.chain()?.focus ?? null : null;
   function draw(id: LineId) {
@@ -99,19 +110,19 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
 
   /* ---------------- links ---------------- */
   function say(text: string) { render(text); api.announce([offer && 'A shared session: choose whether to add it to yours.', text].filter(Boolean).join(' ')); }
-  /** A link never overwrites the saved session by itself: it fills an empty one (with Undo), otherwise it asks. */
+  /** A link never overwrites the saved session by itself: it fills an empty one (with Undo), otherwise it asks. The figure shows its movements at once. */
   function take(raw: string) {
     const { ids: theirs, unknown } = readLink(raw, DATA.exercises);
     const left = unknown ? `${unknown} name${unknown === 1 ? '' : 's'} in the link ${unknown === 1 ? 'is' : 'are'} not in the atlas and ${unknown === 1 ? 'was' : 'were'} left out.` : '';
     offer = null; before = null;
     if (!theirs.length) say('The link names no exercise of this atlas. Your session is unchanged.');
-    else if (!ids.length) change(theirs, `Opened a shared session. ${left}`.trim(), true);
-    else if (theirs.length === ids.length && theirs.every(x => ids.includes(x))) say(`Your session already has the movements of this link. ${left}`.trim());
-    else { offer = theirs; say(left); }
+    else if (!ids.length) change(theirs, `Opened a shared session. ${left}`.trim(), true, true);
+    else if (theirs.length === ids.length && theirs.every(x => ids.includes(x))) { show(); say(`Your session already has the movements of this link. ${left}`.trim()); }
+    else { offer = theirs; showOffer(); say(left); }
   }
   function takeOffer(next: string[] | null, said: string) {
-    offer = null;
-    if (next) change(next, said, true); else keepFocus(() => say(said));
+    const lit = train.lit()?.id === SHARED_ID; offer = null;
+    if (next) change(next, said, true, lit); else { if (lit) api.setTrain(null); keepFocus(() => say(said)); }
   }
   function offerBox() {
     if (!offer) return null;
@@ -121,7 +132,8 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
       h('div', 'playrow',
         keyed(btn('frame', () => takeOffer([...new Set([...ids, ...theirs])], 'Added the shared movements.'), 'Add to mine'), 'offer-add'),
         ids.length > 0 && keyed(btn('frame', () => takeOffer(theirs, 'Replaced your session with the shared one.'), 'Replace mine'), 'offer-replace'),
-        keyed(btn('frame', () => takeOffer(null, 'Left your session as it was.'), 'Ignore the link'), 'offer-keep')));
+        keyed(btn('frame', () => takeOffer(null, 'Left your session as it was.'), 'Ignore the link'), 'offer-keep'),
+        keyed(btn('frame', () => { showOffer(); train.showStage(); }, 'Show on figure'), 'offer-show')));
   }
   /** The desktop app shows the page from an address inside itself, which opens nowhere else. */
   const shareable = () => { try { return !/^0\.0\.0\.\d$/.test(location.hostname); } catch { return true; } };
@@ -129,7 +141,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
     before = null; // an Undo beside "Link copied" would seem to belong to it
     let page = ''; try { page = location.href.split('#')[0]; } catch { /* no address: the hash alone */ }
     const link = page + linkHash(ids);
-    const late = new Promise<never>((_, no) => setTimeout(no, 1500)); // a browser that asks for permission may never answer
+    const late = new Promise<never>((_, no) => setTimeout(no, 1500)); late.catch(() => {}); // a browser that asks for permission may never answer; without a clipboard nothing waits for it
     try { await Promise.race([navigator.clipboard.writeText(link), late]); linkText = ''; keepFocus(() => say('Link copied.')); }
     catch { // refused, not answered, or no clipboard here: the text is there to copy by hand
       linkText = link; say('The link could not be copied for you. Select it below and copy it.');
@@ -184,7 +196,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
     due = ''; intro.hidden = !!ids.length; const c = coverage(ids, data), ex = asExercise(c);
     msg.replaceChildren(...(said.trim() ? [h('span', '', said)] : []), ...(before ? [keyed(btn('mvall', () => change(before!, 'Restored.', false), 'Undo'), 'undo')] : []));
     if (!ids.length) { body.replaceChildren(...[offerBox(), h('h3', '', 'Nothing added yet: start with one of these'),
-      h('div', 'sesgap sesstart', h('ul', '', ...c.missing.map(m => h('li', '', keyed(btn('', () => add(m.suggestions[0].ex), `Add ${m.suggestions[0].ex.name}`), 'gap-' + m.suggestions[0].ex.id), h('small', '', m.pattern))))), h('p', 'mvnote', '“+ My session” on the page of a movement adds it too.')].filter((k): k is NonNullable<typeof k> => !!k)); return; }
+      h('div', 'sesgap sesstart', h('ul', '', ...c.missing.map(m => h('li', '', keyed(btn('', () => add(m.suggestions[0].ex), `Add ${m.suggestions[0].ex.name}`), 'gap-' + m.suggestions[0].ex.id), h('small', '', m.pattern))))), h('p', 'mvnote', '“+ My session” on the page of a movement adds it too.')].filter((k): k is NonNullable<typeof k> => !!k)); showButtons(); return; }
     const of = (s: MuscleStatus) => [...c.muscles.values()].filter(x => x === s).length;
     const stretches = c.chosen.filter(e => e.pattern === 'Mobility').length;
     body.replaceChildren(...[
@@ -193,7 +205,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
       h('ul', 'seslist', ...c.chosen.map(ex => h('li', '',
         keyed(btn('ses-ex', () => train.open(ex), ex.name, h('small', '', ex.pattern)), 'ex-' + ex.id),
         (() => { const b = keyed(btn('ses-rm', () => remove(ex), 'Remove'), 'rm-' + ex.id); b.setAttribute('aria-label', `Remove ${ex.name}`); return b; })()))),
-      h('div', 'playrow', keyed(btn('frame', () => { show(); train.showStage(); }, 'Show on figure'), 'show'), keyed(btn('frame', () => change([], 'Cleared.', true), 'Clear all'), 'clear'), shareable() && keyed(btn('frame', () => void copyLink(), 'Copy link'), 'copy')),
+      h('div', 'playrow', keyed(btn('frame', () => { show(); train.showStage(); }, 'Show on figure'), 'show'), shareable() && keyed(btn('frame', () => void copyLink(), 'Copy link'), 'copy'), keyed(btn('frame', () => change([], 'Cleared.', true), 'Clear all'), 'clear')),
       linkBox(),
       stretches > 0 && h('p', 'mvnote', stretches === ids.length ? 'Only mobility exercises: the figure shows what they stretch.' : 'Mobility exercises stretch their muscles; on the figure and in the counts below those are not worked.'),
       h('h3', '', 'Muscles'),
@@ -209,6 +221,7 @@ export function initSession(api: AppApi, hooks: SessionHooks): SessionUI {
         : [h('p', 'mvnote', 'Squat, hinge, lunge, push, pull, core and carry are each there.')]),
       ...(c.fill.length ? [h('h3', '', c.missing.length ? 'Others that add the most muscles' : 'Would add the most muscles'), h('div', 'sesgap', h('ul', '', ...c.fill.map(s => suggestion(s, `fill-${s.ex.id}`))))] : []),
     ].filter((k): k is HTMLElement => !!k));
+    showButtons();
   }
 
   function openPanel() {

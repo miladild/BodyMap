@@ -84,7 +84,7 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .key{font-size:17px}
   :is(.nav-map,.keyrare,.keymore){order:0}
   .krow:has(#nav-here)>.ctl-label{align-self:baseline}
-  .krow{grid-template-columns:86px minmax(0,1fr)}
+  .krow{grid-template-columns:calc(86px*var(--ts)) minmax(0,1fr)}
   body:has(.card.on :is(.go.lit:not(.nerve),.run)) .legend{display:block} /* not for the chosen part alone: its name says it */
   .viewport:has(.trainbar:not([hidden])) .legend{display:none} /* a movement or a nerve has its own there */
 }

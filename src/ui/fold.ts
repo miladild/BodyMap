@@ -1,4 +1,4 @@
-// The sections of a long list that open and close under their headings: the muscles by region, the nerves by part of the body.
+// The sections of a long list that open and close under their headings: the muscles by region, the nerves by part of the body, the movements by kind.
 // Closed at first, so that every section can be seen at once. What the reader opens stays open, also on the next visit.
 import { h } from '../dom';
 import { scroller } from './places';
@@ -7,7 +7,7 @@ export interface Fold { name: string; note: string; body: HTMLElement }
 export interface Folds {
   /** The sections anew. found: they hold what a search found, so all are open and what is closed is not kept. what: for the button that opens them all, such as "regions". */
   draw(list: Fold[], found?: boolean, what?: string): HTMLElement[];
-  reveal(name: string | null): void;       // open for now, because something in it is in front: the one revealed before closes again
+  reveal(name: string | null): void;       // open for now, because something in it is in front: the one revealed before closes again. Nothing moves when it is open already
   note(name: string, text: string): void;  // the words beside the heading
 }
 let made = 0; // for the ids
@@ -47,7 +47,7 @@ export function createFolds(store: string): Folds {
       sync();
       return [...(all ? [all] : []), ...parts.map(p => h('div', 'fold', h('h3', 'mreg', p.button), p.body))];
     },
-    reveal(name) { if (name === revealed) return; revealed = name; sync(); },
+    reveal(name) { if (name === revealed || name && kept.has(name)) return; revealed = name; sync(); },
     note(name, text) { const p = parts.find(x => x.name === name); if (p && p.says.textContent !== text) p.says.textContent = text; },
   };
 }

@@ -75,6 +75,10 @@ export function createViewControls(hooks: ViewHooks): ViewControls {
 
   /* ---- how it is seen ---- */
   all('[data-cam]').forEach(b => b.addEventListener('click', () => hooks.side(b.dataset.cam as CamName)));
+  // The row of views scrolls where large text leaves no room for all five: it fades out where it goes on, and the pressed one is brought into view
+  const row = $('.camrow'), ends = () => { row.classList.toggle('before', row.scrollLeft > 4); row.classList.toggle('after', row.scrollLeft + row.clientWidth < row.scrollWidth - 4); };
+  row.addEventListener('scroll', ends, { passive: true }); const ro = new ResizeObserver(() => { seen(); ends(); }); [row, ...row.querySelectorAll('button')].forEach(e => ro.observe(e)); let now: CamName | null | undefined; // the words too: they change their width when the font arrives
+  function seen() { const b = row.querySelector<HTMLElement>('[aria-pressed=true]'); if (b && row.scrollWidth > row.clientWidth + 1) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: reduceMotion ? 'auto' : 'smooth' }); }
   const spin = $<HTMLButtonElement>('#spin'), smooth = $<HTMLButtonElement>('#smooth');
   function motion() { press(smooth, !reduceMotion); press(spin, S.spin); smooth.disabled = !hooks.hasViewer; spin.disabled = reduceMotion || !hooks.hasViewer; }
   smooth.addEventListener('click', () => { hooks.smooth(reduceMotion); motion(); });
@@ -88,7 +92,7 @@ export function createViewControls(hooks: ViewHooks): ViewControls {
     },
     mapped(on) { press(map, on); },
     nerved(on) { nerve.checked = on; },
-    side(c) { all('[data-cam]').forEach(b => press(b, b.dataset.cam === c)); },
+    side(c) { if (c === now) return; now = c; all('[data-cam]').forEach(b => press(b, b.dataset.cam === c)); seen(); },
     shut,
   };
 }

@@ -40,7 +40,7 @@ label[for=ses-find]{margin-top:12px}
 .sesstart button{min-height:42px;text-align:left}
 .sesstart small{flex:none}
 .sesstart+.mvnote{margin-top:12px}
-.sesoffer{margin:12px 0;padding:12px 0 2px;border:solid var(--line);border-width:1px 0}
+.sesoffer{margin:0 0 12px;padding-bottom:2px;border-bottom:1px solid var(--line)} /* the field above it has its own rule */
 .seslink{display:block;margin:10px 0;font-weight:700;color:var(--bright)}
 .seslink input{font-weight:400}
 @media (pointer:coarse),(max-width:699.98px){ #ses-found button,.seslist button,.sesline,.sesgap button,#ses-msg button{min-height:44px} .seslist .ses-rm{min-width:60px;text-align:right} }

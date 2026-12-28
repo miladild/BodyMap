@@ -1,13 +1,19 @@
 // A search field with a list of suggestions under it (ARIA combobox), in groups with a heading when there are several kinds.
 import { h } from '../dom';
 
-export interface Option { text: string; sub: string; stay?: boolean; run(): void } // stay: the list is drawn again instead of closed (a "Show all")
+export interface Option { text: string; sub: string; marks?: [from: number, to: number][]; stay?: boolean; run(): void } // marks: the typed letters in the text. stay: the list is drawn again instead of closed (a "Show all")
 export interface Group { label: string; options: Option[] }     // label '' : no heading
 export interface Suggestions { groups: Group[]; note: string }
 export interface Combo {
   shut(): void;
   refresh(): void; // new suggestions while the list is open
   rest(): void;    // closes the list and puts the focus in the field, without opening it again
+}
+
+function marked({ text, marks = [] }: Option): Node[] {
+  let at = 0; const out: Node[] = [], plain = (to: number) => { if (to > at) out.push(document.createTextNode(text.slice(at, to))); };
+  for (const [from, to] of marks) { plain(from); out.push(h('mark', '', text.slice(from, to))); at = to; }
+  plain(text.length); return out;
 }
 
 /** submit: Enter without a marked suggestion. leave: Escape when the list is closed and the field empty.
@@ -24,7 +30,7 @@ export function combo(input: HTMLInputElement, listEl: HTMLElement, id: string, 
     active = -1; input.removeAttribute('aria-activedescendant');
     let i = 0;
     const row = (o: Option) => {
-      const b = h('div', 'msopt', h('span', '', o.text), h('small', '', o.sub)); if (o.stay) b.classList.add('more'); b.id = id + i++; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', 'false');
+      const b = h('div', 'msopt', h('span', '', ...marked(o)), h('small', '', o.sub)); if (o.stay) b.classList.add('more'); b.id = id + i++; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', 'false');
       b.addEventListener('click', () => pick(o)); return b;
     };
     const hint = h('div', 'msnote', note); hint.setAttribute('aria-hidden', 'true'); // not an option, and it is announced

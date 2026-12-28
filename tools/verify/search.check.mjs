@@ -12,7 +12,7 @@ export async function run() {
   const { LINES } = JSON.parse(read('src/content.json')), ALL = LINES.map((l) => l.id);
 
   /* ---- names on the connection map ---- */
-  const { placeNames, fit } = await bundle(`export { placeNames } from './render/line-map'; export { fit } from './search/find';`);
+  const { placeNames, fit, marks } = await bundle(`export { placeNames } from './render/line-map'; export { fit, marks } from './search/find';`);
   await step('names beside the figure', () => {
     const chips = Array.from({ length: 11 }, (_, i) => ({ w: 150, h: 22, at: -1, side: 1, dots: Array.from({ length: 8 }, (_, k) => ({ x: 500 + 90 * Math.cos(k + i), y: 100 + 60 * k + 5 * i, facing: Math.sin(k * 2 + i), off: false })) }));
     const covers = [[620, 100, 800, 300]], at = placeNames(chips, 1000, 700, covers), boxes = at.map((p, i) => p && [p.x - 75, p.y - 11, p.x + 75, p.y + 11, i]).filter(Boolean);
@@ -21,7 +21,11 @@ export async function run() {
     chips.forEach((c, i) => { if (at[i]) need(c.dots[c.at].facing > 0, 'a name points at a station on the far side'); }); const was = chips.map((c) => c.at); placeNames(chips, 1000, 700, covers); eq('they keep their station', chips.map((c) => c.at), was);
     eq('nothing in view', placeNames([{ w: 9, h: 9, at: 0, side: 1, dots: [{ x: -5, y: 0, facing: 1, off: true }] }], 100, 100, []), [null]);
   });
-  eq('how well a name fits', [fit('sciatic', 'Sciatic nerve').rank, fit('facia', 'Fascia').close, fit('xyz', 'Soleus').rank, fit('soleas', 'Soleus').close, fit('scapulas', 'Scapula').close], [100, false, 0, true, false]);
+  eq('how well a name fits', [fit('sciatic', 'Sciatic nerve').rank, fit('facia', 'Fascia').close, fit('xyz', 'Soleus').rank, fit('soleas', 'Soleus').close, fit('scapulas', 'Scapula').close, fit('soleos', 'Soleus').close], [100, false, 0, true, false, true]);
+
+  const marked = (text, name, weak) => { let out = '', at = 0; for (const [a, b] of marks(text, name, weak)) { out += `${name.slice(at, a)}[${name.slice(a, b)}]`; at = b; } return out + name.slice(at); };
+  for (const [text, name, want, weak] of [['press', 'Bench press', 'Bench [press]'], ['pullup', 'Pull-up', '[Pull-up]'], ['dead lift', 'Barbell deadlift', 'Barbell [deadlift]'], ['legs', 'Leg squat', '[Leg] squat'], ['leg s', 'Leg squat', '[Leg s]quat'], ['press leg', 'Leg press', '[Leg] [press]'], ['lats', 'Latissimus dorsi', 'Latissimus dorsi'], ['the soleus', 'Soleus', '[Soleus]'],
+    ['farmers', "Farmer's walk", "[Farmer's] walk"], ['c5 c6', 'Root levels C5 and C6', 'Root levels [C5] and [C6]'], ['peroneal', 'Common fibular nerve', 'Common fibular nerve'], ['press', 'Depressor', 'Depressor'], ['press', 'Depressor', 'De[press]or', true], ['nerves', 'Ulnar nerve', 'Ulnar [nerve]'], ['ulnar nerve', 'Deep branch of the radial nerve', 'Deep branch of the radial nerve'], ['s', 'Soleus', 'Soleus']]) eq(`"${text}" marked in ${name}`, marked(text, name, weak), want);
 
   /* ---- in the app ---- */
   let ui, release; const address = { pathname: '/', search: '', hash: '' }; const held = new Promise((r) => { release = r; });
@@ -71,6 +75,7 @@ export async function run() {
   await step('a bone', () => { enter('collarbone'); eq('bone', card(), 'Clavicle'); click('#card .x'); });
   await step('kinds side by side', () => {
     search('deltoid'); eq('one group per kind', labels(), ['Muscles', 'Stations of the lines', 'Movements', 'Nerves']); eq('groups are named', all('[role=group]', list).map((g) => $('#' + g.getAttribute('aria-labelledby')).textContent), labels());
+    eq('the typed letters are marked', all('mark', options()[0]).map((x) => x.textContent), ['Deltoid']); search('deltiod'); eq('not after a slip', [options().length > 0, all('mark', list).length], [true, 0]); search('deltoid');
     const n = options().length, more = options().findIndex((o) => o.textContent.startsWith('Show all')); need(more > 0 && n < 16, `${n} options, "Show all" at ${more}`); eq('ids in order', options().map((o) => o.id), options().map((_, i) => 'mv-opt-' + i));
     for (let i = 0; i <= more; i++) key('ArrowDown', q); key('Enter', q); need(options().length > n && !list.hidden, '"Show all" by keyboard does not unfold the kind'); eq('the mark stays', q.getAttribute('aria-activedescendant'), 'mv-opt-' + more);
     key('Escape', q); key('Escape', q); eq('Escape', [list.hidden, q.value], [true, '']);

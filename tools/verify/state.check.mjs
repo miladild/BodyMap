@@ -117,7 +117,7 @@ export async function run() {
     click('#mlist .fold button'); click('#mlist .mname'); click('#layers-btn'); $('#ly-fas').focus(); key('Escape'); eq('the open menu closes before the card', [$('#lpop').classList.contains('on'), $('#card').classList.contains('on'), active().id], [false, true, 'layers-btn']); key('Escape'); app.app.setPeel(0);
   });
   await step('training', async () => {
-    click('#t-train'); click('#tr-list [data-ex]'); const b = $('#mv-body .mvrole button'); click(b); $('#card .x').focus(); key('Escape'); eq('closing the card goes back to the muscle of the exercise', active() === b, true);
+    click('#t-train'); click('#tr-list .mreg button'); click('#tr-list [data-ex]'); const b = $('#mv-body .mvrole button'); click(b); $('#card .x').focus(); key('Escape'); eq('closing the card goes back to the muscle of the exercise', active() === b, true);
     $('.trainbar .x').focus(); key('Escape'); eq('focus when the bar goes away', [S.train, active() === figure], [null, true]);
     click('#mv-body .mvall'); click('#mv-body .mvline'); eq('from an exercise to its line: focus', active() === $('#detail h2'), true); click('#t-lines'); app.app.setPeel(0); await settle();
   });

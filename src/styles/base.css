@@ -19,8 +19,9 @@ button:disabled,button[aria-disabled=true]{cursor:not-allowed;color:var(--line)}
 :is(h2,h3)[tabindex="-1"]:focus-visible{outline:none;text-decoration:underline 2px;text-underline-offset:7px}
 :is(h2,h3)[tabindex="-1"]:focus:not(:focus-visible),#facts:focus{outline:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:fixed;left:8px;top:-60px;z-index:60;padding:10px 14px;background:var(--bright);color:var(--ground)}
-.skip:focus{top:8px}
+.skip{position:fixed;left:8px;top:0;transform:translateY(-101%);z-index:60;padding:10px 14px;background:var(--bright);color:var(--ground)}
+.skip:focus{top:8px;transform:none}
+.probe{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;font-size:100px;line-height:1}.probe::before{content:"x"} /* as high as the system draws 100 px of text (ui/layout.ts) */
 kbd{font:inherit;font-weight:700;color:var(--bright)}
 small{font-size:15px}
 
@@ -39,7 +40,8 @@ input[type=search],select,.sescopy{width:100%;min-height:44px;border:0;border-bo
 @media (hover:hover){ input[type=search]:hover,select:hover{border-bottom-color:var(--bright)} }
 select{background:var(--ground)}
 input::placeholder{color:var(--quiet);opacity:1}
-input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--bright)}
+input[type=search]:placeholder-shown{text-overflow:ellipsis}
+input[type=checkbox]{width:calc(18px*var(--ts));height:calc(18px*var(--ts));flex:none;margin:0;accent-color:var(--bright)}
 .flabel,.search label{display:block;font-weight:700;color:var(--bright)}
 
 .none,.hint,.mnote,.mvnote,.trefs,.tm{color:var(--quiet);font-size:16px}

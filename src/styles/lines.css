@@ -20,7 +20,7 @@
 .lrow .ab{margin-right:6px}
 .lrow .add{display:grid;place-items:center}
 @media (hover:hover){ .lrow .add:hover{background:var(--lift)} }
-.lrow .bx{width:18px;height:18px;border:1px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1;color:transparent}
+.lrow .bx{width:calc(10px + 8px*var(--ts));height:calc(10px + 8px*var(--ts));border:1px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1;color:transparent}
 @media (hover:hover){ .lrow .add:hover .bx{border-color:var(--bright)} }
 .lrow .add[aria-pressed=true] .bx{background:var(--lc);border-color:var(--lc);color:var(--ground)}
 .dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:8px}
@@ -39,5 +39,7 @@
 .multi{margin-top:14px;color:var(--quiet);font-size:16px}
 .results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tline b{margin-right:8px;color:var(--lc)}
+/* a page of its own under the figure: as wide as the field and the other places, so a rule leads from a name to its box */
+@media (min-width:540px) and (max-width:1079.98px){ .lines,.steps{max-width:none} .lrow{border-bottom:1px solid var(--hair)} .lrow .add{justify-items:end} }
 .ltrain{border-top:1px solid var(--hair);margin-top:16px;padding-top:14px}
 @media (pointer:coarse),(max-width:699.98px){ .lrow{grid-template-columns:minmax(0,1fr) 46px} .lrow .pick{min-height:50px} .steps button{min-height:46px} }

@@ -130,7 +130,7 @@ export async function run() {
     enter('xyzzy'); const b = nav('All movements'); need(b, 'no way to the list when nothing matches'); b.focus(); click(b); eq('from there to the list, the focus too', [...list(), document.activeElement.closest('[hidden]')], [false, false, null]);
   });
   step('from the list and back', () => {
-    click('#t-train'); if (!$('#tab-move').hidden) click('#t-train'); click('#tr-list [data-ex="bench-press"]'); eq('one page, from the list too', [$('#tab-move').hidden, title(), S.train?.chain?.focus, document.activeElement === $('#mv-body h2')], [false, 'Bench press', 'SFAL', true]);
+    click('#t-train'); if (!$('#tab-move').hidden) click('#t-train'); if ($('#tr-list .mvall').textContent.startsWith('Open')) click('#tr-list .mvall'); click('#tr-list [data-ex="bench-press"]'); eq('one page, from the list too', [$('#tab-move').hidden, title(), S.train?.chain?.focus, document.activeElement === $('#mv-body h2')], [false, 'Bench press', 'SFAL', true]);
     click('#t-train'); click('#tr-list [data-ex="back-squat"]'); click(all('#mv-body .mvlines button')[1]); const line = S.train.chain.focus; need(line !== 'SFL', 'no other line chosen'); click(all('#mv-body .tnav button')[0]); click('#tr-list [data-ex="back-squat"]'); eq('opened again it is as it was left', S.train?.chain?.focus, line);
   });
   let drawn = 0;

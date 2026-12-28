@@ -16,7 +16,8 @@
 .msnote{padding:10px 14px;color:var(--text)}
 /* a hit: its name, and at the right what it is */
 .msopt{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding:4px 14px;color:var(--bright);line-height:1.25;scroll-margin-top:36px}
-.msopt span{min-width:0;font-weight:500;overflow-wrap:break-word}
+.msopt span{min-width:0;font-weight:400;overflow-wrap:break-word}
+.msopt mark{background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px} /* the typed letters */
 .msopt small{flex:0 1 46%;color:var(--quiet);text-align:right}
 .msopt.on{background:var(--lift)}
 @media (hover:hover){ .msopt:hover{background:var(--lift)} }

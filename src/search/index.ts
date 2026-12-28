@@ -1,9 +1,10 @@
 // The search box in the page header: one search for everything in the atlas. What is found opens in its own view, on the figure.
 // With nothing typed it lists the favourites and what was opened before.
 import { combo, type Group, type Option, type Suggestions } from './combo';
-import { findAll, isFascia, type FoundGroup, type Found, type Target } from './find';
+import { findAll, isFascia, marks, type FoundGroup, type Found, type Target } from './find';
 import { noLevel, searchNerves } from '../nerve/model';
 import { h } from '../dom';
+import { isNetwork } from '../history/model';
 import type { Mine } from '../history';
 import type { MoveUI } from '../movement/panel';
 import type { AppApi } from '../app-api';
@@ -42,7 +43,7 @@ export function initSearch(api: AppApi, hooks: SearchHooks): SearchUI {
     const t = f.target;
     chosen(() => { if (t.kind === 'movement') { movement.choose(t.id, q); return; } input.value = t.kind === 'level' ? q : f.text; hooks.open(t); });
   }
-  const option = (f: Found, q: string): Option => ({ text: f.text, sub: f.sub, run: () => open(f, q) });
+  const option = (f: Found, q: string): Option => ({ text: f.text, sub: f.sub, marks: f.close ? [] : marks(q, f.text, f.weak), run: () => open(f, q) });
   function grouped(found: FoundGroup[], q: string): Group[] {
     if (wholeFor !== q) whole = '';
     const long = (i: number) => !i || i === 1 && found[0].list.length < 3; // "C6": the level itself, then its nerves
@@ -58,7 +59,7 @@ export function initSearch(api: AppApi, hooks: SearchHooks): SearchUI {
   function kept(): Suggestions {
     const favs: Option[] = [], before: Option[] = [], there = new Set<string>();
     for (const { view, text, sub, run } of api.views?.mine() ?? []) {
-      const row = view.kind === 'muscle' ? api.rows().get(view.id) : null, kind = row && isFascia(row) ? 'fascia' : KIND[view.kind] ?? '', key = `${kind} ${text}`;
+      const row = view.kind === 'muscle' ? api.rows().get(view.id) : null, kind = row && isFascia(row) ? 'fascia' : isNetwork(view) ? 'all nerves' : KIND[view.kind] ?? '', key = `${kind} ${text}`;
       if (there.has(key)) continue; there.add(key); // a movement and its entry in the Movements list are two views of one thing
       (sub === 'recent' ? before : favs).push({ text, sub: kind, run: () => chosen(run) });
     }

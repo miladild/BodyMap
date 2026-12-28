@@ -28,12 +28,12 @@ export interface NerveHooks {
   selectTab(id: string): void;
   showStage(): void;                                // on small screens: scroll up to the figure
   openMovement(ex: Exercise): void;
-  seen(id: string): void;                           // a nerve is being looked at: for Back, Forward and the URL
+  seen(id: string): void;                           // a nerve is being looked at, or with the id of ALL_NERVES the whole network: for Back, Forward and the URL
   seenLevel?(levels: string): void;                 // the same for root levels, such as "C5-C6"
   star?(id: string): HTMLElement;                   // its favourite button
 }
 export interface NerveUI {
-  open(id: string): void;                           // the page of a nerve, also on the figure
+  open(id: string): void;                           // the page of a nerve, also on the figure; the id of ALL_NERVES: the list with the whole network
   level(q: string): void;                           // the nerves and muscles of root levels, such as "C6" or "C5 C6", also on the figure
   tab(): void;                                      // the tab is in front now
   list(focus?: boolean): void;                      // the list instead of the page of one nerve, what is on the figure stays; focus: the row of that nerve gets it
@@ -44,7 +44,7 @@ export interface NerveUI {
   lineSection(line: Line): HTMLElement[];           // the nerves of the muscles on a fascial line
   atWork(ex: Exercise, before: () => void): HTMLElement[]; // the nerves of an exercise's muscles; before: puts the exercise on the figure
 }
-export const ALL_NERVES: NerveView = { key: 'all', title: 'All nerves', ids: null, muscles: [], over: true };
+export const ALL_NERVES: NerveView = { key: 'all', title: 'Whole nerve network', ids: null, muscles: [], over: true };
 export const SCHEMATIC = 'Schematic course: the model has no nerves. This one is placed by landmarks on its bones and muscles, drawn thicker than it is, and the real path varies from person to person.';
 /** What the marks on the figure mean, each with a sample drawn like it. */
 const KEY = { all: [['trunk', 'Thick: trunks and nerves'], ['branch', 'Thin: branches to the muscles'], ['enters', 'Violet dot: where a branch enters its muscle']], one: [['trunk', 'The nerve and its branches'], ['way', 'Its way to the spinal cord, in dashes'], ['muscle', 'The muscles it supplies'], ['enters', 'Where a branch enters its muscle']] };
@@ -78,10 +78,10 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   const viewOf = (id: string): NerveView => ({ key: 'nerve ' + id, title: nameOf(id), ids: withBranches(id), muscles: musclesOf(id), over: false });
   const press = (b: HTMLElement) => b.setAttribute('aria-pressed', String(figure.shown()?.key === b.dataset.nv));
   /** A button that draws nerves over what is on the figure, and takes them away again. */
-  function drawButton(cls: string, label: string, view: NerveView, before?: () => void) {
+  function drawButton(cls: string, label: string, view: NerveView, before?: () => void, after?: () => void) {
     const b = btn(cls, () => {
       if (figure.shown()?.key === view.key) { figure.show(null); api.announce('Nerves taken off the figure'); return; }
-      before?.(); figure.show(view); hooks.showStage(); api.announce(`${view.title} drawn on the figure, as schematic courses`);
+      before?.(); figure.show(view); after?.(); hooks.showStage(); api.announce(`${view.title} drawn on the figure, as schematic courses`);
     }, label);
     b.dataset.nv = view.key; press(b); return b;
   }
@@ -126,7 +126,7 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   input.type = 'search'; input.id = 'nv-find'; input.placeholder = 'Radial, C6, hamstrings'; input.autocomplete = 'off';
   const FIND = 'Find by nerve, root level or muscle', findLabel = h('label', 'flabel', FIND); findLabel.htmlFor = input.id; input.setAttribute('aria-label', FIND);
   const marks = key(KEY.all); marks.hidden = true; // while the whole network is drawn
-  const browse = h('div', '', h('div', 'ph', title, h('div', 'mini', drawButton('', 'Show the whole network', ALL_NERVES, hooks.alone))), marks,
+  const browse = h('div', '', h('div', 'ph', title, h('div', 'mini', drawButton('', 'Show the whole network', ALL_NERVES, hooks.alone, () => hooks.seen(ALL_NERVES.key)))), marks,
     h('p', 'mvnote', 'Which nerve supplies which muscle. The courses on the figure are schematic: the model has no nerves.'),
     findLabel, input, results);
   const page = h('div', 'nvpage'); page.hidden = true;
@@ -233,8 +233,13 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
       ...sources(id),
     ].filter((k): k is HTMLElement => !!k));
   }
+  /** The whole network on the figure, the list of all nerves beside it. */
+  function network() {
+    toList(); hooks.selectTab('nerves'); hooks.alone?.(); figure.show(ALL_NERVES); hooks.seen(ALL_NERVES.key); panel.scrollTop = 0; showFacts(); title.focus({ preventScroll: true });
+    api.announce(`${ALL_NERVES.title}${api.parts().length ? ' on the figure, as schematic courses' : ''}`);
+  }
   function open(id: string) {
-    if (!nerveOf(id)) return;
+    if (id === ALL_NERVES.key) { network(); return; } if (!nerveOf(id)) return;
     if (!browse.hidden && !hooks.body.closest('[hidden]')) listTop = scroller().scrollTop;
     folds.reveal(groups().find(([, ids]) => ids.includes(id))![0]); // back at the list, its row is there
     shown = id; renderPage(id); browse.hidden = true; page.hidden = false; hooks.selectTab('nerves'); figure.show(viewOf(id)); panel.scrollTop = 0;

@@ -10,6 +10,7 @@ import { isTight, mode, type Covers, type Rect } from './layout';
 export type Hit = { station: number } | { line: LineId } | { part: Part } | { nerve: string };
 export interface NameSpec {
   mark: string; text: string; color: string; // mark: number, letter or short name, readable without the text; '' = the text is always written. color: of the mark and the line, a token of src/styles/tokens.css or a colour of content.json
+  full?: readonly string[];                   // for the corner of a phone: the whole name, then a shorter one for when that is too long
   note?: string;                              // a few words under the name; not on a phone
   dots: readonly Dot[];                       // where it may point; more than one: the one that is seen best
   faint?: boolean;                            // a station the movement only passes through: named while it is gone to
@@ -48,6 +49,7 @@ const BESIDE: Record<ReturnType<typeof mode>, PlaceOptions> = { // on both sides
 const COLUMN: Record<ReturnType<typeof mode>, PlaceOptions> = { wide: { first: 1, gap: 34 }, mid: {}, phone: { gap: 14 } }; // the stations of a line
 const MAP: Record<ReturnType<typeof mode>, PlaceOptions> = { wide: { gap: 24 }, mid: { gap: 34 }, phone: { gap: 20 } }; // the lines, on the side of the figure they are seen on
 const STAY = 24; // px that another station must be nearer before the name changes
+const CORNER = 0.22; // of the height of the picture: more a name may not take in its corner. Three lines on a phone
 const LOOK = 320; // ms between two looks while the view moves
 const room = () => isTight() ? 'phone' : mode();
 const AWAY: Seen = { x: 0, y: 0, facing: -1, off: true };
@@ -157,8 +159,9 @@ export function createNames(hooks: NamesHooks): Names {
   /** Its name in a corner of the picture: beside the number it would push the others onto the figure. Returns what it covers. */
   function nameNear(L: Label | null): Rect | null {
     const key = L ? L.spec.mark + L.spec.text : ''; if (key === nearKey) return nearBox; nearKey = key; nearBox = null; if (!L) { corner.remove(); return null; } layer.append(corner);
-    corner.style.setProperty('--lc', L.spec.color); corner.innerHTML = `<span class="k">${L.spec.mark}</span><span class="n">${L.spec.text}</span>`; nearHit = L.spec.hit;
-    const b = corner.getBoundingClientRect(), c = canvas.getBoundingClientRect(); return nearBox = [b.left - c.left - 4, b.top - c.top - 4, b.right - c.left + 4, b.bottom - c.top + 4];
+    corner.style.setProperty('--lc', L.spec.color); nearHit = L.spec.hit; const c = canvas.getBoundingClientRect(); let b!: DOMRect;
+    for (const n of L.spec.full ?? [L.spec.text]) { corner.innerHTML = `<span class="k">${L.spec.mark}</span><span class="n">${n}</span>`; b = corner.getBoundingClientRect(); if (b.height <= CORNER * c.height) break; }
+    return nearBox = [b.left - c.left - 4, b.top - c.top - 4, b.right - c.left + 4, b.bottom - c.top + 4];
   }
 
   function inColumns(some: Label[], W: number, H: number, rects: Rect[], o?: PlaceOptions, hold = false) { // hold: every name stays at its place or goes

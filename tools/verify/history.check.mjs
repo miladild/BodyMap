@@ -25,6 +25,7 @@ export async function run() {
   t.push(c); eq('a new view drops what was ahead', [t.canForward, t.back()], [false, a]);
   t.push(b); t.closed(); eq('closing a card goes back under it', [t.here, t.forward()], [a, b]);
   for (const v of views) t.push(v); let n = 0; while (t.back()) n++; eq('the list is capped', n, 3);
+  eq('the whole nerve network', [M.toHash(M.NETWORK), M.fromHash('#nerve=all'), M.starrable(M.NETWORK), M.starrable({ kind: 'nerve', id: 'radial' })], ['#nerve=all', M.NETWORK, false, true]);
   const k = M.readKept('{"recent":[{"kind":"movement","id":"squat"},{"kind":"x","id":"y"},null,{"kind":"muscle"}],"favs":7}');
   eq('broken storage', [k, M.readKept('{').recent], [{ recent: [{ kind: 'movement', id: 'squat' }], favs: [] }, []]);
   M.visit(k, a); M.visit(k, { kind: 'movement', id: 'squat' }); eq('recent, newest first, once each', k.recent.map((v) => v.id), ['squat', 'bench-press']);
@@ -84,11 +85,22 @@ export async function run() {
     back(); await settle(3000); eq(`${what}: Back`, [open(), list(), panel.scrollTop, address.hash, look()], [tabId, true, 300, from, whole]);
     fwd(); await settle(3000); eq(`${what}: Forward`, [page(), address.hash], [true, at]); alt('ArrowLeft'); await settle(3000); eq(`${what}: Back with a key`, [open(), list(), panel.scrollTop, document.activeElement.closest('[hidden]')], [tabId, true, 300, null]);
   };
-  for (const [tab, list] of [['#t-mus', '#mlist'], ['#t-nerves', '#nv-body']]) { click(tab); click(`${list} .mvall`); } // their sections stand open
+  for (const [tab, list] of [['#t-mus', '#mlist'], ['#t-nerves', '#nv-body'], ['#t-train', '#tr-list']]) { click(tab); if ($(`${list} .mvall`).closest('[hidden]')) click(tab); click(`${list} .mvall`); } // their sections stand open
   await walk('muscles', '#t-mus', () => !$('#tab-mus').hidden, () => $('#mlist .mname'), () => !!card(), 'tab-mus');
   await walk('nerves', '#t-nerves', () => !$('#nv-find').closest('[hidden]'), () => $('#nv-body [data-nerve="radial"]'), () => !$('.nvpage').hidden, 'tab-nerves');
   await walk('movements', '#t-train', () => !$('#tr-browse').closest('[hidden]'), () => $('#tr-list [data-ex="leg-press"]'), () => !$('#tab-move').hidden && !!S.train, 'tab-train');
   await walk('lines', '#t-lines', () => $('#tab-lines').dataset.view === 'list', () => $('#lines [data-id="SBL"] .pick'), () => $('#tab-lines').dataset.view === 'page', 'tab-lines');
+  // the whole nerve network is a view: an address, one step in Back and Forward, and gone once it is taken off
+  const all3 = () => [S.nerve?.key ?? null, address.hash], net = () => $('#nv-body [data-nv=all]'), tick = (on) => { const t = $('#ly-nerve'); t.checked = on; t.dispatchEvent(ui.fakeEvent('change')); };
+  click('#home'); await settle(3000); go('#nerve=radial'); await settle(3000); click('#nv-body .tnav button'); click(net()); await settle(3000); eq('network', all3(), ['all', '#nerve=all']);
+  back(); await settle(3000); eq('Back to the list it was pressed on, over the nerve before it', [...all3(), $('.nvpage').hidden], ['nerve radial', '#nerve=radial', true]); back(); await settle(3000); eq('and to that nerve', [...all3(), $('.nvpage').hidden], ['nerve radial', '#nerve=radial', false]); fwd(); await settle(3000); fwd(); await settle(3000); eq('Forward to the network', [...all3(), $('.nvpage').hidden, $('#ly-nerve').checked], ['all', '#nerve=all', true, true]);
+  click('#t-lines'); click('#lines [data-id="SBL"] .pick'); eq('a line has its own address', [address.hash, S.primary], ['#line=SBL', 'SBL']); back(); await settle(3000); eq('back at the lines, over the network', [...all3(), open(), S.sel.length], ['all', '#nerve=all', 'tab-lines', 0]); back(); eq('and at the network', [...all3(), open()], ['all', '#nerve=all', 'tab-nerves']);
+  click(net()); eq('switched off', [...all3(), S.sel.length], [null, '', 11]); back(); await settle(3000); eq('and Back to it', all3(), ['all', '#nerve=all']);
+  click('#t-mus'); click($('#mlist .mname')); await settle(3000); tick(false); eq('taken off under a card', [S.nerve, !!card()], [null, true]); click('#card .x'); eq('it is not claimed after that', all3(), [null, '']);
+  click('#home'); await settle(3000); click('#t-lines'); tick(true); eq('ticked in the key', [...all3(), open()], ['all', '#nerve=all', 'tab-lines']); tick(false); eq('and unticked', [...all3(), S.sel.length], [null, '', 11]);
+  click('#lines [data-id="LL"] .pick'); tick(true); eq('over a line it is a layer', [...all3(), S.sel], ['all', '#line=LL', ['LL']]); back(); await settle(3000); eq('which was not there before', [...all3(), S.sel.length], [null, '', 11]); fwd(); await settle(3000); eq('but was here', [...all3(), S.sel], ['all', '#line=LL', ['LL']]);
+  go('#nerve=ulnar'); await settle(3000); tick(true); eq('ticked on the page of a nerve', [...all3(), $('.nvpage').hidden, S.sel.length], ['all', '#nerve=all', true, 0]); document.body.dispatchEvent(ui.fakeEvent('keydown', { key: 'Escape' })); eq('Escape', all3(), [null, '']);
+  q.focus(); type('#mv-q', ''); need(under('Opened before').some((o) => o.startsWith('Whole nerve network')), `the network is not among what was opened before: ${under('Opened before')}`); q.blur();
   // from a muscle to the page it was pressed on: the focus, and the page as it was left, also when it was drawn anew meanwhile
   go('#exercise=bench-press'); eq('an old link', [title(), address.hash], ['Bench press', '#movement=bench-press']); click($('#mv-body .mvall')); const chip = () => all('#mv-body .mvtouch button').find((b) => b.dataset.k === 'triceps'), was2 = chip(); panel.scrollTop = 222; click(was2); await settle(3000);
   alt('ArrowLeft'); await settle(3000); eq('Back with a key: the button that was pressed', [document.activeElement === was2, was2.isConnected, panel.scrollTop, title()], [true, true, 222, 'Bench press']);

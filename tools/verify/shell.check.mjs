@@ -10,12 +10,13 @@ export async function run() {
   const bad = [], eq = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(`${what}: ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); }, has = (what, ok) => { if (!ok) bad.push(what); };
   const css = styles().replace(/\/\*[\s\S]*?\*\//g, ''), html = read('src/index.html');
 
-  /* ---- the bar at the bottom of a phone has one height, and everything that keeps clear of it uses that ---- */
-  const heights = [...css.matchAll(/--places:(\d+)px/g)].map((m) => +m[1]);
-  eq('heights of the bar: none, a phone upright, on its side, very low', heights, [0, 58, 46, 46]);
+  /* ---- the bar at the bottom of a phone is as high as its rows, and everything that keeps clear of it uses that ---- */
+  const heights = [...css.matchAll(/--row:(\d+)px/g)].map((m) => +m[1]);
+  eq('a row of the bar: a phone upright, the same with two rows for large text, on its side, very low', heights, [57, 46, 45, 45]);
+  eq('heights of the bar', [...css.matchAll(/--places:([^;}]+)/g)].map((m) => m[1]), ['0px', 'calc(var(--rows)*var(--row) + 1px)']);
   has('what gets the focus may stop behind the bar: html needs scroll-padding with --places', /html\{scroll-padding:[^;}]*var\(--top\)[^;}]*var\(--fig\)[^;}]*var\(--places\)[^;}]*\}/.test(css));
   has('the end of the page is not clear of the bar', /body\{[^}]*padding-bottom:var\(--places\)/.test(css));
-  has('the bar is not as high as --places says', /\.tabs button\{min-height:calc\(var\(--places\) - 1px\)/.test(css) && !/\.tabs button\{min-height:(?!44px;color)\d+px/.test(css.slice(css.indexOf('--places:58px'))));
+  has('the bar is not as high as --places says', /\.tabs button\{min-height:var\(--row\)/.test(css) && !/\.tabs button\{min-height:(?!44px;color)\d+px/.test(css.slice(css.indexOf('--row:57px'))));
   eq('ways to end the open key other than at the bar', [...css.matchAll(/\.stage \.key\.on\{([^}]*)\}/g)].map((m) => /bottom:([^;}]*)/.exec(m[1])?.[1]).filter((b) => b && b !== 'var(--places)' && b !== '0'), []);
 
   /* ---- the colours: the key and the figure use the same marks, and each stands for one thing ---- */
@@ -27,8 +28,10 @@ export async function run() {
   const page = fakePage({ gl: fakeGL() }), gl = fakeGL(), ui = useTree(page, gl, html), { $, all, click, key, document } = ui;
   globalThis.matchMedia = globalThis.window.matchMedia = (q) => ({ matches: /max-width/.test(q), media: q, addEventListener() {} });
   const U = await bundle(`export * from './ui/layout'; export * from './ui/help'; export * from './ui/about'; export * from './ui/welcome'; export * from './ui/view-controls';`);
+  const root = document.documentElement, scale = () => [root.style.getPropertyValue('--ts'), root.style.getPropertyValue('--rows'), root.classList.contains('bigtext'), root.classList.contains('wraps')];
   const active = () => document.activeElement, about = $('#about'), rows = () => all('[data-more]').filter((b) => !b.hidden);
   about.showModal = () => { about.open = true; $('#about-close').focus(); }; about.close = () => { about.open = false; about.dispatchEvent(ui.fakeEvent('close')); };
+  const sized = []; globalThis.ResizeObserver = class { constructor(f) { sized.push(f); } observe() {} unobserve() {} disconnect() {} };
   U.initAbout(); const help = U.initHelp(), { shutMore } = U.initLayout(), box = $('#nav-help'), more = $('#more-btn');
 
   eq('rows of More', rows().map((b) => b.textContent), ['My session', 'Learn', 'Help', 'About and credits']);
@@ -49,6 +52,14 @@ export async function run() {
   const text = box.textContent, keyed = $('#lpop').textContent; for (const m of text.matchAll(/“([^”]+)” in the key/g)) if (m[1] !== 'Previous' && m[1] !== 'Body map') has(`the help names “${m[1]}”, which is not in the key`, keyed.includes(m[1]));
 
   for (const [i, id] of ['gl', 'facts'].entries()) { const a = all('a.skip')[i], e = ui.fakeEvent('click'); let kept = true; e.preventDefault = () => { kept = false; }; a.dispatchEvent(e); eq(`the link to #${id}: focus, and the address stays`, [a.getAttribute('href'), active().id, kept], ['#' + id, id, false]); }
+
+  /* ---- the system draws the text larger (Android): measured, because no width changes ---- */
+  const box0 = (top, height) => () => ({ left: 0, right: 40, top, bottom: top + height, width: 40, height }), tabs = all('#places [role=tab]'), fit = (h, tops) => { $('.probe').getBoundingClientRect = box0(0, h); tabs.forEach((b, i) => { b.getBoundingClientRect = box0(tops[i] ?? 0, tops[i] === undefined ? 0 : 44); }); sized.forEach((f) => f([])); };
+  fit(100, [700, 700, 700, 700]); eq('text of its own size', scale(), ['1', '1', false, false]);
+  fit(115, [700, 700, 700, 700]); eq('a little larger: the layout stays', scale(), ['1.15', '1', false, false]);
+  fit(200, [700, 700, 700, 746, 500, 550]); eq('twice as large, the words in two rows; those of "More" do not count', scale(), ['2', '2', true, true]);
+  fit(200, []); eq('the bar is away while the keyboard is open: its rows are kept', scale(), ['2', '2', true, true]);
+  fit(100, [700, 700, 700, 700]); eq('and back', scale(), ['1', '1', false, false]);
 
   /* ---- the key ---- */
   const S = { peel: 0, ghostRemoved: true, labels: false, sex: 'm', spin: false }, none = () => {}, calls = [];

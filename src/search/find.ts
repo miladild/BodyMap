@@ -30,13 +30,14 @@ const usual = (s: string) => words(s).map(w => w.replace(/^peroneus$/, 'fibulari
 const plain = (s: string) => usual(s).map(one);
 const typed = (q: string) => { const all = usual(q).map(raw => ({ w: one(raw), raw })), kept = all.filter(x => !FILLER.has(x.w)); return kept.length ? kept : all; };
 
+const slip = (t: string, w: string, raw: string, full: string) => Math.min(distance(t, w), distance(raw, full)); // "soleos" is no plural
 /** How well a name fits what was typed, 0 to 100. Every typed word must be in it; with at least half of them it is a close one. */
 export function fit(q: string, name: string): { rank: number; close: boolean } {
   const ts = typed(q), ws = plain(name), full = usual(name); let slips = 0, whole = 0, missed = 0; if (!ts.length || ts.map(t => t.w).join('').length < 2) return { rank: 0, close: false };
   const used = new Set<number>();
   for (const { w: t, raw } of ts) {
     let best = 9, at = -1; // the start of a word counts too, but "lats" is not the start of "lateral"
-    ws.forEach((w, i) => { if (used.has(i)) return; const c = t === w || t === w + 's' ? 0 : w.startsWith(t) ? raw === t || full[i].startsWith(raw) ? 0.5 : 9 : t[0] === w[0] && t.length > 3 && distance(t, w) <= (t.length > 10 ? 3 : t.length > 7 ? 2 : 1) ? distance(t, w) : 9; if (c < best) { best = c; at = i; } });
+    ws.forEach((w, i) => { if (used.has(i)) return; const c = t === w || t === w + 's' ? 0 : w.startsWith(t) ? raw === t || full[i].startsWith(raw) ? 0.5 : 9 : t[0] === w[0] && t.length > 3 && slip(t, w, raw, full[i]) <= (t.length > 10 ? 3 : t.length > 7 ? 2 : 1) ? slip(t, w, raw, full[i]) : 9; if (c < best) { best = c; at = i; } });
     if (at < 0) { missed++; continue; }
     used.add(at); if (best >= 1) slips += best; if (best !== 0.5) whole++;
   }
@@ -44,6 +45,25 @@ export function fit(q: string, name: string): { rank: number; close: boolean } {
   if (missed) return missed > ts.length / 2 ? { rank: 0, close: false } : { rank: 38 - Math.min(rest, 5) * 0.5, close: true };
   const rank = (rest ? used.has(0) ? 86 : 80 : 100) - 2 * Math.min(rest, 5) - (whole < ts.length ? 15 + 2 * (ts.length - whole) : 0) - 14 * slips; // a word typed in full counts more than the start of one
   return { rank: Math.max(1, rank), close: slips > 0 };
+}
+/** Where the typed letters stand in a name, to be marked there: pieces [from, to). Nothing when only another name of it fits. weak: found in the middle of a word. */
+export function marks(q: string, name: string, weak = false): [from: number, to: number][] {
+  const ws: { w: string; at: number[] }[] = []; let inWord = false; // the words of the name, and where each of their letters stands
+  for (let i = 0; i < name.length; i++) {
+    if (/['’]/.test(name[i])) continue; const c = words(name[i])[0]; if (!c) { inWord = false; continue; }
+    if (!inWord) ws.push({ w: '', at: [] }); inWord = true; const x = ws[ws.length - 1]; x.w += c; x.at.push(i);
+  }
+  const ts = words(q), whole = ts.join(''), out: [number, number][] = [], cuts = (all: string[]) => { let n = 0; return all.map(w => (n += w.length)); }; if (whole.length < 2) return [];
+  ws.forEach((_, k) => { // all of it in one piece, also written apart or together: "pullup" in "Pull-up", but not "legs" in "Leg squat"
+    const rest = ws.slice(k), to = rest.flatMap(x => x.at)[whole.length - 1], ends = cuts(rest.map(x => x.w)), breaks = (l: number[]) => l.filter(n => n < whole.length).join();
+    if (rest.map(x => x.w).join('').startsWith(whole) && (ends.includes(whole.length) || breaks(ends) === breaks(cuts(ts)))) out.push([rest[0].at[0], to + 1]);
+  });
+  if (!out.length) for (const t of [...ts].sort((a, b) => +FILLER.has(a) - +FILLER.has(b))) for (const { w, at } of ws) {
+    const small = FILLER.has(t) && !ts.every(x => FILLER.has(x)); if (small && !out.length) continue; // "nerve" by itself is not why
+    const from = !small && weak && t.length > 2 ? Math.max(0, w.indexOf(t)) : 0;
+    const n = small ? w === t ? t.length : 0 : w.startsWith(t, from) ? t.length : one(t) === one(w) || t === w + 's' ? w.length : 0; if (n) out.push([at[from], at[from + n - 1] + 1]);
+  }
+  return out.sort((a, b) => a[0] - b[0] || b[1] - a[1]).filter(([a, b], i, all) => !all.slice(0, i).some(([c, d]) => a < d && b > c));
 }
 const better = <T extends { rank: number }>(a: T, b: T) => b.rank > a.rank ? b : a;
 

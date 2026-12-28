@@ -1,5 +1,5 @@
 // Getting back: Back and Forward over what was looked at, favourites and recent views for the search box, and the URL hash.
-import { badHash, fromHash, isFav, inFront, readKept, same, onCard, starrable, toggleFav, toHash, Trail, visit, type Pressed, type View, type Where } from './model';
+import { badHash, fromHash, HOME, isFav, inFront, isNetwork, readKept, same, onCard, starrable, toggleFav, toHash, Trail, visit, type Pressed, type View, type Where } from './model';
 import { DATA } from '../train/data';
 import { levelName, nerveOf } from '../nerve/model';
 import type { AppApi } from '../app-api';
@@ -17,6 +17,7 @@ export interface ViewHooks {
   line(id: LineId): void;                           // the page of a line, its heading gets the focus as on the other pages
   behind(at: Where): void;                          // a card opens over this place again
   scroll(at: Where): void;                          // as far down as it was
+  network(on: boolean): void;                       // the whole nerve network over what is shown, or taken off it
   deadLink(): void;                                 // the address names nothing the atlas has
 }
 export interface Mine { view: View; text: string; sub: string; run(): void }
@@ -24,6 +25,7 @@ export interface Views {
   seen(v: View): void;          // the reader is looking at this now
   mute(f: () => void): void;    // what f shows is not noted (a tour showing its line)
   closed(): void;               // the reader closed the muscle card
+  netGone(): void;              // the whole nerve network was taken off the figure
   star(v: View): HTMLElement;   // the favourite button of a muscle or movement
   mine(): Mine[];               // favourites, then recently viewed, for the empty search box
   start(): void;                // the panels are there: go to what the URL names
@@ -71,7 +73,7 @@ export function createViews(hooks: ViewHooks): Views {
     if (v.kind === 'session') return 'My session';
     if (v.kind === 'muscle') return row(v.id)?.name;
     if (v.kind === 'bone') return bone(v.id)?.n;
-    if (v.kind === 'nerve') return nerveOf(v.id)?.name;
+    if (v.kind === 'nerve') return isNetwork(v) ? 'Whole nerve network' : nerveOf(v.id)?.name;
     if (v.kind === 'level') return levelName(v.id);
     if (v.kind === 'line' || v.kind === 'learn') return line(v.id)?.name;
     if (v.kind === 'compare') { const a = byId.get(v.id), b = byId.get(v.b!); return a && b && `${a.name} vs ${b.name}`; }
@@ -83,6 +85,7 @@ export function createViews(hooks: ViewHooks): Views {
     muted++;
     try {
       if (v.kind !== 'learn' && document.querySelector<HTMLElement>('#tab-learn')?.hidden === false) hooks.selectTab('lines'); // the quiz hides names
+      if ((at || v.kind === 'home') && !at?.net && !isNetwork(v)) hooks.network(false); // it stays over what is opened next, but was not there before
       if (at && (v.kind === 'muscle' || v.kind === 'bone')) hooks.behind(at);
       if (v.kind === 'muscle') { const r = row(v.id)!, side = v.side ?? 'B'; hooks.openCard(r.parts.find(p => p.s === (side === 'B' ? 'L' : side)) ?? r.parts[0], side); }
       else if (v.kind === 'bone') { const p = bone(v.id)!; hooks.openCard(p, p.s === 'C' ? 'B' : p.s); }
@@ -97,6 +100,7 @@ export function createViews(hooks: ViewHooks): Views {
         else if (v.kind === 'line') hooks.line(v.id as LineId);
         else { const under = at?.under; hooks.home(at, focus, under ? () => { apply(under); } : null); }
       }
+      if (at?.net) hooks.network(true);
       if (at) hooks.scroll(at);
     } finally { muted--; }
     return true;
@@ -157,7 +161,8 @@ export function createViews(hooks: ViewHooks): Views {
   return {
     seen,
     mute(f) { muted++; try { f(); } finally { muted--; } },
-    closed() { trail.closed(); address(shows()); buttons(); },
+    closed() { trail.closed(); if (isNetwork(shows()) && !hooks.where().net) trail.push(HOME); address(shows()); buttons(); }, // it may have been taken off while the card was open
+    netGone() { if (!muted && isNetwork(shows())) note(HOME); },
     star(v) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'fav';
       const draw = () => { const on = isFav(kept, v); b.textContent = on ? '★ Favourite' : '☆ Favourite'; b.setAttribute('aria-pressed', String(on)); };
