@@ -23,7 +23,9 @@
 .lb,.ml{position:absolute;left:0;top:0;white-space:nowrap;color:var(--bright);font-weight:500;font-size:17px;line-height:24px;text-shadow:0 0 2px var(--ground),0 0 3px var(--ground),0 0 4px var(--ground),0 0 6px var(--ground)}
 .lb{display:flex;align-items:baseline;gap:7px;padding:0 4px;pointer-events:auto;cursor:pointer;touch-action:none;transition:opacity .2s}
 .lb .k{color:var(--lc);font-weight:700;min-width:12px;text-align:center}
-.lb .t{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.lb .t{max-width:min(calc(240px*var(--ts)),40vw);overflow:hidden;text-overflow:ellipsis}
+.lb:not(.by,.map) .t{white-space:normal;text-wrap:balance} /* a station of two muscles takes two lines */
+.lb.left .t{text-align:right}
 .lb.on .n{text-decoration:underline;text-underline-offset:4px}
 @media (hover:hover){ .lb:hover .n{text-decoration:underline;text-underline-offset:4px} }
 .lb.on .k{background:var(--lc);color:var(--ground);text-shadow:none;padding:0 5px}
@@ -51,5 +53,6 @@
   .lb.near:not(.on) .k{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
   .lb.by{padding:1px 4px;font-size:16px;line-height:19px}
   .lb.by .t{max-width:124px;white-space:normal} /* a long name takes two lines */
+  .bigtext .lb.by .t{max-width:min(calc(110px*var(--ts)),150px);overflow-wrap:break-word;hyphens:auto} /* and so does a long word */
   .lb small{display:none}
 }

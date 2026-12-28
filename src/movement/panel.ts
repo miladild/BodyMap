@@ -139,7 +139,7 @@ export function initMovement(api: AppApi, hooks: MoveHooks): MoveUI {
 
   const key = (cls: string, letter: string, ...text: Kid[]) => h('span', 'tk', h('i', cls, letter), ...text);
   const cmpBar = h('div', 'trainbar cmpbar', h('span', 'tkeys', key('ca', 'A', 'only'), key('cab', 'AB', 'both'), key('cb', 'B', 'only')),
-    btn('x', () => { if (current) choose(current, query, others); api.canvas.focus({ preventScroll: true }); }, 'Leave'));
+    h('span', 'off', btn('x', () => { if (current) choose(current, query, others); api.canvas.focus({ preventScroll: true }); }, 'Leave')));
   cmpBar.setAttribute('role', 'group'); cmpBar.querySelector('.x')!.setAttribute('aria-label', 'Leave the comparison'); cmpBar.hidden = true;
   get('#viewport').append(cmpBar);
 

@@ -39,7 +39,7 @@ export function initTrain(api: AppApi, hooks: TrainHooks): TrainUI {
   let lit: Exercise | null = null; const watching: (() => void)[] = [];
 
   /* ---- on the figure ---- */
-  const barName = h('b'), bar = h('div', 'trainbar', barName, h('span', 'tkeys'), btn('x', () => { api.setTrain(null); api.canvas.focus({ preventScroll: true }); api.announce('Exercise highlight cleared'); }, 'Clear'));
+  const barName = h('b'), bar = h('div', 'trainbar', barName, h('span', 'tkeys'), h('span', 'off', btn('x', () => { api.setTrain(null); api.canvas.focus({ preventScroll: true }); api.announce('Exercise highlight cleared'); }, 'Clear')));
   bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Exercise shown on the figure'); bar.querySelector('.x')!.setAttribute('aria-label', 'Clear the exercise highlight'); bar.hidden = true;
   get('#viewport').append(bar);
   const keys = (ex: Exercise) => roles(ex).map((w, i) => h('span', 'tk', h('i', i ? 'a' : 'm', w[0].toUpperCase()), w));

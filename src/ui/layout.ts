@@ -73,6 +73,15 @@ function initSkips() {
 /** A dialog has closed: the focus goes back to what opened it. A row of "More" is out of sight by then and cannot take it. */
 export function toOpener(from: HTMLElement | null) { from?.focus({ preventScroll: true }); if (from?.closest('.morehelp') && isPhone()) $('#more-btn').focus({ preventScroll: true }); }
 
+/** A row that scrolls where large text leaves no room for all of it: it fades out where it goes on (layout.css). What is marked is brought into view, also by the function that is returned. */
+export function scrollRow(row: HTMLElement, marked: string): () => void {
+  const ends = () => { row.classList.toggle('before', row.scrollLeft > 4); row.classList.toggle('after', row.scrollLeft + row.clientWidth < row.scrollWidth - 4); };
+  const seen = () => { const b = row.querySelector<HTMLElement>(marked); if (b && row.scrollWidth > row.clientWidth + 1) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: reduceMotion ? 'auto' : 'smooth' }); };
+  row.addEventListener('scroll', ends, { passive: true });
+  const ro = new ResizeObserver(() => { seen(); ends(); }); [row, ...row.querySelectorAll('button')].forEach(e => ro.observe(e)); // the words too: they change their width when the font arrives
+  return seen;
+}
+
 const LARGE = 1.25; // from here on the layout for large text
 /** Android draws text up to twice as large as the page asks for, and changes neither widths nor em. So a hidden letter is measured, and the rows that the words of the places take.
     layout.css goes by --ts, --rows and the two classes. */
@@ -89,6 +98,7 @@ function fitText(bar: HTMLElement) {
 /** The bar at the bottom of a phone: "More" adds the places that have no room in it, and the help, in rows above it. */
 export function initLayout() {
   initSkips(); fitText($('.tabs'));
+  const thin = window.matchMedia('(max-width:359.98px)'), find = $('#mv-q') as HTMLInputElement, hint = find.placeholder, hinted = () => { find.placeholder = thin.matches ? 'Muscle, C6' : hint; }; hinted(); thin.addEventListener('change', hinted); // no room for all of it
   const bar = $('.tabs'), more = $('#more-btn'), again = $('[data-open=fwd]'), extras = () => [...bar.querySelectorAll<HTMLElement>('[data-more]')].filter(b => !b.hidden);
   const isOpen = () => bar.classList.contains('more');
   function set(on: boolean) {

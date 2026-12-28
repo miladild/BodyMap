@@ -69,10 +69,19 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   const rows = () => [...api.rows().values()];
 
   /* ---------------- on the figure ---------------- */
-  const barName = h('b'), bar = h('div', 'trainbar nvbar', barName, h('span', 'nvs', 'schematic course'),
-    btn('x', () => { figure.show(null); api.canvas.focus({ preventScroll: true }); api.announce('Nerves taken off the figure'); }, 'Take off'));
+  const takeOff = () => { figure.show(null); api.canvas.focus({ preventScroll: true }); api.announce('Nerves taken off the figure'); };
+  const barName = h('b'), bar = h('div', 'trainbar nvbar', barName, h('span', 'nvs', 'schematic course'), btn('x', takeOff, 'Take off'));
   bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Nerves shown on the figure'); bar.querySelector('.x')!.setAttribute('aria-label', 'Take off the nerves'); bar.hidden = true;
   get('#viewport').append(bar);
+
+  /** The bar of a movement or a comparison gets a button for the nerves over it: seen where this bar has no room under that one (movements.css). */
+  const offButtons = new Map<Element, HTMLElement>();
+  function inOtherBars(on: boolean) {
+    document.querySelectorAll('.trainbar .off').forEach(off => {
+      let b = offButtons.get(off); if (!b) { b = btn('x nvoff', takeOff, 'Nerves off'); b.setAttribute('aria-label', 'Nerves off the figure'); off.append(b); offButtons.set(off, b); }
+      b.hidden = !on;
+    });
+  }
 
   /** Each nerve with its way to the spinal cord. */
   const viewOf = (id: string): NerveView => ({ key: 'nerve ' + id, title: nameOf(id), ids: withBranches(id), muscles: musclesOf(id), over: false });
@@ -88,7 +97,7 @@ export function initNerves(api: AppApi, hooks: NerveHooks): NerveUI {
   function sync() {
     const v = figure.shown(), at = document.activeElement;
     if (!v && bar.contains(at)) api.canvas.focus({ preventScroll: true });
-    marks.hidden = v?.key !== ALL_NERVES.key; bar.hidden = !v; barName.textContent = v?.title ?? '';
+    marks.hidden = v?.key !== ALL_NERVES.key; bar.hidden = !v; inOtherBars(!!v); barName.textContent = v?.title ?? '';
     document.querySelectorAll<HTMLElement>('button[data-nv]').forEach(press);
   }
 

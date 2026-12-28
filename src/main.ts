@@ -335,8 +335,8 @@ function nameSet(): NameSet {
   if (!id || !chain && !S.sel.includes(id)) return { key: '', place: 'column', names: [] };
   const line = LBY[id];
   return { key: chain ? 'chain ' + id + chain.marks.join() : id, place: 'column', names: lineObjs[id].nodes.map(n => {
-    const mark = chain?.marks[n.si], text = line.st[n.si][0]; // of a movement in full: the second muscle may be the one that works
-    return { mark: String(n.si + 1), text: chain ? text.replace(/ \(.*?\)/, '') : shortName(text), full: [fullName(text), fullName(shortName(text))], color: mark === 'main' ? 'var(--main)' : mark === 'assist' ? 'var(--assist)' : line.color, dots: [n], faint: mark === 'passes', hit: { station: n.si } };
+    const mark = chain?.marks[n.si], text = line.st[n.si][0], said = chain ? text.replace(/ \(.*?\)/, '') : shortName(text); // of a movement in full: the second muscle may be the one that works
+    return { mark: String(n.si + 1), text: fullName(said), full: [fullName(text), fullName(shortName(text))], color: mark === 'main' ? 'var(--main)' : mark === 'assist' ? 'var(--assist)' : line.color, dots: [n], faint: mark === 'passes', hit: { station: n.si } };
   }) };
 }
 /** The muscles an exercise works, or a comparison, each with its role. */

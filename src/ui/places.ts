@@ -2,7 +2,7 @@
 // A page is a [role=tabpanel] with the id "tab-" + place; what stands in it is drawn by the module of that place:
 //   lines src/ui/lines.ts · mus src/muscle/list.ts · nerves src/nerve/panel.ts · train src/train/index.ts · move src/movement/panel.ts ·
 //   session src/session/panel.ts · learn src/learn/index.ts
-import { isNarrow } from './layout';
+import { isNarrow, scrollRow } from './layout';
 
 export type Place = 'lines' | 'mus' | 'nerves' | 'train' | 'move' | 'session' | 'learn';
 export interface PlacesHooks {
@@ -24,8 +24,8 @@ export function createPlaces(hooks: PlacesHooks): Places {
   const tabs = [...document.querySelectorAll<HTMLElement>('[role=tab]')], pages = [...document.querySelectorAll<HTMLElement>('[role=tabpanel]')];
   const top: Partial<Record<Place, number>> = {}; // the pages share one scroller, on a narrow page the document: each keeps its own place in it
   const last: Partial<Record<Place, Place>> = {}, tabOf = (p: Place) => UNDER[p] ?? p;
-  let place = (tabs.find(t => t.getAttribute('aria-selected') === 'true') ?? tabs[0])?.dataset.tab as Place, over: Place | null = null; const now = () => place;
-  function mark() { tabs.forEach(t => { const on = t.dataset.tab === tabOf(over ?? place); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }); }
+  let place = (tabs.find(t => t.getAttribute('aria-selected') === 'true') ?? tabs[0])?.dataset.tab as Place, over: Place | null = null; const now = () => place, seen = scrollRow(document.querySelector<HTMLElement>('.tablist')!, '[aria-selected=true]');
+  function mark() { tabs.forEach(t => { const on = t.dataset.tab === tabOf(over ?? place); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }); seen(); }
   function open(id: string) {
     const was = place, box = scroller(), at = box.scrollTop; place = id as Place; last[tabOf(place)] = place; mark();
     pages.forEach(p => { p.hidden = p.id !== 'tab-' + place; });
