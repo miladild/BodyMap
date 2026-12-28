@@ -1,0 +1,5 @@
+# Generated files: kept out of the graphify code graph (edit their sources instead, see CLAUDE.md).
+dist/
+app/BodyMap.Shared/Generated/
+app/BodyMap.Shared/wwwroot/
+src/nav/region-data.ts
