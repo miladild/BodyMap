@@ -29,6 +29,7 @@ export interface FactsHooks {
   nerves(p: Part): Node[];                   // its nerve supply
   guide(p: Part, acts: HTMLElement): void;          // how to train it: adds a button to acts
   selectLine(l: Line): void;
+  front(on: boolean): void;                         // it lies over the open place now, or no longer
   opens(): void;                                    // before it opens: what it takes the place of goes
   showFacts(): boolean;                             // on a narrow page: scroll to it. True when it had to
   scrollBack(to: HTMLElement): void;
@@ -57,7 +58,7 @@ export function createFacts(hooks: FactsHooks): Facts {
   let stepping = false;               // the focus is given back after a step: no preview for that
   const trail: { p: Part; side: SideChoice }[] = [];
   const isOpen = () => el.classList.contains('on');
-  function hide() { if (el.contains(document.activeElement)) canvas.focus({ preventScroll: true }); el.classList.remove('on'); part = null; trail.length = 0; }
+  function hide() { if (el.contains(document.activeElement)) canvas.focus({ preventScroll: true }); el.classList.remove('on'); part = null; trail.length = 0; hooks.front(false); }
 
   function open(p: Part, opener?: HTMLElement | null, o: OpenOptions = {}) {
     const was = isOpen(), s = o.side || sideOf(p), bone = p.grp === 'b';
@@ -75,7 +76,7 @@ export function createFacts(hooks: FactsHooks): Facts {
     const views = hooks.views();
     if (views) { const view = bone ? { kind: 'bone' as const, id: slug(p.n) } : { kind: 'muscle' as const, id: p.rowRef.id, side: s }; if (!bone) acts.append(views.star(view)); views.seen(view); }
     const lines = bone ? [] : hooks.linesOf(p); body(p, data, lines);
-    el.classList.add('on');
+    el.classList.add('on'); hooks.front(true);
     if (!o.keep) el.scrollTop = 0;
     const to = o.keep ? el.querySelector<HTMLElement>(o.keep) : null;
     stepping = true; (to || (o.hop ? title : $('.x'))).focus({ preventScroll: true }); stepping = false;
@@ -126,7 +127,7 @@ export function createFacts(hooks: FactsHooks): Facts {
   function role(text: string) { const r = $('.role'); r.textContent = text; r.hidden = !text; }
 
   function close() {
-    el.classList.remove('on'); part = null; trail.length = 0; figure.leave(true);
+    el.classList.remove('on'); part = null; trail.length = 0; hooks.front(false); figure.leave(true);
     const to = from?.isConnected && !from.closest('[hidden]') ? from : canvas; to.focus({ preventScroll: true });
     if (scrolled && to !== canvas) hooks.scrollBack(to); scrolled = false;
   }

@@ -178,6 +178,9 @@ async function stage(bad, parts, size = {}) {
 async function driven(bad, parts) {
   const { page, V, nav, wholes, opened, nearestPreset, pose, dist, dirOf, run, rest, on, key, drag, same, screen } = await stage(bad, parts);
   await rest('at the start'); const home = pose();
+  await drag(0, 150); await rest('turning to see it from above'); if (!(dirOf()[1] < -0.5 && dist() < len(sub(home[0], home[1])) * 0.95)) bad.push(`from above the whole figure is ${dist().toFixed(2)} m away, no nearer than from the front`);
+  await drag(0, -150); await rest('turning back'); if (Math.abs(dist() - len(sub(home[0], home[1]))) > 0.02) bad.push('turning up and back changes the distance');
+  V.camera.position.set(...home[0]); V.controls.target.set(...home[1]); V.controls.update(); await rest('at the start again');
 
   // wheel on the left hand: closer to it, the picture does not turn, and the hand is the new pivot
   const hand = [0.27, 0.73, 0.15], [hx, hy] = screen(hand), d0 = dist(), f0 = dirOf();

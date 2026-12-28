@@ -6,6 +6,7 @@ export interface LinesHooks {
   S: AppState; lines: readonly Line[];
   deep(id: LineId): boolean;                              // runs under the superficial muscles, which are taken off for it
   select(id: LineId): void; toggle(id: LineId): void;     // alone; or added to the others and taken away again
+  point(id: LineId | null): void;                         // its row is pointed at: it stands out on the map
   all(): void; clear(): void;                             // "Show all", "Clear"
   play(): void; stop(): void; frame(id: LineId): void; station(i: number): void;
   facing(id: LineId, i: number): string;                  // 'front', 'back', 'side'; '' without the model
@@ -30,8 +31,8 @@ const EV_WORDS: Record<Evidence, string> = { strong: 'Strong evidence', partial:
 const EV_CLASS: Record<Evidence, string> = { strong: 'strong', partial: 'partial', moderate: 'partial', none: 'none', na: 'na' };
 
 function swatch(line: Line) { // the dash and the station mark of the line, as on the figure: not told by colour alone
-  const shape = { circle: '<circle cx="24" cy="6" r="4.2"/>', square: '<rect x="20" y="2" width="8" height="8"/>', diamond: '<path d="M24 1L29 6L24 11L19 6Z"/>', hex: '<path d="M21.5 1.5H26.5L29 6L26.5 10.5H21.5L19 6Z"/>' }[line.node];
-  return `<svg class="sw" viewBox="0 0 30 12" aria-hidden="true"><line x1="1" y1="6" x2="19" y2="6" stroke-width="2.4" stroke-dasharray="${(line.dash || '').split(' ').map(n => +n / 2.2).join(' ')}"/><g stroke-width="1.6">${shape}</g></svg>`;
+  const shape = { circle: '<circle cx="35" cy="6" r="4.6"/>', square: '<rect x="30.6" y="1.6" width="8.8" height="8.8"/>', diamond: '<path d="M35 .4L40.6 6L35 11.6L29.4 6Z"/>', hex: '<path d="M32.3 1.3H37.7L40.4 6L37.7 10.7H32.3L29.6 6Z"/>' }[line.node];
+  return `<svg class="sw" viewBox="0 0 42 12" aria-hidden="true"><line x1="0" y1="6" x2="35" y2="6" stroke-width="${line.id.endsWith('AL') ? 2.2 : 3.2}" stroke-dasharray="${(line.dash || '').split(' ').map(n => +n / 1.7).join(' ')}"/>${shape}</svg>`;
 }
 
 export function createLinesPlace(hooks: LinesHooks): LinesPlace {
@@ -44,6 +45,7 @@ export function createLinesPlace(hooks: LinesHooks): LinesPlace {
     li.innerHTML = `<button type="button" class="pick" aria-pressed="false">${swatch(line)}<span class="nm">${line.name}</span> <small><span class="ab">${line.id}</span>${EV_WORDS[line.ev]}</small></button><button type="button" class="add" aria-pressed="false" aria-label="Compare: add ${line.name}"><span class="bx">✓</span></button>`;
     li.querySelector<HTMLElement>('.pick')!.addEventListener('click', e => { if (e.shiftKey) hooks.toggle(line.id); else hooks.select(line.id); });
     li.querySelector<HTMLElement>('.add')!.addEventListener('click', () => hooks.toggle(line.id));
+    li.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hooks.point(line.id); }); li.addEventListener('pointerleave', () => hooks.point(null));
     listEl.appendChild(li);
   });
   function list() {
@@ -66,7 +68,7 @@ export function createLinesPlace(hooks: LinesHooks): LinesPlace {
     const line = byId.get(S.primary!);
     if (!line) {
       detail.style.removeProperty('--lc');
-      detail.innerHTML = S.sel.length ? `<h2>Fascia connection map</h2><p class="sum">${S.sel.length === lines.length ? 'All eleven lines' : `${S.sel.length} of the eleven lines`} of the Anatomy Trains model, over the muscles and fascia. A dot is a station, where one structure passes on to the next. A line turns faint where it runs under a muscle.</p><p class="sum">It is a model, not settled anatomy: the words beside the lines say how well studies support each of them. Pick a line, or its name on the figure, to follow it alone.</p>`
+      detail.innerHTML = S.sel.length ? `<h2>Fascia connection map</h2><p class="sum">${S.sel.length === lines.length ? 'All eleven lines' : `${S.sel.length} of the eleven lines`} of the Anatomy Trains model, over the muscles and fascia. A mark on a line is a station, where one structure passes on to the next. Lines without gaps run near the surface; short dashes are deep lines, long dashes the Spiral Line, dash and dot the two Functional Lines. The arm lines are thinner. A line turns faint where it runs under a muscle.</p><p class="sum">It is a model, not settled anatomy: the words beside the lines say how well studies support each of them. Pick a line, or its name on the figure, to follow it alone.</p>`
         : `<h2>Choose a line</h2><p class="sum">Each line is a chain of muscles joined end to end through connective tissue. Pick one above to trace it through the body, or click any muscle on the figure to see which lines pass through it.</p>`;
       return;
     }

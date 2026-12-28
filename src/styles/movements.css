@@ -36,7 +36,7 @@
 :is(.tbtns.words,.mvms,.mvtouch) button small{display:inline-block;margin-left:6px;color:var(--quiet)}
 
 /* what is shown, over the figure */
-.trainbar{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:4px 16px;width:max-content;max-width:calc(100% - 24px);padding:0 8px 0 14px;background:var(--veil)}
+.trainbar{position:absolute;z-index:4;right:calc(var(--side) + 60px);top:10px;display:flex;align-items:center;gap:4px 16px;width:max-content;max-width:calc(100% - 24px);padding:0 8px 0 14px;background:var(--veil)}
 .trainbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trainbar .x{flex:none;min-width:44px;height:44px;padding:0 4px;text-align:center;text-decoration:underline 1px var(--under);text-underline-offset:4px}
 @media (hover:hover){ .trainbar .x:hover{text-decoration-color:currentColor} }
@@ -131,18 +131,16 @@ body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
 .mvdiff .cb i{color:var(--other)}
 @container (max-width:330px){ .mvcmp,.mvdiff>li{grid-template-columns:minmax(0,1fr)} }
 
-/* wide: the bar keeps clear of the column with the facts, and of the same width on the other side */
-@media (min-width:1080px){ .trainbar{max-width:calc(100% - 2*(var(--side) + var(--col) + 12px))} }
-@media (max-width:1079.98px){ .trainbar{max-width:calc(100% - 2*(var(--side) + 58px))} :is(#tr-detail,#mv-body) h2{font-size:36px} #mv-body h2.two{font-size:30px} }
+/* it stands beside the figure, not over its head: wide, left of the zoom buttons; under them at the other side of the figure when the page is narrower */
+@media (min-width:1080px){ .trainbar{max-width:calc(100% - var(--side) - var(--col) - var(--side) - 76px)} }
+@media (max-width:1079.98px){ .trainbar{left:var(--side);right:auto;flex-direction:column;align-items:flex-start;gap:0;max-width:calc(50% - 90px);padding:4px 8px 0} .trainbar b{white-space:normal} .trainbar .x{text-align:left;margin-left:-4px} :is(#tr-detail,#mv-body) h2{font-size:36px} #mv-body h2.two{font-size:30px} }
 /* where "Key and layers" has the right corner at the top (layout.css: a phone, and what lies on its side) the bar stands left of it,
-   its key in a second row; while a chain is walked the caption names the station, and the steps take the place of the name */
+   narrow, one thing under the other, because the head of the figure begins next to it; while a chain is walked the caption names the station, and the steps take the place of the name */
 @media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px),(min-width:900px) and (max-width:1079.98px) and (orientation:landscape){
-  .trainbar{left:8px;top:8px;transform:none;flex-wrap:wrap;gap:0 12px;max-width:calc(100% - 5.4em - 40px);padding:0 4px 0 10px}
-  .trainbar b{flex:1 1 0}
-  .trainbar :is(.tkeys,.nvs){order:3;flex-basis:100%;padding-bottom:4px;font-size:16px}
-  .cmpbar .tkeys{order:0;flex:1 1 0;padding:4px 0}
+  .trainbar{left:8px;top:8px;max-width:140px;font-size:16px;line-height:1.25}
+  .trainbar .tkeys{flex-direction:column;align-items:flex-start;gap:4px;padding-top:4px}
   .trainbar:has(.walk:not([hidden])) b{display:none}
-  .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:88px}
+  .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:150px}
 }
 @media (pointer:coarse),(max-width:699.98px){
   .tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvst,.mvall,.mvmore summary{min-height:44px}

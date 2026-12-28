@@ -26,6 +26,11 @@
 .lb.on .n{text-decoration:underline;text-underline-offset:4px}
 @media (hover:hover){ .lb:hover .n{text-decoration:underline;text-underline-offset:4px} }
 .lb.on .k{background:var(--lc);color:var(--ground);text-shadow:none;padding:0 5px}
+/* the lines on the map: the short name as on the list, under it the full one, narrow enough to stand beside the figure */
+.lb.map{display:block;line-height:20px}
+.lb.map .k{display:block;text-align:left}
+.lb.map .t{display:block;max-width:104px;white-space:normal;font-size:15px;font-weight:400;line-height:17px;color:var(--text)}
+.lb.map.left :is(.k,.t){text-align:right}
 /* around a selected part: the name, and under it what it has to do with that part */
 .lb.by{font-size:19px}
 .lb.by.left{text-align:right}

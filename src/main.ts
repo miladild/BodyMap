@@ -3,7 +3,7 @@ import { loadBody, type Body, type PackName } from './mesh';
 import { bodyGeometry } from './body';
 import { createContact } from './render/contact';
 import { createViewer, reduceMotion, setSmoothMotion } from './viewer';
-import { bodyMaterial, facingMaterial, makeShared, idMaterial, ghostDepthMaterial, lineMaterial } from './materials';
+import { bodyMaterial, facingMaterial, makeShared, idMaterial, ghostDepthMaterial, lineMaterial, lineScale, TUBE } from './materials';
 import { createHover } from './render/hover';
 import { moreOf, type Keep } from './render/pacing';
 import { PartMesh, partPack, trackParts, type PartPack } from './render/part-mesh';
@@ -13,6 +13,7 @@ import L3D from './lines3d.json';
 import { depthOf, REGION, rowName } from './dissect-data';
 import { createPartState } from './render/part-state';
 import { createMuscleLabels } from './render/muscle-labels';
+import { createSight } from './render/sight';
 import { partDots, stationDots, vertexDot, type Dot } from './render/line-map';
 import { createMuscleList } from './muscle/list';
 import { findRows as searchRows, leftPart, rowParts, sideTxt } from './muscle/rows';
@@ -47,7 +48,7 @@ import { createPlaces } from './ui/places';
 import { createViewControls } from './ui/view-controls';
 import { createWelcome } from './ui/welcome';
 import type { AppApi, Chain } from './app-api';
-import type { AnchorRef, Content, Line, Line3D, LineId, Part, Row, SideChoice, Viewer } from './types';
+import type { AnchorRef, Content, Line, Line3D, LineId, Part, Row, Side, SideChoice, Viewer } from './types';
 import type { AppState, CamName, DepthKey, Explore, PeelOptions } from './state';
 
 // This file holds the state (S) and what the figure does with it. The page around the figure is made in src/ui: each part of it gets hooks
@@ -55,7 +56,7 @@ import type { AppState, CamName, DepthKey, Explore, PeelOptions } from './state'
 type NodeMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 interface LineNode { si: number; ref: AnchorRef; pm: THREE.Vector3; pf: THREE.Vector3; nm: THREE.Vector3; nf: THREE.Vector3; u: number; mesh: NodeMesh; halo: NodeMesh; pulseT?: number }
 interface Tube { len: number; curveM: THREE.CatmullRomCurve3; curveF: THREE.CatmullRomCurve3; primary: boolean; mats: THREE.ShaderMaterial[] }
-interface LineObj { tubes: Tube[]; nodes: LineNode[]; group: THREE.Group; primaryTube: Tube; dots: Dot[]; map: THREE.Points } // dots: the stations of every copy; map: they as drawn while all lines are shown
+interface LineObj { tubes: Tube[]; nodes: LineNode[]; group: THREE.Group; primaryTube: Tube; dots: Dot[]; along: Dot[]; map: ReturnType<typeof stationDots> } // dots: the stations of every copy, along: the places between them; map: the stations as drawn
 // Debug and test hooks (used by tools/ and pipeline/shots.py)
 declare global {
   interface Window {
@@ -164,10 +165,12 @@ async function build(body: Body) { // ALLP is filled at the end: until then the 
   mk(V.scene, PASS.solid, 0, k => bodyMaterial(k, 0, shared));
   mk(V.scene, PASS.ghostDepth, 1, k => ghostDepthMaterial(shared, k === 'muscle' ? 1.0 : 0.5)); mk(V.scene, PASS.ghost, 3, k => bodyMaterial(k, 1, shared));
   const idm = idMaterial(shared), ids = idMaterial(shared, true);
-  mk(V.pickScene, PASS.pick, 0, () => idm); mk(labelScene, PASS.label, 0, () => ids, muscles);
+  mk(V.pickScene, PASS.pick, 0, () => idm); mk(labelScene, PASS.label, 0, () => ids);
   if (contact) { const face = facingMaterial(shared); mk(contact.parts, PASS.solid, 0, () => face); }
   initDissect(body.lift);
   for (const line of LINES) { await breathe(); buildLine(line); }
+  const places = LINES.map(l => [...lineObjs[l.id].dots, ...lineObjs[l.id].along]); // where two lines run together a name could mean either
+  places.forEach((own, i) => own.forEach(d => { d.shared = places.some((other, j) => j !== i && other.some(o => o.pm.distanceToSquared(d.pm) < 0.0012)); }));
   await breathe();
   nerveLayer = createNerveLayer({ courses: [COURSES_UPPER, COURSES_LOWER] as unknown as CourseFile[], parentOf: id => nerveOf(id)?.from, shared, state: sd, width: STW, shape: all, touch: matchMedia('(pointer: coarse)').matches, request: () => V.request() });
   V.scene.add(nerveLayer.object); V.pickScene.add(nerveLayer.pickObject); contact?.parts.add(nerveLayer.contactObject); drawNerves();
@@ -207,25 +210,26 @@ function smoothPts(a: THREE.Vector3[]) { // light smoothing of anchor polyline t
 }
 function tubeGeo(pts: THREE.Vector3[], segs: number) {
   const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  return { g: new THREE.TubeGeometry(c, segs, R0, 8, false), len: c.getLength(), curve: c };
+  return { g: new THREE.TubeGeometry(c, segs, TUBE, 8, false), len: c.getLength(), curve: c };
 }
-const R0 = 0.0042, R1 = 0.010; // radius of a line and of its glow
-function wider(g: THREE.BufferGeometry) { // positions of the same tube with radius R1: every vertex moves along its normal
-  const p = g.attributes.position.array, n = g.attributes.normal.array; return new THREE.BufferAttribute(Float32Array.from(p, (v, i) => v + n[i] * (R1 - R0)), 3);
+const RADIUS = 0.0046, ARM_RADIUS = 0.0035; // metres. The four arm lines are finer: they run close to each other
+/** The size of a pixel, right before a line is drawn: it must neither get thinner than the eye can follow nor lose its dashes. */
+function scaleLine(this: THREE.Object3D, r: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera) {
+  const h = r.getDrawingBufferSize(bufferSize).y || 1; lineScale(((this as THREE.Mesh).material as THREE.ShaderMaterial).uniforms, 2 * r.getPixelRatio() / (camera.projectionMatrix.elements[5] * h), V.camera.position.distanceTo(V.controls.target));
 }
+const bufferSize = new THREE.Vector2();
 function buildLine(line: Line) {
-  const spec = L3D[line.id] as unknown as Line3D; const obj = { tubes: [], nodes: [], group: new THREE.Group(), dots: [] } as unknown as LineObj;
+  const spec = L3D[line.id] as unknown as Line3D; const obj = { tubes: [], nodes: [], group: new THREE.Group(), dots: [], along: [] } as unknown as LineObj, nth = LINES.indexOf(line) * 0.02, radius = line.id.endsWith('AL') ? ARM_RADIUS : RADIUS;
   spec.copies.forEach(cp => {
     const pm = smoothPts(cp.pts.map(r => anchorPos(r, false))), pf = smoothPts(cp.pts.map(r => anchorPos(r, true)));
     const segs = Math.max(64, cp.pts.length * 6);
     const a = tubeGeo(pm, segs), b = tubeGeo(pf, segs);
     a.g.morphAttributes.position = [b.g.attributes.position]; a.g.morphAttributes.normal = [b.g.attributes.normal];
     const tube: Tube = { len: a.len, curveM: a.curve, curveF: b.curve, primary: cp.primary, mats: [] };
-    const gg = new THREE.BufferGeometry(); gg.setIndex(a.g.index); gg.setAttribute('position', wider(a.g)); gg.setAttribute('normal', a.g.attributes.normal); gg.setAttribute('uv', a.g.attributes.uv);
-    gg.morphAttributes.position = [wider(b.g)]; gg.morphAttributes.normal = [b.g.attributes.normal];
     [1, 0, 2].forEach(pass => {
-      const mat = lineMaterial(line.color, line.dash, pass); mat.uniforms.uLen.value = a.len;
-      const m = new THREE.Mesh(pass === 2 ? gg : a.g, mat); m.morphTargetInfluences = [0]; m.renderOrder = pass === 0 ? 6 : 5; m.frustumCulled = false;
+      const mat = lineMaterial(line.color, line.dash, pass, radius); mat.uniforms.uLen.value = a.len;
+      const m = new THREE.Mesh(a.g, mat); m.morphTargetInfluences = [0]; m.renderOrder = pass === 1 ? 4.9 : 5 + nth + (pass ? 0 : 0.01); m.frustumCulled = false; // one line after the other, each with its edge: where two cross, one passes over the other
+      m.onBeforeRender = scaleLine as typeof m.onBeforeRender;
       obj.group.add(m); meshes.push(m); tube.mats.push(mat);
     });
     obj.tubes.push(tube);
@@ -246,12 +250,14 @@ function buildLine(line: Line) {
       obj.primaryTube = tube;
     }
   });
-  obj.dots.push(...obj.nodes); // the other copy is the mirror image: its stations are where it passes the same places
+  const place = (ref: AnchorRef, end?: boolean): Dot => ({ pm: anchorPos(ref, false), pf: anchorPos(ref, true), nm: anchorNormal(ref, false), nf: anchorNormal(ref, true), gid: PACKS()[ref[0]][ref[1]].gid, end });
+  obj.dots.push(...obj.nodes.map(n => place(n.ref))); // the other copy is the mirror image: its stations are where it passes the same places
   spec.copies.filter(cp => !cp.primary).forEach(cp => {
     const pts = cp.pts.map(ref => anchorPos(ref, false)), at = new THREE.Vector3();
-    obj.nodes.forEach(n => { at.copy(n.pm); at.x = -at.x; const ref = cp.pts[pts.reduce((best, p, i) => p.distanceToSquared(at) < pts[best].distanceToSquared(at) ? i : best, 0)]; obj.dots.push({ pm: anchorPos(ref, false), pf: anchorPos(ref, true), nm: anchorNormal(ref, false), nf: anchorNormal(ref, true) }); });
+    obj.nodes.forEach(n => { at.copy(n.pm); at.x = -at.x; const ref = cp.pts[pts.reduce((best, p, i) => p.distanceToSquared(at) < pts[best].distanceToSquared(at) ? i : best, 0)]; obj.dots.push(place(ref)); });
   });
-  obj.map = stationDots(obj.dots, line.color, shared); obj.group.add(obj.map);
+  obj.along.push(...spec.copies.flatMap(cp => cp.pts.map(ref => place(ref, true))));
+  obj.map = stationDots(obj.dots, line.color, line.node, shared); obj.group.add(obj.map);
   obj.group.visible = false; V.scene.add(obj.group);
   lineObjs[line.id] = obj;
 }
@@ -265,47 +271,57 @@ function lineBox(id: LineId) {
 
 /* ---------------- state texture (render/part-state.ts) ---------------- */
 const partState = createPartState({
-  S, width: STW, state: sd, tint: td, stateTex, tintTex, part: g => partByGid.get(g)!, trainRole, resting,
+  S, width: STW, state: sd, tint: td, stateTex, tintTex, part: g => partByGid.get(g)!, trainRole, resting, behind: p => behindParts.has(p.gid),
   settled: () => queueMuscleLabels(), request: () => V.request(),
 });
 const HL = partState.colors; // highlighted parts and their colours
-const pulseParts = partState.pulse;
+const pulseParts = partState.pulse, behindParts = new Set<number>(); // of the lines that are compared with the one in front
 function applyAll(instant?: boolean) {
   showMapState();
   if (!ALLP.length) return; // build() calls it when the model is there
   lightNerves();
-  HL.clear();
+  HL.clear(); behindParts.clear();
   const x = S.mus; shared.uFocus.value = x ? 1 : 0; shared.uGhostA.value = x?.fade ? 0.3 : 1;
   if (x) { x.lit.forEach(g => HL.set(g, MUS_LIT)); x.sel.forEach(g => HL.set(g, MUS_SEL)); x.preview.forEach(g => HL.set(g, MUS_PREVIEW)); }
   else if (S.train) MUSP.forEach(p => { const role = trainRole(p.k); if (role) HL.set(p.gid, S.train!.both ? CMP_COLORS[partSide(p) - 1] : role === 1 ? TRAIN_MAIN : TRAIN_ASSIST); });
   else if (nerveAlone()) MUSP.forEach(p => { if (S.nerve!.muscles.includes(p.row)) HL.set(p.gid, NERVE_MUSCLE); });
-  else if (S.primary) [S.primary, ...S.sel.filter(x => x !== S.primary)].forEach(id => { const c = new THREE.Color(LBY[id].color); L3D[id].hl.forEach(pi => { if (!HL.has(pi)) HL.set(pi, c); }); });
-  if (S.nerve && !S.nerve.ids && !x && !S.train && !S.sel.length && !S.solo.size) { shared.uFocus.value = 1; MUSP.forEach(p => { if (p.d !== 1 && p.depth > S.peel) HL.set(p.gid, FLESH); }); } // the whole map: muscles as a red veil, fascia pearl, bones solid
+  else if (S.primary) [S.primary, ...S.sel.filter(x => x !== S.primary)].forEach(id => { const c = new THREE.Color(LBY[id].color); L3D[id].hl.forEach(pi => { if (HL.has(pi)) return; HL.set(pi, c); if (id !== S.primary && !mapOn()) behindParts.add(pi); }); });
+  const net = !!S.nerve && !S.nerve.ids && !x && !S.train && !S.sel.length && !S.solo.size, under = mapOn() && linesOn(); shared.uCalm.value.set(under ? 0.62 : 0, under ? 0.5 : net ? 1 : 0); // what is drawn over the body stands out from it
+  if (net) { shared.uFocus.value = 1; MUSP.forEach(p => { if (p.d !== 1 && p.depth > S.peel) HL.set(p.gid, FLESH); }); } // the whole map: muscles as a red veil, fascia pearl, bones solid
   S.hot.forEach(g => HL.set(g, MUS_PREVIEW));
   partState.apply(ALLP, instant);
-  const chain = chainOn(), shown = linesOn(), map = mapOn(), cover = chain || S.sel.length > 1; // many lines, or lines over solid muscles, cover what is under them: added light turns white where they cross, and on pale tissue
+  styleLines();
+  figNames.refresh(); queueMuscleLabels();
+  lastInteract = performance.now(); V.request();
+}
+let pointedLine: LineId | null = null; // on the map: the line whose name is pointed at
+/** The line in front in full, the others fainter. On the map all are alike, until the name of one is pointed at. */
+function styleLines() {
+  const chain = chainOn(), shown = linesOn(), map = mapOn() && !chain;
   LINES.forEach(l => {
-    const o = lineObjs[l.id]; const on = chain ? chain.draw.includes(l.id) : shown && S.sel.includes(l.id); o.group.visible = on; o.map.visible = map && !chain;
-    const pri = l.id === (chain ? chain.focus : S.primary);
-    o.tubes.forEach(t => t.mats.forEach(m => { m.uniforms.uI.value = chain ? (pri ? 0.6 : 0.3) : cover ? (pri || map ? 0.6 : 0.4) : 1.25; m.uniforms.uCover.value = chain ? 1 : cover ? 2 : 0; m.blending = cover ? THREE.NormalBlending : THREE.AdditiveBlending; }));
+    const o = lineObjs[l.id]; const on = chain ? chain.draw.includes(l.id) : shown && S.sel.includes(l.id); o.group.visible = on; o.map.visible = !chain;
+    const pri = l.id === (chain ? chain.focus : S.primary), lit = map && l.id === pointedLine, full = map ? !pointedLine || lit : pri, I = map && S.labels && !lit ? 0.4 : full ? 1 : map ? 0.16 : 0.72; // names written over the muscles come before the map
+    o.tubes.forEach(t => t.mats.forEach(m => { m.uniforms.uI.value = I; m.uniforms.uUnder.value = pri || lit ? 0.42 : map ? 0.1 : 0.25; }));
+    const dots = o.map.material; dots.uniforms.uI.value = I; dots.uniforms.uLeast.value = pri || lit ? 9 : 6.5; dots.depthTest = !pri;
     o.nodes.forEach(n => {
-      n.mesh.visible = pri; n.halo.visible = pri;
+      n.mesh.visible = pri && (!!chain || n.si === S.step); n.halo.visible = pri; // the other stations are in the marks of the line
       const mark = chain && pri ? chain.marks[n.si] : null; // worked stations in the colour of their role, the others faint
       n.mesh.material.color.set(mark === 'main' ? TRAIN_MAIN : mark === 'assist' ? TRAIN_ASSIST : l.color); if (!mark || mark === 'passes') n.mesh.material.color.multiplyScalar(mark ? 0.7 : 1.6);
       n.mesh.material.opacity = mark === 'passes' ? 0.55 : 1;
     });
   });
-  figNames.refresh(); queueMuscleLabels();
-  lastInteract = performance.now(); V.request();
 }
+/** The name of a line is pointed at, in the list or on the figure. */
+function pointAt(id: LineId | null) { if (id === pointedLine) return; pointedLine = id; if (V && ALLP.length) { styleLines(); V.request(); } }
 /* ---------------- what is named on the figure (src/ui/names.ts draws it) ---------------- */
 function shortName(n: string) { const s = n.replace(/ \(.*?\)/, ''); return s.startsWith('Wrist & ') ? s : s.split(/ & | \/ |, /)[0]; } // "Wrist" alone would name the joint
 const covers = createCovers(canvas, () => { figNames.stale(true); V.request(); queueMuscleLabels(); });
+const sight = createSight(V, labelScene);
 let nameDown: Hit | null = null; // the name the pointer went down on
-const figNames = createNames({ V, canvas, parts: () => ALLP, set: nameSet, step: () => chainOn()?.step ?? S.step, morph: () => S.m, covers: covers.get, pressed: hit => { nameDown = hit; } });
+const figNames = createNames({ V, canvas, parts: () => ALLP, set: nameSet, step: () => chainOn()?.step ?? S.step, morph: () => S.m, covers: covers.get, over: hit => pointAt(hit && 'line' in hit ? hit.line : null), look: sight.look, open: (d, x, y) => d.gid === undefined || sight.sees(d.gid, x, y), pressed: hit => { nameDown = hit; } });
 function nameSet(): NameSet {
   const chain = chainOn(), id = chain ? chain.focus : S.primary;
-  if (!chain && mapOn() && linesOn()) return { key: 'map ' + S.sel.join(), place: 'column', names: S.sel.map(l => ({ mark: l, text: LBY[l].name, color: LBY[l].color, dots: lineObjs[l].dots, hit: { line: l } })) }; // the name of every line, at one of its stations
+  if (!chain && mapOn() && linesOn()) return { key: 'map ' + S.sel.join(), place: 'map', names: S.sel.map(l => ({ mark: l, text: LBY[l].name.replace(/ Line$/, ''), color: LBY[l].color, dots: [...lineObjs[l].dots, ...lineObjs[l].along], hit: { line: l } })) }; // the name of every line that can be seen from here, at one of its stations
   if (S.mus) return beside(exploredNames(S.mus)); if (nerveAlone()) return beside(suppliedNames(S.nerve!));
   if (S.train && !chain) return workedNames();
   if (!id || !chain && !S.sel.includes(id)) return { key: '', place: 'column', names: [] };
@@ -327,7 +343,7 @@ function beside(names: NameSpec[]): NameSet { return { key: names.length ? 'besi
 /** The selected part, what it touches and the bones it is fixed to, the nearest first; and its nerve while that is drawn. */
 function exploredNames(x: Explore): NameSpec[] {
   const main = x.main[0], out: NameSpec[] = S.hidden.has(main.gid) || main._st === 'hidden' ? [] : [{ mark: '', text: partName(main), color: 'var(--chosen)', dots: x.main.flatMap(partDots), own: true, hit: { part: main } }], d = x.data;
-  if (S.nerve) out.push(...nerveSpecs((S.nerve.ids ? nerveCard === x ? S.nerve.ids : [] : cardNerves()?.ids ?? []).slice(0, 2)));
+  if (S.nerve) out.push(...nerveSpecs((S.nerve.ids ? nerveCard === x ? S.nerve.ids : [] : cardNerves()?.ids ?? []).slice(0, 2), oneSide(x)));
   if (!d) return out;
   // with the rest faded everything can be pointed at; with it solid only what lies open
   const open = (p: Part) => x.fade ? p._st === 'solid' || p._st === 'ghost' : p._st === 'solid' && (S.solo.size > 0 || (p.grp === 'b' ? S.peel === 4 : p.depth === S.peel + 1));
@@ -345,11 +361,11 @@ function suppliedNames(v: NerveView): NameSpec[] {
     return [{ mark: '', text: m, note: rootsText(supplyOf(m)?.roots ?? []) || undefined, color: 'var(--nmus)', dots: sides.flatMap(partDots), hit: { part: sides[0] } }];
   }).slice(0, 24)];
 }
-function nerveSpecs(ids: readonly string[]): NameSpec[] { return ids.map((id): NameSpec => ({ mark: '', text: nerveOf(id)?.name ?? id, note: 'Schematic course', color: 'var(--nerve)', dots: nerveDots(id), hit: { nerve: id } })).filter(n => n.dots.length); }
+function nerveSpecs(ids: readonly string[], side?: Side | null): NameSpec[] { return ids.map((id): NameSpec => ({ mark: '', text: nerveOf(id)?.name ?? id, note: 'Schematic course', color: 'var(--nerve)', dots: nerveDots(id, side), hit: { nerve: id } })).filter(n => n.dots.length); }
 /** Places along a drawn nerve, from its middle outwards, on both sides of the body. They are read from what is drawn, so they fit both figures. */
-function nerveDots(id: string): Dot[] {
+function nerveDots(id: string, side?: Side | null): Dot[] {
   const g = (nerveLayer?.object as THREE.Mesh | undefined)?.geometry; if (!g) return [];
-  const { position, aPosF, normal, aNormF } = g.attributes, runs = nerveLayer!.course(id);
+  const { position, aPosF, normal, aNormF } = g.attributes, runs = nerveLayer!.course(id).filter(([a]) => !side || Math.abs(position.getX(a)) < 0.01 || position.getX(a) > 0 === (side === 'L')); // the left of the body is +x
   const at = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number) => new THREE.Vector3().fromBufferAttribute(a, i);
   return [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9].flatMap(k => runs.map(([a, b]): Dot => { const i = Math.round(a + (b - a) * k); return { pm: at(position, i), pf: at(aPosF, i), nm: at(normal, i), nf: at(aNormF, i), end: k < 0.3 || k > 0.7 }; }));
 }
@@ -372,7 +388,7 @@ function tick(dt: number, t: number) {
   if (o) o.nodes.forEach(n => {
     nodePos(n, n.mesh.position); n.halo.position.copy(n.mesh.position);
     const dist = V.camera.position.distanceTo(n.mesh.position); const sc = Math.max(0.0055, Math.min(0.016, dist * 0.0042));
-    const mark = chain?.marks[n.si];
+    const mark = chain?.marks[n.si]; n.mesh.visible = !!chain || n.si === at;
     n.mesh.scale.setScalar(sc * (n.si === at ? 1.5 : mark ? mark === 'passes' ? 0.65 : 1.25 : 1));
     if (n.pulseT) { const k = (performance.now() - n.pulseT) / 1100; if (k > 2.2) { n.pulseT = 0; n.halo.material.opacity = 0; } else { const f = k % 1; n.halo.scale.setScalar(sc * (1.4 + f * 3.4)); n.halo.material.opacity = 0.9 * (1 - f); keep = moreOf(keep, 'ambient'); } }
   });
@@ -430,7 +446,7 @@ function frameLine(id: LineId) {
 
 /* ---------------- the selected lines (src/ui/lines.ts lists them) ---------------- */
 const linesUI = createLinesPlace({
-  S, lines: LINES, deep: id => !!DEEP_LINES[id], select: selectOnly, toggle: toggleLine,
+  S, lines: LINES, deep: id => !!DEEP_LINES[id], point: pointAt, select: selectOnly, toggle: toggleLine,
   all() { showLines(!!S.primary); if (V) camPreset('q'); announce('All eleven lines shown'); },
   clear() { stopPlay(); leaveMuscle(); endTrain(); clearLines(); atStart(); announce('All lines cleared'); },
   play, stop: stopPlay, frame(id) { if (!ready()) return; leaveMuscle(); endTrain(); frameLine(id); }, station: focusStation, facing: stationSide,
@@ -555,7 +571,7 @@ const viewUI = createViewControls({
   depth(d) { S.autoPeeled = false; setDepth(d); }, peel(n) { setFade(false); S.autoPeeled = false; setPeel(n); }, peelBy,
   layer(k, on) { S.layers[k] = on; if (V && ALLP.length) applyAll(); },
   ghosts(on) { S.ghostRemoved = on; applyAll(); announce(on ? 'Removed layers shown as ghosts' : 'Removed layers hidden'); },
-  names(on) { S.labels = on; queueMuscleLabels(0); announce(on ? 'Muscle name labels on' : 'Muscle name labels off'); },
+  names(on) { S.labels = on; if (V && ALLP.length) { styleLines(); V.request(); } queueMuscleLabels(0); announce(on ? 'Muscle name labels on' : 'Muscle name labels off'); },
   side(c) { stopPlay(); if (V) camPreset(c); },
   spin(on) { S.spin = V.controls.autoRotate = on; V.request(); },
   smooth(on) {
@@ -664,6 +680,7 @@ const facts = createFacts({
   text: p => p.grp === 'b' ? (MUS[boneKey(p.n)] || ['', ''])[1] || 'Part of the skeleton; muscles and fascial lines anchor here.' : (MUS[p.k] || ['', ''])[1], group: p => nameOf(p.k),
   stationPart(l, i) { const ref = lineObjs[l.id].nodes[i]?.ref; return ref?.[0] ? PACKS()[ref[0]][ref[1]] : null; },
   nerves: p => p.grp === 'm' && nerveUI?.cardSection(p.row) || [], guide: (p, acts) => { trainUI?.cardGuide(p, acts); },
+  front(on) { places.front(on ? 'mus' : null); },
   selectLine(l) { cardPicks++; selectOnly(l.id); openPlace('lines'); toHeading(linesUI.title()); }, opens() { welcome.dismiss(); caption.hide(); }, // the caption spoke of a station
   scrollBack: to => to.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }),
 });
@@ -876,8 +893,10 @@ function drawNerves() {
 }
 /** In the map of all nerves: those of the muscle whose card is open. */
 function cardNerves() { const m = S.nerve && !S.nerve.ids && S.mus?.main[0].grp === 'm' ? S.mus.main[0].row : '', ids = supplyOf(m)?.nerves; return ids ? { ids, to: [m] } : null; }
-/** Lights the nerves in question, each with its way to the spinal cord; in the map of all nerves none, or those of the muscle in front. */
-function lightNerves() { const v = S.nerve?.ids ? S.nerve : cardNerves(); nerveLayer?.highlight(v?.ids ?? null, null, v?.to ?? null); }
+/** Lights the nerves in question, each with its way to the spinal cord; in the map of all nerves none, or those of the muscle in front; a bone or a fascia in front has none, and all step back. */
+function lightNerves() { const v = S.nerve?.ids ? S.nerve : cardNerves(); nerveLayer?.highlight(v?.ids ?? (S.mus ? [] : null), S.mus && oneSide(S.mus), v?.to ?? null); }
+/** The side of the body the chosen muscle is on; null for both, or the middle. */
+function oneSide(x: Explore): Side | null { const s = x.main[0].s; return s !== 'C' && [...x.sel].every(g => partByGid.get(g)!.s === s) ? s : null; }
 function showNerves(v: NerveView | null) {
   if (v && !v.over) { stopPlay(); leaveMuscle(); endTrain(); welcome.dismiss(); S.solo.clear(); caption.hide(); }
   if (v && !v.ids && mapOn()) { S.sel = []; mapUnder = true; afterSel(); } else if (!v) mapBack();

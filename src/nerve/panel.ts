@@ -43,7 +43,7 @@ export interface NerveUI {
 export const ALL_NERVES: NerveView = { key: 'all', title: 'All nerves', ids: null, muscles: [], over: true };
 export const SCHEMATIC = 'Schematic course: the model has no nerves. This one is placed by landmarks on its bones and muscles, drawn thicker than it is, and the real path varies from person to person.';
 /** What the marks on the figure mean, each with a sample drawn like it. */
-const KEY = { all: [['trunk', 'Thick: trunks and nerves'], ['branch', 'Thin: branches to the muscles'], ['enters', 'Violet dot: where a branch enters its muscle']], one: [['trunk', 'The nerve and its branches'], ['way', 'Its way to the spinal cord'], ['enters', 'Where a branch enters its muscle']] };
+const KEY = { all: [['trunk', 'Thick: trunks and nerves'], ['branch', 'Thin: branches to the muscles'], ['enters', 'Violet dot: where a branch enters its muscle']], one: [['trunk', 'The nerve and its branches'], ['way', 'Its way to the spinal cord, in dashes'], ['muscle', 'The muscles it supplies'], ['enters', 'Where a branch enters its muscle']] };
 const key = (of: string[][]) => h('ul', 'nvkey', ...of.map(([mark, text]) => { const i = h('i', mark); i.setAttribute('aria-hidden', 'true'); return h('li', '', i, text); }));
 const APART = 'The lines follow the Anatomy Trains model, which is about fascia: muscles on one line need not share a nerve, and a nerve does not follow a line.';
 const FOLD = 5, MOVES = 6; // rows before "Show all"; movements listed for a nerve

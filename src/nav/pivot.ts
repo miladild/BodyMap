@@ -88,6 +88,14 @@ export function zoomAbout(p: Pose, at: Vec3, s: number, min: number, max: number
 export function wholeBody(lens: Lens, m: number): { d: number; y: number } {
   const k = 1 - 0.045 * m, h = 1.66 * k, t = half(lens); return { d: Math.max(h / 0.85 / 2 / t, 0.84 * k / 0.9 / 2 / t / Math.max(0.2, lens.aspect)), y: h / 2 };
 }
+// The same from above or below (el: the angle in radians). Seen from the top the body is short and near: it would shrink to a small shape at the distance that fits
+// it standing. It is taken as a round block here, so that turning around it at one height never changes the distance.
+export function wholeFrom(lens: Lens, m: number, el: number): number {
+  const k = 1 - 0.045 * m, h = 0.83 * k, r = 0.36 * k, t = half(lens), need = (a: number) => {
+    const s = Math.abs(Math.sin(a)), c = Math.cos(a); return Math.max((h * c + r * s) / 0.85 / t + h * s - r * c, (h * c - r * s) / 0.85 / t + h * s + r * c, r / 0.9 / t / Math.max(0.2, lens.aspect) + 0.7 * h * s);
+  };
+  return wholeBody(lens, m).d * need(el) / need(0);
+}
 // How far the view has strayed, as a shift in the picture plane that would bring it back ([0, 0, 0] when all is well). Close up, the middle of the picture
 // has to stay near some part of the body; the farther out, the more the whole figure is kept in the middle.
 export function strayed(p: Pose, parts: Solid[], m: number, lens: Lens): Vec3 {

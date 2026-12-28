@@ -2,18 +2,18 @@
 // map (which draws a dot at every station), one per part around a selected muscle or nerve.
 import * as THREE from 'three';
 import { stationMaterial } from '../materials';
-import type { Part, SharedUniforms } from '../types';
+import type { NodeShape, Part, SharedUniforms } from '../types';
 
 type Rect = readonly [x0: number, y0: number, x1: number, y1: number];
-export interface Dot { pm: THREE.Vector3; pf: THREE.Vector3; nm: THREE.Vector3; nf: THREE.Vector3; end?: boolean } // place and direction, male and female; end: far from the middle of its part
+export interface Dot { pm: THREE.Vector3; pf: THREE.Vector3; nm: THREE.Vector3; nf: THREE.Vector3; end?: boolean; shared?: boolean; gid?: number } // place and direction, male and female; end: far from the middle of its part, or between two stations; shared: another line runs there as well; gid: the part it lies on, for the lines
 
-/** The stations of one line as dots. Its material is in the colour of the line. */
-export function stationDots(dots: readonly Dot[], color: string, shared: SharedUniforms): THREE.Points {
+/** The stations of one line as marks, in its colour and shape. */
+export function stationDots(dots: readonly Dot[], color: string, shape: NodeShape, shared: SharedUniforms): THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(dots.flatMap(d => d.pm.toArray()), 3));
   g.setAttribute('aPosF', new THREE.Float32BufferAttribute(dots.flatMap(d => d.pf.toArray()), 3));
-  const mat = stationMaterial(shared, color), p = new THREE.Points(g, mat), size = new THREE.Vector2();
-  p.frustumCulled = false; p.renderOrder = 7;
+  const mat = stationMaterial(shared, color, shape), p = new THREE.Points(g, mat), size = new THREE.Vector2();
+  p.frustumCulled = false; p.renderOrder = 6.5;
   p.onBeforeRender = r => { mat.uniforms.uHalf.value = r.getDrawingBufferSize(size).y / 2; mat.uniforms.uRatio.value = r.getPixelRatio(); };
   return p;
 }
@@ -38,7 +38,7 @@ export function partDots(p: Part): Dot[] {
   const dots = picked.map((i, k) => ({ ...vertexDot(p, i), end: k >= AROUND })); dotsOf.set(p, dots); return dots;
 }
 
-export interface Seen { x: number; y: number; facing: number; off: boolean; end?: boolean } // a place on the screen; facing: 1 to the camera, -1 away from it
+export interface Seen { x: number; y: number; facing: number; off: boolean; end?: boolean; shared?: boolean } // a place on the screen; facing: 1 to the camera, -1 away from it
 export interface MapChip { w: number; h: number; dots: readonly Seen[]; at: number; side: -1 | 1 } // at: the place it names now, -1 = none yet
 export interface Placed { x: number; y: number }                                     // middle of the name
 export interface PlaceOptions {
@@ -59,10 +59,12 @@ export function placeNames(chips: MapChip[], W: number, H: number, covers: reado
   const middles = shown.filter(d => !d.end), all = middles.length ? middles : shown, widest = Math.max(...chips.map(c => c.w)), wide = { [-1]: widest, 1: widest } as Record<-1 | 1, number>, row = Math.max(...chips.map(c => c.h));
   let x0 = Math.min(...all.map(d => d.x)), x1 = Math.max(...all.map(d => d.x)); if (figure) { x0 = Math.min(x0, Math.max(figure[0], x0 - REACH)); x1 = Math.max(x1, Math.min(figure[1], x1 + REACH)); }
   const mid = (x0 + x1) / 2, half = Math.max(20, (x1 - x0) / 2);
-  const edge = (side: -1 | 1) => side < 0 ? Math.max(x0 - gap, wide[side] + 8) : Math.min(x1 + gap, W - wide[side] - 8);
+  const nearer = { [-1]: 0, 1: 0 } as Record<-1 | 1, number>; // a column that would stand under the facts or the key moves towards the figure
+  const edge = (side: -1 | 1) => side < 0 ? Math.max(x0 - gap + nearer[side], wide[side] + 8) : Math.min(x1 + gap - nearer[side], W - wide[side] - 8);
   const box = (side: -1 | 1, w: number, h: number, y: number): Rect => side < 0 ? [edge(side) - w, y - h / 2, edge(side), y + h / 2] : [edge(side), y - h / 2, edge(side) + w, y + h / 2];
   const cover = (r: Rect) => covers.find(q => hits(r, q));
   const rows = (side: -1 | 1) => { let n = 0; for (let y = EDGE + row / 2; y + row / 2 <= H - EDGE;) { const q = cover(box(side, widest, row, y)); if (q) y = q[3] + row / 2 + 1; else { n++; y += row + LINE; } } return n; };
+  for (const side of [-1, 1] as const) { while (!rows(side) && nearer[side] < gap + 36) nearer[side] += 12; if (!rows(side)) nearer[side] = 0; }
   const room = { [-1]: rows(-1), 1: rows(1) } as Record<-1 | 1, number>, picked: MapChip[] = [];
   const seen = (d?: Seen) => !!d && !d.off && (through || d.facing > 0), take = (c: MapChip) => { room[c.side]--; picked.push(c); };
 
@@ -74,7 +76,7 @@ export function placeNames(chips: MapChip[], W: number, H: number, covers: reado
       if (!seen(d)) return;
       for (const side of [-1, 1] as const) {
         if (!room[side]) continue;
-        const near = picked.filter(p => p.side === side), score = 0.5 * d.facing + 0.5 * side * (d.x - mid) / half - 0.25 * near.length - 0.4 * near.filter(p => Math.abs(p.dots[p.at].y - d.y) < c.h + 6).length - (d.end ? 0.5 : 0) - (side * (d.x - edge(side)) > -6 ? 0.6 : 0) // not under the names themselves
+        const near = picked.filter(p => p.side === side), score = 0.5 * d.facing + 0.5 * side * (d.x - mid) / half - 0.25 * near.length - 0.4 * near.filter(p => Math.abs(p.dots[p.at].y - d.y) < c.h + 6).length - (d.end ? 0.5 : 0) - (d.shared ? 0.8 : 0) - (side * (d.x - edge(side)) > -6 ? 0.6 : 0) // not under the names themselves
           + (side === first ? 100 : !first && side === (d.x < mid ? -1 : 1) ? 10 : 0); // the other side only when this one is full
         if (score > best) { best = score; c.at = i; c.side = side; }
       }

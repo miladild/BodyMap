@@ -2,14 +2,15 @@
 .lines{list-style:none;margin:0 0 8px;padding:0;max-width:560px}
 .lrow{display:grid;grid-template-columns:minmax(0,1fr) 44px}
 /* the dash and mark of the figure, the name, under it how well studies support the line */
-.lrow .pick{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;align-content:center;gap:0 12px;min-height:46px;padding:3px 0;text-align:left;line-height:1.2}
+.lrow .pick{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;align-content:center;gap:0 12px;min-height:46px;padding:3px 0;text-align:left;line-height:1.2}
 .lrow .pick small{grid-column:2;color:var(--quiet)}
 .lrow .nm{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
 @media (hover:hover){ .lrow .pick:hover .nm{text-decoration-color:currentColor} }
 .lrow.primary .pick{background:var(--lift)}
 @media (hover:hover){ .lrow .pick:hover{background:var(--lift)} }
 .lrow.primary .nm{font-weight:700;text-decoration-color:currentColor}
-.sw{grid-row:1/3;width:30px;height:12px;display:block;stroke:var(--lc);fill:var(--ground)}
+.sw{grid-row:1/3;width:42px;height:12px;display:block;stroke:var(--lc);fill:var(--lc)}
+.sw :not(line){stroke:none}
 .ab,.abbr{color:var(--lc);font-weight:700}
 .lrow .ab{margin-right:6px}
 .lrow .add{display:grid;place-items:center}

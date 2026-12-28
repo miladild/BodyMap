@@ -7,7 +7,7 @@ import { clearDistance, NEAR_ORBIT, Swing } from './clearance';
 import { createFingers } from './fingers';
 import { ViewHistory } from './history';
 import { createMap } from './map';
-import { axes, azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, zoomAbout, type Pose, type Preset } from './pivot';
+import { axes, azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, wholeFrom, zoomAbout, type Pose, type Preset } from './pivot';
 import { regionAt, regionName, regionView } from './regions';
 import { createWheel } from './wheel';
 import { freeArea, isNarrow } from '../ui/layout';
@@ -124,7 +124,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
   function letGo() { clearTimeout(holding); steady = 0; }
 
   /* ---- turning close up: keep clear of the neighbour ---- */
-  let swing: Swing | null = null, turning = false, states = 0, was = { target: [0, 0, 0] as Vec3, dir: [0, 0, 1] as Vec3, d: 0 }; // was: the view of the last frame
+  let swing: Swing | null = null, turning = false, flown = false, states = 0, was = { target: [0, 0, 0] as Vec3, dir: [0, 0, 1] as Vec3, d: 0 }; // was: the view of the last frame; flown: a flight lies between the two
   const stateOf = () => api.parts().reduce((h, p) => (h * 31 + (solid(p) ? 1 : 2)) | 0, 0), near = (a: Vec3, b: Vec3, eps: number) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < eps;
   function look() { const p = pose(), f = forward(p); return { target: p.target, dir: [-f[0], -f[1], -f[2]] as Vec3, d: distance(p) }; }
   function reach(v: { target: Vec3; dir: Vec3; d: number }, d: number) { v.d = d; camera.position.set(v.target[0] + v.dir[0] * d, v.target[1] + v.dir[1] * d, v.target[2] + v.dir[2] * d); }
@@ -145,6 +145,10 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
     controls.panSpeed = slide ? slide.d / v.d : 1; // a pixel stays worth what it was where the move began, however far the camera has backed off: there and back ends where it started
     if (easing) { swing = null; return true; }
     if (turning) turning = false; else if (swing && !(still && Math.abs(v.d / old.d - 1) < 1e-3)) swing = null; // zoomed, moved or flown: the distance is the user's choice again
+    if (turned && !swing && !flown && Math.abs(v.dir[1] - old.dir[1]) > 1e-6) { // the whole body in view: it keeps its size on the screen while it is turned to be seen from above
+      const at = (y: number) => wholeFrom(lens(), api.morph(), Math.asin(Math.max(-1, Math.min(1, y)))), was = at(old.dir[1]); if (old.d > 0.7 * was) reach(v, v.d * at(v.dir[1]) / was);
+    }
+    flown = false;
     if (turned && v.d < NEAR_ORBIT && !swing) swing = makeSwing(old); else if (turned && swing && states !== stateOf()) swing = makeSwing(v, swing.d, swing.start);
     if (!swing) return false; const want = swing.at(v.dir); if (Math.abs(want / v.d - 1) < 5e-4) return false;
     reach(v, v.d + (want - v.d) * (1 - Math.exp(-dt * 12))); return true;
@@ -157,7 +161,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
   V.frameHooks.push(dt => {
     follow(api.morph()); if (female !== api.morph() > 0.5) lookedAt();
     if (free && !held && performance.now() - loosed > 3000) free = false; // whatever happens, the picture comes to rest
-    if (V.flying()) { due = true; onTheWay(); return false; }
+    if (V.flying()) { due = flown = true; onTheWay(); return false; }
     if (due && ready() && !held && !zoomLeft && !easing) { due = false; rest(); }
     dt = Math.min(dt, 1 / 30); if (steady) zoomMiddle(steady * dt * 1.1); let keep = ready() && clear(dt); if (!(zoomLeft || free)) return keep; let p = pose();
     if (zoomLeft) {
@@ -188,7 +192,7 @@ export function createNav(api: AppApi, hand?: Hand): Nav {
     // a long way close to the skin is a blur: rise on the way, until much of it is in the picture
     const far = controls.target.distanceTo(target), by = Math.min(1.3 * far, wholeBody(lens(), api.morph()).d) - (camera.position.distanceTo(controls.target) + pos.distanceTo(target)) / 2;
     rise = { t0: performance.now(), ms: 0, by: Math.max(0, by) }; if (by > 0.1 && ms > 100 && !reduceMotion) rise.ms = ms *= 1 + 0.35 * Math.min(1, by);
-    zoomLeft = 0; dirty = free = turning = stepping = false; easing = false; swing = null; flightAt = rise.t0; fly(target, pos, ms); rest();
+    zoomLeft = 0; dirty = free = turning = stepping = false; easing = false; swing = null; flown = true; flightAt = rise.t0; fly(target, pos, ms); rest();
   }
   function onTheWay() { // the flight has just placed the camera for this frame
     const k = rise.ms ? (performance.now() - rise.t0) / rise.ms : 1, v = look();

@@ -32,7 +32,7 @@ export interface NerveLayer {
   readonly visible: boolean;
   setVisible(on: boolean): void;
   /** Lights nerves and their way to the spinal cord, dims the others. side: only on that side. to: only their branches to these muscles, with what
-      leads there. null or none: all alike. */
+      leads there. null: all alike; an empty list: no nerve is meant, all step back. */
   highlight(ids: readonly string[] | null, side?: Side | null, to?: readonly string[] | null): void;
   /** The nerve under the pointer glows. Takes any part id, -1 for none. */
   hover(gid: number): void;
@@ -86,11 +86,11 @@ export function createNerveLayer({ courses, parentOf, shared, state, width, shap
     object, pickObject, contactObject, ids, get visible() { return visible; },
     setVisible(on) { if (on === visible) return; visible = on; if (!on) hovered = -1; show(); },
     highlight(list, side = null, to = null) {
-      const next = new Set((list ?? []).filter(x => known.has(x))), key = next.size ? JSON.stringify([[...next].sort(), side, to && [...to].sort()]) : ''; if (key === asked || gone) return; asked = key;
+      const next = new Set((list ?? []).filter(x => known.has(x))), back = next.size > 0 || list?.length === 0, key = back ? JSON.stringify([[...next].sort(), side, to && [...to].sort()]) : ''; if (key === asked || gone) return; asked = key;
       const { chosen, way } = lit = litPaths(paths, next, to && new Set(to), parentOf);
       paths.forEach((p, i) => p.at.forEach((at, flip) => {
         const o = (i * 2 + flip) * 4, own = partOf.get(p.id)![flip], on = at >= 0 && (!side || side === 'C' || own.side === 'C' || own.side === side || p.at[1] < 0), far = on ? chosen.get(i) ?? way.get(i) : undefined;
-        lights[o] = far === undefined ? 0 : chosen.has(i) ? CHOSEN : WAY; lights[o + 1] = far === undefined ? -1 : Math.min(far, 9); lights[o + 2] = next.size ? 1 : 0;
+        lights[o] = far === undefined ? 0 : chosen.has(i) ? CHOSEN : WAY; lights[o + 1] = far === undefined ? -1 : Math.min(far, 9); lights[o + 2] = back ? 1 : 0;
       }));
       lightTex.needsUpdate = true; if (visible) request();
     },

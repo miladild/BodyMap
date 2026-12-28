@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONTACT_GLSL } from './render/contact';
 import { tissueTexture } from './render/tissue-texture';
-import type { SharedUniforms } from './types';
+import type { NodeShape, SharedUniforms } from './types';
 
 export const GLSL_NOISE = /* glsl */`
 float h13(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -15,7 +15,7 @@ float hash1(float n){ return fract(sin(n*12.9898)*43758.5453); }
 export function makeShared(stateTex: THREE.DataTexture, tintTex: THREE.DataTexture): SharedUniforms {
   return {
     uState: { value: stateTex }, uTint: { value: tintTex },
-    uTime: { value: 0 }, uGhostA: { value: 1 }, uHL: { value: 1 }, uMorph: { value: 0 }, uFocus: { value: 0 }, uTissue: { value: tissueTexture() },
+    uTime: { value: 0 }, uGhostA: { value: 1 }, uHL: { value: 1 }, uMorph: { value: 0 }, uFocus: { value: 0 }, uCalm: { value: new THREE.Vector2() }, uTissue: { value: tissueTexture() },
     uContact: { value: null }, uContactAt: { value: new THREE.Vector3() },
   };
 }
@@ -94,7 +94,7 @@ varying vec3 vObj; varying vec4 vFib; varying vec4 vTis; varying vec4 vSt; varyi
   if (!show) gl_Position = vec4(4.0, 4.0, 4.0, 1.0);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uPass; uniform float uGhostA; uniform float uHL; uniform float uFocus; uniform highp sampler3D uTissue; uniform mat3 normalMatrix;
+uniform float uPass; uniform float uGhostA; uniform float uHL; uniform float uFocus; uniform vec2 uCalm; uniform highp sampler3D uTissue; uniform mat3 normalMatrix;
 varying vec3 vObj; varying vec4 vFib; varying vec4 vTis; varying vec4 vSt; varying vec4 vTn; varying float vPid; varying vec4 vPe;
 ${GLSL_NOISE}${RELIEF}${isBone ? '' : STRANDS}
 float gRough; float gTend; float gGrain; vec3 gBump;`)
@@ -127,6 +127,9 @@ clearcoatNormal = normalize(mix(gFlat, normal, 0.55)); // the film evens out the
   totalEmissiveRadiance += vec3(1.0,0.93,0.8) * vSt.a * (0.10 + 0.9*fr);
 }`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+if (uPass < 0.5 && vSt.r < 0.5) { // while lines or all nerves are drawn over it, the body itself steps back: darker and duller, its highlights too
+  float calm = uCalm.${isBone ? 'y' : 'x'}, l = dot(gl_FragColor.rgb, vec3(0.35, 0.50, 0.15)); gl_FragColor.rgb = mix(gl_FragColor.rgb, l * ${isBone ? 'vec3(0.40, 0.44, 0.52)' : 'vec3(0.78, 0.48, 0.46)'}, calm) * (1.0 - 0.25*calm);
+}
 if (uPass > 0.5) {
   float nv = clamp(dot(gFlat, normalize(vViewPosition)), 0.0, 1.0);
   float fr = pow(1.0-nv, 1.8);
@@ -259,73 +262,78 @@ attribute float aPart; attribute vec4 aSh; uniform sampler2D uState; uniform flo
 
 /** Depth as if the point were 8 mm nearer: a line lies on the surface, and where it cuts through the swell of a muscle it still shows. */
 const NEARER = /* glsl */`{ vec4 near = projectionMatrix * vec4(mv.xy, mv.z + 0.008, 1.0); gl_Position.z = near.z / near.w * gl_Position.w; }`;
-// Glowing fascial line tube. pass 0 = visible part, 1 = hidden-behind-body part (dim)
-export function lineMaterial(color: THREE.ColorRepresentation, dash: string, pass: number) {
+/** Radius of the tube that a line is made as, in metres. The shader draws it thicker or finer from there. */
+export const TUBE = 0.0042;
+/** Pixels: half the width of a line at least, its dark edge, and the length of one repeat of its dashes. */
+const THIN = 1.15, EDGE = 1.2, REPEAT = 17;
+/** Metres that one CSS pixel covers, a metre away from the camera, and how often the dashes are doubled so that they can be told apart from there. In steps, or they would crawl along the line while the view zooms. */
+export function lineScale(uniforms: Record<string, THREE.IUniform>, pixel: number, distance: number) {
+  const d = uniforms.uDash.value as THREE.Vector4, repeat = (d.x + d.y + d.z + d.w) * 0.0016; uniforms.uPixel.value = pixel;
+  uniforms.uScale.value = repeat ? 2 ** Math.max(0, Math.ceil(Math.log2(REPEAT * pixel * distance / repeat))) : 1;
+}
+/** A fascial line: a flat band in its own colour with a dark edge, which sets it off from muscle, pale fascia and other lines. Its dashes tell it apart without the colour.
+    pass 0 = where it lies open, 1 = where the body covers it, 2 = the dark edge. radius: in metres */
+export function lineMaterial(color: THREE.ColorRepresentation, dash: string, pass: number, radius: number = TUBE) {
   const d = (dash || '').split(/\s+/).filter(Boolean).map(Number);
   const pat: [number, number, number, number] = [d[0] || 0, d[1] || 0, d[2] || 0, d[3] || 0];
-  const mat = new THREE.ShaderMaterial({
+  return new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uLen: { value: 1 }, uI: { value: 1 },
-      uDash: { value: new THREE.Vector4(...pat) }, uPulse: { value: -1 }, uFlow: { value: 1 }, uPass: { value: pass }, uCover: { value: 0 },
+      uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uLen: { value: 1 }, uI: { value: 1 }, uUnder: { value: 0.3 }, // uI: how strongly it is drawn, uUnder: where it is covered
+      uDash: { value: new THREE.Vector4(...pat) }, uPulse: { value: -1 }, uFlow: { value: 1 }, uPass: { value: pass }, uRadius: { value: radius }, uPixel: { value: 0.0006 }, uScale: { value: 1 },
     },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false,
     depthFunc: pass === 1 ? THREE.GreaterDepth : THREE.LessEqualDepth,
     vertexShader: /* glsl */`
       #include <common>
       #include <morphtarget_pars_vertex>
-      varying float vU; varying vec3 vN; varying vec3 vV;
+      uniform float uPass; uniform float uRadius; uniform float uPixel; varying float vU; varying vec3 vN; varying vec3 vV;
       void main(){
         #include <morphinstance_vertex>
         #include <beginnormal_vertex>
         #include <morphnormal_vertex>
         #include <begin_vertex>
         #include <morphtarget_vertex>
+        vec3 out1 = normalize(objectNormal); float far = uPixel * -(modelViewMatrix * vec4(transformed, 1.0)).z;
+        transformed += out1 * (max(uRadius, far * ${THIN}) + (uPass > 1.5 ? max(0.0012, far * ${EDGE}) : 0.0) - ${TUBE});
         vU = uv.x; vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
         vN = normalize(normalMatrix * objectNormal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; ${NEARER} }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uColor; uniform float uTime; uniform float uLen; uniform float uI; uniform vec4 uDash; uniform float uPulse; uniform float uFlow; uniform float uPass; uniform float uCover;
+      uniform vec3 uColor; uniform float uTime; uniform float uLen; uniform float uI; uniform float uUnder; uniform vec4 uDash; uniform float uPulse; uniform float uFlow; uniform float uPass; uniform float uScale;
       varying float vU; varying vec3 vN; varying vec3 vV;
       void main(){
         float nv = abs(dot(normalize(vN), normalize(vV)));
-        float core = pow(nv, 1.6);
-        float s = vU * uLen * 1000.0 / 1.6 - uTime * 26.0 * uFlow;   // dash units ~1.6 mm
-        float per = uDash.x + uDash.y + uDash.z + uDash.w;
-        float on = 1.0;
-        if (per > 0.0) { float m = mod(s, per); on = (m < uDash.x || (m > uDash.x + uDash.y && m < uDash.x + uDash.y + uDash.z)) ? 1.0 : 0.18; }
+        if (uPass > 1.5) { gl_FragColor = vec4(0.012, 0.018, 0.032, 0.85 * smoothstep(0.0, 0.35, nv) * uI); return; }
+        float s = (vU * uLen * 1000.0 / 1.6 - uTime * 14.0 * uFlow) / uScale;   // dash units ~1.6 mm
+        float per = uDash.x + uDash.y + uDash.z + uDash.w, on = 1.0;
+        if (per > 0.0) {
+          float m = mod(s, per), soft = min(fwidth(s), 1.5); // both ends of a dash fade over a pixel
+          float a = smoothstep(-soft, soft, m) * (1.0 - smoothstep(uDash.x - soft, uDash.x + soft, m)) + smoothstep(per - soft, per + soft, m), b = uDash.z > 0.0 ? smoothstep(uDash.x + uDash.y - soft, uDash.x + uDash.y + soft, m) * (1.0 - smoothstep(per - uDash.w - soft, per - uDash.w + soft, m)) : 0.0;
+          on = clamp(a + b, 0.0, 1.0);
+        }
         float pulse = 0.0;
-        float w = fract(vU * uLen / 0.42 - uTime * 0.55 * uFlow); pulse += smoothstep(0.86, 1.0, w) * 0.9 * uFlow;
-        if (uPulse >= 0.0) { float dp = (vU - uPulse) * uLen; pulse += exp(-dp*dp/0.0016) * 2.2; }
-        vec3 col = uColor * (0.30 + 0.95 * on) * (0.35 + 0.9 * core) + mix(uColor, vec3(1.0), 0.55) * pulse * core;
-        col += vec3(1.0) * pow(core, 6.0) * 0.35 * on;
-        float k = uPass < 0.5 ? 1.0 : 0.20;
-        if (uPass > 1.5) { col = uColor * pow(nv, 2.2) * (0.20 + 0.35*on) + uColor*pulse*pow(nv,2.0)*0.5; k = 1.0; }
-        if (uCover > 1.5) { // several lines, or lines over the solid figure: in their own colour, with a dark edge that sets them off from pale fascia and bone
-          vec3 own = uColor * (0.45 + 0.55 * core) * mix(0.35, 1.0, on) + mix(uColor, vec3(1.0), 0.6) * (0.35 * pow(core, 5.0) * on + 0.45 * pulse * core);
-          gl_FragColor = uPass > 1.5 ? vec4(vec3(0.01, 0.015, 0.025), 0.62 * smoothstep(0.0, 0.75, nv) * uI * 1.6) : vec4(pow(min(own, vec3(1.0)), vec3(1.0 / 2.2)), (uPass < 0.5 ? 1.0 : 0.34) * min(1.0, uI * 1.6));
-        } else if (uCover > 0.5) { // blended over the figure instead of added to it: the line keeps its colour on pale muscles
-          float a = uPass < 0.5 ? 0.45 + 0.5 * core : uPass > 1.5 ? 0.3 * pow(nv, 2.2) : 0.3;
-          gl_FragColor = vec4(min(col, uColor * 1.05), a * min(1.0, uI * 1.6));
-        } else gl_FragColor = vec4(col * uI * k, 1.0);
+        if (uPulse >= 0.0) { float dp = (vU - uPulse) * uLen; pulse = min(1.0, exp(-dp*dp/0.0016) * 1.4); }
+        vec3 own = mix(uColor * mix(0.16, 1.0, on) * (0.62 + 0.38 * nv), vec3(1.0), 0.75 * pulse);
+        gl_FragColor = vec4(pow(own, vec3(1.0 / 2.2)), (uPass < 0.5 ? 1.0 : uUnder) * uI);
       }`,
   });
-  return mat;
 }
 
-/** A station of the connection map: a dot in the colour of its line, about 7 mm wide but never tiny, hidden where the body covers it. */
-export function stationMaterial(shared: SharedUniforms, color: THREE.ColorRepresentation) {
+/** The stations of a line: marks of its own shape in its colour, with a dark rim. They are never tiny; where the body covers them they are hidden, unless the line is the one in front. */
+export function stationMaterial(shared: SharedUniforms, color: THREE.ColorRepresentation, shape: NodeShape = 'circle') {
+  const edge = { circle: 'length(p)', square: 'max(abs(p.x), abs(p.y)) * 1.18', diamond: 'abs(p.x) + abs(p.y)', hex: 'max(abs(p.x) * 0.866 + abs(p.y) * 0.5, abs(p.y)) * 1.04' }[shape];
   return new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color(color) }, uMorph: shared.uMorph, uHalf: { value: 400 }, uRatio: { value: 1 } }, // half the height of the picture and the pixel ratio, in pixels of the canvas
+    uniforms: { uColor: { value: new THREE.Color(color) }, uMorph: shared.uMorph, uHalf: { value: 400 }, uRatio: { value: 1 }, uLeast: { value: 7 }, uI: { value: 1 } }, // half the height of the picture and the pixel ratio, in pixels of the canvas; uLeast: least width in CSS pixels
     transparent: true, depthWrite: false,
     vertexShader: /* glsl */`
-      attribute vec3 aPosF; uniform float uMorph; uniform float uHalf; uniform float uRatio;
+      attribute vec3 aPosF; uniform float uMorph; uniform float uHalf; uniform float uRatio; uniform float uLeast;
       void main(){
         vec4 mv = modelViewMatrix * vec4(mix(position, aPosF, uMorph), 1.0); gl_Position = projectionMatrix * mv; ${NEARER}
-        gl_PointSize = clamp(0.017 * projectionMatrix[1][1] * uHalf / -mv.z, 9.0 * uRatio, 20.0 * uRatio); }`,
+        gl_PointSize = clamp(0.015 * projectionMatrix[1][1] * uHalf / -mv.z, uLeast * uRatio, 20.0 * uRatio); }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uColor;
+      uniform vec3 uColor; uniform float uI;
       void main(){
-        float r = length(gl_PointCoord - 0.5) * 2.0, soft = fwidth(r);
-        vec3 col = mix(uColor, vec3(0.012, 0.018, 0.03), smoothstep(0.66 - soft, 0.66 + soft, r)); col = mix(vec3(1.0), col, smoothstep(0.30 - soft, 0.30 + soft, r)); // white, the colour of the line, a dark rim
-        gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0 - smoothstep(1.0 - 2.0 * soft, 1.0, r)); }`,
+        vec2 p = (gl_PointCoord - 0.5) * 2.0; float r = ${edge}, soft = fwidth(length(p));
+        vec3 col = mix(uColor, vec3(0.004, 0.006, 0.012), smoothstep(0.70 - soft, 0.70 + soft, r)); // the colour of the line, a dark rim
+        gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), (1.0 - smoothstep(1.0 - 1.5 * soft, 1.0, r)) * uI); }`,
   });
 }

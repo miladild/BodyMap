@@ -17,7 +17,7 @@ export interface NameSpec {
 }
 export interface NameSet {
   key: string;                                // the same key: the same names, nothing is drawn anew
-  place: 'column' | 'beside';                 // left and right of the figure, or of the parts in front; the first names are the last to go
+  place: 'column' | 'map' | 'beside';         // left and right of the figure (map: only what can be seen from here), or of the parts in front; the first names are the last to go
   names: NameSpec[];
 }
 export interface NamesHooks {
@@ -27,6 +27,9 @@ export interface NamesHooks {
   step(): number;                             // the station that is gone to, -1 = none
   morph(): number;                            // 0 male .. 1 female
   covers(): Covers;                           // src/ui/layout.ts
+  over(hit: Hit | null): void;                // a name is pointed at, or no longer
+  look(W: number, H: number): boolean;        // render/sight.ts: takes a picture of what lies open from here
+  open(d: Dot, x: number, y: number): boolean; // and tells whether a place does
   pressed(hit: Hit): void;                    // the pointer went down on a name. A drag from there turns the figure: the canvas gets the event of a mouse, fingers and pens are read by src/nav
 }
 export interface Names {
@@ -38,11 +41,14 @@ interface Label { spec: NameSpec; el: HTMLElement; ln: SVGElement; ways: SVGElem
 
 const SVG = 'http://www.w3.org/2000/svg', OFFSTAGE = 'translate(-999px,0)'; // until the first update()
 const FIRST = 12; // px from the top of a name to the middle of its first line, where its leader line ends
-const BESIDE: Record<ReturnType<typeof mode>, PlaceOptions> = { // wide: the title and its line come from the left
-  wide: { first: 1, gap: 44, most: 12 }, mid: { gap: 30, most: 9 }, phone: { gap: 14, most: 6 },
+const BESIDE: Record<ReturnType<typeof mode>, PlaceOptions> = { // on both sides, so that few leader lines cross the parts; the names keep clear of the line from the title
+  wide: { gap: 44, most: 12 }, mid: { gap: 30, most: 9 }, phone: { gap: 14, most: 6 },
 };
 const COLUMN: Record<ReturnType<typeof mode>, PlaceOptions> = { wide: { first: 1, gap: 34 }, mid: {}, phone: { gap: 14 } }; // the stations of a line
+const MAP: Record<ReturnType<typeof mode>, PlaceOptions> = { wide: { gap: 24 }, mid: { gap: 34 }, phone: { gap: 20 } }; // the lines, on the side of the figure they are seen on
+const LOOK = 320; // ms between two looks while the view moves
 const room = () => isTight() ? 'phone' : mode();
+const AWAY: Seen = { x: 0, y: 0, facing: -1, off: true };
 const inside = (x: number, y: number, r: Rect) => x > r[0] && x < r[2] && y > r[1] && y < r[3];
 function svg(tag: string, cls: string, ...kids: SVGElement[]) { const e = document.createElementNS(SVG, tag); e.setAttribute('class', cls); kids.forEach(k => e.appendChild(k)); return e; }
 
@@ -50,18 +56,18 @@ export function createNames(hooks: NamesHooks): Names {
   const { V, canvas } = hooks, layer = document.querySelector<HTMLElement>('#labels')!;
   const leads = svg('svg', 'leads');
   let labels: Label[] = [], key = '', place: NameSet['place'] = 'column', dirty = true, away = false; // away: names beside a part are out of sight while the camera flies to it
-  const seenFrom = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(); let seenMorph = -1;
+  const seenFrom = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3(); let seenMorph = -1, looking = 0, fresh = false; // fresh: the last look was from here
 
   function refresh() {
-    dirty = true; titleAt = undefined; const set = hooks.set(); if (set.key === key) return; key = set.key; place = set.place; ownAt = -1;
+    dirty = true; titleAt = undefined; const set = hooks.set(); if (set.place === 'map') lookSoon(); if (set.key === key) return; hooks.over(null); key = set.key; place = set.place; ownAt = -1;
     layer.innerHTML = ''; leads.innerHTML = ''; layer.appendChild(leads); if (place !== 'beside' || !set.names.length) { hide(false); drawTitle(null); }
     labels = set.names.map(spec => {
-      const el = document.createElement('div'), text = `<span class="t"><span class="n">${spec.text}</span>${spec.note ? `<small>${spec.note}</small>` : ''}</span>`; el.className = 'lb' + (place === 'beside' ? ' by' : 'line' in spec.hit ? ' map' : ''); el.style.transform = OFFSTAGE; el.style.setProperty('--lc', spec.color);
+      const el = document.createElement('div'), text = `<span class="t"><span class="n">${spec.text}</span>${spec.note ? `<small>${spec.note}</small>` : ''}</span>`; el.className = 'lb' + (place === 'beside' ? ' by' : place === 'map' ? ' map' : ''); el.style.transform = OFFSTAGE; el.style.setProperty('--lc', spec.color);
       el.dataset.name = spec.text; el.innerHTML = spec.mark ? `<span class="k">${spec.mark}</span>${text}` : text;
       el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') canvas.dispatchEvent(new PointerEvent('pointerdown', e)); hooks.pressed(spec.hit); });
       layer.appendChild(el);
       const ways = [svg('path', 'hl'), svg('path', 'ld')], dot = 'part' in spec.hit || 'nerve' in spec.hit ? svg('circle', 'dt') : null, ln = svg('g', '', ...ways, ...(dot ? [dot] : [])); ln.style.setProperty('--lc', spec.color); leads.appendChild(ln); // stations have a dot of their own on the figure
-      for (const on of ['pointerenter', 'pointerleave']) el.addEventListener(on, () => ln.classList.toggle('lit', on === 'pointerenter'));
+      for (const on of ['pointerenter', 'pointerleave']) el.addEventListener(on, e => { const over = on === 'pointerenter'; ln.classList.toggle('lit', over); if ((e as PointerEvent).pointerType === 'mouse') hooks.over(over ? spec.hit : null); });
       return { spec, el, ln, ways, dot, w: 0, h: 0, at: -1, side: 1 };
     });
   }
@@ -74,7 +80,12 @@ export function createNames(hooks: NamesHooks): Names {
   }
   /** The same for a name in a column: what is out of the picture or under the facts cannot be pointed at. */
   function seen(d: Dot, W: number, H: number, rects: Rect[]): Seen {
-    const p = look(d, W, H); return { x: p.x, y: p.y, facing: p.facing, end: d.end, off: p.z > 1 || p.x < 0 || p.x > W || p.y < 0 || p.y > H || rects.some(r => inside(p.x, p.y, r)) };
+    const p = look(d, W, H); return { x: p.x, y: p.y, facing: p.facing, end: d.end, shared: d.shared, off: place === 'map' && fresh && !hooks.open(d, p.x, p.y) || p.z > 1 || p.x < 0 || p.x > W || p.y < 0 || p.y > H || rects.some(r => inside(p.x, p.y, r)) };
+  }
+  /** What can be seen has changed: look again, now and then while the view moves. Names keep their place until then. */
+  function lookSoon() {
+    fresh = false; if (looking) return;
+    looking = window.setTimeout(() => { looking = 0; if (place !== 'map' || !labels.length) return; const { W, H } = hooks.covers(); fresh = hooks.look(W, H); dirty = true; if (fresh) update(true); }, labels.every(L => L.at < 0) ? 60 : V?.slow ? 3 * LOOK : LOOK);
   }
   function measure(L: Label, w: number) { if (!L.w) { const b = L.el.getBoundingClientRect(); L.w = b.width || w; L.h = b.height || 22; } }
   function lead(L: Label, on: boolean, x1 = 0, y1 = 0, x2 = 0, y2 = 0, opacity = 0.9) {
@@ -83,15 +94,16 @@ export function createNames(hooks: NamesHooks): Names {
     if (L.dot) { L.dot.setAttribute('cx', x1.toFixed(1)); L.dot.setAttribute('cy', y1.toFixed(1)); L.dot.setAttribute('r', '3'); }
   }
 
-  function update() {
+  function update(looked = false) {
     if (!labels.length) return; const cam = V.camera; _m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     if (place === 'beside') {
       if (V.flying()) { if (!away) { hide(true); drawTitle(null); } return; }
       if (away) { hide(false); dirty = true; ownAt = -1; labels.forEach(L => { L.at = -1; }); } // chosen anew for the view it has arrived at
     }
-    if (!dirty && seenMorph === hooks.morph() && _m.equals(seenFrom)) return; seenFrom.copy(_m); seenMorph = hooks.morph(); dirty = false; // the flowing dashes redraw the figure without moving it
+    const moved = seenMorph !== hooks.morph() || !_m.equals(seenFrom); if (!dirty && !moved) return; if (place === 'map' && moved && !looked) lookSoon(); seenFrom.copy(_m); seenMorph = hooks.morph(); dirty = false; // the flowing dashes redraw the figure without moving it
     const { W, H, rects } = hooks.covers();
-    if (place === 'column') { if ('station' in labels[0].spec.hit) stations(W, H, rects); else inColumns(labels, W, H, rects); return; }
+    if (place === 'column') { if ('station' in labels[0].spec.hit) stations(W, H, rects); return; }
+    if (place === 'map') { inColumns(fresh ? labels : labels.filter(L => L.at >= 0), W, H, rects, MAP[room()], !fresh); return; }
     const own = labels.find(L => L.spec.own), line = own ? titleLine(own, W, H, rects) : null; drawTitle(line, own?.spec.color);
     if (own && line) { own.el.classList.add('hide'); lead(own, false); }
     inColumns(line ? labels.filter(L => L !== own) : labels, W, H, line ? [...rects, ...along(line)] : rects, { ...BESIDE[room()], through: true });
@@ -113,8 +125,8 @@ export function createNames(hooks: NamesHooks): Names {
     inColumns(some, W, H, rects, { ...COLUMN[room()], through: true, figure: figure(W, H) });
   }
 
-  function inColumns(some: Label[], W: number, H: number, rects: Rect[], o?: PlaceOptions) {
-    const chips = some.map((L): MapChip => { measure(L, 40); return { w: L.w, h: L.h, at: L.at, side: L.side, dots: L.spec.dots.map(d => seen(d, W, H, rects)) }; });
+  function inColumns(some: Label[], W: number, H: number, rects: Rect[], o?: PlaceOptions, hold = false) { // hold: every name stays at its place or goes
+    const chips = some.map((L): MapChip => { measure(L, 40); return { w: L.w, h: L.h, at: L.at, side: L.side, dots: L.spec.dots.map((d, k): Seen => hold && k !== L.at ? AWAY : seen(d, W, H, rects)) }; });
     placeNames(chips, W, H, rects, o).forEach((at, i) => {
       const L = some[i], c = chips[i], dot = c.dots[c.at]; L.at = c.at; L.side = c.side;
       L.el.classList.toggle('hide', !at); if (!at) { lead(L, false); return; }
@@ -156,5 +168,5 @@ export function createNames(hooks: NamesHooks): Names {
   }
   window.addEventListener('scroll', () => { if (place === 'beside' && labels.length && mode() === 'mid') { titleAt = undefined; dirty = true; update(); } }, { passive: true }); // the facts scroll under the figure; nothing of it is drawn anew
 
-  return { refresh, update, stale(resized) { dirty = true; titleAt = undefined; if (resized) labels.forEach(L => { L.w = 0; }); } };
+  return { refresh, update: () => update(), stale(resized) { dirty = true; titleAt = undefined; if (resized) labels.forEach(L => { L.w = 0; }); } };
 }

@@ -19,13 +19,14 @@ export interface PartStateHooks {
   stateTex: THREE.DataTexture; tintTex: THREE.DataTexture;
   part(gid: number): Part;
   trainRole(k: string): number;                   // 0 none, 1 main, 2 assisting, 3 both of a comparison
+  behind(p: Part): boolean;                       // a part of a line that is compared, but not the one in front
   resting(p: Part): boolean;                      // a part of a worked muscle that the exercise does not name
   settled(): void;                                // the last peeled layer has come to rest
   request(): void;                                // draw a frame
 }
 
 export function createPartState(hooks: PartStateHooks) {
-  const { S, width, state: sd, tint: td, stateTex, tintTex, trainRole, resting } = hooks;
+  const { S, width, state: sd, tint: td, stateTex, tintTex, trainRole, resting, behind } = hooks;
   // row 0: r highlight, g ghost-pass, b visible, a hover/found   row 1: r lift, g fade, b pulse, a not-pickable
   const AN = { lift: new Float32Array(width), fade: new Float32Array(width), pulse: new Float32Array(width), tl: new Float32Array(width), tf: new Float32Array(width) };
   const animating = new Set<number>(), pulsing = new Set<number>();
@@ -68,8 +69,8 @@ export function createPartState(hooks: PartStateHooks) {
     let vis = st !== 'hidden', ghost = st !== 'solid';
     if (st === 'rhidden' && AN.fade[p.gid] > 0.985 && !animating.has(p.gid)) vis = false;
     if (st === 'solid' && moving) ghost = true;
-    // 200: the whole muscle takes its colour (hovered, or two exercises compared: a rim alone does not tell A, B and both apart); 90: a faint glow only
-    sd[o] = S.hot.has(p.gid) ? 200 : !isHl ? 0 : resting(p) || veiled(p) ? 90 : !S.mus && S.train?.both ? 200 : 255;
+    // 200: the whole muscle takes its colour (hovered, two exercises compared, or the muscles of a nerve: a rim alone does not tell them apart); 90: a faint glow only
+    sd[o] = S.hot.has(p.gid) ? 200 : !isHl ? 0 : resting(p) || veiled(p) || behind(p) ? 90 : !S.mus && (S.train?.both || !S.train && S.nerve && !S.nerve.over) ? 200 : 255;
     sd[o + 1] = ghost ? 255 : 0; sd[o + 2] = vis ? 255 : 0;
     glow(p);
     sd[o1] = AN.lift[p.gid] * 255; sd[o1 + 1] = AN.fade[p.gid] * 255; sd[o1 + 2] = AN.pulse[p.gid] * 255; sd[o1 + 3] = removed ? 255 : 0;
