@@ -65,11 +65,13 @@ export interface PhoneApp {
   setLayerAdded(main: Tab, add: Tab, on: boolean): void;
   covered(bottom: number): void;                       // px of the screen the card covers from the bottom (the camera keeps the picture above it)
   repaint(): void;                                     // paints the body's look again (main.ts: the phone's fix())
-  recentViews(): { text: string; sub: string; view: { kind: string }; run(): void }[]; // favourites, then recent views (src/history): the search before anything is typed
+  recentViews(): { text: string; sub: string; view: { kind: string; id: string; side?: string }; run(): void }[]; // favourites, then recent views (src/history): the search before anything is typed
+  record(kind: 'line' | 'nerve', id: string): void; // the phone opened a line or nerve: the app's recent views (src/history) note it, as on the desktop
 }
 
 const TITLE: Record<string, string> = { lines: 'Fascial lines', nerves: 'Nerves', move: 'Movements', session: 'My session', learn: 'Learn', help: 'Help' };
 const MORE: [label: string, id: string][] = [['Movements', 'move'], ['My session', 'session'], ['Learn', 'learn'], ['Help', 'help']];
+const PANEL: Record<string, string> = { move: 'train' }; // the Movements page is the app's list (#tab-train); its #tab-move is one movement's page, shown instead of the list when a movement is opened
 const DOUBLE_MS = 400;                                 // two taps on the ground within this time: the rest view
 const TAB_NAME: Record<Tab, string> = { mus: 'Muscles', fas: 'Fascia', nerve: 'Nerves' };
 const PROMPT: Record<Tab, string> = { mus: 'Tap a muscle to see what it connects to.', fas: 'Tap a muscle to see what it connects to.', nerve: 'Tap a nerve to see what it works.' };
@@ -79,6 +81,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   let on = false, shell: Shell | null = null, cam: PhoneCamera | null = null;
   let tabNow: Tab = 'mus', mode = 'rest', prev = 'rest', searching = false, query = '', beforeSearch = 'rest', lastTap = -1e9;
   let parked: { el: HTMLElement; mark: Comment }[] = [], lastKey = '', lastFacing: 'front' | 'back' | null | undefined;
+  let helpShown = false;                               // the help dialog is parked in the card (its page); it is put away when the page is left
   let rendering = false, again = false;                // render() is not re-entered: a change made while it runs (a peel restore, a sync) runs once more after it
 
   /* ---- the app's panels: a panel is moved into the card while the card shows it, and goes back to its place after ---- */
@@ -156,6 +159,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     nerve(id) { searching = false; query = ''; nerveTo(id); },
     grid() { searching = false; query = ''; armed = null; show('fas'); }, // armed: the fascia mode starts afresh (its line goes)
     search(q) { searching = true; query = q; beforeSearch = 'rest'; render(); },
+    page(id) { searching = false; query = ''; pageFrom = mode === 'layers' ? 'layers' : null; if (id === 'help') { app.help(); helpShown = true; mode = 'page:help'; } else { mode = 'page:' + id; app.openPlace(PANEL[id] ?? id); } render(); }, // a page of the More list, as its link opens it (no step)
   };
   const ctx: ModeCtx = {
     parts: () => app.parts(),
@@ -209,20 +213,16 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   const deps = (): PhoneDeps => ({
     atlas: app.atlas(), nameOf: app.nameOf, what: app.what, group: app.group, linesOf: app.linesOf, shown: app.shown,
     regions: [], recent: () => [],
-    openMuscle: (k, s) => { linked(); go.muscle(k, s); }, openLine: id => { linked(); go.line(id); }, openStop: (id, st) => { linked(); go.line(id, st); },
+    openMuscle: (k, s) => { linked(); go.muscle(k, s); }, openLine: id => { linked(); app.record('line', id); go.line(id); }, openStop: (id, st) => { linked(); app.record('line', id); go.line(id, st); },
     closeStops: () => show('fas'), defaultStop: id => fascia.defaultStop(id),
-    openNerve: id => { linked(); go.nerve(id); }, openOther: hit => { linked(); app.openOther(hit); },
+    openNerve: id => { linked(); app.record('nerve', id); go.nerve(id); }, openOther: hit => { linked(); app.openOther(hit); },
     layers: {
       main: () => tabNow, added: t => addedOf(tabNow).includes(t), setAdded: (t, v) => { setAdded(tabNow, t, v); render(); },
       inMuscles: () => tabNow === 'mus', depth: app.peel, setDepth: n => app.setPeel(n), sex: app.sex, setSex: s => app.setSex(s),
       about: app.about, more: MORE.map(([label, id]) => ({ label, go: () => more(id) })),
     },
   });
-  function more(id: string) {
-    pageFrom = mode === 'layers' ? 'layers' : null;  // its back pill goes to the layers card
-    if (id === 'help') { app.help(); mode = 'page:help'; } else { mode = 'page:' + id; app.openPlace(id); }
-    render();
-  }
+  function more(id: string) { go.page(id); } // from the layers card its back pill goes back there (go.page)
   let holdEl: HTMLElement | null = null;
   /** A hidden place off the card, for the app's elements that a card above is about to replace. */
   function holder(): HTMLElement { if (!holdEl) { holdEl = h('div'); holdEl.hidden = true; app.stage.append(holdEl); } return holdEl; }
@@ -232,7 +232,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     if (over) for (const n of (fromMode as { more?: Node[] } | null)?.more ?? []) if (n instanceof HTMLElement) holder().append(n); // the muscle's facts wait out of the card's way (replacing the card would detach them)
     if (mode === 'layers') return layersView(deps()); // the layers card and the app's pages stand over a picked muscle, line or nerve
     if (mode.startsWith('page:')) {
-      const id = mode.slice(5), el = id === 'help' ? app.helpEl() : app.panel(id);
+      const id = mode.slice(5), el = id === 'help' ? app.helpEl() : app.panel(id === 'move' && movementOpen() ? 'move' : PANEL[id] ?? id);
       if (el) return { kind: 'page', title: TITLE[id] ?? id, body: park(el) };
     }
     if (fromMode) return fromMode; // a mode's own card; null: the controller's below
@@ -250,7 +250,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     shell.layersOn(custom);
     const picked = pickedNow().muscle;
     // the pill: the layers card names what is picked; a page from the layers card goes back there; otherwise the trail's top step, if any
-    const b = mode === 'layers' ? (picked ? app.nameOf(picked) : null) : mode.startsWith('page:') && pageFrom ? 'Layers' : searching ? null : trail.at(-1)?.label ?? null;
+    const b = mode === 'layers' ? (picked ? app.nameOf(picked) : null) : mode === 'page:move' && movementOpen() ? 'Movements' : mode.startsWith('page:') && pageFrom ? 'Layers' : searching ? null : trail.at(-1)?.label ?? null;
     shell.back(b);
   }
   /** The prompt of the rest card: it names what to tap in the tab (the Nerves tab has no nerve chosen at rest). */
@@ -269,6 +269,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   }
   function renderOnce() {
     if (!shell) return;
+    if (helpShown && mode !== 'page:help') helpAway();
     syncMode(); syncGlass();
     if (!mode.startsWith('page:')) pageFrom = null;
     scene?.refresh();   // the added layers follow the picked thing and the tab
@@ -283,6 +284,10 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     lastKey = keyNow();
     guard();
   }
+  /** The help dialog closes with its own Close button (src/ui/help.ts): left shown, it would cover the screen. */
+  /** A movement is open in the app's own page (#tab-move, from a row of the list): the card shows that page, and its back goes to the list. */
+  const movementOpen = () => { const m = app.panel('move'); return !!m && !m.hidden; };
+  function helpAway() { helpShown = false; app.helpEl()?.querySelector<HTMLElement>('.x')?.click(); }
   function show(t: Tab) { tabNow = t; mode = t === 'fas' ? 'grid' : 'rest'; render(); }
   /** A link to a nerve (the card of a muscle, a chip, a search row): the Nerves tab opens on it. The app's own nerve page is not used on the phone. */
   function nerveTo(id: string) { armed = id; searching = false; tabNow = 'nerve'; mode = 'rest'; render(); }
@@ -313,7 +318,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   /** A black line or nerve is picked: it turns blue and its tab becomes the main layer; the back pill leads to what was there. */
   function pickRibbon(pick: ScenePick) {
     linked();
-    if (pick.kind === 'line') fasciaTo({ line: pick.id as LineId }); else nerveTo(pick.id);
+    if (pick.kind === 'line') { app.record('line', pick.id); fasciaTo({ line: pick.id as LineId }); } else { app.record('nerve', pick.id); nerveTo(pick.id); }
   }
   const sideOf = (): 'front' | 'back' | null => cam?.facing() ?? null;
 
@@ -330,6 +335,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
       if (t === tabNow) return; const now = addedOf(tabNow).includes(t); setAdded(tabNow, t, !now); render();
     },
     back() {
+      if (mode === 'page:move' && movementOpen()) { app.openPlace('train'); render(); return; } // a movement's page: back to the list of movements
       if (mode === 'layers') { hooks.layers(); return; }  // the pill names what is picked: it closes the card back to it
       if (mode.startsWith('page:') && pageFrom) { mode = 'layers'; render(); return; } // a page from the layers card: back to the layers card
       if (walk()) { render(); return; }
@@ -388,8 +394,10 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   /* ---- entering and leaving the phone ---- */
   /** The drawn layers get the canvas size in CSS px and the pixel ratio: when the window changes, and when the phone view starts. */
   function sizeScene() { const c = app.V?.renderer.domElement; if (c && scene) scene.setSize(c.clientWidth, c.clientHeight, app.V!.renderer.getPixelRatio()); }
+  /** A tap in the Movements page may open a movement in the app's own page: the card is drawn again after the tap, to show that page. */
+  const onStageTap = () => { if (on && mode === 'page:move') setTimeout(render, 0); };
   function enter() {
-    on = true;
+    on = true; app.stage.addEventListener('click', onStageTap, true);
     cam = app.V ? createPhoneCamera(app.V, { canvasHeight: () => app.stage.clientHeight, morph: () => app.S.m }) : null;
     shell = createShell(app.stage, hooks);
     scene = app.V ? createPhoneScene({ V: app.V, shared: app.shared, lineIds: LINE_IDS, nerveIds: NERVE_IDS(), lineCopies: id => lineCopies(app.parts(), id), nervePaths: id => nervePaths(app.parts(), id), added: addedSpec }) : null;
@@ -399,7 +407,8 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     render();
   }
   function leave() {
-    on = false;                                        // first: a peel restore below may call render(), which now does nothing
+    on = false; app.stage.removeEventListener('click', onStageTap, true);                                        // first: a peel restore below may call render(), which now does nothing
+    if (helpShown) helpAway();
     if (cur) modes[cur].leave?.(); endMode(); cur = null; trail = [];
     window.removeEventListener('resize', sizeScene); window.removeEventListener('pointerdown', ribbonDownEv, true); window.removeEventListener('pointerup', ribbonUp, true); ribbonDown = null; watcher?.destroy(); watcher = null; unpark(); cam?.dispose(); cam = null; shell?.destroy(); shell = null;
     scene?.dispose(); scene = null; lastFacing = undefined; app.covered(0);

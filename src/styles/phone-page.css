@@ -1,0 +1,22 @@
+/* The More pages on the phone (Movements, My session, Learn, Help): the app's own panels, moved into the card (src/phone/controller.ts). Their desktop
+   styles are for a dark side panel; on the card they take the card's ink, fills and hairlines. The card has its own title, so the panel's own h2 that
+   repeats it is hidden. Scoped under .ph .ph-page: nothing here reaches the desktop. */
+.ph .ph-page{color:var(--ph-ink);background:transparent;font-family:var(--ph-font)}
+.ph .ph-page h2:not(.ph-page-title){display:none}
+.ph .ph-page h3,.ph .ph-page .flabel,.ph .ph-page button,.ph .ph-page summary,.ph .ph-page .fname{color:var(--ph-ink)}
+.ph .ph-page .flabel{display:block;margin:14px 0 6px;font-size:15px;line-height:20px;font-weight:500}
+.ph .ph-page select{appearance:none;-webkit-appearance:none;background-color:var(--ph-fill);color:var(--ph-ink);border:0;border-radius:12px;font:inherit;font-size:16px;line-height:22px;padding:10px 12px;min-height:44px}
+.ph .ph-page input{color:var(--ph-ink);background:transparent}
+.ph .ph-page .mreg{position:static;background:transparent;border-color:var(--ph-hair)}
+.ph .ph-page .mreg h3{position:static;background:transparent}
+.ph .ph-page #tr-clear{position:static}
+.ph .ph-page #tr-clear:disabled{color:var(--ph-faint);background:transparent}
+/* the help dialog, parked in the card: its desktop rule is a fixed box in the middle of the screen */
+.ph .ph-page .nav-help{position:static;transform:none;left:auto;top:auto;z-index:auto;width:auto;max-width:none;max-height:none;overflow:visible;border:0;padding:0 0 24px;background:transparent}
+.ph .ph-page .nav-help .x{float:right;margin:0 0 8px}
+/* the buttons of a movement's page and of the lists: the desktop outline becomes a pill of the card's fill */
+.ph .ph-page .tnav button,.ph .ph-page .tbtns:not(.words) button,.ph .ph-page button[data-ses],.ph .ph-page button.fav,.ph .ph-page #tr-clear,.ph .ph-page .mvpick ~ button,.ph .ph-page .mvact button{display:inline-flex;align-items:center;min-height:44px;margin:0 8px 8px 0;padding:0 16px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font:inherit;font-size:16px;line-height:22px;box-shadow:none}
+.ph .ph-page .tnav{margin-bottom:8px}
+.ph .ph-page .tnav button:last-child{margin-right:0}
+.ph .ph-page .mvpick .flabel{color:var(--ph-quiet)}
+.ph .ph-page ol,.ph .ph-page ol>li::marker{color:var(--ph-ink)}

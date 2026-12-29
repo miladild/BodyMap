@@ -71,7 +71,7 @@ export function nerveMode(ctx: ModeCtx): PhoneMode {
   /** A tap on the body: the nerve under it is chosen (the one it left is a step back); empty ground lets the choice go and the trail with it. */
   function tapAt(x: number, y: number) {
     const hit = nearest(x, y);
-    if (hit) { if (hit !== nid) { if (nid) ctx.trail.push(nerveOf(nid)?.name ?? nid, () => ctx.go.nerve(nid!)); nerveAt(hit); frame(); ctx.render(); } }
+    if (hit) { if (hit !== nid) { if (nid) ctx.trail.push(nerveOf(nid)?.name ?? nid, () => ctx.go.nerve(nid!)); ctx.app().record('nerve', hit); nerveAt(hit); frame(); ctx.render(); } }
     else if (nid) { ctx.trail.clear(); nerveAt(null); ctx.render(); }
   }
 

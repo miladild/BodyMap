@@ -16,7 +16,7 @@ const REST_H = 82, LINE_H = 240, STOPS_H = 522, SEARCH_H = 370; // card heights 
 const MAX_SHARE = 0.66;        // a card never takes more than two thirds of the screen; longer text scrolls inside
 const HANDLE = new Set<CardView['kind']>(['muscle', 'line', 'nerve', 'stops', 'layers']);
 const TABS: [Tab | 'search', string][] = [['mus', 'Muscles'], ['fas', 'Fascia'], ['nerve', 'Nerves'], ['search', 'Search']];
-const NAME: Partial<Record<CardView['kind'], string>> = { rest: 'Explore', grid: 'Fascial lines', search: 'Search results', layers: 'View options' };
+const NAME: Partial<Record<CardView['kind'], string>> = { rest: 'Explore', grid: 'Fascial lines', stops: 'Stops of the line', search: 'Search results', layers: 'View options' };
 
 const ICON = {
   sheets: '<svg width="22" height="22" viewBox="0 -0.9 24 24" fill="none" aria-hidden="true"><path d="M12 4 3.5 8.75 12 13.5l8.5-4.75L12 4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 13.5 12 18.25l8.5-4.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',

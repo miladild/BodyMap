@@ -35,7 +35,7 @@ import type * as NerveData from '../nerve/model';
 /** One step of the back trail: the name of the place it returns to (the pill's label), and how to get back there (no new step is made). */
 export interface Step { label: string; restore(): void }
 /** Opens a thing without a new step on the trail: the controller's own, for the modes' restores and for links (which push the step first). */
-export interface Go { muscle(key: string, side: SideChoice): void; line(id: LineId, station?: number): void; nerve(id: string): void; grid(): void; search(q: string): void }
+export interface Go { muscle(key: string, side: SideChoice): void; line(id: LineId, station?: number): void; nerve(id: string): void; grid(): void; search(q: string): void; page(id: string): void }
 
 /** The parts the body shows lit (one blue, 255) or pale (90), and the parts it hides. Gids. Anything not named is plain plaster. */
 export interface BodyLook { lit: ReadonlySet<number>; pale: ReadonlySet<number>; hidden: ReadonlySet<number> }

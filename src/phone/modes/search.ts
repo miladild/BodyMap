@@ -5,7 +5,8 @@
 import { REGIONS } from '../../dissect-data';
 import { nerveIds, nerveOf } from '../../nerve/model';
 import { reduceMotion } from '../../viewer';
-import type { Part, Row } from '../../types';
+import type { Part, Row, SideChoice } from '../../types';
+import type { LineId } from '../content/lines';
 import { findHits, type Hit } from '../content/find';
 import { searchView, type PhoneDeps } from '../views';
 import type { BodyLook, ModeCtx, PhoneMode } from '../mode';
@@ -64,11 +65,19 @@ export function searchMode(ctx: ModeCtx): PhoneMode {
   function deps(): PhoneDeps {
     return { ...ctx.deps(), regions: REGIONS.map(name => ({ name, go: () => openRegion(name) })), recent: () => [] };
   }
-  /** Favourites, then recent views (src/history, through the app): their own kind and "★ favourite" or "recent" as the second line. A recent view
-   *  is the app's own action: the search closes first, and the step back is the search with the same text. */
+  /** Favourites, then recent views (src/history, through the app): their own kind and "★ favourite" or "recent" as the second line. The
+   *  phone opens them with its own openers (go: the card of the kind, no desktop panel); the step back is the search with the same text. */
   function recentRows(): SearchRow[] {
     const q = ctx.card().query;
-    return ctx.app().recentViews().map(m => ({ name: m.text, latin: m.sub, kind: m.view.kind, go: () => { ctx.trail.push('Search', () => ctx.search(true, q)); ctx.search(false); m.run(); } }));
+    return ctx.app().recentViews().map(m => ({ name: m.text, latin: m.sub, kind: m.view.kind, go: () => openRecent(m.view, q) }));
+  }
+  function openRecent(v: { kind: string; id: string; side?: string }, q: string) {
+    ctx.trail.push('Search', () => ctx.search(true, q));
+    if (v.kind === 'muscle') ctx.go.muscle(v.id, (v.side === 'L' || v.side === 'R' ? v.side : 'B') as SideChoice); // the app records a muscle it opens
+    else if (v.kind === 'line') { ctx.app().record('line', v.id); ctx.go.line(v.id as LineId); }
+    else if (v.kind === 'nerve') { ctx.app().record('nerve', v.id); ctx.go.nerve(v.id); }
+    else if (v.kind === 'movement') ctx.go.page('move'); // the Movements page (More); the movement itself is found there by its name
+    else { ctx.trail.pop(); ctx.search(false); ctx.app().openOther({ kind: v.kind as Hit['kind'], id: v.id, name: v.id }); } // a bone or a root level: the search's own opener, as for a typed hit (no phone card yet)
   }
   /** Every nerve of the app, before anything is typed (the nerves list; the nerve card's "List of all nerves" comes here). */
   function nerveRows(): SearchRow[] {

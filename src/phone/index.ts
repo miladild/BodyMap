@@ -81,13 +81,13 @@ export function createPhone(h: PhoneHooks) {
     cam.fov = FOV; cam.updateProjectionMatrix();
     cs.maxDistance = TAKE;
     cs.enableDamping = true; // the glide after a turn; reduced motion turns it off in the frame loop
-    V.leave(0, 0); h.rest(true); dress(true); placeRest(); h.applyAll(); fix(); ensureUnder(); // no cover: the sheet's cover would shrink the picture, see main.ts cover()
+    V.resize(); V.leave(0, 0); h.rest(true); dress(true); placeRest(); h.applyAll(); fix(); ensureUnder(); // no cover: the sheet's cover would shrink the picture, see main.ts cover(). V.resize first: the media change comes before the canvas is measured, and the lens follows the aspect
   }
   function leave() {
     on = false; document.documentElement.classList.remove('phone3d');
     cam.fov = desk.fov; cam.updateProjectionMatrix();
     cs.maxDistance = desk.maxD; cs.enableDamping = desk.damping; cs.zoomToCursor = desk.zoomCursor;
-    dress(false); V.leave(0, 0); h.rest(false); h.applyAll(); showUnder(); V.request();
+    V.resize(); dress(false); V.leave(0, 0); h.rest(false); h.applyAll(); showUnder(); V.request(); // the canvas is measured before the desktop view is put back: its framing follows the aspect (figure/camera.ts bodyFit)
   }
   /** Colours the lit parts: the tapped muscle solid, its twin on the other side pale, nothing else lit or ghosted. Called after every change of the app state and every step of an animation. */
   function fix() {

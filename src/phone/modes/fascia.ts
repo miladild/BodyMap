@@ -92,8 +92,8 @@ export function fasciaMode(ctx: ModeCtx): FasciaMode {
    *  own step (its list) push where they come from; the prev and next lines and the stops' own rows push nothing (they are siblings). */
   const deps = (): PhoneDeps => ({
     ...ctx.deps(),
-    openLine: to => { if (line === null) ctx.trail.push('Fascial lines', () => ctx.go.grid()); inLine(to); },
-    openStop: (id, st) => { if (!open) ctx.trail.push(lineInfo(id).name, () => ctx.go.line(id)); inStop(id, st); },
+    openLine: to => { if (line === null) ctx.trail.push('Fascial lines', () => ctx.go.grid()); ctx.app().record('line', to); inLine(to); }, // recorded: the search's recent list (as the desktop's selectOnly)
+    openStop: (id, st) => { if (!open) ctx.trail.push(lineInfo(id).name, () => ctx.go.line(id)); ctx.app().record('line', id); inStop(id, st); },
     defaultStop, closeStops,
   });
 

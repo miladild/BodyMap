@@ -995,6 +995,7 @@ sheet = createPhoneSheet({
   covered(bottom) { setCovered(0, bottom); covers.renew(); V?.request(); },
   repaint: () => phone?.fix(), // the phone's card changed what the body shows (search, a mode)
   recentViews: () => views?.mine() ?? [],
+  record: (kind, id) => views?.seen({ kind, id }),
 });
 $('#find-open').addEventListener('click', () => { const f = $<HTMLInputElement>('#mv-q'); f.focus({ preventScroll: true }); f.select(); }); // the search of the page header (the phone has its own card)
 linesUI.list(); linesUI.page();
