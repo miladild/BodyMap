@@ -159,12 +159,13 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
     const footNow = searching ? srow : dock;
     if (foot.firstElementChild !== footNow) foot.replaceChildren(footNow); // the dock keeps its node, so its focus stays
     grab.hidden = !HANDLE.has(view.kind);
-    grabDir = view.kind === 'stops' ? 'down' : 'up';
-    grab.setAttribute('aria-label', view.kind === 'stops' ? 'Show less' : 'Show more');
+    grabDir = view.kind === 'stops' || view.kind === 'layers' ? 'down' : 'up';
+    grab.setAttribute('aria-label', view.kind === 'layers' ? 'Close' : view.kind === 'stops' ? 'Show less' : 'Show more');
     card.setAttribute('aria-label', view.kind === 'page' ? view.title : view.kind === 'line' || view.kind === 'nerve' || view.kind === 'muscle' ? view.name : NAME[view.kind] ?? 'Explore');
     paintDock();
     if (card.getAttribute('aria-label') !== said) { said = card.getAttribute('aria-label')!; live.textContent = prev === view.kind && live.textContent === said ? '' : said; }
 
+    card.dataset.kind = view.kind;
     over.replaceChildren();
     let kids: Node[] = [];
     switch (view.kind) {

@@ -349,7 +349,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     },
     query(q: string) { query = q; current()?.query?.(q); render(); },
     closeSearch() { searching = false; query = ''; mode = beforeSearch; render(); },
-    swipe(dir: Swipe) { current()?.swipe?.(dir); }, // the modes take their own swipes (DESIGN.md section 7)
+    swipe(dir: Swipe) { if (mode === 'layers') { if (dir === 'down') hooks.layers(); return; } current()?.swipe?.(dir); }, // the layers card closes downwards // the modes take their own swipes (DESIGN.md section 7)
   };
 
   /* ---- the Sheet contract ---- */

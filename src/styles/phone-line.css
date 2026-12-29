@@ -67,5 +67,5 @@
 /* sideways (the card is a column at the right, see phone-shell.css): the grid fills the free left part and scrolls there; its bottom clears the
    back and front row, which sits in the same corner (82 px tall, 10 px from the bottom, 12 px gap) */
 @media (max-height:500px) and (orientation:landscape) and (max-width:1079.98px) {
-.ph .ph-line-grid{right:calc(var(--ph-cw) + 30px + env(safe-area-inset-right,0px));bottom:calc(104px + env(safe-area-inset-bottom,0px));padding-top:24px}
+.ph .ph-line-grid{right:calc(var(--ph-cw) + 30px + env(safe-area-inset-right,0px));bottom:0;padding-top:24px;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 }

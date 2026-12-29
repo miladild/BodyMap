@@ -36,6 +36,7 @@
 .ph .ph-layers svg, .ph .ph-back svg { flex: none; display: block; width: 22px; height: 22px; }
 .ph .ph-layers { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: var(--ph-card); color: var(--ph-ink); }
 .ph .ph-layers.on { background: var(--ph-ink); color: var(--ph-card); }
+.ph:has(.ph-card[data-kind="layers"]) .ph-layers { display: none; } /* screens/8-view.png: the open card closes by its handle, a swipe down, a tab, the ground or the back pill */
 .ph .ph-face { display: flex; height: 44px; padding: 4px; border-radius: 22px; background: var(--ph-card); }
 .ph .ph-seg { display: inline-flex; align-items: center; justify-content: center; height: 36px; min-width: 54px; padding: 0 10px; border: 0; border-radius: 18px; background: none; color: var(--ph-quiet); font-size: 14px; line-height: 18px; font-weight: 500; }
 .ph .ph-seg { position: relative; }
@@ -78,6 +79,7 @@
 @media (max-height:500px) and (orientation:landscape) and (max-width:1079.98px) {
 .ph { --ph-cw: min(340px, 42vw); }
 .ph .ph-card { left: auto; top: 10px; bottom: 10px; right: calc(10px + env(safe-area-inset-right, 0px)); width: var(--ph-cw); height: auto; }
+.ph .ph-card[data-kind="rest"], .ph .ph-card[data-kind="grid"] { top: auto; } /* nothing to read: only the dock, at the foot */
 .ph .ph-shoulder { right: calc(var(--ph-cw) + 30px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .ph .ph-prompt { left: calc(20px + env(safe-area-inset-left, 0px)); bottom: 120px; width: 140px; }
 .ph .ph-over { right: calc(var(--ph-cw) + 30px + env(safe-area-inset-right, 0px)); }
