@@ -4,13 +4,13 @@
 // Nerve data is the app's own (src/nerve/model.ts, geometry.ts); the nerve links in the card choose a nerve here, not on the app's page.
 import * as THREE from 'three';
 import { h, btn, sourceLink } from '../../dom';
-import { GROUPS, branchesOf, musclesOf, nerveIds, nerveOf, nerveSources, pathToCord, rootsText, suppliedBy, withBranches } from '../../nerve/model';
+import { branchesOf, musclesOf, nerveOf, nerveSources, pathToCord, rootsText, suppliedBy, withBranches } from '../../nerve/model';
 import { SCHEMATIC } from '../../nerve/panel';
 import { NERVE_IDS, nervePaths } from '../geometry';
 import { createGreyNerves, type GreyNerves } from '../grey-nerves';
 import { muscleLink, nerveView } from '../views';
-import { NO_LOOK, type BodyLook, type ModeCtx, type PhoneMode } from '../mode';
-import type { CardView, PageView } from '../types';
+import { NO_LOOK, type BodyLook, type ModeCtx, type PhoneMode, type Step } from '../mode';
+import type { CardView } from '../types';
 import type { NervePath } from '../scene';
 
 const COVER = 250;     // px the card covers from the bottom: the 240 px card and its 10 px margin; the nerve is framed above it
@@ -68,31 +68,22 @@ export function nerveMode(ctx: ModeCtx): PhoneMode {
     return best;
   }
 
-  /** A tap on the body: the nerve under it is chosen; empty ground lets the choice go (the body stays where it is). */
+  /** A tap on the body: the nerve under it is chosen (the one it left is a step back); empty ground lets the choice go and the trail with it. */
   function tapAt(x: number, y: number) {
     const hit = nearest(x, y);
-    if (hit) { if (hit !== nid) { nerveAt(hit); frame(); ctx.render(); } }
-    else if (nid) { nerveAt(null); ctx.render(); }
+    if (hit) { if (hit !== nid) { if (nid) ctx.trail.push(nerveOf(nid)?.name ?? nid, () => ctx.go.nerve(nid!)); nerveAt(hit); frame(); ctx.render(); } }
+    else if (nid) { ctx.trail.clear(); nerveAt(null); ctx.render(); }
   }
 
-  /** The card with nothing chosen: the nerves in the app's groups, each a row. */
-  function list(): PageView {
-    const d = ctx.deps(), listed = new Set(GROUPS.flatMap(g => g[1]));
-    const groups: [string, string[]][] = [...GROUPS, ['Others', nerveIds().filter(id => !listed.has(id))]];
-    const body = h('div', 'ph-nv-list', ...groups.filter(([, ids]) => ids.some(nerveOf)).flatMap(([name, ids]) => [
-      h('p', 'ph-quiet ph-nv-group', name),
-      ...ids.filter(nerveOf).map(id => btn('ph-row ph-nv-row', () => d.openNerve(id), nerveOf(id)!.name)),
-    ]));
-    return { kind: 'page', title: 'Nerves', body };
-  }
-
-  /** The app's own facts about one nerve, under the card's chips: summary, root levels, the way to the spinal cord, branches, muscles, what it feels, sources. */
+  /** The app's own facts about one nerve, under the card's chips: the list of all nerves (a link to the search, which lists them before anything
+   *  is typed), then the summary, root levels, the way to the spinal cord, branches, muscles, what it feels, sources. */
   function facts(id: string): Node[] {
     const n = nerveOf(id)!, d = ctx.deps(), link = muscleLink(d);
     const path = pathToCord(id), branches = branchesOf(id), own = suppliedBy(id);
     const muscles = [...new Set([...own, ...withBranches(id).slice(1).flatMap(suppliedBy)])]; // its own, then through its branches
     const sources = nerveSources(n.sources);
-    const out: Node[] = [h('p', '', n.summary)];
+    const all = btn('ph-nv-all', () => { ctx.trail.push(n.name, () => ctx.go.nerve(id)); ctx.search(true, ''); }, 'List of all nerves');
+    const out: Node[] = [all, h('p', '', n.summary)];
     if (path.length > 1) out.push(h('h3', '', path.at(-1)!.startsWith('spinal-cord') ? 'Its way to the spinal cord' : 'Where it comes from'),
       h('ol', 'nvchain', ...path.map((x, i) => i ? h('li', '', btn('', () => d.openNerve(x), nerveOf(x)?.name ?? x)) : h('li', 'here', h('span', 'nvn', nerveOf(x)?.name ?? x)))));
     if (n.roots.length) out.push(h('h3', '', 'Root levels'), h('p', '', rootsText(n.roots)));
@@ -126,10 +117,15 @@ export function nerveMode(ctx: ModeCtx): PhoneMode {
       apply();
       frame();                                          // the whole body: the chosen nerve in view, or the body alone on the list
     },
-    view(): CardView | null {
-      if (!nid || !nerveOf(nid)) return list();
+    view(): CardView | null {               // nothing chosen: the controller's rest card (its prompt names what to tap)
+      if (!nid || !nerveOf(nid)) return null;
       const v = nerveView(ctx.deps(), nid);
       return { ...v, fromTo: PLAIN_FROM_TO[nid] ?? v.fromTo, more: facts(nid) };
+    },
+    here(): Step | null {
+      if (!nid || !nerveOf(nid)) return null;
+      const id = nid;
+      return { label: nerveOf(id)!.name, restore: () => ctx.go.nerve(id) };
     },
     look(): BodyLook | null {
       if (!nid) return NO_LOOK;

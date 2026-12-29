@@ -1032,6 +1032,8 @@ body:has(#fmap[aria-pressed=true]) .col.all{display:block}
   .zoom{right:8px}
   .stage .key.on{left:var(--half);top:var(--top);bottom:0;border-width:0} /* over the facts, beside the figure that it changes */
   .controls{display:flex}
+  /* a phone held across (500 px high or less) is the phone view (PHONE in layout.ts): the stage and facts are the phone's, not the half-width tablet page */
+  @media (max-height:500px){ :root{--fig:max(300px,48vh)} .stage{position:sticky;top:var(--top);left:auto;bottom:auto;width:auto;height:var(--fig);border-right:0;border-bottom:1px solid var(--hair)} .facts,.foot{margin-left:0} }
 }
 /* a question and the figure on one screen */
 @media (max-width:1079.98px){ body:has(#tab-learn:not([hidden]) .lq-live) :is(.camrow,.keyopen){display:none} body:has(#tab-learn:not([hidden]) .lq-live) .viewport{bottom:0} }
@@ -1065,6 +1067,14 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph button { pointer-events: auto; cursor: pointer; -webkit-touch-callout: none; }
 .ph.ph-still, .ph.ph-still * { transition: none !important; animation: none !important; }
 
+/* focus: a 2 px ink ring on every control; the card and its name are focused only when their content was replaced */
+.ph button:focus-visible, .ph input:focus-visible, .ph a:focus-visible { outline: 2px solid var(--ph-ink); outline-offset: 2px; }
+.ph .ph-card:focus, .ph .ph-card:focus-visible { outline: none; }
+.ph h1:focus, .ph h2:focus { outline: none; }
+.ph h1:focus-visible, .ph h2:focus-visible { outline: 2px solid var(--ph-ink); outline-offset: 4px; border-radius: 4px; }
+/* read aloud only: the card's name when the card changes */
+.ph .ph-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
 /* text classes shared by the cards */
 .ph .ph-name { margin: 0; font-stretch: 84%; font-weight: 600; font-size: 28px; line-height: 32px; letter-spacing: -0.01em; color: var(--ph-ink); }
 .ph .ph-row { font-stretch: 84%; font-weight: 500; font-size: 17px; line-height: 22px; }
@@ -1078,7 +1088,7 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-over > * { pointer-events: auto; }
 
 /* shoulder row: 10 px above the card, moves with it */
-.ph .ph-shoulder { position: absolute; left: 10px; right: 10px; bottom: calc(var(--ph-h) + 20px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; transition: bottom 600ms cubic-bezier(.22,.8,.24,1); }
+.ph .ph-shoulder { position: absolute; left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(var(--ph-h) + 20px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; transition: bottom 600ms cubic-bezier(.22,.8,.24,1); }
 .ph .ph-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-left: auto; }
 .ph .ph-back { display: flex; align-items: center; gap: 6px; max-width: 70%; height: 44px; padding: 0 18px 0 12px; border: 0; border-radius: 22px; background: var(--ph-card); color: var(--ph-ink); font-size: 15px; line-height: 20px; font-weight: 500; white-space: nowrap; }
 .ph .ph-back svg { flex: none; }
@@ -1088,13 +1098,16 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-layers.on { background: var(--ph-ink); color: var(--ph-card); }
 .ph .ph-face { display: flex; height: 44px; padding: 4px; border-radius: 22px; background: var(--ph-card); }
 .ph .ph-seg { display: inline-flex; align-items: center; justify-content: center; height: 36px; min-width: 54px; padding: 0 10px; border: 0; border-radius: 18px; background: none; color: var(--ph-quiet); font-size: 14px; line-height: 18px; font-weight: 500; }
+.ph .ph-seg { position: relative; }
+.ph .ph-seg::after { content: ""; position: absolute; inset: -4px -4px; }
 .ph .ph-seg[aria-pressed="true"] { background: var(--ph-fill); color: var(--ph-ink); font-weight: 600; }
 
 /* rest prompt, left of the legs */
-.ph .ph-prompt { position: absolute; left: 20px; bottom: calc(var(--ph-h) + 24px + env(safe-area-inset-bottom, 0px)); width: 118px; margin: 0; font-size: 17px; line-height: 22px; font-weight: 500; pointer-events: none; transition: bottom 600ms cubic-bezier(.22,.8,.24,1); }
+.ph .ph-prompt { position: absolute; left: calc(20px + env(safe-area-inset-left, 0px)); bottom: calc(var(--ph-h) + 24px + env(safe-area-inset-bottom, 0px)); width: 118px; margin: 0; font-size: 17px; line-height: 22px; font-weight: 500; pointer-events: none; transition: bottom 600ms cubic-bezier(.22,.8,.24,1); }
 
 /* the card: 10 px from the sides and bottom, radius 34 */
 .ph .ph-card { position: absolute; left: 10px; right: 10px; bottom: 10px; height: calc(var(--ph-h) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; overflow: hidden; border-radius: 34px; background: var(--ph-card); pointer-events: auto; touch-action: none; transition: height 600ms cubic-bezier(.22,.8,.24,1); }
+.ph .ph-card { left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
 .ph .ph-grab { flex: none; align-self: center; width: 96px; height: 24px; padding: 8px 0 0; border: 0; background: none; display: flex; justify-content: center; align-items: flex-start; touch-action: none; }
 .ph .ph-grab-bar { display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--ph-grab); }
 .ph .ph-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -1118,6 +1131,16 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-q:focus, .ph .ph-q:focus-visible { outline: none; box-shadow: none; }
 .ph .ph-q { flex: 1 1 auto; width: 100%; min-width: 0; height: 22px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ph-ink); font-size: 17px; line-height: 22px; font-weight: 500; caret-color: var(--ph-signal); outline-offset: 4px; -webkit-appearance: none; appearance: none; }
 .ph .ph-x { display: flex; flex: none; align-items: center; justify-content: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 26px; background: var(--ph-fill); color: var(--ph-ink); }
+}
+
+/* sideways phone (landscape, 500 px high or less): the card is a column at the right, full height minus the margins; the shoulder row and
+   the prompt sit in the free left part, and the figure grid stays left of the card. The camera offsets the figure there (src/phone/camera.ts, sideways()). */
+@media (max-height:500px) and (orientation:landscape) and (max-width:1079.98px) {
+.ph { --ph-cw: min(340px, 42vw); }
+.ph .ph-card { left: auto; top: 10px; bottom: 10px; right: calc(10px + env(safe-area-inset-right, 0px)); width: var(--ph-cw); height: auto; }
+.ph .ph-shoulder { right: calc(var(--ph-cw) + 30px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+.ph .ph-prompt { left: calc(20px + env(safe-area-inset-left, 0px)); bottom: 120px; width: 140px; }
+.ph .ph-over { right: calc(var(--ph-cw) + 30px + env(safe-area-inset-right, 0px)); }
 }
 
 /* ==== src/styles/phone-muscle.css ==== */
@@ -1227,7 +1250,7 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-line-title{margin:8px 0 0;font-size:28px;line-height:32px;font-weight:600;font-stretch:84%;letter-spacing:-0.01em}
 .ph .ph-line-from{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet)}
 .ph .ph-line-actions{margin-top:16px;display:flex;align-items:center;gap:8px}
-.ph .ph-line-follow{flex:0 1 auto;min-width:0;min-height:44px;box-sizing:border-box;padding:10px 20px;border:0;border-radius:22px;background:var(--ph-ink);color:#FFFFFF;font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:600;text-align:center;cursor:pointer}
+.ph .ph-line-follow{flex:0 1 auto;min-width:0;white-space:nowrap;min-height:44px;box-sizing:border-box;padding:10px 20px;border:0;border-radius:22px;background:var(--ph-ink);color:#FFFFFF;font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:600;text-align:center;cursor:pointer}
 .ph .ph-line-steps{margin-left:auto;display:flex;align-items:center;gap:8px}
 .ph .ph-line-step{flex:none;width:44px;height:44px;box-sizing:border-box;padding:0;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ph .ph-line-count{min-width:52px;text-align:center;font-size:14px;line-height:19px;color:var(--ph-quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1259,7 +1282,7 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 /* one line under the name; the whole note stays in the text for screen readers */
 .ph .ph-line-note{margin:0;padding:0 20px 0 60px;font-size:14px;line-height:19px;color:var(--ph-quiet)}
 .ph .ph-line-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 20px 10px 60px}
-.ph .ph-line-chip{flex:none;min-height:40px;box-sizing:border-box;padding:10px 14px;border:0;border-radius:20px;background:var(--ph-fill);color:var(--ph-ink);font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;text-align:left;cursor:pointer}
+.ph .ph-line-chip{flex:none;min-height:44px;box-sizing:border-box;padding:10px 14px;border:0;border-radius:20px;background:var(--ph-fill);color:var(--ph-ink);font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;text-align:left;cursor:pointer}
 .ph .ph-line-sec{margin-top:20px;padding:0 20px}
 .ph .ph-line-h{margin:0;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
 .ph .ph-line-p{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet)}

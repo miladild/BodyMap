@@ -4,7 +4,7 @@
 // guide). It also moves the camera (one move, the side that shows the muscle best), peels when a deep muscle is opened from a list and is
 // mostly hidden, and keeps the back trail. A tap on the body never changes the depth. Back at rest, the depth the person set returns.
 import * as THREE from 'three';
-import { NO_LOOK, type BodyLook, type ModeCtx, type PhoneMode } from '../mode';
+import { NO_LOOK, type BodyLook, type ModeCtx, type PhoneMode, type Step } from '../mode';
 import { muscleView, partView } from '../views';
 import type { CardView } from '../types';
 import type { Part, SideChoice } from '../../types';
@@ -19,7 +19,6 @@ export function muscleMode(ctx: ModeCtx): PhoneMode {
   let seen: Pick | null = null;                      // the pick the card showed last (its S.mus identity is in seenX)
   let seenX: unknown = null;
   let fromBody = false;                              // the last press was on the figure: a tap, not a list, a chip or a search
-  let restoring = false;                             // the back pill is walking back: that pick is not a new step on the trail
   let peelBack: { was: number; to: number } | null = null; // the depth the person had, and the depth the card set
   let moved: { el: HTMLElement; mark: Comment } | null = null; // #card, moved into the card, and where it waits
   let star: HTMLElement | null = null;               // the favourite button the facts made for this pick (it leaves #card for the card's head)
@@ -34,8 +33,6 @@ export function muscleMode(ctx: ModeCtx): PhoneMode {
     return el;
   }
   function giveCard() { if (moved) { if (moved.mark.parentNode) moved.mark.replaceWith(moved.el); moved = null; } }
-  /** The back pill's steps of this card go: the trail is empty when nothing is picked. */
-  function clearTrail() { while (ctx.trail.top() !== null) ctx.trail.pop(); }
   /** The depth the person set comes back when the card closes, unless they set another one meanwhile. */
   function depthBack() {
     if (!peelBack) return;
@@ -88,11 +85,10 @@ export function muscleMode(ctx: ModeCtx): PhoneMode {
     ctx.render();
   }
 
-  /** The back pill's step to the pick that was on the card before. */
-  function walkTo(p: Pick) {
-    restoring = true;
-    try { if (p.bone) app().openOther({ kind: 'bone', id: String(p.gid) } as never); else app().openMuscle(p.key, p.side); }
-    finally { restoring = false; }
+  /** The step back to a pick: its name, and the way back (a bone opens as the other pages do). */
+  function stepOf(p: Pick): Step {
+    if (p.bone) return { label: ctx.parts().find(q => q.gid === p.gid)?.n ?? '', restore: () => app().openOther({ kind: 'bone', id: String(p.gid) } as never) };
+    return { label: app().nameOf(p.key), restore: () => ctx.go.muscle(p.key, p.side) };
   }
   const sideOf = (parts: Part[]): SideChoice => {
     const s = new Set(parts.map(p => p.s));
@@ -107,18 +103,22 @@ export function muscleMode(ctx: ModeCtx): PhoneMode {
     leave() {
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('keydown', down, true);
-      giveCard(); depthBack(); seen = null; seenX = null; clearTrail();
+      giveCard(); depthBack(); seen = null; seenX = null;
+    },
+    here(): Step | null {                              // the card's own step: the muscle or bone it shows (a link leaving it pushes this)
+      const x = ctx.S.mus, p = x?.main[0];
+      if (!x || x.quiet || !p) return null;
+      return stepOf({ gid: p.gid, key: p.k, side: sideOf(ctx.parts().filter(q => x.sel.has(q.gid))), bone: p.grp === 'b' });
     },
     view(): CardView | null {
       const x = ctx.S.mus;
-      if (!x || x.quiet || !x.main.length) { giveCard(); depthBack(); seen = null; seenX = null; clearTrail(); return null; }
+      if (!x || x.quiet || !x.main.length) { giveCard(); depthBack(); seen = null; seenX = null; return null; }
       const p = x.main[0], parts = ctx.parts().filter(q => x.sel.has(q.gid));
-      if (x !== seenX) {                                 // a new pick: a step on the trail, then the camera (after this render)
-        const prev = seen;
-        if (prev && !restoring) ctx.trail.push(prev.bone ? (ctx.parts().find(q => q.gid === prev.gid)?.n ?? '') : app().nameOf(prev.key), () => walkTo(prev));
+      if (x !== seenX) {                                 // a new pick: a body tap leaves the muscle it had (a link has pushed it already), then the camera
+        const prev = seen, figure = fromBody; fromBody = false; // the press that made this pick: on the figure or not (read once)
+        if (prev && figure) ctx.trail.push(stepOf(prev).label, () => stepOf(prev).restore());
         seen = { gid: p.gid, key: p.k, side: sideOf(parts), bone: p.grp === 'b' };
         seenX = x; star = null;
-        const figure = fromBody; fromBody = false; // the press that made this pick: on the figure or not (read once)
         queueMicrotask(() => settle(x, figure));
       }
       const name = app().factsTitle() || p.n;

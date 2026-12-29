@@ -18,12 +18,15 @@ let fixNow: (() => void) | null = null;
 /** The controller calls it after a change of what a mode shows: the lit, pale and hidden parts are written to the body. */
 export function refreshLook() { fixNow?.(); }
 const lookNow = (): BodyLook => lookSource() ?? NO_LOOK;
+/** Is anything lit now? The scene draws the lit muscle once more only then (scene.ts). */
+export const anyLit = (): boolean => lookNow().lit.size > 0;
 
 const FOV = 16, FOV_DESK = 28;                     // long lens on the phone (degrees); the desktop lens is restored when phone mode ends
 const PITCH = 4 * Math.PI / 180;                   // the camera looks this far down
 const FIGURE = 687 / 844, BODY = 1.654;            // the figure is 687 px tall on an 844 px screen, for a 1.654 m model
 const VISIBLE = BODY / FIGURE;                     // metres that the screen height shows at the rest distance
 const FEET = 92;                                   // px: the feet stand this far above the bottom of the screen (the card of step 2 and its margin)
+const LEFT_OUT = 'tlf';                             // the thoracolumbar fascia: the look/ reference leaves it out; in plaster it reads as a flat grey diamond on the lower back
 const TAKE = 14;                                   // metres: how far one can zoom out on a phone
 
 export interface PhoneHooks {
@@ -93,7 +96,7 @@ export function createPhone(h: PhoneHooks) {
     const L = lookNow(), sb = h.stateBytes;
     for (const p of h.parts()) {
       const o = p.gid * 4; sb[o] = L.lit.has(p.gid) ? 255 : L.pale.has(p.gid) ? 90 : 0; // row 0, red: 255 lit, 90 pale
-      if (L.hidden.has(p.gid)) sb[o + 2] = 0;                                     // hidden: its b byte is 0, so the shaders do not draw it
+      if (L.hidden.has(p.gid) || p.k === LEFT_OUT) sb[o + 2] = 0;                 // hidden: its b byte is 0, so the shaders do not draw it
       if (sb[o + 2] > 127) sb[o + 1] = 0; // what is shown is solid: nothing is ghosted here (the fade of the desktop card is not used on the phone)
     }
     h.stateTex.needsUpdate = true;

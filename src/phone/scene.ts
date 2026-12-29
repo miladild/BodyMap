@@ -8,6 +8,7 @@ import { GRAIN } from '../materials';
 import { PartMesh } from '../render/part-mesh';
 import { PASS } from '../render/ranges';
 import type { SharedUniforms, Viewer } from '../types';
+import { anyLit } from './index';
 import { beads, createRibbon, type Ribbon, type RibbonOpts } from './ribbon';
 
 /** A station of a line: the app's station index and the place of its anchor in both forms, metres, body space. */
@@ -118,9 +119,9 @@ export function createPhoneScene(deps: PhoneSceneDeps) {
       if (s === 'black') return [{ color: BLACK, widthPx: 2.5 }, 2, true];
       return [{ color: GREY, widthPx: 1.5, dotsBehind: false }, 2, false]; // grey lines are not drawn behind the body
     }
-    if (s === 'blue') return [{ color: BLUE, widthPx: 4, taper: true }, null, true];
-    if (s === 'black') return [{ color: BLACK, widthPx: trunk ? 1.75 : 1.1 }, 2, true];
-    return [{ color: GREY, widthPx: 1 }, 2, false];
+    if (s === 'blue') return [{ color: BLUE, widthPx: 2.6, taper: true, smooth: 0.05 }, null, true];
+    if (s === 'black') return [{ color: BLACK, widthPx: trunk ? 1.75 : 1.1, smooth: 0.05 }, 2, true];
+    return [{ color: GREY, widthPx: 1, smooth: 0.05 }, 2, false];
   }
   const ids = (sel: readonly string[] | 'all', all: readonly string[]) => sel === 'all' ? all : sel;
 
@@ -156,7 +157,7 @@ export function createPhoneScene(deps: PhoneSceneDeps) {
     for (const [key, p] of pieces) if (!want.has(key)) p.ribbon.object.visible = false;
     setStation(next.blueLine && next.blueLine.station != null ? { id: next.blueLine.id, si: next.blueLine.station } : null);
     const drawn = !!(next.blueLine || blueNerves.length || next.lines || next.nerves);
-    setRedraw(drawn && !next.glass);
+    setRedraw(drawn && !next.glass && anyLit());   // the lit muscle again only when a part is lit: otherwise it is all drawn twice for nothing
     V.request();
   }
 

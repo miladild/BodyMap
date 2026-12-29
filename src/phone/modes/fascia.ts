@@ -8,6 +8,7 @@ import { gridStep, lineInfo, nearestStop, type LineId } from '../content/lines';
 import { lineCopies } from '../geometry';
 import { NO_LOOK, type BodyLook, type ModeCtx, type PhoneMode, type Swipe } from '../mode';
 import type { PhoneDeps } from '../views';
+import type { Step } from '../mode';
 import type { CardView } from '../types';
 import type { StopsWithMore } from '../cards/line';
 import type { Part } from '../../types';
@@ -49,32 +50,27 @@ export function fasciaMode(ctx: ModeCtx): FasciaMode {
     return s ? s.male.clone().lerp(s.female, ctx.morph()) : null;
   }
 
-  /* ---- the trail: the back pill says "Fascial lines" and walks back to the grid, or from the stops to the line ---- */
-  const trailLine = () => ctx.trail.push('Fascial lines', () => toGrid());
-  const trailStops = () => ctx.trail.push('Fascial lines', () => closeStops(true));
-
   /** What the figure shows now: the ribbon (and the beads on the stop), the peel the line needs. Nothing at the grid. */
   function apply() {
     ctx.peel.hold(line === DEEP ? DEEP_LEVEL : 0);   // holds the depth the person had; it comes back when the mode is left
     ctx.scene?.setSpec(line ? { blueLine: { id: line, station: open ? station : null } } : {});
   }
-  function toGrid() { line = null; open = false; apply(); ctx.render(); }
-  function openLine(to: LineId) {
-    if (line === null) trailLine();
+  /** Inside the mode: the line changes (prev, next, a tile of the grid); no step of its own, the caller pushes one where it goes back to a place. */
+  function inLine(to: LineId) {
     line = to; open = false; apply(); ctx.render();
     moveNext(() => frameLine(to));
   }
-  function openStop(id: LineId, st: number) {
-    if (line === null) { line = id; trailLine(); }
-    if (!open) trailStops();
+  /** Inside the mode: the list opens on a station, or moves to another one. */
+  function inStop(id: LineId, st: number) {
     line = id; open = true; station = st; apply(); ctx.render();
     moveNext(() => { const p = stopPoint(id, st); if (p) ctx.camera()?.flyToPoint(p, ctx.covered(), ZOOM_STOP, null); });
   }
-  /** The list closes: back to the line, the whole body again. From the back pill the trail has already been walked (`fromTrail`). */
-  function closeStops(fromTrail = false) {
+  /** The list closes: back to the line, the whole body again. The step of the line is taken off the trail when the list was opened from it. */
+  function closeStops() {
     if (!open || !line) return;
-    if (!fromTrail) ctx.trail.pop();
-    const id = line; open = false; apply(); ctx.render();
+    const id = line;
+    if (ctx.trail.top() === lineInfo(id).name) ctx.trail.pop();
+    open = false; apply(); ctx.render();
     moveNext(() => frameLine(id));
   }
 
@@ -92,9 +88,13 @@ export function fasciaMode(ctx: ModeCtx): FasciaMode {
     });
   }
 
-  /** The views read the app through the controller's deps, with this mode's own moves for the lines and stops. */
+  /** The views read the app through the controller's deps, with this mode's own moves for the lines and stops. The grid's tile and the line's
+   *  own step (its list) push where they come from; the prev and next lines and the stops' own rows push nothing (they are siblings). */
   const deps = (): PhoneDeps => ({
-    ...ctx.deps(), openLine, openStop, defaultStop, closeStops: () => closeStops(false),
+    ...ctx.deps(),
+    openLine: to => { if (line === null) ctx.trail.push('Fascial lines', () => ctx.go.grid()); inLine(to); },
+    openStop: (id, st) => { if (!open) ctx.trail.push(lineInfo(id).name, () => ctx.go.line(id)); inStop(id, st); },
+    defaultStop, closeStops,
   });
 
   return {
@@ -103,7 +103,6 @@ export function fasciaMode(ctx: ModeCtx): FasciaMode {
       line = null; open = false; station = 0;
       if (!a) { apply(); return; }                  // the Fascia tab: the grid
       line = a.line; open = a.station !== undefined; station = a.station ?? 0;
-      trailLine(); if (open) trailStops();
       apply();
       moveNext(() => {
         if (open) { const p = stopPoint(a.line, station); if (p) ctx.camera()?.flyToPoint(p, ctx.covered(), ZOOM_STOP, null); }
@@ -111,6 +110,11 @@ export function fasciaMode(ctx: ModeCtx): FasciaMode {
       });
     },
     leave() { line = null; open = false; pendingMove = null; },
+    here(): Step | null {                           // where it stands: the grid, or the line (its list, when open)
+      if (!line) return { label: 'Fascial lines', restore: () => ctx.go.grid() };
+      const id = line, st = station, name = lineInfo(id).name;
+      return open ? { label: name, restore: () => ctx.go.line(id, st) } : { label: name, restore: () => ctx.go.line(id) };
+    },
     view(): CardView | null {
       const d = deps();
       if (!line) return gridView(d);                // the grid: the body is covered by it
@@ -130,12 +134,12 @@ export function fasciaMode(ctx: ModeCtx): FasciaMode {
       if (!line) return;
       if (open) { // a drag down closes the list only at its top: above that it is the list scrolling back up
         const list = document.querySelector<HTMLElement>('.ph .ph-line-scroll');
-        if (dir === 'down' && (!list || list.scrollTop <= 0)) closeStops(false);
+        if (dir === 'down' && (!list || list.scrollTop <= 0)) closeStops();
         return;
       }
-      if (dir === 'left') openLine(gridStep(line, 1));
-      else if (dir === 'right') openLine(gridStep(line, -1));
-      else if (dir === 'up') openStop(line, defaultStop(line));
+      if (dir === 'left') inLine(gridStep(line, 1));   // a swipe to the left: the next line of the eleven
+      else if (dir === 'right') inLine(gridStep(line, -1));
+      else if (dir === 'up') deps().openStop(line, defaultStop(line));  // the list opens, with the step of the line behind it
     },
     tick() { const f = pendingMove; pendingMove = null; f?.(); return false; },
     defaultStop,

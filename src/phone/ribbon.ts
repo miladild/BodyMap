@@ -1,6 +1,7 @@
 // The screen-space ribbon of the phone view: a fascial line (blue, dotted behind the body) or a nerve (tapered), drawn as a constant-width band
-// over the figure. Ported from look/live/stage3d.src.js (RIBBON_VS, RIBBON_FS and the ribbon code around them). The path is resampled every 2 mm
-// and smoothed over about 22 mm, so it does not wobble from vertex to vertex. Neither pass writes depth: thin white arcs would show across it.
+// over the figure. Ported from look/live/stage3d.src.js (RIBBON_VS, RIBBON_FS and the ribbon code around them). The anchors are smoothed as the
+// app's own line tubes are (main.ts smoothPts), then drawn as a centripetal Catmull-Rom curve, sampled every 4 mm and averaged over 22 mm, so
+// the path has no zig-zag from vertex to vertex. Neither pass writes depth: thin white arcs would show across it.
 import * as THREE from 'three';
 
 export interface RibbonOpts {
@@ -9,6 +10,7 @@ export interface RibbonOpts {
   dotsBehind?: boolean;     // dots where the ribbon runs behind the body (default true)
   pull?: number;            // metres toward the viewer, so the ribbon sits over the surface (default 0.045, lines 45 mm)
   taper?: boolean;          // nerve style: tapered ends and drawn on top (no depth test)
+  smooth?: number;          // metres: the averaging window along the path (default 22 mm; the nerve courses have short hooks and want more)
 }
 export interface Ribbon {
   object: THREE.Group;
@@ -17,8 +19,8 @@ export interface Ribbon {
   dispose(): void;
 }
 
-const STEP = 0.002;       // metres between the resampled points
-const SMOOTH = 0.022;     // metres: width of the smoothing window along the path
+const SMOOTH = 0.022;     // metres: width of the averaging window along the sampled path (look/README: smoothed over about 22 mm)
+const STEP = 0.004;       // metres between the sampled points (about 1.7 px at phone size: the curve, not the step, sets the smoothness)
 const TAPER_RUN = 0.02;   // metres over which a nerve narrows to its ends
 const CORNERS = [[0, -1], [0, 1], [1, 1], [1, -1]];
 
@@ -109,32 +111,24 @@ function displayRGB(c: number | string): [number, number, number] {
 
 const smoothstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-function pathLength(pts: THREE.Vector3[]): number {
-  let total = 0;
-  for (let i = 1; i < pts.length; i++) total += pts[i].distanceTo(pts[i - 1]);
-  return total;
+// The app's smoothPts (main.ts): two passes of a light average over each anchor and its neighbours. The two ends stay where they are.
+function smoothAnchors(a: THREE.Vector3[]): THREE.Vector3[] {
+  const o = a.map(v => v.clone());
+  for (let it = 0; it < 2; it++) for (let i = 1; i < o.length - 1; i++) o[i] = a[i].clone().multiplyScalar(0.5).add(o[i - 1].clone().add(o[i + 1]).multiplyScalar(0.25));
+  return o;
 }
 
-// n points spaced evenly by arc length along the polyline. Each form uses its own length, so point i is the same fraction of the path in both.
-function resample(pts: THREE.Vector3[], n: number): THREE.Vector3[] {
-  const total = pathLength(pts);
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
-  const out: THREE.Vector3[] = [];
-  let seg = 0;
-  for (let k = 0; k < n; k++) {
-    const s = total * k / (n - 1);
-    while (seg < pts.length - 2 && cum[seg + 1] < s) seg++;
-    const span = cum[seg + 1] - cum[seg];
-    const u = span > 1e-9 ? Math.max(0, Math.min(1, (s - cum[seg]) / span)) : 0;
-    out.push(pts[seg].clone().lerp(pts[seg + 1], u));
-  }
-  return out;
+// The centripetal Catmull-Rom curve through the smoothed anchors. Repeated anchors are dropped first: the spline cannot pass twice through one point.
+// Each form has its own curve; the sample at fraction f of one form and of the other are the same part of the path.
+function curveOf(anchors: THREE.Vector3[]): THREE.CatmullRomCurve3 {
+  const pts = anchors.filter((v, i) => i === 0 || v.distanceToSquared(anchors[i - 1]) > 1e-12);
+  if (pts.length < 2) pts.push(pts[0].clone().add(new THREE.Vector3(1e-4, 0, 0)));
+  return new THREE.CatmullRomCurve3(smoothAnchors(pts), false, 'centripetal');
 }
 
-// Average each point over a window of SMOOTH metres along the path. The two ends stay where they are.
-function smooth(out: THREE.Vector3[]): THREE.Vector3[] {
-  const n = out.length, half = Math.max(1, Math.round(SMOOTH / 2 / STEP));
+// Average each sample over a window of SMOOTH metres along the path. The two ends stay where they are.
+function smooth(out: THREE.Vector3[], window: number): THREE.Vector3[] {
+  const n = out.length, half = Math.max(1, Math.round(window / 2 / STEP));
   return out.map((v, i) => {
     if (i === 0 || i === n - 1) return v.clone();
     const lo = Math.max(0, i - half), hi = Math.min(n - 1, i + half);
@@ -174,11 +168,14 @@ function ribbonGeometry(P: THREE.Vector3[], PF: THREE.Vector3[], S: number[], WD
 
 /** A line or nerve as a ribbon. pointsMale and pointsFemale: the same anchors in both forms, in metres, body space (Y up, +Z front). */
 export function createRibbon(pointsMale: THREE.Vector3[], pointsFemale: THREE.Vector3[], opts: RibbonOpts): Ribbon {
-  const n = Math.max(2, Math.round(pathLength(pointsMale) / STEP) + 1);
-  const P = smooth(resample(pointsMale, n));
-  const PFs = smooth(resample(pointsFemale.length >= 2 ? pointsFemale : pointsMale, n));
+  const female = pointsFemale.length >= 2 ? pointsFemale : pointsMale;
+  const curve = curveOf(pointsMale);
+  const n = Math.max(2, Math.round(curve.getLength() / STEP) + 1);
+  const win = opts.smooth ?? SMOOTH;
+  const P = smooth(curve.getSpacedPoints(n - 1), win);
+  const PFs = smooth(curveOf(female).getSpacedPoints(n - 1), win);
   const arc = [0];
-  for (let i = 1; i < n; i++) arc.push(arc[i - 1] + P[i].distanceTo(P[i - 1]));
+  for (let i = 1; i < P.length; i++) arc.push(arc[i - 1] + P[i].distanceTo(P[i - 1]));
   const L = arc[arc.length - 1];
   // taper: a nerve narrows to 30 % at its ends. Lines keep full width.
   const WD = arc.map((s) => opts.taper ? 0.3 + 0.7 * smoothstep(0, Math.min(TAPER_RUN, L * 0.5), Math.min(s, L - s)) : 1);

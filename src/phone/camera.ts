@@ -9,6 +9,7 @@
 // move the pivot by the same amount.
 import * as THREE from 'three';
 import { reduceMotion } from '../viewer';
+import { isPhone } from '../ui/layout';
 import type { Viewer } from '../types';
 
 export interface PhoneCameraOptions { canvasHeight(): number; morph(): number }
@@ -32,6 +33,9 @@ const FEET = 92;                                     // px: the feet stand this 
 const MOVE = 600;                                    // ms of one move
 const MARGIN = 1.08;                                 // a box framed this much larger than it is, so it does not touch the edges
 const MIN_HALF = 0.2;                                // metres: a tiny muscle is never framed closer than this
+const FEET_SIDE = 40;                                // px: the same, on a phone turned sideways (the card is at the right)
+// Sideways phone (DESIGN.md section 3): the card sits at the right, so the free part of the screen is the left one. Same media query as shell.css.
+export const sideways = () => isPhone() && window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
 
 // cubic-bezier(x1, y1, x2, y2) as a function of time: find the x, read the y
 function bezier(x1: number, y1: number, x2: number, y2: number) {
@@ -45,7 +49,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 // the short way round, from a to b
 const turn = (a: number, b: number, k: number) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d * k; };
 // direction from the target to the camera: yaw 0 is the front (+Z), 180 the back
-const dirOf = (az: number, el: number) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+const dirOf = (az: number, el: number, out = new THREE.Vector3()) => out.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 
 /** A camera state: the pivot, how far above the middle of the screen it sits (px), the distance from the camera to the target, the direction. */
 interface Orbit { c: THREE.Vector3; lift: number; r: number; az: number; el: number }
@@ -58,7 +62,11 @@ export function createPhoneCamera(V: Viewer, o: PhoneCameraOptions): PhoneCamera
   const bodyM = () => BODY * (1 - 0.045 * o.morph());  // the figure's height in metres (the shape changes it by up to 4.5 %)
   const visibleM = () => bodyM() / FIGURE;              // metres that the height of the screen shows at the rest distance
   const restDist = () => visibleM() / (2 * tanF());
-  const restTargetY = () => (0.5 - FEET / H()) * visibleM();
+  const restTargetY = () => (0.5 - (sideways() ? FEET_SIDE : FEET) / H()) * visibleM();
+  /** px of the screen the card covers from the right (its width, its margin and a gap); 0 in portrait. */
+  const coveredRight = () => { if (!sideways()) return 0; const c = document.querySelector<HTMLElement>('.ph-card'); return c ? Math.max(0, W() - c.getBoundingClientRect().left + 20) : 0; };
+  /** Metres per px at distance r, times px: the sideways shift of the pivot to the middle of the free part (0 in portrait). */
+  const sideM = (r: number) => coveredRight() / 2 * 2 * r * tanF() / H();
 
   let pv: THREE.Vector3 | null = null, lift = 0;      // the pivot, and how far above the middle of the screen it is kept (px)
   let tw: { t0: number; ms: number; from: Orbit; to: Orbit } | null = null;
@@ -68,16 +76,19 @@ export function createPhoneCamera(V: Viewer, o: PhoneCameraOptions): PhoneCamera
   cs.minPolarAngle = Math.PI / 2 - PITCH - TILT; cs.maxPolarAngle = Math.PI / 2 - PITCH + TILT;
 
   /** The camera from an orbit state. The target sits `lift` px below the pivot, so the pivot shows that far above the middle. */
+  const UP = new THREE.Vector3(0, 1, 0), tmpB = new THREE.Vector3(), tmpR = new THREE.Vector3(), tmpU = new THREE.Vector3(), tmpT = new THREE.Vector3(); // place() runs every frame of a move
   function place(v: Orbit) {
-    const B = dirOf(v.az, v.el), right = new THREE.Vector3(0, 1, 0).cross(B).normalize(), up = B.clone().cross(right);
+    const B = dirOf(v.az, v.el, tmpB), right = tmpR.copy(UP).cross(B).normalize(), up = tmpU.copy(B).cross(right);
     const lm = v.lift * 2 * v.r * tanF() / H();       // metres per px at distance r, times the px
-    const T = v.c.clone().addScaledVector(up, -lm);
+    const T = tmpT.copy(v.c).addScaledVector(up, -lm).addScaledVector(right, sideM(v.r)); // sideways: the pivot sits in the free part, left of the card
     cs.target.copy(T); cam.position.copy(T).addScaledVector(B, v.r); cam.lookAt(T); last.copy(T);
   }
   /** The state the camera is in now. Without a pivot, the orbit centre is the target. */
   function current(): Orbit {
     const B = cam.position.clone().sub(cs.target), r = B.length() || 1; B.divideScalar(r);
-    return { c: pv ? pv.clone() : cs.target.clone(), lift: pv ? lift : 0, r, az: Math.atan2(B.x, B.z), el: Math.asin(Math.max(-1, Math.min(1, B.y))) };
+    // without a pivot the target itself sits sideways of the orbit centre: take that shift back off
+    const c = pv ? pv.clone() : cs.target.clone().addScaledVector(new THREE.Vector3(0, 1, 0).cross(B).normalize(), -sideM(r));
+    return { c, lift: pv ? lift : 0, r, az: Math.atan2(B.x, B.z), el: Math.asin(Math.max(-1, Math.min(1, B.y))) };
   }
   /** One move: from the state now to `to`, over MOVE ms (cut with reduced motion). */
   function go(to: Orbit, ms: number) {
@@ -122,7 +133,7 @@ export function createPhoneCamera(V: Viewer, o: PhoneCameraOptions): PhoneCamera
       const hx = Math.max(MIN_HALF, ext(R)), hy = Math.max(MIN_HALF, ext(U));
       const cov = Math.min(coveredBottomPx, H() - 50), h = H(), w = W(), t = tanF();
       // the distance at which the box fits the free part (centred on it) with a margin, and no closer than maxZoomPx allows
-      let r = Math.max(hy * MARGIN * h / (t * (h - cov)), hx * MARGIN * h / (t * w));
+      let r = Math.max(hy * MARGIN * h / (t * (h - cov)), hx * MARGIN * h / (t * (w - coveredRight())));
       if (maxZoomPx) r = Math.max(r, Math.max(hx, hy) * h / (t * maxZoomPx));
       go(pitched(c, cov / 2, r, az), MOVE);
     },
@@ -135,8 +146,8 @@ export function createPhoneCamera(V: Viewer, o: PhoneCameraOptions): PhoneCamera
     flyToPoint(p, coveredBottomPx, zoom, yawDeg) {
       go(pitched(p.clone(), Math.min(coveredBottomPx, H() - 50) / 2, restDist() / zoom, yawDeg == null ? null : yawDeg * Math.PI / 180), MOVE);
     },
-    facing() {
-      const a = Math.abs(wrap(current().az));
+    facing() { // every frame: the azimuth of the camera from its target, without the orbit state current() builds
+      const a = Math.abs(wrap(Math.atan2(cam.position.x - cs.target.x, cam.position.z - cs.target.z)));
       return a < Math.PI / 4 ? 'front' : a > 3 * Math.PI / 4 ? 'back' : null;
     },
     /** Turns round the current pivot the short way to the side, the elevation and distance kept. */

@@ -1,6 +1,7 @@
 // The phone's bottom card: the dock (or the search field), the shoulder row (back pill, Front | Back, layers), the rest prompt and the card's swipes. Phone view only; every rule is scoped under .ph.
 import { h, btn } from '../dom';
 import { reduceMotion } from '../viewer';
+import { sideways } from './camera';
 import { muscleCard } from './cards/muscle';
 import { gridCard, lineCard, stopsCard } from './cards/line';
 import { nerveCard } from './cards/nerve';
@@ -47,7 +48,8 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
   const over = h('div', 'ph-over');
 
   // Card: handle, body (the card module's children), footer (dock or search row).
-  const grab = btn('ph-grab', () => hooks.swipe(grabDir), h('span', 'ph-grab-bar'));
+  // a press on the handle is not a drag: a scrolled list of stops is put back to its top first, so the handle always closes it (controller: fascia swipe)
+  const grab = btn('ph-grab', () => { card.querySelector<HTMLElement>('.ph-line-scroll')?.scrollTo({ top: 0, behavior: 'instant' }); hooks.swipe(grabDir); }, h('span', 'ph-grab-bar'));
   grab.hidden = true;
   const body = h('div', 'ph-body');
   const tabs = {} as Record<Tab | 'search', HTMLButtonElement>;
@@ -69,8 +71,12 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
   const foot = h('div', 'ph-foot', dock);
   const card = h('section', 'ph-card', grab, body, foot);
   card.setAttribute('aria-label', NAME.rest!);
+  card.tabIndex = -1; // a focus that was in the card moves here when its content is replaced
+  // Card changes are announced politely; the text is the card's name (the same as its aria-label).
+  const live = h('div', 'ph-live'); live.setAttribute('aria-live', 'polite');
+  let said = '';
 
-  el.append(over, shoulder, prompt, card);
+  el.append(over, shoulder, prompt, card, live);
   root.append(el);
 
   function tabBtn(t: Tab, label: string) {
@@ -87,12 +93,17 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
       const on = t === 'search' ? searching : !searching && t === tabNow;
       if (on) tabs[t].setAttribute('aria-current', 'page'); else tabs[t].removeAttribute('aria-current');
       const d = tabs[t].querySelector<HTMLElement>('.ph-dot');
-      if (d) d.hidden = !addedNow.includes(t as Tab);
+      const added = t !== 'search' && addedNow.includes(t as Tab);
+      if (d) d.hidden = !added;
+      if (t !== 'search') tabs[t].setAttribute('aria-description', added ? 'Layer added' : ''); // the black dot, said aloud
     }
   }
+  /** reduceMotion is read when it is needed: it can change at run time (the Smooth motion button). */
+  const still = () => el.classList.toggle('ph-still', reduceMotion);
 
   const inset = () => Math.max(0, parseFloat(getComputedStyle(foot).paddingBottom) - 20); // env(safe-area-inset-bottom)
   const setH = (px: number) => { cur = px; el.style.setProperty('--ph-h', px + 'px'); };
+  const side = () => sideways(); // landscape phone: the card is at the right, full height (phone-shell.css)
   /** The height the card wants for what is in it: measured with the height released, then put back so the next change animates from here. */
   function natural(): number {
     card.style.height = 'auto'; body.style.flex = 'none';
@@ -102,6 +113,7 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
     return n;
   }
   function fit() {
+    still();
     const max = Math.floor(el.clientHeight * MAX_SHARE); // the stage, not the window: the card is 10 px from its bottom
     let want: number;
     switch (kind) {
@@ -140,16 +152,18 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
 
   function show(view: CardView) {
     const prev = kind; kind = view.kind; last = view;
-    el.classList.toggle('ph-still', reduceMotion);
+    const hadFocus = card.contains(document.activeElement);
     searching = view.kind === 'search';
     shoulder.hidden = searching;
     prompt.hidden = view.kind !== 'rest';
-    foot.replaceChildren(searching ? srow : dock);
+    const footNow = searching ? srow : dock;
+    if (foot.firstElementChild !== footNow) foot.replaceChildren(footNow); // the dock keeps its node, so its focus stays
     grab.hidden = !HANDLE.has(view.kind);
     grabDir = view.kind === 'stops' ? 'down' : 'up';
     grab.setAttribute('aria-label', view.kind === 'stops' ? 'Show less' : 'Show more');
     card.setAttribute('aria-label', view.kind === 'page' ? view.title : view.kind === 'line' || view.kind === 'nerve' || view.kind === 'muscle' ? view.name : NAME[view.kind] ?? 'Explore');
     paintDock();
+    if (card.getAttribute('aria-label') !== said) { said = card.getAttribute('aria-label')!; live.textContent = prev === view.kind && live.textContent === said ? '' : said; }
 
     over.replaceChildren();
     let kids: Node[] = [];
@@ -169,6 +183,8 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
       if (document.activeElement !== q && q.value !== view.query) q.value = view.query;
       if (prev !== 'search') q.focus({ preventScroll: true });
     }
+    // a button that was focused in the card was just removed: the focus goes to the card's name, not to nothing
+    if (hadFocus && !card.contains(document.activeElement) && !searching) { const t = body.querySelector<HTMLElement>('h1,h2') ?? card; t.tabIndex = -1; t.focus({ preventScroll: true }); }
     fit();
   }
 
@@ -186,7 +202,7 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
       sides.back.setAttribute('aria-pressed', String(side === 'back'));
     },
     layersOn(custom) { layersBtn.classList.toggle('on', custom); },
-    height() { return Math.round(cur + 10 + inset()); }, // from the bottom of the screen to the top of the card, safe area included
+    height() { return side() ? 0 : Math.round(cur + 10 + inset()); }, // from the bottom of the screen to the top of the card, safe area included; sideways the card covers no bottom
     destroy() { window.removeEventListener('resize', onResize); el.remove(); },
   };
 }

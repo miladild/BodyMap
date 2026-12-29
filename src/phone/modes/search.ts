@@ -3,6 +3,7 @@
 // them above the card, and the deepest match is peeled to, as a pick is (DESIGN.md section 4, Depth). A pick leaves search and opens the thing;
 // its back pill returns to search with the same text. Lines, nerves and the rest are listed but have no part of their own to light.
 import { REGIONS } from '../../dissect-data';
+import { nerveIds, nerveOf } from '../../nerve/model';
 import { reduceMotion } from '../../viewer';
 import type { Part, Row } from '../../types';
 import { findHits, type Hit } from '../content/find';
@@ -59,28 +60,20 @@ export function searchMode(ctx: ModeCtx): PhoneMode {
     fitted = true;
   }
 
-  /** Runs a pick: search closes, the app opens the thing, then the back pill leads back to search with the same text. The step goes on
-   *  last: the muscle mode clears the trail when it opens a muscle, so a step pushed before would be lost. */
-  function picked(f: () => void): () => void {
-    return () => { const q = ctx.card().query; ctx.search(false); f(); ctx.trail.push('Search', () => ctx.search(true, q)); };
-  }
-  /** The app's actions, each of them a pick. Deps are the views' inputs with the regions, the recent list and picks filled in here. */
+  /** The views' inputs: the controller's links (each pushes "Search" as its step, see controller.ts), with the regions and recent list here. */
   function deps(): PhoneDeps {
-    const d = ctx.deps();
-    return {
-      ...d,
-      regions: REGIONS.map(name => ({ name, go: () => openRegion(name) })),
-      recent: () => [],
-      openMuscle: (k, s) => picked(() => d.openMuscle(k, s))(),
-      openLine: id => picked(() => d.openLine(id))(),
-      openStop: (id, st) => picked(() => d.openStop(id, st))(),
-      openNerve: id => picked(() => d.openNerve(id))(),
-      openOther: hit => picked(() => d.openOther(hit))(),
-    };
+    return { ...ctx.deps(), regions: REGIONS.map(name => ({ name, go: () => openRegion(name) })), recent: () => [] };
   }
-  /** Favourites, then recent views (src/history, through the app): their own kind and "★ favourite" or "recent" as the second line. */
+  /** Favourites, then recent views (src/history, through the app): their own kind and "★ favourite" or "recent" as the second line. A recent view
+   *  is the app's own action: the search closes first, and the step back is the search with the same text. */
   function recentRows(): SearchRow[] {
-    return ctx.app().recentViews().map(m => ({ name: m.text, latin: m.sub, kind: m.view.kind, go: picked(m.run) }));
+    const q = ctx.card().query;
+    return ctx.app().recentViews().map(m => ({ name: m.text, latin: m.sub, kind: m.view.kind, go: () => { ctx.trail.push('Search', () => ctx.search(true, q)); ctx.search(false); m.run(); } }));
+  }
+  /** Every nerve of the app, before anything is typed (the nerves list; the nerve card's "List of all nerves" comes here). */
+  function nerveRows(): SearchRow[] {
+    const d = deps();
+    return nerveIds().filter(id => nerveOf(id)).map(id => ({ name: nerveOf(id)!.name, kind: 'nerve', go: () => d.openNerve(id) }));
   }
   /** A region opens its muscles (the app's own grouping, dissect-data.ts REGION): the list, and the camera on them, from the side they face. */
   function openRegion(name: string) {
@@ -91,7 +84,8 @@ export function searchMode(ctx: ModeCtx): PhoneMode {
   }
   /** The muscle rows of the open region, opened as a pick. No second line: the region is the heading. */
   function regionRows(rows: Row[]): SearchRow[] {
-    return rows.map(r => ({ name: r.name, latin: '', kind: 'muscle', go: picked(() => ctx.app().openMuscle(r.id, 'B')) }));
+    const d = deps();
+    return rows.map(r => ({ name: r.name, latin: '', kind: 'muscle', go: () => d.openMuscle(r.id, 'B') }));
   }
 
   return {
@@ -100,7 +94,7 @@ export function searchMode(ctx: ModeCtx): PhoneMode {
       if (typed) region = null;
       const v = searchView(deps(), q);
       if (typed) return v;
-      const out: SearchCardView = { ...v, recent: recentRows() };
+      const out: SearchCardView = { ...v, recent: recentRows(), nerves: nerveRows() };
       if (region) { const r = region; out.region = { title: r.title, rows: regionRows(r.rows), back: () => { region = null; ctx.render(); } }; }
       return out;
     },

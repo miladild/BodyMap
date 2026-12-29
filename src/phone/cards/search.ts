@@ -6,7 +6,7 @@ import type { Link, SearchRow, SearchView } from '../types';
 
 /** A body region opened from the list before typing: its muscles, and back to the regions. Set by modes/search.ts on the view. */
 export interface SearchRegion { title: string; rows: SearchRow[]; back(): void }
-export type SearchCardView = SearchView & { region?: SearchRegion };
+export type SearchCardView = SearchView & { region?: SearchRegion; nerves?: SearchRow[] }; // nerves: every nerve, listed before anything is typed
 
 const KIND: Record<string, string> = { muscle: 'Muscle', fascia: 'Fascia', line: 'Fascial line', map: 'Fascial lines', station: 'Station', nerve: 'Nerve', movement: 'Movement', bone: 'Bone', level: 'Root level', region: 'Body region' };
 const kindWord = (k: string) => KIND[k] ?? k;
@@ -44,9 +44,10 @@ export function searchCard(view: SearchCardView): HTMLElement[] {
     const back = btn('ph-se-back', () => view.region?.back(), mark, h('span', 'ph-se-backtext', 'Body regions'));
     return wrap(back, h('h3', 'ph-se-head', view.region.title), listOf('ph-se-list', rowsOf(view.region.rows)));
   }
-  // nothing typed: the eight regions, then what the person kept or opened
+  // nothing typed: the eight regions, the nerves, then what the person kept or opened
   const out: Node[] = [];
   if (view.regions.length) out.push(h('h3', 'ph-se-head', 'Body regions'), listOf('ph-se-list', view.regions.map((r: Link) => rowOf('region', r.label, r.latin, r.go))));
+  if (view.nerves?.length) out.push(h('h3', 'ph-se-head', 'Nerves'), listOf('ph-se-list', rowsOf(view.nerves)));
   if (view.recent.length) out.push(h('h3', 'ph-se-head', 'Favourites and recent'), listOf('ph-se-list', rowsOf(view.recent)));
   return wrap(...out);
 }

@@ -76,6 +76,8 @@
   .zoom{right:8px}
   .stage .key.on{left:var(--half);top:var(--top);bottom:0;border-width:0} /* over the facts, beside the figure that it changes */
   .controls{display:flex}
+  /* a phone held across (500 px high or less) is the phone view (PHONE in layout.ts): the stage and facts are the phone's, not the half-width tablet page */
+  @media (max-height:500px){ :root{--fig:max(300px,48vh)} .stage{position:sticky;top:var(--top);left:auto;bottom:auto;width:auto;height:var(--fig);border-right:0;border-bottom:1px solid var(--hair)} .facts,.foot{margin-left:0} }
 }
 /* a question and the figure on one screen */
 @media (max-width:1079.98px){ body:has(#tab-learn:not([hidden]) .lq-live) :is(.camrow,.keyopen){display:none} body:has(#tab-learn:not([hidden]) .lq-live) .viewport{bottom:0} }
