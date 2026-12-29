@@ -3,6 +3,7 @@
 // app's own panels into the card while they are shown (and back when they are not), and drives the phone camera (camera.ts).
 // Phone view only. The look is in index.ts; the cards in cards/*.ts; the view objects in views.ts.
 import { isPhone, PHONE, useSheet } from '../ui/layout';
+import { h } from '../dom';
 import { reduceMotion } from '../viewer';
 import type { Viewer, SideChoice, Part, SharedUniforms } from '../types';
 import type { AppState } from '../state';
@@ -17,6 +18,7 @@ import { muscleMode } from './modes/muscle';
 import { fasciaMode, type FasciaArg, type FasciaMode } from './modes/fascia';
 import { nerveMode } from './modes/nerve';
 import { searchMode } from './modes/search';
+import { addedFor, addedLook, type AddedDeps, type Picked } from './added';
 import { NO_LOOK, type ModeCtx, type ModeName, type PhoneMode, type Swipe } from './mode';
 import * as LinesData from './content/lines';
 import * as NerveData from '../nerve/model';
@@ -24,6 +26,7 @@ import type { LineId } from './content/lines';
 import type { Hit } from './content/find';
 import { gridView, layersView, searchView, type PhoneDeps } from './views';
 import type { CardView, Shell, Sheet, SheetState, Tab } from './types';
+import type { ScenePick } from './scene';
 
 /** What main.ts gives the controller: the app's own actions and reads. Every function is the app's; the controller only calls them. */
 export interface PhoneApp {
@@ -65,6 +68,8 @@ export interface PhoneApp {
 const TITLE: Record<string, string> = { lines: 'Fascial lines', nerves: 'Nerves', move: 'Movements', session: 'My session', learn: 'Learn', help: 'Help' };
 const MORE: [label: string, id: string][] = [['Movements', 'move'], ['My session', 'session'], ['Learn', 'learn'], ['Help', 'help']];
 const DOUBLE_MS = 400;                                 // two taps on the ground within this time: the rest view
+const TAB_NAME: Record<Tab, string> = { mus: 'Muscles', fas: 'Fascia', nerve: 'Nerves' };
+const LAYERS_SCALE = 430 / 687;                        // the layers card's figure is 430 px tall on the 390 x 844 reference (screens/8-view.png); the rest is 687
 
 export function createPhoneSheet(app: PhoneApp): Sheet {
   let on = false, shell: Shell | null = null, cam: PhoneCamera | null = null;
@@ -79,16 +84,44 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   function unpark() { for (const { el, mark } of parked.splice(0)) if (mark.parentNode) mark.replaceWith(el); }
 
   /* ---- the modes (mode.ts): the active one is the tab's, or search while it is open. Each gets this one context. ---- */
-  let scene: PhoneScene | null = null, cur: ModeName | null = null, glassOn = false, lastMorph = -1;
+  let scene: PhoneScene | null = null, cur: ModeName | null = null, glassOn = false, glassReq = false, lastMorph = -1;
+  let fasTouched = false, pageFrom: 'layers' | null = null; // Fascia starts with Muscles added (until the person changes it); a page opened from the layers card goes back there
   let leaveFns: (() => void)[] = [], trail: { label: string; restore: () => void }[] = [], peelHeld = false;
   const nameNow = (): ModeName => (searching ? 'search' : tabNow === 'fas' ? 'fascia' : tabNow === 'nerve' ? 'nerve' : 'muscle');
   const current = (): PhoneMode | null => (on && cur ? modes[cur] : null);
   /** Puts back what the mode set: the callbacks it registered, the glass, the drawn layers. Then the mode is gone. */
   function endMode() {
     for (const f of leaveFns.splice(0).reverse()) f();
-    if (glassOn) { glassOn = false; if (app.V) applyGlass(app.V.scene, false, app.shared); }
+    glassReq = false; setGlass(false);
     scene?.clear();
   }
+  function setGlass(want: boolean) { if (!app.V || glassOn === want) return; glassOn = want; applyGlass(app.V.scene, want, app.shared); app.V.request(); }
+  /** The layers added to a main layer. Fascia starts with Muscles on (DESIGN.md section 4): the person's choice is kept once they make one. */
+  const addedOf = (main: Tab): Tab[] => (main === 'fas' && !fasTouched ? ['mus'] : app.layersAdded(main));
+  const defaultAdded = (main: Tab): Tab[] => (main === 'fas' ? ['mus'] : []);
+  /** The layers card's change of an added layer: the same as a held tab. */
+  function setAdded(main: Tab, add: Tab, on: boolean) {
+    if (main === 'fas' && !fasTouched) { fasTouched = true; for (const d of defaultAdded('fas')) app.setLayerAdded('fas', d, true); } // the default becomes the stored choice
+    app.setLayerAdded(main, add, on);
+  }
+  /** The glass body: the nerve mode's, unless Muscles is added there; a fascial line over glass muscles when Muscles is off. */
+  function syncGlass() {
+    const adds = addedOf(tabNow);
+    const want = on && !searching && (cur === 'nerve' ? glassReq && !adds.includes('mus') : cur === 'fascia' ? !!scene?.picked().line && !adds.includes('mus') : false);
+    setGlass(want);
+  }
+  /** What is picked, for the added layers: the blue line or nerve (the scene's), and the muscle or bone the muscle card shows. */
+  function pickedNow(): Picked {
+    const x = app.S.mus, p = x?.main[0], muscle = p && p.grp === 'm' && p.d !== 1 ? p.k : null;
+    return { ...(scene?.picked() ?? { line: null, nerve: null }), muscle, bone: !!p && !muscle };
+  }
+  let atlasKeys: Map<string, string> | null = null;
+  const addDeps: AddedDeps = {
+    nameOf: key => app.nameOf(key),
+    keyOf(name) { if (!atlasKeys) { atlasKeys = new Map(); for (const r of app.atlas().rows) atlasKeys.set(r.name, r.key); } return atlasKeys.get(name) ?? name; },
+  };
+  /** The lines and nerves the added layers draw now (the scene asks when it draws a mode's spec). Nothing while the search is open. */
+  const addedSpec = (p: { line: string | null; nerve: string | null }) => (searching || !on ? {} : addedFor(tabNow, addedOf(tabNow), { ...pickedNow(), line: p.line, nerve: p.nerve }, addDeps));
   /** Called before every card is built: a change of tab or of search switches the mode, and the old one puts its things back first. */
   // armed: what the next mode is entered with, set by a link (a nerve to show) or the tab (null: afresh). Undefined: nothing.
   let armed: unknown = undefined;
@@ -110,7 +143,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     camera: () => cam,
     covered: () => shell?.height() ?? 0,
     get scene() { return scene; },
-    glass(on) { if (!app.V || glassOn === on) return; glassOn = on; applyGlass(app.V.scene, on, app.shared); app.V.request(); },
+    glass(on) { glassReq = on; syncGlass(); },
     S: app.S,
     app: () => app,
     deps: () => deps(),
@@ -141,7 +174,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   };
   const fascia: FasciaMode = fasciaMode(ctx);
   const modes: Record<ModeName, PhoneMode> = { muscle: muscleMode(ctx), fascia, nerve: nerveMode(ctx), search: searchMode(ctx) };
-  setLookSource(() => current()?.look?.() ?? NO_LOOK);
+  setLookSource(() => addedLook(current()?.look?.() ?? NO_LOOK, tabNow, searching ? [] : addedOf(tabNow)));
 
   /* ---- what the card shows ---- */
   const deps = (): PhoneDeps => ({
@@ -151,41 +184,50 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     closeStops: () => show('fas'), defaultStop: id => fascia.defaultStop(id),
     openNerve: id => nerveTo(id), openOther: app.openOther,
     layers: {
-      main: () => tabNow, added: t => app.layersAdded(tabNow).includes(t), setAdded: (t, v) => { app.setLayerAdded(tabNow, t, v); render(); },
+      main: () => tabNow, added: t => addedOf(tabNow).includes(t), setAdded: (t, v) => { setAdded(tabNow, t, v); render(); },
       inMuscles: () => tabNow === 'mus', depth: app.peel, setDepth: n => app.setPeel(n), sex: app.sex, setSex: s => app.setSex(s),
       about: app.about, more: MORE.map(([label, id]) => ({ label, go: () => more(id) })),
     },
   });
   function more(id: string) {
+    pageFrom = mode === 'layers' ? 'layers' : null;  // its back pill goes to the layers card
     if (id === 'help') { app.help(); mode = 'page:help'; } else { mode = 'page:' + id; app.openPlace(id); }
     render();
   }
+  let holdEl: HTMLElement | null = null;
+  /** A hidden place off the card, for the app's elements that a card above is about to replace. */
+  function holder(): HTMLElement { if (!holdEl) { holdEl = h('div'); holdEl.hidden = true; app.stage.append(holdEl); } return holdEl; }
   function viewOf(): CardView {
-    const fromMode = current()?.view(); if (fromMode) return fromMode; // a mode's own card; null: the controller's below
-    if (searching) return searchView(deps(), query);
-    if (mode === 'facts') return { kind: 'page', title: app.factsTitle(), body: park(app.factsEl()) };
-    if (mode === 'grid') return gridView(deps());
-    if (mode === 'layers') return layersView(deps());
+    const fromMode = current()?.view() ?? null;       // asked every time: a mode's steps and camera move with its card, even when the card below is shown
+    const over = mode === 'layers' || mode.startsWith('page:');
+    if (over) for (const n of (fromMode as { more?: Node[] } | null)?.more ?? []) if (n instanceof HTMLElement) holder().append(n); // the muscle's facts wait out of the card's way (replacing the card would detach them)
+    if (mode === 'layers') return layersView(deps()); // the layers card and the app's pages stand over a picked muscle, line or nerve
     if (mode.startsWith('page:')) {
       const id = mode.slice(5), el = id === 'help' ? app.helpEl() : app.panel(id);
       if (el) return { kind: 'page', title: TITLE[id] ?? id, body: park(el) };
     }
+    if (fromMode) return fromMode; // a mode's own card; null: the controller's below
+    if (searching) return searchView(deps(), query);
+    if (mode === 'facts') return { kind: 'page', title: app.factsTitle(), body: park(app.factsEl()) };
+    if (mode === 'grid') return gridView(deps());
     return { kind: 'rest' };
   }
   /** The key of what the card shows: the card is built again only when this changes (the app calls sync often). */
-  const keyNow = () => [mode, searching, query, tabNow, app.factsOpen() ? app.factsTitle() : '', app.layersAdded(tabNow).join()].join('|');
+  const keyNow = () => [mode, searching, query, tabNow, app.factsOpen() ? app.factsTitle() : '', addedOf(tabNow).join(), pageFrom].join('|');
   function paint() {
     if (!shell) return;
-    shell.dock(tabNow, app.layersAdded(tabNow));
-    const custom = app.layersAdded(tabNow).length > 0 || (tabNow === 'mus' && app.peel() > 0) || app.sex() === 'f'; // Depth is Muscles' own: the fascia mode's depth does not count
+    shell.dock(tabNow, addedOf(tabNow));
+    const custom = addedOf(tabNow).join() !== defaultAdded(tabNow).join() || (tabNow === 'mus' && app.peel() > 0) || app.sex() === 'f'; // Depth is Muscles' own: the fascia mode's depth does not count
     shell.layersOn(custom);
     const ownMuscle = cur === 'muscle' && !!app.S.mus; // a muscle card walks its own trail; the app's facts history is not its back step
-    const b = trail.at(-1)?.label ?? (!searching && mode !== 'rest' && mode !== 'grid' && !ownMuscle ? app.before() : null); // the modes' trail first, then the app's own (none on the fascia grid)
+    const b = mode === 'layers' ? (pickedNow().muscle ? app.nameOf(pickedNow().muscle!) : null) : mode.startsWith('page:') && pageFrom ? 'Layers' : trail.at(-1)?.label ?? (!searching && mode !== 'rest' && mode !== 'grid' && mode !== 'layers' && !ownMuscle ? app.before() : null); // the page's own step, then the modes' trail, then the app's own (none on the fascia grid)
     shell.back(b);
   }
   function render() {
     if (!shell) return;
-    syncMode();
+    syncMode(); syncGlass();
+    if (!mode.startsWith('page:')) pageFrom = null;
+    scene?.refresh();   // the added layers follow the picked thing and the tab
     refreshLook(); // the mode's lit parts (its look) are written to the body again
     unpark();
     const view = viewOf();
@@ -204,6 +246,31 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
 
   /* ---- the camera: the rest view, and which side faces the person ---- */
   function restCamera(animate: boolean) { cam?.rest(animate); }
+  /** The layers card closed: a picked muscle goes back to its framing; otherwise the rest view. */
+  function closeLayersCamera() {
+    const x = app.S.mus, parts = x && !x.quiet && x.main.length ? ctx.parts().filter(p => x.sel.has(p.gid)) : [];
+    if (parts.length && cam) { cam.frame(ctx.boxOf(parts), ctx.covered(), null, undefined); app.V?.request(); }
+    else restCamera(!reduceMotion);
+  }
+  /** A finger went down on the figure over a black line or nerve (not the blue one): a tap on it picks it, on the release. A drag still turns the body. */
+  let ribbonDown: { x: number; y: number; hit: ScenePick } | null = null;
+  function ribbonDownEv(e: PointerEvent) {
+    const V = app.V, onControl = (e.target as Element).closest?.('button,input,.ph-card,.ph-shoulder,.ph-prompt'); // a press on a control is no tap on the body
+    const hit = e.button === 0 && V && !onControl && scene && !searching ? scene.pickRibbon(e.clientX, e.clientY, V.camera) : null;
+    ribbonDown = hit && hit.id !== (hit.kind === 'line' ? scene!.picked().line : scene!.picked().nerve) ? { x: e.clientX, y: e.clientY, hit } : null;
+  }
+  function ribbonUp(e: PointerEvent) {
+    const d = ribbonDown; ribbonDown = null;
+    if (!d || !on || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
+    e.stopPropagation(); // the line is the pick: the muscle under it is not picked too
+    pickRibbon(d.hit);
+  }
+  /** A black line or nerve is picked: it turns blue and its tab becomes the main layer; the back pill leads to what was there. */
+  function pickRibbon(pick: ScenePick) {
+    const was = { tab: tabNow, muscle: pickedNow().muscle, label: pickedNow().muscle ? app.nameOf(pickedNow().muscle!) : TAB_NAME[tabNow] };
+    if (pick.kind === 'line') fasciaTo({ line: pick.id as LineId }); else nerveTo(pick.id);
+    ctx.trail.push(was.label, () => { hooks.tab(was.tab); if (was.muscle) app.openMuscle(was.muscle, 'B'); });
+  }
   const sideOf = (): 'front' | 'back' | null => cam?.facing() ?? null;
 
   const hooks = {
@@ -215,15 +282,19 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
       else { armed = null; app.rest(); } // the Nerves tab: afresh, nothing chosen, the app's own nerve page stays shut
       show(t);
     },
-    hold(t: Tab) { // a held tab adds its layer; no card opens (the drawing of the layers is step 6)
-      if (t === tabNow) return; const now = app.layersAdded(tabNow).includes(t); app.setLayerAdded(tabNow, t, !now); paint(); lastKey = keyNow();
+    hold(t: Tab) { // a held tab adds its layer; no card opens
+      if (t === tabNow) return; const now = addedOf(tabNow).includes(t); setAdded(tabNow, t, !now); render();
     },
-    back() { const t = trail.pop(); if (t) { t.restore(); render(); return; } app.back(); paint(); }, // the modes' trail first
+    back() {
+      if (mode === 'layers') { hooks.layers(); return; }  // the pill names what is picked: it closes the card back to it
+      if (mode.startsWith('page:') && pageFrom) { mode = 'layers'; render(); return; } // a page from the layers card: back to the layers card
+      const t = trail.pop(); if (t) { t.restore(); render(); return; } app.back(); paint(); // the modes' trail first
+    },
     face(side: 'front' | 'back') { cam?.face(side); },
     layers() {
-      if (mode === 'layers') { mode = prev; render(); restCamera(!reduceMotion); return; }
+      if (mode === 'layers') { mode = prev; render(); closeLayersCamera(); return; } // back to what was there, the pick's framing too
       prev = mode; mode = 'layers'; render();
-      cam?.wholeBody(shell?.height() ?? 0, 1, null); // the whole body, its feet above the card (DESIGN.md section 4, Layers)
+      cam?.wholeBody(shell?.height() ?? 0, LAYERS_SCALE, null); // the whole body, its feet above the card (DESIGN.md section 4, Layers; 8-view: 430 px tall)
     },
     query(q: string) { query = q; current()?.query?.(q); render(); },
     closeSearch() { searching = false; query = ''; mode = beforeSearch; render(); },
@@ -236,7 +307,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     state: (): SheetState => ({ at: 'half', page: mode === 'facts' ? 'place' : 'menu' }),
     restore() { /* history: the card is not restored from an address */ },
     open(p) { if (p === 'key' && on) hooks.layers(); },
-    reveal() { if (on && app.factsOpen()) { mode = 'facts'; render(); } },
+    reveal() { if (on && app.factsOpen() && mode !== 'layers' && !mode.startsWith('page:')) { mode = 'facts'; render(); } else if (on && app.factsOpen()) render(); }, // a pick under the layers card or a page: it stays
     show() { sheet.reveal(); },
     uncover() { /* the card never covers the picked thing: the camera keeps it above the card */ },
     beside() {
@@ -246,7 +317,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
       return false;
     },
     quiet(f) { f(); },
-    take: (_e: PointerEvent, x: number, y: number) => on && !!current()?.tap?.(x, y), // a mode may keep a finger on the figure; none does yet
+    take: (_e: PointerEvent, x: number, y: number) => on && !!current()?.tap?.(x, y), // a mode may keep a finger on the figure
     step() {
       if (!on) return false;
       if (searching) { hooks.closeSearch(); return true; }
@@ -274,15 +345,15 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     on = true;
     cam = app.V ? createPhoneCamera(app.V, { canvasHeight: () => app.stage.clientHeight, morph: () => app.S.m }) : null;
     shell = createShell(app.stage, hooks);
-    scene = app.V ? createPhoneScene({ V: app.V, shared: app.shared, lineIds: LINE_IDS, nerveIds: NERVE_IDS(), lineCopies: id => lineCopies(app.parts(), id), nervePaths: id => nervePaths(app.parts(), id) }) : null;
-    sizeScene(); window.addEventListener('resize', sizeScene); lastMorph = -1;
-    tabNow = 'mus'; mode = 'rest'; searching = false; query = '';
+    scene = app.V ? createPhoneScene({ V: app.V, shared: app.shared, lineIds: LINE_IDS, nerveIds: NERVE_IDS(), lineCopies: id => lineCopies(app.parts(), id), nervePaths: id => nervePaths(app.parts(), id), added: addedSpec }) : null;
+    sizeScene(); window.addEventListener('resize', sizeScene); window.addEventListener('pointerdown', ribbonDownEv, true); window.addEventListener('pointerup', ribbonUp, true); lastMorph = -1;
+    tabNow = 'mus'; mode = 'rest'; searching = false; query = ''; pageFrom = null;
     cam?.rest(false);
     render();
   }
   function leave() {
     if (cur) modes[cur].leave?.(); endMode(); cur = null; trail = [];
-    on = false; window.removeEventListener('resize', sizeScene); watcher?.destroy(); watcher = null; unpark(); cam?.dispose(); cam = null; shell?.destroy(); shell = null;
+    on = false; window.removeEventListener('resize', sizeScene); window.removeEventListener('pointerdown', ribbonDownEv, true); window.removeEventListener('pointerup', ribbonUp, true); ribbonDown = null; watcher?.destroy(); watcher = null; unpark(); cam?.dispose(); cam = null; shell?.destroy(); shell = null;
     scene?.dispose(); scene = null; lastFacing = undefined; app.covered(0);
   }
   const mq = window.matchMedia(PHONE);

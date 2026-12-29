@@ -56,6 +56,7 @@ export function layersCard(view: LayersView): HTMLElement[] {
   ];
   if (view.depth) parts.push(depthBlock(view.depth));
   parts.push(h('div', 'ph-layers-form', sexGroup(view), btn('ph-layers-about', () => view.about(), h('span', '', 'About'), chevron())));
-  if (view.more.length) parts.push(h('div', 'ph-layers-more', h('h2', 'ph-layers-h', 'More'), ...view.more.map(goRow)));
+  // the More links scroll below the card's content (ph-m-more: the shell does not count them in the card's height, as 8-view.png has the card at its height without them)
+  if (view.more.length) parts.push(h('div', 'ph-layers-more ph-m-more', h('h2', 'ph-layers-h', 'More'), ...view.more.map(goRow)));
   return [h('div', 'ph-layers-card', ...parts)];
 }

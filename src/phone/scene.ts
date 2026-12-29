@@ -23,6 +23,7 @@ export interface PhoneSceneDeps {
   nerveIds: readonly string[];                   // the nerves, for 'all'
   lineCopies(lineId: string): LineCopy[];        // the copies of a line (main.ts: LINES, buildLine)
   nervePaths(nerveId: string): NervePath[];      // the paths of a nerve (the app's own nerve courses, warped to the female form)
+  added(picked: { line: string | null; nerve: string | null }): { lines?: SceneSpec['lines']; nerves?: SceneSpec['nerves'] }; // the added layers now (added.ts), for the thing drawn in blue
 }
 /** What to show. Everything not named is hidden. */
 export interface SceneSpec {
@@ -123,8 +124,19 @@ export function createPhoneScene(deps: PhoneSceneDeps) {
   }
   const ids = (sel: readonly string[] | 'all', all: readonly string[]) => sel === 'all' ? all : sel;
 
+  /** The mode's spec (what the mode lights) and the added layers, drawn together: a mode's own lines and nerves win over the added ones. */
+  let modeSpec: SceneSpec = {};
+  function apply() {
+    const add = deps.added({ line: modeSpec.blueLine?.id ?? null, nerve: firstNerve(modeSpec.blueNerve) });
+    draw({ ...modeSpec, lines: modeSpec.lines ?? add.lines, nerves: modeSpec.nerves ?? add.nerves });
+  }
+  const firstNerve = (n: SceneSpec['blueNerve']) => (n == null ? null : typeof n === 'string' ? n : n[0] ?? null);
+
+  /** Shows what a mode names, hides the rest. The added layers follow the picked thing: refresh() after they change. */
+  function setSpec(next: SceneSpec) { modeSpec = next; apply(); }
+
   /** Shows what the spec names, hides the rest. Cheap when nothing changed: every piece is cached. */
-  function setSpec(next: SceneSpec) {
+  function draw(next: SceneSpec) {
     const want = new Set<string>();
     const show = (key: string, mk: () => Piece) => { want.add(key); let p = pieces.get(key); if (!p) { p = mk(); pieces.set(key, p); } p.ribbon.object.visible = true; };
     const blueNerves: readonly string[] = next.blueNerve == null ? [] : typeof next.blueNerve === 'string' ? [next.blueNerve] : next.blueNerve;
@@ -207,6 +219,10 @@ export function createPhoneScene(deps: PhoneSceneDeps) {
       station?.size(widthCssPx, heightCssPx, pixelRatio);
       V.request();
     },
+    /** The added layers changed (a layer, the tab, the pick): draw them again. */
+    refresh() { apply(); },
+    /** The thing drawn in blue now (the mode's), or null. */
+    picked(): { line: string | null; nerve: string | null } { return { line: modeSpec.blueLine?.id ?? null, nerve: firstNerve(modeSpec.blueNerve) }; },
     /** Hides every layer of the phone view: the body alone. */
     clear() { setSpec({}); },
     dispose() {

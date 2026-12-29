@@ -11,7 +11,7 @@ import type { CardView, Shell, ShellHooks, Tab } from './types';
 const HOLD_MS = 500;           // a held dock tab adds its layer
 const SWIPE_PX = 6;            // less than this is a tap
 const EDGE_PX = 24;            // swipes never start this close to the bottom of the screen
-const REST_H = 82, LINE_H = 240, STOPS_H = 522; // card heights from DESIGN.md section 4
+const REST_H = 82, LINE_H = 240, STOPS_H = 522, SEARCH_H = 370; // card heights from DESIGN.md section 4; search: five results, the rest scroll
 const MAX_SHARE = 0.66;        // a card never takes more than two thirds of the screen; longer text scrolls inside
 const HANDLE = new Set<CardView['kind']>(['muscle', 'line', 'nerve', 'stops', 'layers']);
 const TABS: [Tab | 'search', string][] = [['mus', 'Muscles'], ['fas', 'Fascia'], ['nerve', 'Nerves'], ['search', 'Search']];
@@ -108,6 +108,7 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
       case 'rest': case 'grid': want = REST_H; break;
       case 'line': case 'nerve': want = LINE_H; break; // the nerve's facts scroll inside the card
       case 'stops': want = STOPS_H; break;
+      case 'search': want = Math.min(SEARCH_H, natural()); break; // as tall as its results, at most 370; the list scrolls inside (ph-body)
       default: want = natural();
     }
     setH(Math.max(REST_H, Math.min(max, want)));

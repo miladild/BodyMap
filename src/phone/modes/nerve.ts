@@ -16,6 +16,8 @@ import type { NervePath } from '../scene';
 const COVER = 250;     // px the card covers from the bottom: the 240 px card and its 10 px margin; the nerve is framed above it
 const SCALE = 0.79;    // the whole body at this scale of its rest size (DESIGN.md section 4)
 const PICK_PX = 10;    // a nerve is picked within this many CSS px of the tap
+/** The plain from-to words of a nerve, where the handoff gives them (DESIGN.md, screens/6-nerve.png; prototype/logic.js). Any other nerve keeps the app's own line. */
+const PLAIN_FROM_TO: Record<string, string> = { sciatic: 'From the lower back to the foot' };
 
 export function nerveMode(ctx: ModeCtx): PhoneMode {
   let nid: string | null = null, live = false;          // live: the mode has put the glass on and must take it off when it is left
@@ -37,7 +39,8 @@ export function nerveMode(ctx: ModeCtx): PhoneMode {
   /** The thin grey nerves: built once the model is there, moved with the body's morph. */
   function ensureGrey() {
     if (grey || !ctx.scene || !ctx.parts().length) return;
-    const paths: NervePath[] = NERVE_IDS().flatMap(id => nervePaths(ctx.parts(), id));
+    // only the trunks are grey: the branches to each muscle would cover the body (DESIGN.md 4, Nerve: "thin grey", a few; screens/6-nerve.png)
+    const paths: NervePath[] = NERVE_IDS().flatMap(id => nervePaths(ctx.parts(), id)).filter(p => p.trunk);
     grey = createGreyNerves(paths); ctx.scene.group.add(grey.object); greyM = -1;
   }
   function dropGrey() { grey?.object.removeFromParent(); grey?.dispose(); grey = null; greyM = -1; }
@@ -104,8 +107,11 @@ export function nerveMode(ctx: ModeCtx): PhoneMode {
   return {
     enter(arg?: unknown) {
       if (arg === null) nid = null; else if (typeof arg === 'string') nid = arg; // null: the tab was opened afresh; undefined: as it was
+      // The glass is put on at every entry, not only the first: leaving the Fascia tab restores its depth, which can re-enter the card
+      // and let the controller take the glass off again before this entry ends. `live` alone would then skip it.
+      ctx.glass(true);
       if (!live) {
-        live = true; ctx.glass(true); ctx.peel.hold(0); // the glass body has its own look: no depth in this view
+        live = true; ctx.peel.hold(0); // the glass body has its own look: no depth in this view
         // a tap on the body chooses a nerve; a drag turns the body (the app's take() is for drags, so taps are read here)
         const canvas = ctx.app().V?.renderer.domElement;
         let down: [number, number] | null = null;
@@ -122,7 +128,8 @@ export function nerveMode(ctx: ModeCtx): PhoneMode {
     },
     view(): CardView | null {
       if (!nid || !nerveOf(nid)) return list();
-      return { ...nerveView(ctx.deps(), nid), more: facts(nid) };
+      const v = nerveView(ctx.deps(), nid);
+      return { ...v, fromTo: PLAIN_FROM_TO[nid] ?? v.fromTo, more: facts(nid) };
     },
     look(): BodyLook | null {
       if (!nid) return NO_LOOK;
