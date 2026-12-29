@@ -297,10 +297,13 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   /* ---- the camera: the rest view, and which side faces the person ---- */
   function restCamera(animate: boolean) { cam?.rest(animate); }
   /** The layers card closed: a picked muscle goes back to its framing; otherwise the rest view. */
-  function closeLayersCamera() {
+  function closeLayersCamera() { if (!framePick()) restCamera(!reduceMotion); }
+  /** The picked muscle framed again in what the card leaves free; false when none is picked. */
+  function framePick(): boolean {
     const x = app.S.mus, parts = x && !x.quiet && x.main.length ? ctx.parts().filter(p => x.sel.has(p.gid)) : [];
-    if (parts.length && cam) { cam.frame(ctx.boxOf(parts), ctx.covered(), null, undefined); app.V?.request(); }
-    else restCamera(!reduceMotion);
+    if (!parts.length || !cam) return false;
+    cam.frame(ctx.boxOf(parts), ctx.covered(), null, undefined); app.V?.request();
+    return true;
   }
   /** A finger went down on the figure over a black line or nerve (not the blue one): a tap on it picks it, on the release. A drag still turns the body. */
   let ribbonDown: { x: number; y: number; hit: ScenePick } | null = null;
@@ -349,6 +352,12 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     },
     query(q: string) { query = q; current()?.query?.(q); render(); },
     closeSearch() { searching = false; query = ''; mode = beforeSearch; render(); },
+    resized() { // the figure moves into the room the card now leaves
+      if (!shell) return;
+      app.covered(shell.height());
+      if (mode === 'layers' || mode.startsWith('page:') || framePick()) return;
+      const at = cam?.pivot(); if (at) cam!.setPivot(at, shell.height());
+    },
     swipe(dir: Swipe) { if (mode === 'layers') { if (dir === 'down') hooks.layers(); return; } current()?.swipe?.(dir); }, // the layers card closes downwards // the modes take their own swipes (DESIGN.md section 7)
   };
 

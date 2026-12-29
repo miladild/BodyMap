@@ -13,7 +13,10 @@ const HOLD_MS = 500;           // a held dock tab adds its layer
 const SWIPE_PX = 6;            // less than this is a tap
 const EDGE_PX = 24;            // swipes never start this close to the bottom of the screen
 const REST_H = 82, LINE_H = 240, STOPS_H = 522, SEARCH_H = 370; // card heights from DESIGN.md section 4; search: five results, the rest scroll
-const MAX_SHARE = 0.66;        // a card never takes more than two thirds of the screen; longer text scrolls inside
+const MAX_SHARE = 0.66;        // a card never takes more than two thirds of the screen by itself; longer text scrolls inside
+const GRAB_H = 24;             // the handle's row; its hit area reaches further down (phone-shell.css)
+const TOP_ROOM = 150;          // dragged to the top, this much stays free for the shoulder row
+const SNAP_PX = 24;            // let go this near the closed height and the card closes
 const HANDLE = new Set<CardView['kind']>(['muscle', 'line', 'nerve', 'stops', 'layers']);
 const TABS: [Tab | 'search', string][] = [['mus', 'Muscles'], ['fas', 'Fascia'], ['nerve', 'Nerves'], ['search', 'Search']];
 const NAME: Partial<Record<CardView['kind'], string>> = { rest: 'Explore', grid: 'Fascial lines', stops: 'Stops of the line', search: 'Search results', layers: 'View options' };
@@ -31,6 +34,8 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
   const el = h('div', 'ph');
   let kind: CardView['kind'] = 'rest', cur = REST_H, last: CardView | null = null, grabDir: 'up' | 'down' = 'up';
   let tabNow: Tab = 'mus', addedNow: Tab[] = [], searching = false;
+  // The height the person dragged or tapped the card to; null = the card's own. carry: it survives the change from a line to its stops and back.
+  let own: number | null = null, carry = false;
 
   // Shoulder row: back pill left; layers button above Front | Back at right.
   const back = btn('ph-back', () => hooks.back(), icon(ICON.chevron), h('span', 'ph-back-name'));
@@ -49,7 +54,8 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
 
   // Card: handle, body (the card module's children), footer (dock or search row).
   // a press on the handle is not a drag: a scrolled list of stops is put back to its top first, so the handle always closes it (controller: fascia swipe)
-  const grab = btn('ph-grab', () => { card.querySelector<HTMLElement>('.ph-line-scroll')?.scrollTo({ top: 0, behavior: 'instant' }); hooks.swipe(grabDir); }, h('span', 'ph-grab-bar'));
+  let dragged = false; // the click that follows a drag of the handle is not a tap
+  const grab = btn('ph-grab', () => { if (dragged) { dragged = false; return; } tapGrab(); }, h('span', 'ph-grab-bar'));
   grab.hidden = true;
   const body = h('div', 'ph-body');
   const tabs = {} as Record<Tab | 'search', HTMLButtonElement>;
@@ -108,7 +114,7 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
   function natural(): number {
     card.style.height = 'auto'; body.style.flex = 'none';
     const more = body.querySelector<HTMLElement>('.ph-m-more'); // a muscle's extras (the app's own blocks) scroll below the card's content: they do not set its height
-    const n = grab.offsetHeight + body.offsetHeight - (more ? more.offsetHeight + parseFloat(getComputedStyle(more).marginTop) : 0) + foot.offsetHeight;
+    const n = (grab.hidden ? 0 : GRAB_H) + body.offsetHeight - (more ? more.offsetHeight + parseFloat(getComputedStyle(more).marginTop) : 0) + foot.offsetHeight;
     body.style.flex = ''; card.style.height = ''; void card.offsetHeight;
     return n;
   }
@@ -123,16 +129,64 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
       case 'search': want = Math.min(SEARCH_H, natural()); break; // as tall as its results, at most 370; the list scrolls inside (ph-body)
       default: want = natural();
     }
-    setH(Math.max(REST_H, Math.min(max, want)));
+    if (own != null && HANDLE.has(kind) && !side()) setH(clamp(own));
+    else setH(Math.max(REST_H, Math.min(max, want)));
+    paintGrab();
     body.style.touchAction = body.scrollHeight > body.clientHeight + 1 ? 'pan-y' : 'none'; // a scrolling body keeps vertical drags
   }
+  /** Closed: the handle, the card's name and the dock. */
+  function closedH(): number {
+    const t = body.querySelector<HTMLElement>('h1,h2'); body.scrollTop = 0;
+    return GRAB_H + (t ? t.getBoundingClientRect().bottom - body.getBoundingClientRect().top + 8 : 0) + foot.offsetHeight - inset();
+  }
+  const clamp = (px: number) => Math.max(closedH(), Math.min(el.clientHeight - TOP_ROOM, px));
+  const isClosed = () => !grab.hidden && !side() && cur <= closedH() + 1;
+  function paintGrab() {
+    const closed = isClosed();
+    card.toggleAttribute('data-closed', closed); // nothing scrolls in a closed card
+    grab.setAttribute('aria-label', closed ? 'Show more' : kind === 'layers' ? 'Close' : kind === 'line' ? 'Show the stops' : 'Show less');
+  }
+  /** A scrolled list of stops is put back to its top first: only there does a swipe down close it, and the handle always should. */
+  const topOfList = () => card.querySelector<HTMLElement>('.ph-line-scroll')?.scrollTo({ top: 0, behavior: 'instant' });
+  /** One tap: a closed card opens; an open one closes. A line's card opens its stops instead, and the stops and layers cards go back. */
+  function tapGrab() {
+    const closed = isClosed();
+    topOfList();
+    if (!closed && (kind === 'line' || kind === 'stops' || kind === 'layers' || side())) { own = null; hooks.swipe(grabDir); return; }
+    own = closed ? null : closedH();
+    fit(); hooks.resized();
+  }
+  // Dragging the handle: the card follows the finger and stays where it is let go.
+  let dg: { y: number; h: number; id: number } | null = null;
+  grab.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || side()) return;
+    dragged = false; dg = { y: e.clientY, h: cur, id: e.pointerId }; grab.setPointerCapture(e.pointerId);
+  });
+  grab.addEventListener('pointermove', e => {
+    if (!dg || e.pointerId !== dg.id) return;
+    if (!dragged && Math.abs(e.clientY - dg.y) < SWIPE_PX) return;
+    dragged = true; el.classList.add('ph-drag'); card.removeAttribute('data-closed');
+    setH(clamp(dg.h + dg.y - e.clientY));
+  });
+  const endDrag = (e: PointerEvent) => {
+    if (!dg || e.pointerId !== dg.id) return;
+    dg = null; el.classList.remove('ph-drag');
+    if (!dragged) return;
+    const low = closedH();
+    own = cur <= low + SNAP_PX ? low : cur;
+    if (kind === 'line' && own > LINE_H + 30) { carry = true; hooks.swipe('up'); return; }     // pulled up from a line: its stops, at that height
+    if (kind === 'stops' && own < LINE_H + 30) { carry = own < LINE_H - 30; if (!carry) own = null; topOfList(); hooks.swipe('down'); return; }
+    fit(); hooks.resized();
+  };
+  grab.addEventListener('pointerup', endDrag);
+  grab.addEventListener('pointercancel', endDrag);
   const onResize = () => { if (last) fit(); };
   window.addEventListener('resize', onResize);
 
   // Swipes on the card: 6 px decides, the bottom screen edge belongs to the phone.
   let g: { x: number; y: number; id: number; moved: boolean; ex: number; ey: number } | null = null;
   card.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || (e.target as Element).closest('input,textarea')) return;
+    if (e.button !== 0 || (e.target as Element).closest('input,textarea') || grab.contains(e.target as Node)) return; // the handle drags the card itself
     if (innerHeight - e.clientY < EDGE_PX) return;
     g = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, ex: e.clientX, ey: e.clientY };
   });
@@ -152,6 +206,8 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
 
   function show(view: CardView) {
     const prev = kind; kind = view.kind; last = view;
+    if (prev !== kind && !carry) own = null; // another sort of card starts at its own height
+    carry = false;
     const hadFocus = card.contains(document.activeElement);
     searching = view.kind === 'search';
     shoulder.hidden = searching;
@@ -160,7 +216,6 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
     if (foot.firstElementChild !== footNow) foot.replaceChildren(footNow); // the dock keeps its node, so its focus stays
     grab.hidden = !HANDLE.has(view.kind);
     grabDir = view.kind === 'stops' || view.kind === 'layers' ? 'down' : 'up';
-    grab.setAttribute('aria-label', view.kind === 'layers' ? 'Close' : view.kind === 'stops' ? 'Show less' : 'Show more');
     card.setAttribute('aria-label', view.kind === 'page' ? view.title : view.kind === 'line' || view.kind === 'nerve' || view.kind === 'muscle' ? view.name : NAME[view.kind] ?? 'Explore');
     paintDock();
     if (card.getAttribute('aria-label') !== said) { said = card.getAttribute('aria-label')!; live.textContent = prev === view.kind && live.textContent === said ? '' : said; }

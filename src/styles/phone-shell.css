@@ -49,9 +49,12 @@
 /* the card: 10 px from the sides and bottom, radius 34 */
 .ph .ph-card { position: absolute; left: 10px; right: 10px; bottom: 10px; height: calc(var(--ph-h) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; overflow: hidden; border-radius: 34px; background: var(--ph-card); pointer-events: auto; touch-action: none; transition: height 600ms cubic-bezier(.22,.8,.24,1); }
 .ph .ph-card { left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
-.ph .ph-grab { flex: none; align-self: center; width: 96px; height: 24px; padding: 8px 0 0; border: 0; background: none; display: flex; justify-content: center; align-items: flex-start; touch-action: none; }
+.ph .ph-grab { position: relative; z-index: 1; flex: none; align-self: center; width: 96px; height: 44px; margin-bottom: -20px; cursor: grab; padding: 8px 0 0; border: 0; background: none; display: flex; justify-content: center; align-items: flex-start; touch-action: none; }
 .ph .ph-grab-bar { display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--ph-grab); }
 .ph .ph-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ph .ph-card[data-closed] .ph-body { overflow: hidden; }
+.ph .ph-card :is(h1,h2)[tabindex="-1"]:focus { outline: none; } /* focused only so a screen reader lands on the name: nothing to press there */
+.ph.ph-drag .ph-card, .ph.ph-drag .ph-prompt { transition: none; } /* under the finger */
 .ph .ph-page { padding: 8px 20px 12px; }
 .ph .ph-page-title { padding: 8px 20px 0; }
 .ph .ph-foot { flex: none; }

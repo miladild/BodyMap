@@ -27,6 +27,7 @@ export interface ShellHooks {
   query(q: string): void;             // typed into the search field
   closeSearch(): void;
   swipe(dir: 'left' | 'right' | 'up' | 'down'): void; // on the card
+  resized(): void;                    // the handle changed the card's height
 }
 export interface Shell {
   show(view: CardView): void;
