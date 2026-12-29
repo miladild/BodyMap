@@ -10,7 +10,7 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 - **Movements:** 113 exercises and stretches in one place. Pick one from the list, which folds by kind of movement, or search for “chest press” or “straighten arm”: its page says how to do it and which muscles work, and lights them up on the figure. Sections under that open to show which joints move, where its muscles sit on a fascial line, which of them touch and share a bone, their nerves and the related studies. Step along the line on the figure, or open any muscle to see the layers around it. Every line lists what loads it, what lengthens it and what research shows.
 - **My session:** put movements together and see which muscles and lines the atlas lists for them, which movement patterns are missing and what would add the most. It counts lists; it does not measure volume or effort. A session opened from a link shows its set on the figure at once. Tap a line to draw it over the set on the figure. The set stays in the browser, unless you share it with **Copy link**.
 - **Learn:** tour a line station by station, with the muscles there, exercises for them and how sure the evidence is, or take a short quiz on the figure.
-- **Layers:** lines, nerves, fascia, bones and muscles, each switched on and off with one word at the right of the figure; on a phone “Layers” opens them.
+- **Layers:** lines, nerves, fascia, bones and muscles, each switched on and off with one word at the right of the figure; a phone has [its own layers card](#phones-and-tablets).
 - **Dissection:** peel the muscles off in four layers (L1 superficial → L4 deepest → bones), and morph between male and female forms.
 
 ![Opening view of the first version](docs/screenshots/opening-v2.png)
@@ -27,12 +27,12 @@ An interactive 3D anatomy atlas of the body's fascial chains, after Thomas Myers
 | Go to a part | double-click it | double-tap it | body map |
 | Whole body | double-click beside it | double-tap beside it | `0` or Home |
 | Previous view | “Previous” in the key | “Previous” in the key | Backspace |
-| What you looked at before | Back and Forward at the top, side buttons | Back and Forward at the top; on a phone the words at the left of the sheet, or Back of the phone | Alt + `←` `→` |
-| Front, behind, left, right, three-quarter | words under the feet | words under the feet | `1` to `5` |
-| Show or hide a layer | its name at the right of the figure | “Layers”, then its name | |
-| Peel layers | “Deeper” at the right of the figure | “Layers”, then “Deeper” | `[` `]` |
+| What you looked at before | Back and Forward at the top, side buttons | Back and Forward at the top; on a phone the pill above the card, or Back of the phone | Alt + `←` `→` |
+| Front, behind, left, right, three-quarter | words under the feet | words under the feet; on a phone “Front” and “Back” | `1` to `5` |
+| Show or hide a layer | its name at the right of the figure | its name, after “Layers”; on a phone the round button above the card | |
+| Peel layers | “Deeper” at the right of the figure | “Layers”, then “Deeper”; on a phone “Depth” in the layers card | `[` `]` |
 
-The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app; on a phone Help is in the menu. **Colours now** at the top of the key says what the colours of the figure mean at the moment; on a tablet the same words stand on the figure while a part is selected. **Smooth** (“Motion” in the key, under “More settings”) decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
+The figure turns around whatever is in the middle of the view. The small body map flies to a region, and `?` opens this list in the app; on a phone Help is in the layers card. **Colours now** at the top of the key says what the colours of the figure mean at the moment; on a tablet the same words stand on the figure while a part is selected. **Smooth** (“Motion” in the key, under “More settings”) decides whether the view glides or jumps to a place. It starts off when the system asks for less motion, which Windows also does when its animation effects are off.
 
 **Back and Forward** go through the muscles, nerves, movements, lines, tour stations and the session you opened. Back returns to the list you came from, as far down as it was. **☆ Favourite** on a muscle or movement keeps it in the browser; an empty search box lists favourites and recent views. **Links:** the address names what is shown, for example `#muscle=soleus&side=L`, `#movement=bench-press`, `#line=SBL`, `#nerve=radial` or `#session`, so a bookmark or a reload opens it again. `#session` alone opens the reader’s own set; **Copy link** in My session makes a link that carries your movements (`#session=back-squat,deadlift`). Opening one never overwrites a saved set: the reader chooses to add, replace or ignore.
 
@@ -63,7 +63,9 @@ The desktop folder needs no .NET installation on the target PC, but it does need
 
 ### Phones and tablets
 
-On a phone the figure has the whole screen. Menu, lists and facts are one sheet that comes up from the lower edge (on a phone on its side: at the right), with three positions: only its strip, half, and full. Swipe up near the lower edge or tap the strip to open it, pull down to put it away; inside it the page scrolls, and pulling down at its top lowers it. The steps are always the same: figure, menu, list, one thing. “‹” at the left of the strip names where a step back leads, Back of the phone takes the same step, and Close shows the whole figure again. View buttons, zoom and the key are in the menu. The code is `src/ui/sheet.ts`, the look `src/styles/sheet.css`.
+On a phone the atlas has its own face: a plaster-white body on a light ground with nothing lit at rest, and one card at the bottom. The card holds **Muscles**, **Fascia**, **Nerves** and search. Tap a muscle to light it in blue and read what it connects to; Fascia shows the 11 lines and the stops of each; Nerves turns the body to glass and lights one nerve; search lights every match while you type. The round button above the card opens the layers: add the other two layers in black, peel by depth, choose male or female, and reach Movements, My session, Learn, Help and About. One finger turns the body all the way round, “Front | Back” turns it the short way, and the pill beside it (or Back of the phone) goes one step back. On a phone on its side the card stands at the right. Tablet and desktop keep the full page. The code is `src/phone/`, the look `src/styles/phone*.css`.
+
+The phone view has no separate Bones and Fascia switches, body map, Previous view, zoom buttons or motion switch (it follows the phone’s reduced-motion setting), and leaves out the lower-back fascia sheet, which hid the muscles under it.
 
 The page follows the text size of an Android phone up to 200 %: on a tablet the search and the places take a second row, buttons grow with their words, and the row of views scrolls. `src/ui/layout.ts` measures the size, because Android enlarges the text without changing any width that CSS could ask for.
 
@@ -120,6 +122,7 @@ src/                 the app (TypeScript, edit here)
   mesh/              loads and decodes the mesh packs in Web Workers
   mesh/detail/       makes what is drawn from them: fibre course, tendons, evened edges, soft shadows, rounder outlines
   render/            studio light, tissue pattern, frame pacing, what each pass draws, resolution on slow GPUs, hover, part states, muscle names
+  phone/             the phone view: the card, one mode each for muscles, fascia, nerves and search, its camera and its look
   nav/               camera movement, fingers and pens, body map, view history, keys
   train/             list of movements, muscle guide, highlight on the figure
   muscle/            muscle card: layers over and under, attachments, neighbours, best view; muscle rows and the list of the Muscles tab
@@ -145,7 +148,7 @@ legacy-2d/           the first, 2D SVG version (single file)
 
 ## How the figure is drawn
 
-The shapes of the muscles and bones are those of BodyParts3D, apart from four simple bodies made for this atlas (lower-back fascia, plantar fascia, sacrotuberous ligament, patellar tendon). What makes them look like tissue is computed, not scanned or photographed:
+The shapes of the muscles and bones are those of BodyParts3D, apart from the phone view’s underlay and four simple bodies made for this atlas (lower-back fascia, plantar fascia, sacrotuberous ligament, patellar tendon). What makes them look like tissue is computed, not scanned or photographed:
 
 - **Fibre course** (`src/mesh/detail/fibres.ts`): estimated per muscle from its shape and from the bones it is attached to. The trunk wall, the scalp and its muscles and the ring muscles follow fixed directions instead. It gives the general direction, not pennation or single fascicles; the strands themselves are a pattern in three sizes, laid along that direction by the shader.
 - **Tendons**: a muscle turns pale where it narrows to a cord, near its attachments, along the flat edge that is fixed to a bone, and where it runs into a tendon or sheet of the model. The model does not say where flesh ends, so the long muscles of the forearm and leg are given a height below which they are only tendon (`CORD` in `src/mesh/detail/index.ts`); the fan of palmaris longus in the palm is therefore drawn as the sheet it is. These places are estimates from general anatomy knowledge, and so are the frayed edges of the lower-back and plantar fascia.
@@ -160,6 +163,8 @@ The shapes of the muscles and bones are those of BodyParts3D, apart from four si
 - **Shade in narrow places** (`src/render/contact.ts`): before each frame the solid parts are drawn once more at half the resolution, and from their depth comes the fine shade where two muscles meet or a jaw covers the neck. The same depth tells which points are covered by something nearer, and their costly shading is skipped. Phones, small computers and a GPU that cannot keep up leave it out.
 - **Layers that come and go** dissolve pixel by pixel for a fifth of a second. That is an effect on the screen and says nothing about the tissue.
 - **Rounder outlines**: extra triangles on curved edges, used only for parts that are close to the camera. Phones and small computers leave them out.
+
+- **On a phone** (`src/phone/`) the body is shaded as white plaster instead. Behind the muscles lies one extra shell (`dist/underlay.json`) that closes the gaps between them; it shows no structure of its own.
 
 The packs, and everything measured on them (lines, layers, attachments), do not change: `mesh/detail` only makes a copy to draw.
 
