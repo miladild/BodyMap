@@ -1,0 +1,57 @@
+/* phone view: the layers card (src/phone/cards/layers.ts) and the About and help dialogs on the phone.
+   Light card, one ink, quiet text, hairlines (DESIGN.md sections 2 and 4). Every rule is under .ph or the PHONE media query. */
+
+/* the card's body */
+.ph .ph-layers-card{padding:0 20px 12px;font-family:var(--ph-font);color:#000000;font-size:16px;line-height:22px}
+.ph .ph-layers-h{margin:0;font-size:15px;line-height:20px;font-weight:600;color:#000000}
+.ph .ph-layers-head{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.ph .ph-layers-adds{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+
+/* "Also show": a pill with a round checkbox */
+.ph .ph-check{height:44px;box-sizing:border-box;padding:0 14px 0 11px;border-radius:22px;background:#EDEFF2;display:flex;align-items:center;gap:8px;font-size:15px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer;color:#000000}
+.ph .ph-round{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;margin:0;border-radius:50%;border:1.5px solid #8A9099;background:#FFFFFF;cursor:pointer}
+.ph .ph-round:checked{border-color:#000000;background:#000000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px 22px no-repeat}
+.ph .ph-round:focus-visible,.ph .ph-depth-range:focus-visible{outline:2px solid #000000;outline-offset:2px}
+
+/* Depth: one slider, five stops */
+.ph .ph-depth{padding-top:12px;border-top:1px solid #E6E9ED}
+.ph .ph-depth-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ph .ph-depth-now{font-size:15px;line-height:20px;color:#565B63;text-align:right}
+.ph .ph-depth-box{position:relative;height:44px;margin-top:8px}
+.ph .ph-depth-rail{position:absolute;left:0;right:0;top:19px;height:6px;border-radius:3px;background:#EDEFF2}
+.ph .ph-depth-fill{position:absolute;left:0;top:19px;height:6px;border-radius:3px;background:#000000}
+.ph .ph-depth-mark{position:absolute;top:20px;width:4px;height:4px;border-radius:50%;background:#8A9099}
+.ph .ph-depth-range{-webkit-appearance:none;appearance:none;position:absolute;left:0;top:0;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+.ph .ph-depth-range::-webkit-slider-runnable-track{height:44px;background:transparent;border:0}
+.ph .ph-depth-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:8px;border:0;border-radius:50%;background:#000000}
+.ph .ph-depth-range::-moz-range-track{height:44px;background:transparent;border:0}
+.ph .ph-depth-range::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#000000}
+.ph .ph-depth-ends{margin:4px 0 12px;display:flex;justify-content:space-between;font-size:14px;line-height:19px;color:#565B63}
+
+/* Male or Female, About */
+.ph .ph-layers-form{height:56px;box-sizing:border-box;border-top:1px solid #E6E9ED;display:flex;align-items:center;justify-content:space-between}
+.ph .ph-sex{display:flex;gap:2px}
+.ph .ph-seg-b{height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:22px;background:none;color:#565B63;font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;cursor:pointer}
+.ph .ph-seg-b[aria-pressed=true],.ph .ph-seg-b.on{background:#EDEFF2;color:#000000;font-weight:600}
+.ph .ph-layers-about{min-height:44px;display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:#000000;font-family:var(--ph-font);font-size:16px;line-height:22px;font-weight:500;cursor:pointer}
+
+/* More: the links of the other pages, as rows */
+.ph .ph-layers-more{padding-top:12px;border-top:1px solid #E6E9ED}
+.ph .ph-layers-more .ph-layers-h{margin-bottom:4px}
+.ph .ph-layers-row{width:100%;min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0;border:0;background:none;color:#000000;font-family:var(--ph-font);font-size:17px;line-height:22px;font-weight:500;font-stretch:84%;text-align:left;cursor:pointer}
+.ph .ph-layers-row + .ph-layers-row{border-top:1px solid #E6E9ED}
+
+/* The About dialog and the help dialog, light on the phone. Their own colour names are reset here, so the rules in shell.css
+   keep their shape and read the light values. Desktop keeps the dark plate. */
+@media (max-width:699.98px),(max-width:1079.98px) and (max-height:500px){
+  .about,.nav-help{--ground:#FFFFFF;--text:#565B63;--bright:#000000;--quiet:#565B63;--line:#C3C8CF;--hair:#E6E9ED;--under:#8A9099;
+    background:#FFFFFF;color:#000000;font-family:var(--ph-font);font-size:16px;line-height:22px;-webkit-font-smoothing:antialiased}
+  .about{border:0;border-radius:34px}
+  .about::backdrop{background:rgba(220,223,227,.8)}
+  .about h2,.nav-help h2{font-size:28px;line-height:32px;font-weight:600;font-stretch:84%;letter-spacing:-0.01em;color:#000000;margin:0 70px 12px 0}
+  .about h3{font-size:17px;line-height:22px;font-weight:600;color:#000000;margin:16px 0 4px}
+  .about p,.nav-help p{color:#565B63}
+  .about a,.nav-help a{color:#000000;text-decoration-color:#8A9099;text-underline-offset:4px}
+  :is(.about-x,.nav-help .x){min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:22px;background:#EDEFF2;color:#000000;text-decoration:none;font-family:var(--ph-font);font-size:15px;font-weight:500}
+  .nav-help .helpmore{color:#000000;text-decoration-color:#8A9099}
+}

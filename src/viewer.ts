@@ -90,12 +90,29 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
   if ('IntersectionObserver' in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; wake(); }).observe(canvas);
   controls.addEventListener('change', () => V.request());
   // The canvas is cleared when its size is set, so that waits for the next frame; until then CSS stretches the old picture.
-  function applySize(r: number) { renderer.setDrawingBufferSize(width, height, ratio = r); setLens(height * r, camera.fov); resized = false; }
+  function applySize(r: number) { renderer.setDrawingBufferSize(width, height, ratio = r); setLens(free().h * r, camera.fov); resized = false; }
+  // ---- the part of the canvas that nothing covers. The camera looks at its middle, as if the canvas ended there; what lies under the cover is drawn as well, so a sheet can move over it without a new drawing buffer ----
+  let cover = { right: 0, bottom: 0 }, ends = cover, shift: { from: typeof cover; t0: number; ms: number } | null = null; // cover: now; ends: when it has come to rest
+  const LEAST = 120; // px that stay whatever covers the canvas
+  const within = (c: typeof cover) => ({ w: Math.max(Math.min(LEAST, width), width - c.right), h: Math.max(Math.min(LEAST, height), height - c.bottom) }), free = () => within(cover);
+  function aimLens() {
+    const { w, h } = free(); if (w === width && h === height) { if (camera.view) camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); } else camera.setViewOffset(w, h, 0, 0, width, height); // sets the aspect as well
+    setLens(h * ratio, camera.fov);
+  }
+  V.free = free; V.aspect = () => { const { w, h } = within(ends); return w / h; };
+  V.leave = (right, bottom, ms = 0) => {
+    if (right === ends.right && bottom === ends.bottom && (ms || !shift)) return; ends = { right, bottom };
+    if (ms && !reduceMotion && !asleep()) shift = { from: cover, t0: performance.now(), ms }; else { shift = null; cover = ends; aimLens(); } V.request();
+  };
+  V.frameHooks.push(() => {
+    if (!shift) return false; const { from, t0, ms } = shift, k = Math.min(1, (performance.now() - t0) / ms), e = 1 - (1 - k) ** 3;
+    cover = k < 1 ? { right: from.right + (ends.right - from.right) * e, bottom: from.bottom + (ends.bottom - from.bottom) * e } : ends; if (k === 1) shift = null; aimLens(); return true;
+  });
   V.resize = () => {
     const r = canvas.parentElement!.getBoundingClientRect();
     const w = Math.max(1, r.width | 0), h = Math.max(1, r.height | 0), full = restRatio(window.devicePixelRatio, touch, w, h);
     if (w === width && h === height && full === rest) return;
-    width = w; height = h; rest = full; resized = true; camera.aspect = w / h; camera.updateProjectionMatrix(); V.request();
+    width = w; height = h; rest = full; resized = true; aimLens(); V.request();
   };
   new ResizeObserver(V.resize).observe(canvas.parentElement!);
   V.resize(); applySize(rest);
@@ -112,13 +129,13 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
   V.pick = (cx, cy) => {
     if (V.lost) return -1;
     const r = canvas.getBoundingClientRect(); const pr = renderer.getPixelRatio();
-    const w = r.width * pr, h = r.height * pr;
-    camera.setViewOffset(w, h, (cx - r.left) * pr, (cy - r.top) * pr, 1, 1);
+    const { w, h } = free(), sx = r.width / width, sy = r.height / height;
+    camera.setViewOffset(w * sx * pr, h * sy * pr, (cx - r.left) * pr, (cy - r.top) * pr, 1, 1);
     camera.updateMatrixWorld();
-    if (!updateParts(pickScene, camera, 0.001)) { camera.clearViewOffset(); return -1; } // only parts whose bounds the pointer ray meets
+    if (!updateParts(pickScene, camera, 0.001)) { aimLens(); return -1; } // only parts whose bounds the pointer ray meets
     renderer.setRenderTarget(pickRT); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(pickScene, camera);
     renderer.readRenderTargetPixels(pickRT, 0, 0, 1, 1, pickBuf);
-    renderer.setRenderTarget(null); camera.clearViewOffset();
+    renderer.setRenderTarget(null); aimLens();
     const id = pickBuf[0] + pickBuf[1] * 256; return id ? id - 1 : -1;
   };
   // Shaders depend on the kind of target, so the ID scenes are compiled with one bound. compileAsync starts the work before it returns.
@@ -127,18 +144,18 @@ export function createViewer(canvas: HTMLCanvasElement): Viewer {
     renderer.setRenderTarget(pickRT); try { for (const s of [pickScene, ...idScenes]) jobs.push(renderer.compileAsync(s, camera)); } finally { renderer.setRenderTarget(null); }
     return Promise.all(jobs);
   };
-  // three uploads a buffer when it is first drawn, which would put 85 MB into the first frame. This draws no triangles into the pick target, a few buffers at a time.
+  // three uploads a buffer when it is first drawn, which would put 85 MB into the first frame. This draws one triangle of each into the pick target, a few buffers at a time. (None at all would do, but Android writes a warning for every empty draw.)
   V.upload = async () => {
-    const big = new Map<THREE.BufferAttribute, boolean>(), add = (a: unknown, index: boolean) => { if (a instanceof THREE.BufferAttribute && a.array.byteLength > 1 << 18) big.set(a, index); }; // true: index buffer
-    scene.traverse(o => { if (o instanceof THREE.Mesh) { const g = o.geometry as THREE.BufferGeometry; Object.values(g.attributes).forEach(a => add(a, false)); add(g.index, true); } });
+    const big = new Map<THREE.BufferAttribute, THREE.BufferAttribute | null>(), add = (a: unknown, of: THREE.BufferAttribute | null) => { if (a instanceof THREE.BufferAttribute && a.array.byteLength > 1 << 18) big.set(a, of); }; // for an index buffer: the positions it counts, which go first
+    scene.traverse(o => { if (o instanceof THREE.Mesh) { const g = o.geometry as THREE.BufferGeometry; Object.values(g.attributes).forEach(a => add(a, null)); add(g.index, g.attributes.position as THREE.BufferAttribute); } });
     const like = pickScene.children[0] as THREE.Mesh | undefined; if (!like) return;
-    const g = new THREE.BufferGeometry(), none = new THREE.BufferAttribute(new Float32Array(3), 3), m = new THREE.Mesh(g, like.material), s = new THREE.Scene(); // never dispose g: that would delete the uploaded buffers
-    g.boundingSphere = new THREE.Sphere(); g.setDrawRange(0, 0); m.frustumCulled = false; s.add(m);
+    const g = new THREE.BufferGeometry(), m = new THREE.Mesh(g, like.material), s = new THREE.Scene(); // never dispose g: that would delete the uploaded buffers
+    g.boundingSphere = new THREE.Sphere(); g.setDrawRange(0, 3); m.frustumCulled = false; s.add(m);
     let since = performance.now(), sent = 0;
-    for (const [a, index] of big) {
+    for (const [a, of] of big) {
       if (sent && (sent + a.array.byteLength > 6e6 || performance.now() - since > 12)) { await new Promise(r => setTimeout(r)); since = performance.now(); sent = 0; } // a pause after every buffer would add up
       sent += a.array.byteLength; if (V.lost) return;
-      g.setAttribute('position', index ? none : a); g.setIndex(index ? a : null);
+      g.setAttribute('position', of ?? a); g.setIndex(of ? a : null);
       renderer.setRenderTarget(pickRT); try { renderer.render(s, camera); } finally { renderer.setRenderTarget(null); }
     }
   };

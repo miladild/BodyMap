@@ -1,0 +1,46 @@
+/* Area d, place "My session" (src/session/panel.ts). Rows with a rule under them; a border only around the buttons that act on the whole set. */
+label[for=ses-find]{margin-top:12px}
+#tab-session h2{margin-bottom:8px}
+#ses-body{margin-top:12px}
+#ses-found:empty,#ses-msg:empty{display:none}
+#ses-found{display:grid;gap:0}
+#ses-found button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:42px;padding:9px 0;border:0;border-bottom:1px solid var(--hair);font-size:17px}
+#ses-found button[aria-pressed=true]{background:var(--lift);box-shadow:none}
+#ses-msg{margin:10px 0 0}
+#ses-msg button{margin-left:8px}
+.seslist,.seslines,.sesgap ul{list-style:none;margin:0;padding:0}
+.seslist li{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--hair)}
+@media (hover:hover){ .seslist li:hover{background:var(--lift)} }
+.seslist button{min-height:42px;padding:4px 0;line-height:1.25}
+@media (hover:hover){ .seslist button:hover{text-decoration:underline;text-underline-offset:4px} }
+.seslist .ses-ex{flex:1;min-width:0;text-align:left;font-weight:500}
+.seslist .ses-rm{flex:none;color:var(--text);font-size:16px}
+.seslist small{margin-left:8px;font-weight:400;color:var(--quiet)}
+/* a line: its letters in its colour, as in the place "Lines" */
+.seslines li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 10px;padding:4px 0 8px;border-bottom:1px solid var(--hair);font-size:1em}
+.seslines small{grid-column:1/-1;padding-left:52px;color:var(--quiet)}
+.sesline{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;min-height:34px;align-items:baseline;text-align:left;line-height:1.25}
+.sesline b{color:var(--lc)}
+.sesline span{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+@media (hover:hover){ .sesline:hover span{text-decoration-color:currentColor} }
+.seslines li.none .sesline span{color:var(--quiet)}
+.seslines li .sesline[aria-pressed=true] span{color:var(--bright);font-weight:700;text-decoration:underline 3px var(--lc)}
+.sesrow{margin:8px 0}
+.sesrow .w{display:block;color:var(--quiet)}
+#ses-body h4{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 0 4px}
+#ses-body h4 span{font-weight:400;color:var(--quiet)}
+/* what could be added: words, not boxes */
+.sesgap ul{display:grid;gap:6px}
+.sesgap button{min-height:32px;padding:4px 0;border:0;font-size:17px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+@media (hover:hover){ .sesgap button:hover{text-decoration-color:currentColor} }
+.sesgap small{display:block;color:var(--quiet)}
+/* nothing added yet: one row for each, the kind of movement at its end */
+.sesstart ul{gap:0}
+.sesstart li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--hair)}
+.sesstart button{min-height:42px;text-align:left}
+.sesstart small{flex:none}
+.sesstart+.mvnote{margin-top:12px}
+.sesoffer{margin:0 0 12px;padding-bottom:2px;border-bottom:1px solid var(--line)} /* the field above it has its own rule */
+.seslink{display:block;margin:10px 0;font-weight:700;color:var(--bright)}
+.seslink input{font-weight:400}
+@media (pointer:coarse),(max-width:699.98px){ #ses-found button,.seslist button,.sesline,.sesgap button,#ses-msg button{min-height:44px} .seslist .ses-rm{min-width:60px;text-align:right} }

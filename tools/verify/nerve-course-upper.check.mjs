@@ -1,5 +1,5 @@
 // src/nerve/courses-upper.json: every nerve is there, connected, under the cover that nerve-cover.mjs computes over the muscles and bones, outside the bones, its branches end inside
-// their muscle, and it passes the landmarks that the textbook course names. The model is read from dist/*.json (male figure).
+// their muscle on both sides of the body, every head and slip of every muscle has one, everything leads back to the spinal cord or the skull, and it passes the landmarks that the textbook course names. The model is read from dist/*.json (male figure).
 //   node tools/verify/nerve-course-upper.check.mjs --list   prints every finding and the closest calls
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,8 +21,16 @@ const SUPPLY = {
   'posterior-interosseous': ['Extensor carpi radialis brevis', 'Supinator', 'Extensor digitorum', 'Extensor digiti minimi', 'Extensor carpi ulnaris', 'Abductor pollicis longus', 'Extensor pollicis brevis', 'Extensor pollicis longus', 'Extensor indicis'],
   median: ['Pronator teres', 'Flexor carpi radialis', 'Palmaris longus', 'Flexor digitorum superficialis', 'Abductor pollicis brevis', 'Opponens pollicis', 'Flexor pollicis brevis', 'Lumbricals of hand'], 'anterior-interosseous': ['Flexor pollicis longus', 'Flexor digitorum profundus', 'Pronator quadratus'],
   ulnar: ['Flexor carpi ulnaris', 'Flexor digitorum profundus', 'Abductor digiti minimi of hand', 'Flexor digiti minimi brevis of hand', 'Opponens digiti minimi of hand', 'Adductor pollicis', 'Palmar interossei of hand', 'Dorsal interossei of hand', 'Lumbricals of hand'],
-  'cervical-dorsal-rami': ['Semispinalis capitis', 'Semispinalis cervicis', 'Splenius capitis', 'Splenius cervicis', 'Longissimus capitis', 'Longissimus cervicis', 'Iliocostalis cervicis', 'Spinalis cervicis', 'Multifidus', 'Cervical rotator', 'Interspinales cervicis', 'Obliquus capitis inferior', 'Obliquus capitis superior', 'Rectus capitis posterior major', 'Rectus capitis posterior minor'],
+  'cervical-dorsal-rami': ['Semispinalis capitis', 'Semispinalis cervicis', 'Splenius capitis', 'Splenius cervicis', 'Longissimus capitis', 'Longissimus cervicis', 'Iliocostalis cervicis', 'Spinalis cervicis', 'Multifidus', 'Cervical rotator', 'Interspinales cervicis', 'Obliquus capitis inferior', 'Obliquus capitis superior', 'Rectus capitis posterior major', 'Rectus capitis posterior minor', 'Levatores costarum breves', 'Levatores costarum longi'],
 };
+// Muscles that the model gives as one part with several slips: each slip needs a branch. Smaller pieces are specks of the mesh.
+const SLIPS = ['Lumbricals of hand', 'Palmar interossei of hand', 'Dorsal interossei of hand', 'Interspinales cervicis', 'Anterior cervical intertransversarii', 'Posterior cervical intertransversarii'], SPECK = 8;
+// A nerve that the data names for a muscle, but whose fibres arrive in the branch of another nerve that it joins or gives off. The two have to touch.
+const CARRIED = {
+  'cervical-plexus > Geniohyoid': 'hypoglossal', 'cervical-plexus > Thyrohyoid': 'hypoglossal', // C1 travels along the hypoglossal nerve
+  'radial > Extensor carpi radialis brevis': 'posterior-interosseous', // one branch, from the deep branch in most arms, otherwise from the skin branch or the radial nerve
+};
+const SHOWS = 1 * mm; // a branch ends at least this far outside the nerve it leaves, or it could not be seen
 // Muscles that a main trunk pierces, or passes between the parts of; everywhere else it may touch a muscle, not run through it.
 // Radial nerve: in the body it passes below the tendon of latissimus dorsi; in the model that tendon overlaps coracobrachialis, so there is no gap.
 const PIERCED = { 'dorsal-scapular': ['Scalenus medius', 'Scalenus posterior'], 'long-thoracic': ['Scalenus medius'], suprascapular: ['Supraspinatus'], 'medial-pectoral': ['Pectoralis minor'], musculocutaneous: ['Coracobrachialis'], radial: ['Latissimus dorsi'], 'posterior-interosseous': ['Supinator'], accessory: ['Sternocleidomastoid'], 'cervical-dorsal-rami': ['Semispinalis capitis', 'Trapezius'] };
@@ -69,10 +77,32 @@ export async function run({ list = false } = {}) {
     if (p.to && !M.muscle(p.to).some((m) => m.inside(ps.at(-1)))) bad.push(`${who}: ends ${(Math.min(...M.muscle(p.to).map((m) => m.nearest(ps.at(-1)).d)) * 1000).toFixed(1)} mm outside the muscle`);
   }
 
-  /* which muscles are reached */
-  const want = Object.entries(SUPPLY).flatMap(([id, ms]) => ms.map((m) => [id, m])), notes = [];
-  if (has('src/nerve/nerves-upper.json')) for (const [m, s] of Object.entries(JSON.parse(read('src/nerve/nerves-upper.json')).supply ?? {})) for (const id of s.nerves) if (IDS.includes(id) && !want.some(([a, b]) => a === id && b === m) && !courses[id].paths.some((p) => p.to === m)) notes.push(`${id} -> ${m}`);
-  for (const [id, m] of want) if (!courses[id].paths.some((p) => p.to === m)) bad.push(`${id} has no branch to ${m}`);
+  /* which muscles are reached: by every nerve the data names, in every head, in every slip, on both sides */
+  const supply = has('src/nerve/nerves-upper.json') ? JSON.parse(read('src/nerve/nerves-upper.json')).supply ?? {} : {}, want = new Map(Object.entries(SUPPLY).flatMap(([id, ms]) => ms.map((m) => [`${id} > ${m}`, [id, m]])));
+  for (const [m, s] of Object.entries(supply)) for (const id of s.nerves) if (IDS.includes(id)) want.set(`${id} > ${m}`, [id, m]);
+  for (const [key, [id, m]] of want) {
+    if (courses[id].paths.some((p) => p.to === m)) continue; const by = CARRIED[key]; if (!by) { bad.push(`${id} has no branch to ${m}`); continue; }
+    if (!courses[by].paths.some((p) => p.to === m)) bad.push(`${by} should carry the fibres of ${id} to ${m}, but has no branch to it`);
+    if (!courses[id].paths.some((p) => [p.points[0], p.points.at(-1)].some((q) => courses[by].paths.some((o) => nearestOnPath(o.points, q).d < 0.6 * mm))) && !courses[by].paths.some((o) => courses[id].paths.some((p) => nearestOnPath(p.points, o.points[0]).d < 0.6 * mm))) bad.push(`${id} does not touch ${by}, which carries its fibres to ${m}`);
+  }
+  const ends = all.filter((o) => o.p.to), muscles = new Set([...Object.keys(supply), ...Object.values(SUPPLY).flat()]); let heads = 0, slips = 0;
+  for (const m of M.muscles) if (muscles.has(m.base)) {
+    heads++; const own = ends.filter((o) => o.p.to === m.base && m.inside(o.p.points.at(-1))); if (!own.length) bad.push(`${m.name} has no branch ending in it`);
+    const ribs = m.base.startsWith('Levatores costarum'); // only the top slip belongs to a neck nerve; the lower half of the body checks the rest
+    if (ribs || SLIPS.includes(m.base)) for (const s of ribs ? m.slips(SPECK).slice(0, 1) : m.slips(SPECK)) { if (s.lo[0] + s.hi[0] > 0) continue; slips++; if (!own.some((o) => s.tris.has(m.nearest(o.p.points.at(-1)).t))) bad.push(`${m.name}: no branch ends in the slip at ${f(s.lo.map((v, a) => (v + s.hi[a]) / 2))}`); }
+  }
+  for (const { p, who } of ends) { // drawn mirrored on the left, where the model has muscles of its own
+    const e = p.points.at(-1), left = [-e[0], e[1], e[2]], there = M.muscle(p.to).map((m) => (m.side === 'R' ? M.left.get(m.name) : m)); if (there.includes(undefined)) bad.push(`${p.to} has no left side in the model`); else if (!there.some((m) => m.inside(left))) bad.push(`${who}: the branch on the left ends ${(Math.min(...there.map((m) => m.nearest(left).d)) * 1000).toFixed(1)} mm outside the muscle`);
+  }
+
+  /* no loose ends: every path hangs, over others, on the cord or on a cranial nerve; every branch comes out of the nerve it leaves */
+  const tied = new Set(all.filter((o) => FREE.includes(o.id) && o.k === 0)), touch = (a, b) => [a.p.points[0], a.p.points.at(-1)].some((q) => nearestOnPath(b.p.points, q).d < 0.6 * mm);
+  for (let queue = [...tied]; queue.length;) { const b = queue.pop(); for (const a of all) if (!tied.has(a) && (nearestOnPath(b.p.points, a.p.points[0]).d < 0.6 * mm || touch(b, a))) { tied.add(a); queue.push(a); } }
+  for (const o of all) if (!tied.has(o)) bad.push(`${o.who}: does not lead back to the spinal cord or the skull`);
+  for (const o of ends) if (o.k) {
+    const from = all.filter((t) => t !== o && t.id === o.id && t.k < o.k).map((t) => ({ t, d: nearestOnPath(t.p.points, o.p.points[0]).d })).sort((a, b) => a.d - b.d)[0]; if (!from || from.d > 0.6 * mm) continue; // it leaves another nerve, checked above
+    const ps = from.t.p, n = nearestOnPath(ps.points, o.p.points.at(-1)), r = ps.r0 + (ps.r1 - ps.r0) * n.i / (ps.points.length - 1); if (n.d - r < SHOWS) bad.push(`${o.who}: hidden in the nerve it leaves (${((n.d - r) * 1000).toFixed(1)} mm outside it)`);
+  }
 
   /* the landmarks of the textbook course */
   const pathOf = (id, k = 0) => walkPath(courses[id].paths[k].points, 0.5 * mm), atY = (ps, y) => ps.reduce((a, b) => (Math.abs(b[1] - y) < Math.abs(a[1] - y) ? b : a)), near = (id, n, k = 0) => Math.min(...pathOf(id, k).map((q) => P(n).nearest(q).d)), inMuscle = (id, n, k = 0) => pathOf(id, k).some((q) => P(n).inside(q));
@@ -98,8 +128,8 @@ export async function run({ list = false } = {}) {
   { const ps = pathOf('ulnar'), e = H.verts((p) => p[1] < arm(0.88)).reduce((a, b) => (b[0] > a[0] ? b : a)), q = atY(ps, e[1]); rule(q[2] < e[2] && Math.abs(q[0] - e[0]) < 0.014 && H.nearest(q).d < 0.005, 'the ulnar nerve lies behind the medial epicondyle'); const p = P('Pisiform'), w = atY(ps, p.centre[1]); rule(w[0] < p.centre[0] && p.nearest(w).d < 0.005, 'the ulnar nerve passes on the thumb side of the pisiform'); const y = P('Radius').hi[1] - 0.12, m = atY(ps, y); rule(P('Flexor carpi ulnaris (humeral head)').nearest(m).d < 0.004 && P('Flexor digitorum profundus').nearest(m).d < 0.004, 'the ulnar nerve runs between flexor carpi ulnaris and flexor digitorum profundus'); }
   { const q = atY(pathOf('anterior-interosseous'), P('Radius').hi[1] - 0.12); rule(P('Interosseous membrane of forearm').nearest(q).d < 0.008, 'the anterior interosseous nerve lies on the interosseous membrane'); }
 
-  if (list) { console.log(bad.join('\n') || 'no findings'); console.log('closest to a bone:', boneMin, '\nclosest to the cover:', coverMin, '\nfurthest from the tissue under it:', far); worst.sort((a, b) => b.d - a.d).slice(0, 25).forEach((w) => console.log(`  ${w.who}: ${(w.d * 1000).toFixed(1)} mm in ${w.part} at ${f(w.q)}`)); if (notes.length) console.log('in the data, but without a branch:', notes.join('; ')); }
+  if (list) { console.log(bad.join('\n') || 'no findings'); console.log('closest to a bone:', boneMin, '\nclosest to the cover:', coverMin, '\nfurthest from the tissue under it:', far); worst.sort((a, b) => b.d - a.d).slice(0, 25).forEach((w) => console.log(`  ${w.who}: ${(w.d * 1000).toFixed(1)} mm in ${w.part} at ${f(w.q)}`)); }
   report([...new Set(bad)]);
-  return `${ids.length} nerves, ${paths} paths, ${length.toFixed(1)} m, ${rules} landmarks${notes.length ? `; without a branch: ${notes.slice(0, 5).join(', ')}${notes.length > 5 ? ', ...' : ''}` : ''}`;
+  return `${ids.length} nerves, ${paths} paths, ${length.toFixed(1)} m, ${rules} landmarks; ${ends.length} branches reach all ${heads} heads and ${slips} slips of ${muscles.size} muscles`;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === join(home, 'tools', 'verify', 'nerve-course-upper.check.mjs') && process.argv.includes('--list')) await run({ list: true }).then(console.log, (e) => { console.log(e.name === 'CheckError' ? '' : e.stack); process.exitCode = 1; });

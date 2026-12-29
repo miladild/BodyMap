@@ -1,0 +1,45 @@
+/* Area d, place "Lines" (src/ui/lines.ts). */
+/* a chosen line: its page takes the place of the list */
+#tab-lines[data-view=page]>section:not(.detail){display:none}
+#tab-lines[data-view=page]>.detail{padding-top:0;border-top:0}
+#detail h2{scroll-margin-top:58px} /* the row over it stays in view when it is scrolled to */
+.lnote{margin:0 0 12px;color:var(--quiet);font-size:16px}
+.lines{list-style:none;margin:0 0 8px;padding:0;max-width:560px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 44px}
+/* the dash and mark of the figure, the name, under it how well studies support the line */
+.lrow .pick{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;align-content:center;gap:0 12px;min-height:46px;padding:3px 0;text-align:left;line-height:1.2}
+.lrow .pick small{grid-column:2;color:var(--quiet)}
+.lrow .nm{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+@media (hover:hover){ .lrow .pick:hover .nm{text-decoration-color:currentColor} }
+.lrow.primary .pick{background:var(--lift)}
+@media (hover:hover){ .lrow .pick:hover{background:var(--lift)} }
+.lrow.primary .nm{font-weight:700;text-decoration-color:currentColor}
+.sw{grid-row:1/3;width:42px;height:12px;display:block;stroke:var(--lc);fill:var(--lc)}
+.sw :not(line){stroke:none}
+.ab,.abbr{color:var(--lc);font-weight:700}
+.lrow .ab{margin-right:6px}
+.lrow .add{display:grid;place-items:center}
+@media (hover:hover){ .lrow .add:hover{background:var(--lift)} }
+.lrow .bx{width:calc(10px + 8px*var(--ts));height:calc(10px + 8px*var(--ts));border:1px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1;color:transparent}
+@media (hover:hover){ .lrow .add:hover .bx{border-color:var(--bright)} }
+.lrow .add[aria-pressed=true] .bx{background:var(--lc);border-color:var(--lc);color:var(--ground)}
+.dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:8px}
+.sum{margin:0 0 10px}
+.dh+.sum{color:var(--bright);font-size:19px;line-height:1.36}
+.kv h3 .ev{font-size:inherit}
+.evbox{display:flex;gap:12px;align-items:baseline;margin-bottom:12px}
+.steps{list-style:none;margin:0;padding:0;max-width:560px}
+.steps button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;width:100%;min-height:40px;padding:6px 0;text-align:left;line-height:1.25}
+.steps li.on button{background:var(--lift)}
+@media (hover:hover){ .steps button:hover{background:var(--lift)} }
+.steps .n{color:var(--lc);font-weight:700;text-align:center}
+.steps li.on .n{background:var(--lc);color:var(--ground)}
+.steps li.on .t{font-weight:700}
+.steps .r{display:block;color:var(--quiet);font-size:16px;font-weight:400}
+.multi{margin-top:14px;color:var(--quiet);font-size:16px}
+.results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tline b{margin-right:8px;color:var(--lc)}
+/* a page of its own under the figure: as wide as the field and the other places, so a rule leads from a name to its box */
+@media (min-width:540px) and (max-width:1079.98px){ .lines,.steps{max-width:none} .lrow{border-bottom:1px solid var(--hair)} .lrow .add{justify-items:end} }
+.ltrain{border-top:1px solid var(--hair);margin-top:16px;padding-top:14px}
+@media (pointer:coarse),(max-width:699.98px){ .lrow{grid-template-columns:minmax(0,1fr) 46px} .lrow .pick{min-height:50px} .steps button{min-height:46px} }

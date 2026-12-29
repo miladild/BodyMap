@@ -1,6 +1,25 @@
-// The muscle rows (left and right merged): their sides and the search by name.
+// The muscle rows (left and right merged): how they are made, their sides, the search by name and which names tell a layer.
+import { depthOf, REGION, rowName } from '../dissect-data';
 import type { Part, Row, SideChoice } from '../types';
 
+/** Gives every part its depth, region and row, and fills `ROWS`. */
+export function makeRows(ROWS: Map<string, Row>, MUSP: Part[], BONEP: Part[]) {
+  // per-part metadata + rows (left/right merged)
+  MUSP.forEach(p => {
+    p.depth = depthOf(p); p.region = REGION[p.k] || 'Chest & abdomen'; p.row = rowName(p.n);
+    const id = p.row.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    if (!ROWS.has(id)) ROWS.set(id, { id, name: p.row, region: p.region, depth: p.depth, parts: [], key: p.k, size: 0, side: 'B' });
+    const r = ROWS.get(id)!; r.parts.push(p); r.depth = Math.min(r.depth, p.depth); r.size += p.r; p.rowRef = r;
+  });
+  BONEP.forEach(p => { p.depth = 5; p.row = p.n; });
+}
+/** The names that tell a layer: the well-known ones first, then the biggest. */
+export function topNames(rows: Iterable<Row>, depth: number, n: number) {
+  const NOTE = ['pectoralis minor', 'serratus anterior', 'rhomboid major', 'internal oblique', 'rectus abdominis', 'gluteus medius', 'soleus', 'transversus abdominis', 'gluteus minimus', 'piriformis', 'adductor magnus', 'iliocostalis lumborum', 'longissimus thoracis', 'tibialis posterior', 'psoas major', 'iliacus', 'diaphragm', 'quadratus lumborum', 'multifidus', 'external intercostal'];
+  const rk = (r: Row) => { const i = NOTE.indexOf(r.name.toLowerCase()); return i < 0 ? 99 : i; };
+  const rs = [...rows].filter(r => r.depth === depth && r.parts.some(p => p.d !== 1)).sort((a, b) => rk(a) - rk(b) || b.size - a.size);
+  return rs.slice(0, n).map(r => r.name.toLowerCase());
+}
 export function rowParts(r: Row, side: SideChoice) { return r.parts.filter(p => side === 'B' || p.s === side || p.s === 'C'); }
 export function sideTxt(side: SideChoice) { return side === 'L' ? 'left side' : side === 'R' ? 'right side' : 'both sides'; }
 export function leftPart(ps: Part[]) { return ps.find(p => p.s === 'L') || ps[0]; }

@@ -1,0 +1,790 @@
+[
+ {
+  "id": "SFL",
+  "shortName": "Front",
+  "name": "Superficial Front Line",
+  "fromTo": "From the toes to behind the ear",
+  "does": "Bends the trunk and hips and straightens the knee.",
+  "bestView": "front",
+  "evidence": {
+   "confirmed": null,
+   "tested": null,
+   "text": "No links confirmed by dissection"
+  },
+  "listFrom": "last",
+  "stops": [
+   {
+    "plain": "Top of the toes",
+    "latin": "Toe extensors",
+    "muscles": [
+     "extDigBrevis",
+     "extDigLong",
+     "ehl"
+    ]
+   },
+   {
+    "plain": "Shin",
+    "latin": "Tibialis anterior",
+    "muscles": [
+     "tibAnt"
+    ]
+   },
+   {
+    "plain": "Below the kneecap",
+    "latin": "Patellar tendon",
+    "muscles": [
+     "patellarTendon"
+    ]
+   },
+   {
+    "plain": "Front of the thigh",
+    "latin": "Rectus femoris",
+    "muscles": [
+     "rectusFem",
+     "vastLat",
+     "vastMed"
+    ]
+   },
+   {
+    "plain": "Front of the pelvis",
+    "latin": "ASIS and AIIS",
+    "muscles": []
+   },
+   {
+    "plain": "Belly",
+    "latin": "Rectus abdominis",
+    "muscles": [
+     "rectusAbd"
+    ]
+   },
+   {
+    "plain": "Breastbone",
+    "latin": "Sternal fascia",
+    "muscles": []
+   },
+   {
+    "plain": "Front of the neck",
+    "latin": "Sternocleidomastoid",
+    "muscles": [
+     "scm"
+    ]
+   },
+   {
+    "plain": "Behind the ear",
+    "latin": "Mastoid process",
+    "muscles": []
+   }
+  ]
+ },
+ {
+  "id": "SBL",
+  "shortName": "Back",
+  "name": "Superficial Back Line",
+  "fromTo": "From the sole of the foot to the brow",
+  "does": "Holds you up and resists folding forward.",
+  "bestView": "back",
+  "evidence": {
+   "confirmed": 3,
+   "tested": 3,
+   "text": "3 of 3 links confirmed by dissection"
+  },
+  "listFrom": "last",
+  "stops": [
+   {
+    "plain": "Sole of the foot",
+    "latin": "Plantar fascia",
+    "muscles": [
+     "plantarFascia",
+     "shortToeFlexors"
+    ]
+   },
+   {
+    "plain": "Heel",
+    "latin": "Achilles tendon",
+    "muscles": [
+     "achilles"
+    ]
+   },
+   {
+    "plain": "Calf",
+    "latin": "Gastrocnemius",
+    "muscles": [
+     "gastrocnemius"
+    ]
+   },
+   {
+    "plain": "Hamstrings",
+    "latin": "Three muscles",
+    "muscles": [
+     "bicepsFem",
+     "semitend",
+     "semimem"
+    ]
+   },
+   {
+    "plain": "Sit bone",
+    "latin": "Ischial tuberosity",
+    "muscles": []
+   },
+   {
+    "plain": "Lower pelvis",
+    "latin": "Sacrotuberous ligament",
+    "muscles": [
+     "sacrotuberous"
+    ]
+   },
+   {
+    "plain": "Sacrum",
+    "latin": "Sacral fascia",
+    "muscles": []
+   },
+   {
+    "plain": "Along the spine",
+    "latin": "Erector spinae",
+    "muscles": [
+     "erector",
+     "tlf"
+    ]
+   },
+   {
+    "plain": "Base of the skull",
+    "latin": "Suboccipitals",
+    "muscles": [
+     "suboccipitals"
+    ]
+   },
+   {
+    "plain": "Top of the head",
+    "latin": "Epicranial fascia",
+    "muscles": [
+     "galea"
+    ]
+   },
+   {
+    "plain": "Brow",
+    "latin": "Frontal bone",
+    "muscles": [
+     "frontalis"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "LL",
+  "shortName": "Side",
+  "name": "Lateral Line",
+  "fromTo": "From the outer foot to the ear",
+  "does": "Keeps you steady side to side and on one leg.",
+  "bestView": "side",
+  "evidence": {
+   "confirmed": 2,
+   "tested": 5,
+   "text": "2 of 5 links confirmed by dissection"
+  },
+  "listFrom": "last",
+  "stops": [
+   {
+    "plain": "Outer foot and shin",
+    "latin": "Fibularis muscles",
+    "muscles": [
+     "fibularis"
+    ]
+   },
+   {
+    "plain": "Outside of the knee",
+    "latin": "Fibular head",
+    "muscles": []
+   },
+   {
+    "plain": "Outer thigh",
+    "latin": "Iliotibial tract",
+    "muscles": [
+     "itb"
+    ]
+   },
+   {
+    "plain": "Hip",
+    "latin": "Gluteals and TFL",
+    "muscles": [
+     "tfl",
+     "gluteMax",
+     "gluteMed"
+    ]
+   },
+   {
+    "plain": "Rim of the pelvis",
+    "latin": "Iliac crest",
+    "muscles": []
+   },
+   {
+    "plain": "Side of the trunk",
+    "latin": "Obliques and intercostals",
+    "muscles": [
+     "extOblique",
+     "intOblique"
+    ]
+   },
+   {
+    "plain": "Side of the neck",
+    "latin": "Splenius and SCM",
+    "muscles": [
+     "splenius",
+     "scm"
+    ]
+   },
+   {
+    "plain": "Skull, near the ear",
+    "latin": "Mastoid region",
+    "muscles": []
+   }
+  ]
+ },
+ {
+  "id": "SPL",
+  "shortName": "Spiral",
+  "name": "Spiral Line",
+  "fromTo": "A loop around the trunk and under the foot",
+  "does": "Balances rotation and links the arch to the pelvis.",
+  "bestView": "front",
+  "evidence": {
+   "confirmed": 5,
+   "tested": 9,
+   "text": "5 of 9 links confirmed by dissection"
+  },
+  "listFrom": "first",
+  "stops": [
+   {
+    "plain": "Back of the neck",
+    "latin": "Splenius capitis",
+    "muscles": [
+     "splenius"
+    ]
+   },
+   {
+    "plain": "Between shoulder blades",
+    "latin": "Rhomboids",
+    "muscles": [
+     "rhomboids"
+    ]
+   },
+   {
+    "plain": "Side of the ribs",
+    "latin": "Serratus anterior",
+    "muscles": [
+     "serratus"
+    ]
+   },
+   {
+    "plain": "Side of the belly",
+    "latin": "External oblique",
+    "muscles": [
+     "extOblique"
+    ]
+   },
+   {
+    "plain": "Midline of the belly",
+    "latin": "Linea alba",
+    "muscles": [
+     "lineaAlba"
+    ]
+   },
+   {
+    "plain": "Opposite hip",
+    "latin": "Internal oblique",
+    "muscles": [
+     "intOblique"
+    ]
+   },
+   {
+    "plain": "Outer thigh",
+    "latin": "TFL and iliotibial tract",
+    "muscles": [
+     "tfl",
+     "itb"
+    ]
+   },
+   {
+    "plain": "Shin",
+    "latin": "Tibialis anterior",
+    "muscles": [
+     "tibAnt"
+    ]
+   },
+   {
+    "plain": "Under the arch",
+    "latin": "Fibularis longus",
+    "muscles": [
+     "fibularis"
+    ]
+   },
+   {
+    "plain": "Outer hamstring",
+    "latin": "Biceps femoris",
+    "muscles": [
+     "bicepsFem"
+    ]
+   },
+   {
+    "plain": "Lower pelvis",
+    "latin": "Sacrotuberous ligament",
+    "muscles": [
+     "sacrotuberous"
+    ]
+   },
+   {
+    "plain": "Along the spine",
+    "latin": "Erector spinae",
+    "muscles": [
+     "erector"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "DFL",
+  "shortName": "Deep",
+  "name": "Deep Front Line",
+  "fromTo": "From the inner arch to the jaw",
+  "does": "Lifts the inner arch and supports the spine from the front.",
+  "bestView": "front",
+  "evidence": {
+   "confirmed": null,
+   "tested": null,
+   "text": "Not assessed in the 2016 dissection review"
+  },
+  "listFrom": "last",
+  "stops": [
+   {
+    "plain": "Arch and deep calf",
+    "latin": "Tibialis posterior",
+    "muscles": [
+     "tibPost",
+     "fdl",
+     "fhl"
+    ]
+   },
+   {
+    "plain": "Back of the knee",
+    "latin": "Popliteus",
+    "muscles": [
+     "popliteus"
+    ]
+   },
+   {
+    "plain": "Inner thigh, back",
+    "latin": "Adductor magnus",
+    "muscles": [
+     "adductorMagnus"
+    ]
+   },
+   {
+    "plain": "Inner thigh, front",
+    "latin": "Adductor longus, brevis",
+    "muscles": [
+     "adductorLongus",
+     "adductorBrevis"
+    ]
+   },
+   {
+    "plain": "Pelvic floor",
+    "latin": "Levator ani",
+    "muscles": [
+     "pelvicFloor"
+    ]
+   },
+   {
+    "plain": "Hip flexors",
+    "latin": "Psoas and iliacus",
+    "muscles": [
+     "psoas",
+     "iliacus"
+    ]
+   },
+   {
+    "plain": "Breathing muscle",
+    "latin": "Diaphragm",
+    "muscles": [
+     "diaphragm"
+    ]
+   },
+   {
+    "plain": "Front of the spine",
+    "latin": "Longus colli",
+    "muscles": [
+     "longusColli"
+    ]
+   },
+   {
+    "plain": "Side of the neck",
+    "latin": "Scalenes",
+    "muscles": [
+     "scalenes"
+    ]
+   },
+   {
+    "plain": "Throat",
+    "latin": "Hyoid muscles",
+    "muscles": [
+     "hyoid"
+    ]
+   },
+   {
+    "plain": "Jaw",
+    "latin": "Mandible",
+    "muscles": []
+   }
+  ]
+ },
+ {
+  "id": "FFL",
+  "shortName": "Front sling",
+  "name": "Front Functional Line",
+  "fromTo": "From the chest to the opposite thigh",
+  "does": "Powers diagonal moves across the front, like a kick.",
+  "bestView": "front",
+  "evidence": {
+   "confirmed": 2,
+   "tested": 2,
+   "text": "2 of 2 links confirmed by dissection"
+  },
+  "listFrom": "first",
+  "stops": [
+   {
+    "plain": "Lower chest",
+    "latin": "Pectoralis major",
+    "muscles": [
+     "pecMajor"
+    ]
+   },
+   {
+    "plain": "Edge of the abs",
+    "latin": "Rectus sheath",
+    "muscles": [
+     "rectusAbd"
+    ]
+   },
+   {
+    "plain": "Pubic bone",
+    "latin": "Pubic symphysis",
+    "muscles": []
+   },
+   {
+    "plain": "Opposite inner thigh",
+    "latin": "Adductor longus",
+    "muscles": [
+     "adductorLongus"
+    ]
+   },
+   {
+    "plain": "Back of the thigh bone",
+    "latin": "Linea aspera",
+    "muscles": []
+   }
+  ]
+ },
+ {
+  "id": "BFL",
+  "shortName": "Back sling",
+  "name": "Back Functional Line",
+  "fromTo": "From the upper arm to the opposite knee",
+  "does": "Carries power across the back when you throw or climb.",
+  "bestView": "back",
+  "evidence": {
+   "confirmed": 3,
+   "tested": 3,
+   "text": "3 of 3 links confirmed by dissection"
+  },
+  "listFrom": "first",
+  "stops": [
+   {
+    "plain": "Side of the back",
+    "latin": "Latissimus dorsi",
+    "muscles": [
+     "lat"
+    ]
+   },
+   {
+    "plain": "Low back",
+    "latin": "Thoracolumbar fascia",
+    "muscles": [
+     "tlf"
+    ]
+   },
+   {
+    "plain": "Opposite buttock",
+    "latin": "Gluteus maximus",
+    "muscles": [
+     "gluteMax"
+    ]
+   },
+   {
+    "plain": "Outer thigh",
+    "latin": "Vastus lateralis",
+    "muscles": [
+     "vastLat"
+    ]
+   },
+   {
+    "plain": "Kneecap",
+    "latin": "Patellar tendon",
+    "muscles": [
+     "patellarTendon"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "SFAL",
+  "shortName": "Front arm",
+  "name": "Superficial Front Arm Line",
+  "fromTo": "From the chest to the palm",
+  "does": "Pulls the arm in toward the body and grips.",
+  "bestView": "front",
+  "evidence": {
+   "confirmed": null,
+   "tested": null,
+   "text": "Not assessed in the 2016 dissection review"
+  },
+  "listFrom": "first",
+  "stops": [
+   {
+    "plain": "Chest and lats",
+    "latin": "Pectoralis major",
+    "muscles": [
+     "pecMajor",
+     "lat"
+    ]
+   },
+   {
+    "plain": "Inner upper arm",
+    "latin": "Intermuscular septum",
+    "muscles": []
+   },
+   {
+    "plain": "Inner elbow",
+    "latin": "Medial epicondyle",
+    "muscles": []
+   },
+   {
+    "plain": "Inner forearm",
+    "latin": "Forearm flexors",
+    "muscles": [
+     "fcr",
+     "fcu",
+     "palmaris",
+     "pronatorTeres",
+     "fds"
+    ]
+   },
+   {
+    "plain": "Wrist",
+    "latin": "Carpal tunnel",
+    "muscles": [
+     "flexRetinaculum"
+    ]
+   },
+   {
+    "plain": "Palm",
+    "latin": "Palmar fascia",
+    "muscles": []
+   },
+   {
+    "plain": "Palm side of the fingers",
+    "latin": "Flexor sheaths",
+    "muscles": []
+   }
+  ]
+ },
+ {
+  "id": "DFAL",
+  "shortName": "Deep front arm",
+  "name": "Deep Front Arm Line",
+  "fromTo": "From the chest to the thumb",
+  "does": "Steadies the front of the shoulder and controls the thumb.",
+  "bestView": "front",
+  "evidence": {
+   "confirmed": null,
+   "tested": null,
+   "text": "Not assessed in the 2016 dissection review"
+  },
+  "listFrom": "first",
+  "stops": [
+   {
+    "plain": "Deep chest",
+    "latin": "Pectoralis minor",
+    "muscles": [
+     "pecMinor"
+    ]
+   },
+   {
+    "plain": "Front of the shoulder",
+    "latin": "Coracoid process",
+    "muscles": []
+   },
+   {
+    "plain": "Front of the upper arm",
+    "latin": "Biceps brachii",
+    "muscles": [
+     "biceps",
+     "brachialis"
+    ]
+   },
+   {
+    "plain": "Front of the elbow",
+    "latin": "Radial tuberosity",
+    "muscles": []
+   },
+   {
+    "plain": "Forearm, thumb side",
+    "latin": "Radius",
+    "muscles": []
+   },
+   {
+    "plain": "Wrist, thumb side",
+    "latin": "Radial styloid",
+    "muscles": []
+   },
+   {
+    "plain": "Thumb pad",
+    "latin": "Thenar muscles",
+    "muscles": [
+     "thenar"
+    ]
+   },
+   {
+    "plain": "Thumb",
+    "latin": "Thumb and index",
+    "muscles": []
+   }
+  ]
+ },
+ {
+  "id": "SBAL",
+  "shortName": "Back arm",
+  "name": "Superficial Back Arm Line",
+  "fromTo": "From the neck to the knuckles",
+  "does": "Lifts the arm away and extends the wrist.",
+  "bestView": "back",
+  "evidence": {
+   "confirmed": null,
+   "tested": null,
+   "text": "Not assessed in the 2016 dissection review"
+  },
+  "listFrom": "first",
+  "stops": [
+   {
+    "plain": "Neck to shoulder",
+    "latin": "Trapezius",
+    "muscles": [
+     "trapezius"
+    ]
+   },
+   {
+    "plain": "Shoulder cap",
+    "latin": "Deltoid",
+    "muscles": [
+     "deltoid"
+    ]
+   },
+   {
+    "plain": "Outer upper arm",
+    "latin": "Intermuscular septum",
+    "muscles": []
+   },
+   {
+    "plain": "Outer elbow",
+    "latin": "Lateral epicondyle",
+    "muscles": []
+   },
+   {
+    "plain": "Back of the forearm",
+    "latin": "Forearm extensors",
+    "muscles": [
+     "wristExtensors",
+     "extDigitorum",
+     "brachioradialis"
+    ]
+   },
+   {
+    "plain": "Back of the hand",
+    "latin": "Dorsal fascia",
+    "muscles": []
+   },
+   {
+    "plain": "Back of the fingers",
+    "latin": "Extensor hoods",
+    "muscles": []
+   }
+  ]
+ },
+ {
+  "id": "DBAL",
+  "shortName": "Deep back arm",
+  "name": "Deep Back Arm Line",
+  "fromTo": "From the spine to the little finger",
+  "does": "Steadies the shoulder blade and carries pushing force.",
+  "bestView": "back",
+  "evidence": {
+   "confirmed": null,
+   "tested": null,
+   "text": "Not assessed in the 2016 dissection review"
+  },
+  "listFrom": "first",
+  "stops": [
+   {
+    "plain": "Between shoulder blades",
+    "latin": "Rhomboids",
+    "muscles": [
+     "rhomboids"
+    ]
+   },
+   {
+    "plain": "Neck to shoulder blade",
+    "latin": "Levator scapulae",
+    "muscles": [
+     "levator"
+    ]
+   },
+   {
+    "plain": "Back of the shoulder",
+    "latin": "Rotator cuff",
+    "muscles": [
+     "supraspinatus",
+     "infraspinatus",
+     "teresMinor"
+    ]
+   },
+   {
+    "plain": "Back of the upper arm",
+    "latin": "Triceps brachii",
+    "muscles": [
+     "triceps"
+    ]
+   },
+   {
+    "plain": "Point of the elbow",
+    "latin": "Olecranon",
+    "muscles": []
+   },
+   {
+    "plain": "Forearm, little-finger side",
+    "latin": "Ulna",
+    "muscles": [
+     "fcu"
+    ]
+   },
+   {
+    "plain": "Heel of the hand",
+    "latin": "Hypothenar muscles",
+    "muscles": [
+     "hypothenar"
+    ]
+   },
+   {
+    "plain": "Little finger",
+    "latin": "Fifth digit",
+    "muscles": []
+   }
+  ]
+ }
+]

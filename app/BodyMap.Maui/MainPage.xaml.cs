@@ -17,6 +17,7 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+        Prepare();
         _ = StartAsync();
     }
 
@@ -143,11 +144,12 @@ public partial class MainPage : ContentPage
             : UrlLoadingStrategy.CancelLoad;
     }
 
-    // Per platform: Platforms/Windows/MainPage.cs and Platforms/MacCatalyst/MainPage.cs.
+    // Per platform: Platforms/*/MainPage.cs.
     private static partial bool CanShowLog { get; }
     private static partial void ShowLog();
     private static partial Task<Problem?> FindProblemAsync();
     private static partial void Close(BlazorWebView view);
+    partial void Prepare();
     partial void Watch(BlazorWebView view);
     partial void OnPageRuns();
 }

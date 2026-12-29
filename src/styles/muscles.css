@@ -1,0 +1,44 @@
+/* Area d, place "Muscles" (src/muscle/list.ts). .mkey, .mreg and .lv are used by other places too. */
+.mkey{margin:8px 0;color:var(--quiet);font-size:15px}
+.mlist{max-width:560px}
+.mlist .mnote{margin-top:12px}
+.mreg{display:flex;justify-content:space-between;margin:18px 0 2px;font-size:17px}
+.mreg span{font-weight:400;color:var(--quiet)}
+/* a section that opens under its heading (src/ui/fold.ts): the heading stays in view while its rows scroll under it */
+.fold{--stuck:0px;--head:42px}
+.fold>.mreg.mreg{position:sticky;top:var(--stuck);z-index:2;margin:0;background:var(--ground)}
+.fold>.mreg button{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--head);padding:4px 0;border-bottom:1px solid var(--hair);line-height:1.2;text-align:left}
+.fold>.mreg button::after{flex:none;width:calc(2px + 10px*var(--ts));margin-left:auto;text-align:center;font-weight:400;color:var(--quiet);content:"+";content:"+" / ""}
+.fold>.mreg button[aria-expanded=true]::after{content:"\2212";content:"\2212" / ""}
+.fold>.mreg .fname{font-weight:inherit;color:inherit}
+@media (hover:hover){ .fold>.mreg button:hover{background:var(--lift)} .fold>.mreg button:hover::after{color:var(--bright)} }
+.fold>.mreg button:active{background:var(--hair)}
+.fold>:not(.mreg){margin-bottom:16px}
+.fold>:not(.mreg) :is(li,button,summary,a){scroll-margin-top:calc(var(--head) + 34px)} /* what gets the focus stops under them; the rest of the page is in base.css */
+.mlist>.mvall{margin-top:4px}
+.mrows,.nim{list-style:none;margin:0;padding:0}
+/* name, layer, side, shown, isolated: the words over the columns stay in view */
+.mrow,.mcols{display:grid;grid-template-columns:minmax(0,1fr) 42px 40px 48px 52px;align-items:center}
+.mcols{position:sticky;top:calc(var(--stuck) + var(--head));z-index:1;margin:0;padding:4px 0;background:var(--ground);color:var(--quiet);font-size:15px;text-align:center}
+.mcols span:first-child{grid-column:2}
+@media (hover:hover){ .mrow:hover{background:var(--lift)} }
+.mname{min-height:36px;padding:4px 0;text-align:left;line-height:1.2;overflow-wrap:break-word;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+@media (hover:hover){ .mname:hover{text-decoration-color:currentColor} }
+.lv{font-size:15px;text-align:center;color:var(--quiet)}
+/* its layer is taken off */
+.mrow.peeled .mname{color:var(--quiet)}
+.mrow.peeled .lv{text-decoration:line-through}
+.mside{min-height:36px;font-size:15px;text-align:center;color:var(--text)}
+.mside.na{display:grid;place-items:center;color:var(--quiet)}
+@media (hover:hover){ button.mside:hover{color:var(--bright);text-decoration:underline;text-underline-offset:4px} }
+.mi{display:grid;place-items:center;min-height:36px;color:var(--quiet)}
+.mi svg{width:calc(17px*var(--ts));height:calc(17px*var(--ts))}
+@media (hover:hover){ .mi:hover{color:var(--bright)} }
+.mi.solo[aria-pressed=true]{color:var(--ground);background:var(--bright)}
+/* hidden: the eye is struck through */
+.mi.eye[aria-pressed=false]{position:relative;color:var(--bad)}
+.mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:calc(50% - 11px*var(--ts));right:calc(50% - 11px*var(--ts));top:50%;border-top:2px solid;transform:rotate(-45deg)}
+.nim li{padding:3px 0;color:var(--quiet)}
+@media (min-width:540px) and (max-width:1079.98px){ .mlist{max-width:none} .mrow{border-bottom:1px solid var(--hair)} } /* as in lines.css */
+@media (max-width:1079.98px){ .fold{--stuck:calc(var(--top) + var(--fig))} }
+@media (pointer:coarse),(max-width:699.98px){ .fold{--head:calc(34px + 12px*var(--ts))} .mrow,.mcols{grid-template-columns:minmax(0,1fr) 38px 44px 46px 48px} .mname,.mside,.mi{min-height:46px} }

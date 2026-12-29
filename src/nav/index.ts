@@ -4,74 +4,60 @@ import type { Part, Vec3 } from '../types';
 import { reduceMotion } from '../viewer';
 import type { Spot } from './classify';
 import { clearDistance, NEAR_ORBIT, Swing } from './clearance';
+import { createFingers, SLOP } from './fingers';
 import { ViewHistory } from './history';
 import { createMap } from './map';
-import { axes, azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, zoomAbout, type Pose, type Preset } from './pivot';
+import { axes, azimuth, distance, forward, half, lookedUpon, move, nearestPreset, orbit, pivotDepth, rayThrough, retarget, solid, strayed, surface, turnSpeed, wholeBody, wholeFrom, zoomAbout, type Pose, type Preset } from './pivot';
 import { regionAt, regionName, regionView } from './regions';
 import { createWheel } from './wheel';
+import { freeArea, isNarrow, isPhone } from '../ui/layout';
 
-// Getting around the figure: zoom to the pointer, a pivot that follows what is in view, double click, body map, view history, keys, help.
+// Getting around the figure: zoom to the pointer, a pivot that follows what is in view, fingers and pens, double click, body map, view history, keys.
 export interface Nav {
-  tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void): void; // a click or tap on the figure that was not a drag
-  cover(on: boolean): void; // a card or an exercise wants the figure: on a narrow page the body map closes, and opens again after
+  tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void, second?: boolean): void; // a click or tap on the figure that was not a drag. second: known to be the second one of a double tap, or not
 }
+/** What main.ts does with a finger or pen on the figure. The clicks of a mouse it reads itself. */
+export interface Hand { touched(): void; tapped(e: PointerEvent, second: boolean): void; yields?(e: PointerEvent, x: number, y: number): boolean } // yields: see fingers.ts
 
-const svg = (d: string) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
-const BUTTONS: [act: string, label: string, icon: string][][] = [
-  [['in', 'Zoom in (+)', svg('M8 3v10M3 8h10')], ['out', 'Zoom out (−)', svg('M3 8h10')]],
-  [['back', 'Previous view (Backspace)', svg('M7 3.5L2.5 8L7 12.5M2.5 8h11')], ['next', 'Next view', svg('M9 3.5L13.5 8L9 12.5M13.5 8h-11')], ['whole', 'Whole body (0)', svg('M8 1.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM3.5 6.6H12.5M8 6.6v3.6M8 10.2L5.8 14.6M8 10.2l2.2 4.4')]],
-  [['map', 'Body map', svg('M2 3.6l4-1.4 4 1.4 4-1.4v10.2l-4 1.4-4-1.4-4 1.4zM6 2.2v10.2M10 3.6v10.2')], ['help', 'Help with the controls (?)', svg('M5.6 6.1a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.1.8-1.1 1.6M8 12.3v.6')]],
+const BUTTONS: [act: string, word: string, label: string][][] = [
+  [['whole', 'Whole', 'Whole body (0)'], ['back', 'Previous', 'Previous view (Backspace)'], ['next', 'Next', 'Next view']],
+  [['map', 'Body map', 'Body map: pick a region to go to']],
 ];
-const HELP = `<button type="button" class="x" aria-label="Close help">×</button><h3 id="nav-help-h">Getting around</h3>
-<table><thead><tr><td></td><th scope="col">Mouse</th><th scope="col">Touch</th><th scope="col">Keys</th></tr></thead><tbody>
-<tr><th scope="row">Rotate</th><td>drag</td><td>one finger</td><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td></tr>
-<tr><th scope="row">Move</th><td>right-drag or <kbd>Shift</kbd> + drag</td><td>two fingers</td><td><kbd>Shift</kbd> + arrows</td></tr>
-<tr><th scope="row">Zoom</th><td>scroll; it zooms to the pointer</td><td>pinch</td><td><kbd>+</kbd> <kbd>−</kbd></td></tr>
-<tr><th scope="row">Go to a part</th><td>double-click it</td><td>double-tap it</td><td><kbd>Tab</kbd> to the body map</td></tr>
-<tr><th scope="row">Whole body</th><td>double-click beside it</td><td>double-tap beside it</td><td><kbd>0</kbd> <kbd>Home</kbd></td></tr>
-<tr><th scope="row">Previous view</th><td colspan="2">arrow button</td><td><kbd>Backspace</kbd></td></tr>
-<tr><th scope="row">What you looked at before</th><td>‹ › at the top, or the side buttons</td><td>‹ › at the top</td><td><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></td></tr>
-<tr><th scope="row">Front, back, left, right, ¾</th><td colspan="2">buttons below the figure</td><td><kbd>1</kbd> to <kbd>5</kbd></td></tr>
-<tr><th scope="row">Peel layers</th><td colspan="2">buttons below the figure</td><td><kbd>[</kbd> <kbd>]</kbd></td></tr>
-<tr><th scope="row">Search everything</th><td colspan="2">box at the top: movements, muscles, nerves, lines, fascia, bones</td><td><kbd>/</kbd></td></tr>
-<tr><th scope="row">Fascial connections</th><td colspan="2">“Fascia map” above the figure</td><td></td></tr>
-<tr><th scope="row">Close, clear</th><td colspan="2">× on the card</td><td><kbd>Esc</kbd></td></tr>
-</tbody></table><p>The figure turns around what is in the middle of the view. On a trackpad, scroll with two fingers or pinch to zoom. The arrow keys work after you drag the figure or click beside it.</p>`;
 const PRESET_KEYS: Preset[] = ['front', 'back', 'left', 'right', 'q'], STORE = 'bodymap.map', DOUBLE_MS = 350;
 
-export function createNav(api: AppApi): Nav {
+export function createNav(api: AppApi, hand?: Hand): Nav {
   const { V, canvas } = api, { camera, controls } = V, view = canvas.parentElement!, hist = new ViewHistory();
-  const ready = () => api.parts().length > 0 && !V.paused, narrow = () => window.matchMedia('(max-width:900px)').matches;
+  const ready = () => api.parts().length > 0 && !V.paused, narrow = isNarrow;
   const pose = (): Pose => ({ eye: camera.position.toArray() as Vec3, target: controls.target.toArray() as Vec3 }), lens = () => ({ fov: camera.fov, aspect: camera.aspect });
   function apply(p: Pose) { if (![...p.eye, ...p.target].every(Number.isFinite)) return; camera.position.set(...p.eye); controls.target.set(...p.target); camera.lookAt(controls.target); V.request(); }
 
-  /* ---- controls: direct rather than floaty; wheel zoom is done here, pinch and middle drag by OrbitControls ---- */
+  /* ---- controls: direct rather than floaty; wheel zoom, fingers and pens are done here, the mouse buttons by OrbitControls ---- */
   controls.minDistance = 0.16; controls.maxPolarAngle = Math.PI * 0.8; controls.panSpeed = 1; controls.dampingFactor = 0.2; controls.zoomToCursor = true; controls.enableZoom = false; if (reduceMotion) controls.enableDamping = false;
   // dirty: the view moved off its pivot; free: the view may have left the figure. Neither after a flight, whose target was chosen on purpose
-  let dirty = false, free = false, held = false, zoomLeft = 0, anchor: Vec3 = [0, 0, 0], anchorAt = [0, 0], lastInput = -1e9, own = true, timer = 0, loosed = 0, finger = [0, 0];
+  let dirty = false, free = false, held = false, zoomLeft = 0, anchor: Vec3 = [0, 0, 0], anchorAt = [0, 0], lastInput = -1e9, own = true, timer = 0, loosed = 0;
   let due = false, flightAt = -1e9, stepping = false; // due: the picture still moved when it was time to settle; stepping: the flight goes through the history
-  function repivot() { dirty = false; const p = pose(); apply(retarget(p, pivotDepth(api.parts(), api.morph(), p), controls.minDistance, controls.maxDistance)); }
+  function repivot() { dirty = false; if (isPhone()) return; const p = pose(); apply(retarget(p, pivotDepth(api.parts(), api.morph(), p), controls.minDistance, controls.maxDistance)); }
   function loose() { dirty = free = true; loosed = performance.now(); }
   function takeOver() { if (V.flying()) { V.cancelFlight(); loose(); } api.stopPlay(); own = true; } // a flight that is cut short leaves its pivot in mid-air
   view.addEventListener('pointerdown', e => { // before OrbitControls sees it
-    if (e.target !== canvas) return;
-    const touch = e.pointerType === 'touch', moves = (touch && !e.isPrimary) || e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey;
-    controls.enableZoom = touch || e.button === 1; controls.zoomSpeed = touch ? 1 : 8; controls.dampingFactor = touch ? 0.32 : 0.2;
+    controls.enabled = e.pointerType === 'mouse'; if (!controls.enabled) { fingerDown(e); return; }
+    if (e.target !== canvas) return; const moves = e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey;
+    controls.enableZoom = e.button === 1; controls.zoomSpeed = 8; controls.dampingFactor = 0.2;
     zoomLeft = 0; if (!ready()) return; if (V.flying()) takeOver();
-    if (touch && !e.isPrimary) aim((finger[0] + e.clientX) / 2, (finger[1] + e.clientY) / 2); else if (moves) aim(e.clientX, e.clientY); else if (dirty) repivot();
-    finger = [e.clientX, e.clientY]; if (moves) loose();
+    if (moves) aim(e.clientX, e.clientY); else if (dirty) repivot();
+    if (moves) loose();
   }, true);
-  view.addEventListener('pointermove', e => { if (e.pointerType === 'touch' && e.isPrimary) finger = [e.clientX, e.clientY]; }, { capture: true, passive: true });
   controls.addEventListener('start', () => { held = true; own = true; });
   controls.addEventListener('end', () => { held = false; rest(); });
 
   /* ---- zoom ---- */
-  function rayAt(p: Pose, cx: number, cy: number) { const r = canvas.getBoundingClientRect(); return rayThrough(p, lens(), (cx - r.left) / (r.width || 1) * 2 - 1, 1 - (cy - r.top) / (r.height || 1) * 2); }
+  function rayAt(p: Pose, cx: number, cy: number) { const r = canvas.getBoundingClientRect(), { w, h } = V.free(); return rayThrough(p, lens(), (cx - r.left) / w * 2 - 1, 1 - (cy - r.top) / h * 2); }
   function pointUnder(cx: number, cy: number): Vec3 {
     const p = pose(), d = rayAt(p, cx, cy), t = lookedUpon(api.parts(), api.morph(), p.eye, d)?.front ?? distance(p); return p.eye.map((v, i) => v + d[i] * t) as Vec3;
   }
   // Zoom and pan steps follow the distance to the pivot: put it as deep as the body is under the pointer, or between two fingers
   function aim(cx: number, cy: number): Vec3 {
+    if (isPhone()) return pose().target; // the phone's camera keeps its pivot (src/phone/camera.ts)
     const at = pointUnder(cx, cy), p = pose(), f = forward(p); apply(retarget(p, at.reduce((s, v, i) => s + (v - p.eye[i]) * f[i], 0), controls.minDistance, controls.maxDistance)); return at;
   }
   function zoom(by: number, at: Vec3) { // by: natural log of the distance ratio, negative = closer
@@ -80,7 +66,8 @@ export function createNav(api: AppApi): Nav {
   function zoomMiddle(by: number) { if (!ready()) return; takeOver(); if (!zoomLeft && dirty) repivot(); zoom(by, pose().target); }
   const wheel = createWheel();
   view.addEventListener('wheel', e => {
-    if (e.target !== canvas || !ready()) return; e.preventDefault(); controls.enableZoom = false;
+    if (!ready()) return; e.preventDefault(); if (e.target !== canvas) { e.stopPropagation(); canvas.dispatchEvent(new WheelEvent('wheel', e)); return; } // over a name or a note
+    controls.enableZoom = false;
     const by = wheel.step(e, performance.now()); if (!by || flightAt > wheel.since) { e.stopPropagation(); return; } // sideways, or the tail of a flick from before a flight: it must not stop the flight
     if (!zoomLeft || Math.hypot(e.clientX - anchorAt[0], e.clientY - anchorAt[1]) > 2) {
       takeOver(); anchorAt = [e.clientX, e.clientY]; anchor = aim(e.clientX, e.clientY);
@@ -89,12 +76,63 @@ export function createNav(api: AppApi): Nav {
   }, { capture: true, passive: false });
   let spread = 1; // Safari on a Mac reports a trackpad pinch this way; with fingers on the screen the pointer events already do the work
   for (const t of ['gesturestart', 'gesturechange']) view.addEventListener(t, ev => {
-    const e = ev as MouseEvent & { scale: number }; if (e.target !== canvas) return; e.preventDefault(); if (held || !ready() || !(e.scale > 0)) return;
+    const e = ev as MouseEvent & { scale: number }; e.preventDefault(); if (held || !ready() || !(e.scale > 0)) return;
     if (t === 'gesturechange' && e.scale !== spread) { takeOver(); zoom(1.6 * Math.log(spread / e.scale), aim(e.clientX, e.clientY)); } spread = e.scale;
   }, { passive: false });
 
+  /* ---- fingers and pens (fingers.ts). OrbitControls never sees them: it cannot tell a palm from a finger and loses count when a touch is cancelled ---- */
+  const SPIN = controls.autoRotateSpeed, BUTTON = 'button, a, input, select';
+  let parked: PointerEvent | null = null, opening = 0, open: (() => void) | null = null; // parked: a finger on a button over the figure, which only counts once it moves on or a second one comes; open: what a tap opens unless a second one follows
+  function hold(on: boolean) { held = on; controls.autoRotateSpeed = on ? 0 : SPIN; }
+  function openNow() { clearTimeout(opening); const f = open; open = null; f?.(); }
+  function shift(p: Pose, dx: number, dy: number): Pose { // the figure goes with the fingers: at the depth of the pivot a pixel is a pixel
+    const [r, u] = axes(p), k = 2 * half(lens()) * distance(p) / V.free().h * controls.panSpeed; return move(p, r.map((v, i) => u[i] * dy * k - v * dx * k) as Vec3);
+  }
+  /** The point at the depth of the pivot that is seen at a place of the picture. */
+  function atPivot(p: Pose, cx: number, cy: number): Vec3 { const d = rayAt(p, cx, cy), f = forward(p), t = distance(p) / d.reduce((s, v, i) => s + v * f[i], 0); return p.eye.map((v, i) => v + d[i] * t) as Vec3; }
+  const scaled = (p: Pose, cx: number, cy: number, by: number) => zoomAbout(p, atPivot(p, cx, cy), by, controls.minDistance, controls.maxDistance);
+  let from = [0, 0], aimed = false, slid = false; // slid: a finger went from a button to the figure, so the button was not pressed; from: where a one-finger zoom began; aimed: the first finger came down on the figure or a name, not on a note over them
+  const fingers = createFingers<PointerEvent>({
+    touched() { zoomLeft = 0; if (V.flying()) takeOver(); hold(true); own = true; hand?.touched(); },
+    begin(drag, x, y) { controls.dampingFactor = 0.32; if (drag === 'turn') { if (dirty) repivot(); } else { from = [x, y]; aim(x, y); loose(); } },
+    drag(drag, dx, dy) {
+      if (drag === 'turn') { const { w, h } = V.free(), s = 2 * Math.PI * controls.rotateSpeed / Math.min(h, 1.2 * w); /* across a tall, narrow picture as well */ if (dx) controls.rotateLeft(dx * s); if (dy) controls.rotateUp(dy * s); }
+      else apply(drag === 'move' ? shift(pose(), dx, dy) : scaled(pose(), from[0], from[1], Math.exp(-dy * 0.008)));
+    },
+    yields: (e, x, y) => !!hand?.yields?.(e, x, y),
+    spread(x, y) { aim(x, y); loose(); },
+    pinch(by, x, y, dx, dy) { apply(shift(scaled(pose(), x - dx, y - dy, by), dx, dy)); },
+    tap(e, second) { if (aimed) hand?.tapped(e, second); },
+    gone() { hold(false); rest(); },
+  });
+  function fingerDown(e: PointerEvent) {
+    if (!ready()) return; const on = e.target as Element;
+    if (!fingers.count && on !== canvas && on.closest(BUTTON)) { parked = parked ?? e; if (parked === e) return; }
+    const both = parked && parked !== e ? [parked, e] : [e]; parked = null; letGo();
+    const taken = both.filter(f => fingers.down(f)); if (!taken.length) return;
+    for (const f of taken) try { canvas.setPointerCapture(f.pointerId); } catch { /* it has just been lifted */ } // names are drawn anew under a finger: the canvas stays
+    if (fingers.count === 1) aimed = on === canvas || !!on.closest('.lb');
+    if (fingers.second) { clearTimeout(opening); open = null; } else openNow();
+  }
+  /** The finger on a button moves: it means the figure, or the sheet of a phone, and not the button. */
+  function unpark(e: PointerEvent) {
+    const p = parked; if (!p || p.pointerId !== e.pointerId || steady || Math.hypot(e.clientX - p.clientX, e.clientY - p.clientY) <= SLOP[p.pointerType === 'pen' ? 'pen' : 'touch']) return;
+    parked = null; letGo(); if (!fingers.down(p)) return; slid = true; aimed = false; try { canvas.setPointerCapture(p.pointerId); } catch { /* it has just been lifted */ }
+  }
+  window.addEventListener('pointerdown', () => { slid = false; }, true); window.addEventListener('click', e => { if (slid && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
+  view.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') return; unpark(e); fingers.move(e); }, { capture: true, passive: true });
+  view.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') fingers.up(e); }, true);
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, e => { if ((e as PointerEvent).pointerId === parked?.pointerId) parked = null; }, true);
+  view.addEventListener('pointercancel', e => fingers.cancel(e), true);
+  view.addEventListener('contextmenu', e => e.preventDefault()); // the side button of a pen, or a finger that rests on a name
+  // A page that was enlarged on its text can fill the screen with the figure: two fingers then belong to the page, or there would be no way back
+  const eye = window.visualViewport; eye?.addEventListener('resize', () => view.classList.toggle('magnified', eye.scale > 1.02));
+
+  let steady = 0, holding = 0, went = false; // a zoom button that is held down: the direction, the wait for it, and whether its click is used up
+  function letGo() { clearTimeout(holding); steady = 0; }
+
   /* ---- turning close up: keep clear of the neighbour ---- */
-  let swing: Swing | null = null, turning = false, states = 0, was = { target: [0, 0, 0] as Vec3, dir: [0, 0, 1] as Vec3, d: 0 }; // was: the view of the last frame
+  let swing: Swing | null = null, turning = false, flown = false, states = 0, was = { target: [0, 0, 0] as Vec3, dir: [0, 0, 1] as Vec3, d: 0 }; // was: the view of the last frame; flown: a flight lies between the two
   const stateOf = () => api.parts().reduce((h, p) => (h * 31 + (solid(p) ? 1 : 2)) | 0, 0), near = (a: Vec3, b: Vec3, eps: number) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < eps;
   function look() { const p = pose(), f = forward(p); return { target: p.target, dir: [-f[0], -f[1], -f[2]] as Vec3, d: distance(p) }; }
   function reach(v: { target: Vec3; dir: Vec3; d: number }, d: number) { v.d = d; camera.position.set(v.target[0] + v.dir[0] * d, v.target[1] + v.dir[1] * d, v.target[2] + v.dir[2] * d); }
@@ -115,6 +153,10 @@ export function createNav(api: AppApi): Nav {
     controls.panSpeed = slide ? slide.d / v.d : 1; // a pixel stays worth what it was where the move began, however far the camera has backed off: there and back ends where it started
     if (easing) { swing = null; return true; }
     if (turning) turning = false; else if (swing && !(still && Math.abs(v.d / old.d - 1) < 1e-3)) swing = null; // zoomed, moved or flown: the distance is the user's choice again
+    if (turned && !swing && !flown && Math.abs(v.dir[1] - old.dir[1]) > 1e-6) { // the whole body in view: it keeps its size on the screen while it is turned to be seen from above
+      const at = (y: number) => wholeFrom(lens(), api.morph(), Math.asin(Math.max(-1, Math.min(1, y)))), was = at(old.dir[1]); if (old.d > 0.7 * was) reach(v, v.d * at(v.dir[1]) / was);
+    }
+    flown = false;
     if (turned && v.d < NEAR_ORBIT && !swing) swing = makeSwing(old); else if (turned && swing && states !== stateOf()) swing = makeSwing(v, swing.d, swing.start);
     if (!swing) return false; const want = swing.at(v.dir); if (Math.abs(want / v.d - 1) < 5e-4) return false;
     reach(v, v.d + (want - v.d) * (1 - Math.exp(-dt * 12))); return true;
@@ -127,9 +169,9 @@ export function createNav(api: AppApi): Nav {
   V.frameHooks.push(dt => {
     follow(api.morph()); if (female !== api.morph() > 0.5) lookedAt();
     if (free && !held && performance.now() - loosed > 3000) free = false; // whatever happens, the picture comes to rest
-    if (V.flying()) { due = true; onTheWay(); return false; }
+    if (V.flying()) { due = flown = true; onTheWay(); return false; }
     if (due && ready() && !held && !zoomLeft && !easing) { due = false; rest(); }
-    dt = Math.min(dt, 1 / 30); let keep = ready() && clear(dt); if (!(zoomLeft || free)) return keep; let p = pose();
+    dt = Math.min(dt, 1 / 30); if (steady) zoomMiddle(steady * dt * 1.1); let keep = ready() && clear(dt); if (!(zoomLeft || free)) return keep; let p = pose();
     if (zoomLeft) {
       const by = Math.abs(zoomLeft) < 0.004 ? zoomLeft : zoomLeft * (1 - Math.exp(-dt * (reduceMotion ? 24 : 14))), d = distance(p); // always glides, for a tenth of a second at least: jumps of a fifth lose the eye
       p = zoomAbout(p, anchor, Math.exp(by), controls.minDistance, controls.maxDistance); zoomLeft = Math.abs(distance(p) / d - 1) < 1e-5 ? 0 : zoomLeft - by; keep = true;
@@ -158,7 +200,7 @@ export function createNav(api: AppApi): Nav {
     // a long way close to the skin is a blur: rise on the way, until much of it is in the picture
     const far = controls.target.distanceTo(target), by = Math.min(1.3 * far, wholeBody(lens(), api.morph()).d) - (camera.position.distanceTo(controls.target) + pos.distanceTo(target)) / 2;
     rise = { t0: performance.now(), ms: 0, by: Math.max(0, by) }; if (by > 0.1 && ms > 100 && !reduceMotion) rise.ms = ms *= 1 + 0.35 * Math.min(1, by);
-    zoomLeft = 0; dirty = free = turning = stepping = false; easing = false; swing = null; flightAt = rise.t0; fly(target, pos, ms); rest();
+    zoomLeft = 0; dirty = free = turning = stepping = false; easing = false; swing = null; flown = true; flightAt = rise.t0; fly(target, pos, ms); rest();
   }
   function onTheWay() { // the flight has just placed the camera for this frame
     const k = rise.ms ? (performance.now() - rise.t0) / rise.ms : 1, v = look();
@@ -178,12 +220,11 @@ export function createNav(api: AppApi): Nav {
 
   /* ---- flights ---- */
   function whole() { if (!ready()) return; api.stopPlay(); api.camPreset(nearestPreset(azimuth(pose())).name); api.announce('Whole body'); }
-  // The info card may lie over the middle of the picture, on a phone over most of it: what was asked for then goes into the middle of what is left
+  // The facts lie over a side of the picture: what was asked for goes into the middle of what they leave
   function clearOfCard(p: Pose): Pose {
-    const k = document.querySelector('.card.on')?.getBoundingClientRect(); if (!k?.width) return p;
-    const r = view.getBoundingClientRect(), W = r.width || 1, H = r.height || 1, sheet = k.width > W * 0.6, left = sheet ? 0 : k.right - r.left, low = sheet ? k.top - r.top : H;
-    if (left < W / 2 - 40 && low > H / 2 + 40) return p; // the middle is free: leave it there, turning then keeps it there
-    const m = map.el.hidden ? null : map.el.getBoundingClientRect(), end = !sheet && m?.width && m.width < W * 0.35 ? m.left - r.left : W, fw = Math.max(0.35, (end - left) / W), fh = Math.max(0.25, low / H);
+    const { W, H, left, right: end, low } = freeArea(canvas);
+    if (left < W / 2 - 40 && end > W / 2 + 40 && low > H / 2 + 40) return p; // the middle is free: leave it there, turning then keeps it there
+    const fw = Math.max(0.35, (end - left) / W), fh = Math.max(0.25, low / H);
     const l = lens(), d = Math.min(controls.maxDistance, distance(p) * Math.max(1, Math.min(1, l.aspect) / Math.min(fh, fw * l.aspect))), [right, up, f] = axes(p); // smaller room: from farther away
     const x = ((left + end) / W - 1) * half(l) * l.aspect * d, y = (1 - low / H) * half(l) * d, target = p.target.map((v, i) => v - right[i] * x - up[i] * y) as Vec3;
     return { target, eye: target.map((v, i) => v - f[i] * d) as Vec3 };
@@ -198,7 +239,7 @@ export function createNav(api: AppApi): Nav {
   }
   function goRegion(s: Spot, back: boolean) {
     if (!ready()) return; api.stopPlay(); flyPose(clearOfCard(regionView(s, back, api.morph(), lens())), 900);
-    api.announce(regionName(s) + (back ? ', from behind' : ', from the front')); if (narrow()) { restore = false; openMap(false); }
+    api.announce(regionName(s) + (back ? ', from behind' : ', from the front'));
   }
   function turn() {
     if (!ready()) return; if (V.flying()) takeOver(); if (dirty) repivot(); const v = look(), az = Math.atan2(v.dir[0], v.dir[2]), side = Math.cos(az) * v.target[0] < 0 ? -1 : 1; // around the outside of a limb, not through the trunk
@@ -208,39 +249,37 @@ export function createNav(api: AppApi): Nav {
   }
 
   /* ---- click, double click ---- */
-  let last: { t: number; x: number; y: number; part: Part | undefined; cam: Pose } | null = null, opening = 0;
-  function tap(part: Part | undefined, e: PointerEvent, open: (p: Part) => void) {
-    const t = performance.now(), touch = e.pointerType === 'touch', first = last; clearTimeout(opening);
-    if (first && ready() && t - first.t < DOUBLE_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) < (touch ? 28 : 8)) {
+  let last: { t: number; x: number; y: number; part: Part | undefined; cam: Pose } | null = null;
+  function tap(part: Part | undefined, e: PointerEvent, show: (p: Part) => void, second?: boolean) {
+    const t = performance.now(), touch = e.pointerType !== 'mouse', first = last; clearTimeout(opening); open = null;
+    if (first && ready() && !isPhone() && (second === undefined ? t - first.t < DOUBLE_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) < (touch ? 28 : 8) : second && t - first.t < 2000)) {
       last = null; const p = first.part ?? part; if (p) flyToPart(p, first.cam, first.x, first.y); else whole(); return; // the first click may have opened the card, which already moves the camera
     }
     last = { t, x: e.clientX, y: e.clientY, part, cam: pose() }; if (!part) return;
-    // the card would cover this place before a second tap: wait for it first
-    const r = view.getBoundingClientRect(), under = touch || (e.clientX < r.left + 380 && e.clientY > r.top + r.height * 0.2);
-    if (under) opening = window.setTimeout(() => open(part), DOUBLE_MS); else open(part);
+    if (touch) { open = () => show(part); opening = window.setTimeout(openNow, DOUBLE_MS); } else show(part); // the page may scroll to the facts and take the figure from under a second tap: wait for it first
   }
 
   /* ---- buttons, map, help ---- */
   const el = document.createElement('div'); el.className = 'nav';
-  el.innerHTML = `<div class="nav-btns" role="group" aria-label="Move around the figure">${BUTTONS.map(g => `<div class="nav-seg">${g.map(([a, l, i]) => `<button type="button" data-nav="${a}" aria-label="${l}" title="${l}">${i}</button>`).join('')}</div>`).join('')}</div>`;
-  const map = createMap(goRegion, turn); el.appendChild(map.el); view.appendChild(el);
-  const help = document.createElement('div'); help.className = 'nav-help'; help.id = 'nav-help'; help.hidden = true; help.setAttribute('role', 'dialog'); help.setAttribute('aria-labelledby', 'nav-help-h'); help.innerHTML = HELP; view.appendChild(help);
+  el.innerHTML = `<div class="nav-btns" role="group" aria-label="Move around the figure">${BUTTONS.map(g => `<div class="nav-seg">${g.map(([a, w, l]) => `<button type="button" data-nav="${a}" title="${l}">${w}</button>`).join('')}</div>`).join('')}</div>`;
+  const map = createMap(goRegion, turn); el.appendChild(map.el); (document.querySelector('#nav-here') ?? view).appendChild(el); // in the key (src/index.html)
+  // Zoom in sight at the figure: a pen has one point, and not every hand can pinch. A press is a step, held down it goes on
+  const zoomer = document.createElement('div'); zoomer.className = 'zoom'; zoomer.setAttribute('role', 'group'); zoomer.setAttribute('aria-label', 'Zoom');
+  zoomer.innerHTML = '<button type="button" data-nav="in" aria-label="Zoom in" title="Zoom in (+)">+</button><button type="button" data-nav="out" aria-label="Zoom out" title="Zoom out (−)">−</button>'; view.appendChild(zoomer);
+  zoomer.addEventListener('pointerdown', e => {
+    const a = (e.target as Element).closest<HTMLElement>('[data-nav]')?.dataset.nav; letGo(); went = false; if (!a || e.button) return;
+    holding = window.setTimeout(() => { if (!ready()) return; went = true; steady = a === 'in' ? -1 : 1; V.request(); }, 350);
+  });
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, letGo, true); zoomer.addEventListener('pointerleave', letGo);
   const btn = (a: string) => el.querySelector<HTMLElement>(`[data-nav="${a}"]`)!;
   function buttons() { btn('back').setAttribute('aria-disabled', String(!hist.canBack)); btn('next').setAttribute('aria-disabled', String(!hist.canForward)); }
-  function openMap(on: boolean) { if (!on && map.el.contains(document.activeElement)) btn('map').focus({ preventScroll: true }); map.el.hidden = !on; view.classList.toggle('mapped', on); btn('map').setAttribute('aria-expanded', String(on)); if (on) lookedAt(); }
-  let covered = false, restore = false; // restore: the map was closed to make room
-  function cover(on: boolean) {
-    if (on === covered) return; covered = on;
-    if (on) { restore = narrow() && !map.el.hidden; if (restore) openMap(false); } else if (restore) { restore = false; openMap(true); }
-  }
-  function openHelp(on: boolean) { if (on === !help.hidden) return; help.hidden = !on; btn('help').setAttribute('aria-expanded', String(on)); (on ? help.querySelector<HTMLElement>('.x')! : btn('help')).focus({ preventScroll: true }); }
-  btn('map').setAttribute('aria-controls', 'nav-map'); btn('help').setAttribute('aria-controls', 'nav-help'); btn('help').setAttribute('aria-expanded', 'false');
+  function openMap(on: boolean) { if (!on && map.el.contains(document.activeElement)) btn('map').focus({ preventScroll: true }); map.el.hidden = !on; btn('map').setAttribute('aria-expanded', String(on)); if (on) lookedAt(); }
+  btn('map').setAttribute('aria-controls', 'nav-map');
   const acts: Record<string, () => void> = {
-    in: () => zoomMiddle(-0.45), out: () => zoomMiddle(0.45), back: () => travel('back'), next: () => travel('forward'), whole, help: () => openHelp(!!help.hidden),
-    map: () => { const on = !!map.el.hidden; restore = false; openMap(on); try { localStorage.setItem(STORE, on ? '1' : '0'); } catch { /* storage may be blocked */ } },
+    in: () => zoomMiddle(-0.45), out: () => zoomMiddle(0.45), back: () => travel('back'), next: () => travel('forward'), whole,
+    map: () => { const on = !!map.el.hidden; openMap(on); if (on) map.el.scrollIntoView?.({ block: 'nearest' }); try { localStorage.setItem(STORE, on ? '1' : '0'); } catch { /* storage may be blocked */ } },
   };
-  el.addEventListener('click', e => { const a = (e.target as Element).closest<HTMLElement>('[data-nav]')?.dataset.nav; if (a) acts[a](); });
-  help.querySelector('.x')!.addEventListener('click', () => openHelp(false));
+  for (const x of [el, zoomer]) x.addEventListener('click', e => { const a = (e.target as Element).closest<HTMLElement>('[data-nav]')?.dataset.nav, done = went; went = false; if (a && !done) acts[a](); });
 
   let female = false, behind = false, seenAt = 0;
   function lookedAt() { // follow the camera on the map
@@ -249,7 +288,7 @@ export function createNav(api: AppApi): Nav {
   }
   controls.addEventListener('change', () => { controls.rotateSpeed = turnSpeed(controls.getDistance()); if (performance.now() - seenAt > 90) lookedAt(); rest(); });
   let stored: string | null = null; try { stored = localStorage.getItem(STORE); } catch { /* storage may be blocked */ }
-  openMap(!narrow() && stored !== '0'); buttons();
+  openMap(stored === '1'); buttons();
 
   /* ---- keyboard ---- */
   let pressed = 0;
@@ -262,14 +301,13 @@ export function createNav(api: AppApi): Nav {
   window.addEventListener('keydown', e => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return; const on = e.target instanceof Element ? e.target : document.body;
     if (e.key === 'Escape') {
-      if (!help.hidden) openHelp(false); else if (narrow() && !map.el.hidden && (map.el.contains(on) || on === btn('map'))) { openMap(false); btn('map').focus({ preventScroll: true }); } else return;
+      if (narrow() && !map.el.hidden && (map.el.contains(on) || on === btn('map'))) { openMap(false); btn('map').focus({ preventScroll: true }); } else return;
       e.preventDefault(); e.stopPropagation(); return;
     }
     if (on.closest('input, textarea, select')) return;
     const n = PRESET_KEYS[+e.key - 1], a = ARROWS[e.key]; let used = true;
-    if (e.key === '?') openHelp(!!help.hidden);
-    else if (!ready()) used = false;
-    else if (a) { if (on === canvas || on.closest('.nav-btns')) arrow(a[0], a[1], e.shiftKey, e.repeat); else used = false; }
+    if (!ready()) used = false;
+    else if (a) { if (on === canvas || on.closest('.nav-btns, .zoom')) arrow(a[0], a[1], e.shiftKey, e.repeat); else used = false; }
     else if (e.key === '+' || e.key === '=') zoomMiddle(-0.13); else if (e.key === '-' || e.key === '_') zoomMiddle(0.13);
     else if (e.key === '0' || (e.key === 'Home' && (on === document.body || view.contains(on)))) whole();
     else if (e.key === 'Backspace') travel('back');
@@ -277,5 +315,5 @@ export function createNav(api: AppApi): Nav {
     else used = false;
     if (used) { e.preventDefault(); e.stopPropagation(); }
   }, true);
-  return { tap, cover };
+  return { tap };
 }

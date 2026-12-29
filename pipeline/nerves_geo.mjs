@@ -83,6 +83,17 @@ export class Part {
     }
     return out;
   }
+  /** The separate pieces of a part, such as the slips of the interossei: { n, lo, hi, tris }, highest first. Specks of fewer than `least` triangles are left out. */
+  slips(least = 8) {
+    const seen = new Map(), up = Array.from({ length: this.nv }, (_, i) => { const k = this.v(i).map((v) => Math.round(v * 1e5)).join(); if (!seen.has(k)) seen.set(k, i); return seen.get(k); }); // corners at the same place are one
+    const top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, I = this.idx, out = new Map();
+    for (let i = 0; i < I.length; i += 3) for (const k of [1, 2]) up[top(I[i + k])] = top(I[i]);
+    for (let t = 0; t < I.length / 3; t++) {
+      const r = top(I[t * 3]), s = out.get(r) ?? { n: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], tris: new Set() }; out.set(r, s); s.n++; s.tris.add(t);
+      for (let k = 0; k < 3; k++) this.v(I[t * 3 + k]).forEach((v, a) => { s.lo[a] = Math.min(s.lo[a], v); s.hi[a] = Math.max(s.hi[a], v); });
+    }
+    return [...out.values()].filter((s) => s.n >= least).sort((a, b) => b.hi[1] - a.hi[1]);
+  }
   /** Section at height y: bounds and middle of the outline ({ x0, x1, z0, z1, c: [x, y, z] }), or null. */
   section(y) {
     const s = this.segments(y); if (!s.length) return null;
@@ -143,6 +154,7 @@ export class Model {
     const right = (p) => p.side !== 'L', bones = readPack(root, 'bones'), muscles = readPack(root, 'muscles'), { pos, idx } = coverOf([...bones, ...muscles].map((p) => ({ P: p.pos, I: p.idx })));
     this.bones = bones.filter(right); this.muscles = muscles.filter(right); this.cover = new Part({ n: 'cover', s: 'R', d: 'cover', k: 'cover' }, pos, idx); // nerve-cover.mjs: the model has no skin
     this.bones.forEach((p) => { p.bone = true; }); this.muscles.forEach((p) => { p.bone = false; });
+    this.left = new Map(muscles.filter((p) => p.side === 'L').map((p) => [p.name, p])); // to see whether a mirrored branch still ends in its muscle
     this.byName = new Map([...this.bones, ...this.muscles].map((p) => [p.name, p]));
   }
   part(name) { const p = this.byName.get(name); if (!p) throw new Error(`the model has no part "${name}"`); return p; }

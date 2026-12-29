@@ -6,7 +6,7 @@
 // model has no skin) and smoothed. The result is a schematic, not a dissection.
 // Right side of the body only (x < 0). Metres, Y up, +Z front.
 import { writeFileSync } from 'node:fs';
-import { loadBody, add as plus, sub, mix, unit, len, dist, dot, curve, length } from './nerve-geometry-lower.mjs';
+import { loadBody, pieces, add as plus, sub, mix, unit, len, dist, dot, curve, length } from './nerve-geometry-lower.mjs';
 
 const root = new URL('../', import.meta.url), B = loadBody(root), { get, heads, bones, cover } = B;
 const TH = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
@@ -79,6 +79,10 @@ function lay(id, way, { r0, r1 = r0, to = '', ...opt }) {
   const line = relax(way.filter(Boolean), { r: Math.min(r0, 0.0025), ...opt });
   (courses[id] ??= { paths: [] }).paths.push({ points: thin(line).map((p) => p.map((x) => +x.toFixed(5))), r0, r1, to }); (dense[id] ??= []).push(line); return line;
 }
+/** How deep the drawn course would run into bone, in metres. */
+const intoBone = (way, opt) => { let deep = 0; for (const p of curve(thin(relax(way, { r: opt.r0, ...opt })), 0.002)) for (const m of around(p, 0, bones)) if (m.side !== 'L' && m.inside(p)) deep = Math.max(deep, m.closest(p).d); return deep; };
+/** The first way that stays out of bone, or else the one that touches it least. */
+const clearest = (ways, opt) => { let best = null, least = Infinity; for (const make of ways) { const way = make(), d = intoBone(way, opt); if (d < least) { least = d; best = way; } if (d === 0) break; } return best; };
 /** Point of a laid line: at a height, or at a fraction of its length. */
 const nearest = (line, p) => line.reduce((b, q, i) => (dist(q, p) < dist(line[b], p) ? i : b), 0);
 const atY = (line, y) => line.reduce((b, q, i) => (Math.abs(q[1] - y) < Math.abs(line[b][1] - y) ? i : b), 0);
@@ -93,10 +97,12 @@ function motor(mesh, p, deep = 0.005) {
   }
   if (!best) throw new Error('no place inside ' + mesh.n); return best;
 }
+/** The slips of a muscle that has one per level (rib spaces, vertebrae), from the top down. `n`: how many the model has; the levels below count on it. */
+const slips = (muscle, n) => { const l = heads(muscle).flatMap(pieces); if (l.length !== n) throw new Error(`${muscle} has ${l.length} slips instead of ${n}`); return l; };
 /** A branch of a laid line into every head of a muscle. at: index on the line that the muscle is reached at; it leaves `lead` metres earlier. */
-function branch(id, line, muscle, at, { lead = 0.018, r = 0.0009, deep, which = /./, via = [], ...opt } = {}) {
-  for (const m of heads(muscle).filter((h) => which.test(h.n))) {
-    const end = motor(m, line[at], deep); let i = at; for (let s = 0; i > 0 && s < lead; i--) s += dist(line[i], line[i - 1]);
+function branch(id, line, muscle, at, { lead = 0.018, r = 0.0009, deep, which = /./, via = [], into = null, toward = null, ...opt } = {}) { // into: only this slip; toward: the entry is looked for near this place
+  for (const m of into ? [into] : heads(muscle).filter((h) => which.test(h.n))) {
+    const end = motor(m, toward ?? line[at], deep); let i = at; for (let s = 0; i > 0 && s < lead; i--) s += dist(line[i], line[i - 1]);
     const a = line[i], t = unit(sub(line[Math.min(i + 2, line.length - 1)], line[Math.max(0, i - 2)])), L = dist(a, end), c = plus(a, t, L * 0.45);
     const way = via.length ? [a, ...via, end] : [0, 0.25, 0.5, 0.75, 1].map((s) => mix(mix(a, c, s), mix(c, end, s), s));
     lay(id, way, { r0: r, r1: r * 0.65, to: muscle, depth: 0.0025, freeEnds: 2, ...opt });
@@ -149,6 +155,9 @@ for (const [name, start, off] of [['S1', 0.96, 0.0014], ['S2', 0.975, 0.0009], [
   const l = lay('spinal-cord-thoracolumbar', [s, ...down(from, at.L5, off).filter((p) => p[1] < s[1] - 0.01), plus(CAN[at.L5], X, -off), ...(y < top[1] ? [plus(top, X, -off * 2)] : []), plus(sacCanal(Math.min(y, top[1] - 0.004)), X, -0.003), [hole[0] * 0.7, hole[1] + 0.003, lerp(sacCanal(hole[1])[2], hole[2], 0.5)], plus(hole, Z, 0.001)], { r0: 0.001, r1: 0.0012, clear: 0.0014, skip: ['Sacrum'] }); rootEnd[name] = l.at(-1);
 }
 
+// T1 to L1 leave the canal at their own level; the front and the back branch both start where the root ends
+for (const [k] of LEVELS.slice(0, at.L2)) { const i = at[k], s = k === 'L1' ? cord[atF(cord, 0.93)] : cord[nearest(cord, CAN[i])]; rootEnd[k] = lay('spinal-cord-thoracolumbar', [s, k === 'L1' ? plus(CAN[i], X, -0.004) : mix(s, FOR[i], 0.5), FOR[i]], { r0: 0.0011, r1: 0.0015, clear: 0.0014 }).at(-1); }
+
 /* ---------------- ribs ---------------- */
 /** Rib from head to tip in steps of `step`: middle and lower edge, by the distance along its surface. */
 function ribLine(i, step = 0.012) {
@@ -174,22 +183,24 @@ const rectus = get('Rectus abdominis'), pubis = get('Inguinal ligament').lo[1], 
 const ENDS = { 7: 0.02, 8: 0.14, 9: 0.29, 10: 0.45, 11: 0.6, 12: 0.75 }; // height of the end, from the tip of the breastbone (0) to the pubis (1); T10 at the navel
 const T = {}; // the trunk of every thoracic nerve
 for (let i of [5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12]) {
-  const rib = ribLine(i), id = i === 12 ? 'subcostal' : 'intercostal', k = at['T' + i], start = cord[nearest(cord, CAN[k])], far = i < 11 ? 0.026 : 0.02, f = FOR[k];
+  const rib = ribLine(i), id = i === 12 ? 'subcostal' : 'intercostal', f = rootEnd['T' + i], far = i < 11 ? 0.026 : 0.02;
   const low = rib.filter((q) => dist(q.mid, rib[0].mid) > far).map((q) => q.low);
-  let way = [start, f, plus(f, unit([-1, 0, -0.35]), 0.009), ...low];
+  let way = [f, plus(f, unit([-1, 0, -0.35]), 0.009), ...low];
   if (i <= 6) { const cart = get(TH[i] + ' costal cartilage'), n = 4, x0 = cart.lo[0], x1 = cart.hi[0]; for (let q = 1; q <= n; q++) { const x = lerp(x0, x1, (q - 0.4) / n); if (x < low.at(-1)[0] + 0.004) continue; way.push(plus(edge(cart, x, neg(Y), 0.0025, 0), Z, -0.001)); } const e = way.at(-1); way.push(under(plus(e, [0.004, -0.004, 0.02]), 0.004)); } // comes forward beside the breastbone
   else { const y = lerp(xiphoid, pubis, ENDS[i]), e = low.at(-1), ang = 24; way.push(...wallWay(e, y, ang, i > 10 ? 9 : 6)); const last = way.at(-1); way.push(motor(rectus, plus(last, [0.006, -0.004, 0.006]), 0.004)); }
   T[i] = lay(id, way, { r0: 0.0015, r1: 0.0009, to: i > 6 ? 'Rectus abdominis' : '', clear: 0.0018, depth: 0.0035 });
 }
-const spaces = (muscle, i, f, opt) => branch('intercostal', T[i], muscle, atF(T[i], f), { lead: 0.012, r: 0.0008, deep: 0.001, ...opt });
-for (const i of [3, 5, 8]) { spaces('External intercostal', i, 0.42); spaces('Internal intercostal', i, 0.52); spaces('Innermost intercostal', i, 0.36); }
-for (const i of [3, 4, 5]) branch('intercostal', T[i], 'Transversus thoracis', closestTo(T[i], 'Transversus thoracis', 0.6), { deep: 0.001, r: 0.0008 });
-for (const i of [2, 3]) branch('intercostal', T[i], 'Serratus posterior superior', closestTo(T[i], 'Serratus posterior superior', 0.08, 0.5), { deep: 0.0012, r: 0.0008 });
+/** Index of the line where it is nearest to a slip; `f`: the fraction of its length that is wanted when several places are as near. */
+const beside = (line, slip, f, from = 0.05, till = 0.8) => { let b = atF(line, f), c = Infinity; for (let i = atF(line, from); i <= atF(line, till); i++) { const d = Math.max(0.003, slip.closest(line[i]).d) + 0.01 * Math.abs(i / (line.length - 1) - f); if (d < c) { c = d; b = i; } } return b; };
+// every rib space has its own three muscles and its own nerve. The model has no inner slips in the first space and no innermost one in the last
+for (const [muscle, n, first, f] of [['External intercostal', 11, 1, 0.42], ['Internal intercostal', 10, 2, 0.52], ['Innermost intercostal', 9, 2, 0.36]]) slips(muscle, n).forEach((into, j) => { const l = T[first + j]; branch('intercostal', l, muscle, beside(l, into, f), { into, lead: 0.012, r: 0.0008, deep: 0.001 }); });
+for (const i of [2, 3, 4, 5, 6]) branch('intercostal', T[i], 'Transversus thoracis', closestTo(T[i], 'Transversus thoracis', 0.6), { deep: 0.001, r: 0.0008 });
+for (const i of [2, 3, 4, 5]) branch('intercostal', T[i], 'Serratus posterior superior', closestTo(T[i], 'Serratus posterior superior', 0.08, 0.5), { deep: 0.0012, r: 0.0008 });
 for (const i of [9, 10, 11]) branch('intercostal', T[i], 'Serratus posterior inferior', closestTo(T[i], 'Serratus posterior inferior', 0.08, 0.5), { deep: 0.0012, r: 0.0008 });
-branch('intercostal', T[4], 'Levatores costarum breves', closestTo(T[4], 'Levatores costarum breves', 0.02, 0.4), { deep: 0.001, r: 0.0008, lead: 0.006 });
-branch('intercostal', T[9], 'Levatores costarum longi', closestTo(T[9], 'Levatores costarum longi', 0.02, 0.4), { deep: 0.001, r: 0.0008, lead: 0.006 });
+const shortLevators = slips('Levatores costarum breves', 12), longLevators = slips('Levatores costarum longi', 11); // the first of each hangs from C7, the next from T1, and so on
+for (const [m, into, i] of [['Levatores costarum breves', shortLevators[4], 4], ['Levatores costarum longi', longLevators[9], 9]]) branch('intercostal', T[i], m, beside(T[i], into, 0.05, 0.02, 0.4), { into, deep: 0.001, r: 0.0008, lead: 0.006 }); // some sources name the front branches instead of the back ones: two examples
 branch('subcostal', T[12], 'Serratus posterior inferior', closestTo(T[12], 'Serratus posterior inferior', 0.08, 0.45), { deep: 0.0012, r: 0.0008 });
-for (const i of [8, 10, 11]) for (const m of ['External oblique', 'Internal oblique', 'Transversus abdominis']) branch('intercostal', T[i], m, atF(T[i], m[0] === 'E' ? 0.62 : m[0] === 'I' ? 0.76 : 0.7), { deep: 0.0014, r: 0.0008 });
+for (const i of [7, 8, 9, 10, 11]) for (const m of ['External oblique', 'Internal oblique', 'Transversus abdominis']) branch('intercostal', T[i], m, atF(T[i], m[0] === 'E' ? 0.62 : m[0] === 'I' ? 0.76 : 0.7), { deep: 0.0014, r: 0.0008 });
 for (const m of ['External oblique', 'Internal oblique', 'Transversus abdominis']) branch('subcostal', T[12], m, atF(T[12], m[0] === 'E' ? 0.55 : m[0] === 'I' ? 0.68 : 0.62), { deep: 0.0014, r: 0.0008 });
 branch('subcostal', T[12], 'Quadratus lumborum', closestTo(T[12], 'Quadratus lumborum', 0.05, 0.4), { r: 0.0008 });
 branch('subcostal', T[12], 'Pyramidalis', atF(T[12], 0.97), { lead: 0.01, r: 0.0008, deep: 0.0015 });
@@ -199,13 +210,14 @@ const psoas = get('Psoas major'), iliacus = get('Iliacus'), QL = get('Quadratus 
 /** Place in the back third of psoas at the height y. */
 const inPsoas = (y, side = 0) => { const c = pm(y), b = edge(psoas, y, neg(Z)); return [c[0] + side, y, lerp(b[2], c[2], 0.75)]; };
 const lumY = (n, f) => lerp(CAN[at['L' + n]][1], CAN[at['L' + n] + 1]?.[1] ?? sacY(0.1), f);
-const L1top = FOR[at.L1], startL1 = cord[atF(cord, 0.93)];
+const L1top = rootEnd.L1;
 const join = [inPsoas(lumY(2, 0.95), -0.002), inPsoas(lumY(3, 0.9)), inPsoas(lumY(4, 0.75), 0.004)]; // where L2, L3 and L4 come together
-const LP = lay('lumbar-plexus', [startL1, plus(CAN[at.L1], X, -0.004), L1top, plus(L1top, [-0.008, -0.008, 0.001]), ...join], { r0: 0.0018, r1: 0.0022, clear: 0.0018 });
-for (const [n, j] of [['L2', 0], ['L3', 1], ['L4', 2]]) { const f = rootEnd[n]; lay('lumbar-plexus', [f, thread(f, LP[nearest(LP, join[j])], [-0.016, 0, -0.01, 0.008, -0.004, 0.014]), LP[nearest(LP, join[j])]], { r0: 0.0018, r1: 0.002, clear: 0.0018 }); }
-branch('lumbar-plexus', LP, 'Psoas major', nearest(LP, join[1]), { lead: 0.01 });
-branch('lumbar-plexus', LP, 'Quadratus lumborum', nearest(LP, join[0]), { lead: 0.02 });
-branch('lumbar-plexus', LP, 'Lateral lumbar intertransversarii', nearest(LP, join[0]), { lead: 0.012, deep: 0.001, r: 0.0008 });
+const LP = lay('lumbar-plexus', [L1top, plus(L1top, [-0.008, -0.008, 0.001]), ...join], { r0: 0.0018, r1: 0.0022, clear: 0.0018 });
+const LR = {}; for (const [n, j] of [['L2', 0], ['L3', 1], ['L4', 2]]) { const f = rootEnd[n]; LR[n] = lay('lumbar-plexus', [f, thread(f, LP[nearest(LP, join[j])], [-0.016, 0, -0.01, 0.008, -0.004, 0.014]), LP[nearest(LP, join[j])]], { r0: 0.0018, r1: 0.002, clear: 0.0018 }); }
+const L1i = nearest(LP, plus(L1top, [-0.008, -0.008, 0.001])), ventral = { L1: LP.slice(0, L1i + 6), ...LR }; // the front branch of every lumbar nerve
+for (const n of ['L1', 'L2', 'L3']) branch('lumbar-plexus', ventral[n], 'Psoas major', atF(ventral[n], 0.8), { lead: 0.006, r: 0.001 });
+for (const n of ['L1', 'L2', 'L3', 'L4']) branch('lumbar-plexus', ventral[n], 'Quadratus lumborum', closestTo(ventral[n], 'Quadratus lumborum', 0.3), { lead: 0.006, r: 0.0008, deep: 0.003 });
+slips('Lateral lumbar intertransversarii', 5).forEach((into, j) => { const l = ventral['L' + Math.max(1, j)]; branch('lumbar-plexus', l, 'Lateral lumbar intertransversarii', beside(l, into, 0.5, 0.15, 1), { into, lead: 0.004, deep: 0.001, r: 0.0008 }); }); // the first one lies above L1, the others below L1 to L4
 
 // iliohypogastric and ilioinguinal: out at the side of psoas, over quadratus lumborum, round the wall above the hip bone
 const crest = hip.hi[1], lig = get('Inguinal ligament'), tubercle = lig.v(lig.P.reduce((b, v, i) => (i % 3 === 1 && v < lig.P[b * 3 + 1] ? (i - 1) / 3 : b), 0)), asis = lig.v(lig.P.reduce((b, v, i) => (i % 3 === 1 && v > lig.P[b * 3 + 1] ? (i - 1) / 3 : b), 0));
@@ -215,7 +227,6 @@ function rim(id, l1, dy, end, r) {
   const y0 = lumY(1, 0.95) - dy, side = edge(psoas, y0, neg(X), 0.003), ql = (x, y) => { const h = hit(QL, [x, y, 0.15], [1e-6, 1e-6, -1]); return h && plus(h, Z, 0.0025); }, y1 = y0 - 0.018, e1 = edge(QL, y1, neg(X), 0.004);
   const way = [LP[l1], [side[0], y0, side[2]], ql(lerp(side[0], e1[0], 0.5), y0 - 0.006), plus(e1, Z, 0.004)], top = crest + 0.012 - dy * 0.8; way.push(...wallWay(way.at(-1), top, 98, 5), ...wallWay(wall(top, 98), lerp(asis[1], crest, 0.42) - dy * 0.6, 62, 4), ...end); return lay(id, way, { r0: r, r1: r * 0.6, clear: r + 0.001, depth: 0.0035 });
 }
-const L1i = nearest(LP, plus(L1top, [-0.008, -0.008, 0.001]));
 const front2 = (f, deg, y = lerp(asis[1], tubercle[1], f)) => wall(y, deg);
 const IH = rim('iliohypogastric', L1i, 0, [front2(-0.05, 46), front2(0.2, 32), front2(0.42, 21), under(plus(tubercle, [0.002, 0.034, 0.02]), 0.004)], 0.0015);
 const II = rim('ilioinguinal', L1i, 0.013, [front2(0.14, 45), plus(ligAt(0.55), [0.002, 0.007, 0.001]), plus(ligAt(0.8), [0.001, 0.007, 0.002]), under(plus(tubercle, [0.002, 0.002, 0.02]), 0.0045)], 0.0014);
@@ -234,15 +245,20 @@ const underLig = (() => { const y = lerp(asis[1], tubercle[1], 0.5), l = mid(lig
 const sart = get('Sartorius'), RF = get('Rectus femoris'), VM = get('Vastus medialis'), VL = get('Vastus lateralis'), VI = get('Vastus intermedius'), AL = get('Adductor longus'), AB = get('Adductor brevis'), AM = get('Adductor magnus'), pect = get('Pectineus'), grac = get('Gracilis'), femur = get('Femur'), tibia = get('Tibia'), fibula = get('Fibula');
 const triangle = (y) => { const inner = edge(iliacus, y, X), up = edge(iliacus, y, Z), x = lerp(inner[0], up[0], 0.3); return plus(hit(iliacus, [x, y, 0.3], [1e-6, 1e-6, -1]) ?? inner, [0, 0, 0.0035]); }; // on iliacus, beside its inner edge
 const FE = lay('femoral', [LP[nearest(LP, mix(join[1], join[2], 0.55))], mix(pm(lerp(crest, asis[1], 0.42)), edge(psoas, lerp(crest, asis[1], 0.42), neg(X)), 0.45), edge(psoas, lerp(crest, asis[1], 0.68), neg(X), 0.003), groove(lerp(crest, asis[1], 0.86)), groove(asis[1] - 0.004), underLig, triangle(thigh(0.03)), triangle(thigh(0.09)), among([RF, sart, pect], thigh(0.17), triangle(thigh(0.09)), { pull: 0.2 })], { r0: 0.0033, r1: 0.0022 });
-branch('femoral', FE, 'Iliacus', atY(FE, asis[1] + 0.012), { lead: 0.02 });
+for (const f of [0.3, 0.62, 0.95]) branch('femoral', FE, 'Iliacus', atY(FE, lerp(crest, asis[1], f)), { lead: 0.015, r: 0.001 });
 branch('femoral', FE, 'Pectineus', atY(FE, thigh(0.07)), { lead: 0.02 });
-const legFrom = FE; // the branches of the thigh fan out from the end of the trunk
-const fan = (m, f, from, hint, via = []) => { const y = thigh(f), h = typeof hint === 'function' ? hint(y) : hint, mesh = get(m), e = motor(mesh, h), a = legFrom[atF(legFrom, from)]; lay('femoral', [a, ...via, h, e], { r0: 0.0014, r1: 0.0008, to: m, depth: 0.0035, freeEnds: 1 }); };
-fan('Sartorius', 0.2, 0.93, (y) => plus(edge(sart, y, neg(Z)), Z, -0.002));
-fan('Rectus femoris', 0.26, 0.96, (y) => among([RF, sart], y, plus(edge(RF, y, X), Z, 0), { pull: 0.3 }));
-fan('Vastus lateralis', 0.34, 0.97, (y) => among([RF, VL, VI], y, plus(mid(RF, y), Z, -0.02), { pull: 0.1 }), [among([RF, VI], thigh(0.24), plus(mid(RF, thigh(0.24)), Z, -0.02), { pull: 0.3 })]);
-fan('Vastus intermedius', 0.33, 0.98, (y) => among([RF, VI], y, plus(edge(RF, y, X), Z, -0.006), { pull: 0.3 }));
-fan('Vastus medialis', 0.45, 1, (y) => among([VM, sart, AL], y, mix(mid(sart, y), mid(VM, y), 0.4), { pull: 0.2 }), [among([VM, AL, sart], thigh(0.33), mid(sart, thigh(0.33)), { pull: 0.2 })]);
+const onward = (id, l, m, f, opt) => branch(id, l, m, atF(l, f), { r: 0.0009, ...opt }), legFrom = FE; // onward: a second branch, off the first one // the branches of the thigh fan out from the end of the trunk
+const fan = (m, f, from, hint, via = []) => { const y = thigh(f), h = typeof hint === 'function' ? hint(y) : hint, mesh = get(m), e = motor(mesh, h), a = legFrom[atF(legFrom, from)]; return lay('femoral', [a, ...via, h, e], { r0: 0.0014, r1: 0.0008, to: m, depth: 0.0035, freeEnds: 1 }); };
+const fanSA = fan('Sartorius', 0.2, 0.93, (y) => plus(edge(sart, y, neg(Z)), Z, -0.002));
+const fanRF = fan('Rectus femoris', 0.26, 0.96, (y) => among([RF, sart], y, plus(edge(RF, y, X), Z, 0), { pull: 0.3 }));
+const fanVL = fan('Vastus lateralis', 0.34, 0.97, (y) => among([RF, VL, VI], y, plus(mid(RF, y), Z, -0.02), { pull: 0.1 }), [among([RF, VI], thigh(0.24), plus(mid(RF, thigh(0.24)), Z, -0.02), { pull: 0.3 })]);
+const fanVI = fan('Vastus intermedius', 0.33, 0.98, (y) => among([RF, VI], y, plus(edge(RF, y, X), Z, -0.006), { pull: 0.3 }));
+const fanVM = fan('Vastus medialis', 0.45, 1, (y) => among([VM, sart, AL], y, mix(mid(sart, y), mid(VM, y), 0.4), { pull: 0.2 }), [among([VM, AL, sart], thigh(0.33), mid(sart, thigh(0.33)), { pull: 0.2 })]);
+
+// most of these muscles have more than one entry: a lower branch each, and a third one to vastus medialis (nerve-femoral-branches)
+const lower = (m, l, f, hint) => { const y = thigh(f), h = hint(y), e = motor(get(m), h); lay('femoral', [l[atF(l, 0.72)], mix(l[atF(l, 0.92)], h, 0.35), h, e], { r0: 0.001, r1: 0.0007, to: m, depth: 0.0035, freeEnds: 1 }); };
+lower('Sartorius', fanSA, 0.32, (y) => plus(edge(sart, y, neg(Z)), Z, -0.0015)); lower('Rectus femoris', fanRF, 0.42, (y) => among([RF, VI], y, mid(RF, y), { pull: 0.2 })); lower('Vastus lateralis', fanVL, 0.52, (y) => among([RF, VL, VI], y, plus(mid(RF, y), Z, -0.02), { pull: 0.1 }));
+lower('Vastus intermedius', fanVI, 0.5, (y) => among([RF, VI], y, plus(edge(RF, y, X), Z, -0.006), { pull: 0.3 })); lower('Vastus medialis', fanVM, 0.6, (y) => among([VM, sart, AM], y, mix(mid(sart, y), mid(VM, y), 0.35), { pull: 0.2 })); branch('femoral', fanVM, 'Vastus medialis', atF(fanVM, 0.7), { lead: 0.012 });
 
 // saphenous: adductor canal, out behind the tendon of sartorius, down the inner shin in front of the ankle
 const canalAt = (f, more = AM) => { const y = thigh(f), s = mid(sart, y); return among([sart, VM, more], y, mix(s, mid(femur, y), 0.18), { pull: 0.2 }); };
@@ -267,12 +283,12 @@ const pelvic = (y, z, off = 0.0035) => { const h = hip.hits([0.004, y, z], unit(
 const brim = (() => { const y = lerp(sacrum.hi[1], sacY(0.5), 0.45), c = edge(psoas, y, unit([1, 0, -0.6]), 0.003); return c; })();
 const OB = lay('obturator', [LP[nearest(LP, join[2])], edge(psoas, lerp(crest, brim[1], 0.55), unit([1, 0, -1]), 0.002), brim, pelvic(lerp(brim[1], obt[1], 0.45), lerp(brim[2], obt[2], 0.35)), pelvic(lerp(brim[1], obt[1], 0.75), lerp(brim[2], obt[2], 0.65)), plus(pelvic(obt[1] + 0.006, obt[2] - 0.009), Y, 0), obt, plus(obt, [-0.001, -0.005, 0.007])], { r0: 0.0024, r1: 0.0018, clear: 0.0026 });
 const end = OB.at(-1), obA = (f) => { const y = thigh(f); return among([AB, AL], y, mix(mid(AB, y), mid(AL, y), 0.5), { pull: 0.2 }); }, obP = (f) => { const y = thigh(f); return among([AB, AM], y, mix(mid(AB, y), mid(AM, y), 0.35), { pull: 0.25 }); };
-const oA = lay('obturator', [end, among([AB, pect], thigh(0.13), mix(mid(AB, thigh(0.13)), mid(pect, thigh(0.13)), 0.5), { pull: 0.2 }), obA(0.2), obA(0.28), obA(0.36), obA(0.44)], { r0: 0.0015, r1: 0.0009 });
-const oP = lay('obturator', [end, mix(mid(OE, end[1] - 0.012), end, 0.35), obP(0.22), obP(0.31), obP(0.4)], { r0: 0.0015, r1: 0.0009 });
+const oA = lay('obturator', [end, among([AB, pect], thigh(0.13), mix(mid(AB, thigh(0.13)), mid(pect, thigh(0.13)), 0.5), { pull: 0.2 }), obA(0.2), obA(0.28), obA(0.36), motor(AL, obA(0.44), 0.003)], { r0: 0.0015, r1: 0.0009, to: 'Adductor longus', freeEnds: 1 });
+const oP = lay('obturator', [end, mix(mid(OE, end[1] - 0.012), end, 0.35), obP(0.22), obP(0.31), obP(0.4), motor(AM, obP(0.44), 0.004)], { r0: 0.0015, r1: 0.0009, to: 'Adductor magnus', freeEnds: 1 });
 branch('obturator', oP, 'Obturator externus', atF(oP, 0.12), { lead: 0.006 });
-branch('obturator', oA, 'Adductor longus', atY(oA, thigh(0.33)), { lead: 0.02 }); branch('obturator', oA, 'Adductor brevis', atY(oA, thigh(0.25)), { lead: 0.02 });
+branch('obturator', oA, 'Adductor longus', atY(oA, thigh(0.3)), { lead: 0.02 }); branch('obturator', oA, 'Adductor brevis', atY(oA, thigh(0.25)), { lead: 0.02 });
 { const y = thigh(0.34), s = atY(oA, thigh(0.21)); lay('obturator', [oA[s], among([AB, AL, grac], thigh(0.28), mix(oA[atY(oA, thigh(0.28))], mid(grac, thigh(0.28)), 0.6), { pull: 0.2 }), motor(grac, plus(edge(grac, y, neg(X)), X, -0.002))], { r0: 0.001, r1: 0.0007, to: 'Gracilis', freeEnds: 1 }); }
-branch('obturator', oP, 'Adductor magnus', atY(oP, thigh(0.36)), { lead: 0.02 }); branch('obturator', oP, 'Adductor minimus', atY(oP, thigh(0.24)), { lead: 0.015 });
+branch('obturator', oP, 'Adductor magnus', atY(oP, thigh(0.3)), { lead: 0.02 }); branch('obturator', oP, 'Adductor minimus', atY(oP, thigh(0.24)), { lead: 0.015 });
 
 /* ---------------- sacral plexus and buttock ---------------- */
 const piri = get('Piriformis'), GS = get('Gemellus superior'), GI = get('Gemellus inferior'), QF = get('Quadratus femoris'), Gmax = get('Gluteus maximus'), Gmed = get('Gluteus medius'), Gmin = get('Gluteus minimus'), TFL = get('Tensor fasciae latae');
@@ -283,8 +299,8 @@ const lowEdge = (x, off = 0.004) => edge(piri, x, neg(Y), off, 0), topEdge = (x,
 const px = (f) => lerp(piri.hi[0], piri.lo[0], f), apex = onPiri(px(0.3), 0.3); // the roots meet in front of piriformis
 const SP = lay('sacral-plexus', [rootEnd.S1, plus(rootEnd.S1, [-0.004, -0.004, 0.005]), onPiri(px(0.16), 0.72, 0.005), apex, clearOf(onPiri(px(0.36), 0.08, 0.003), 0.0045, 0)], { r0: 0.0028, r1: 0.0042, clear: 0.0028, skip: [] });
 const ala = (() => { const x = lerp(sacrum.lo[0], 0, 0.42), y = lerp(sacrum.hi[1], S1[1], 0.42); return plus(front(x, y), Z, 0.004); })();
-lay('sacral-plexus', [LP.at(-1), mix(LP.at(-1), ala, 0.5), ala, plus(front(ala[0] - 0.002, S1[1] + 0.004), Z, 0.004), SP[nearest(SP, onPiri(px(0.16), 0.72, 0.005))]], { r0: 0.002, r1: 0.0024, clear: 0.0026 }); // lumbosacral trunk
-lay('sacral-plexus', [rootEnd.L5, plus(rootEnd.L5, [-0.009, -0.007, 0.004]), ala], { r0: 0.002, r1: 0.0022, clear: 0.0022, freeEnds: 3 });
+const LST = lay('sacral-plexus', [LP.at(-1), mix(LP.at(-1), ala, 0.5), ala, plus(front(ala[0] - 0.002, S1[1] + 0.004), Z, 0.004), SP[nearest(SP, onPiri(px(0.16), 0.72, 0.005))]], { r0: 0.002, r1: 0.0024, clear: 0.0026 }); // lumbosacral trunk
+lay('sacral-plexus', [rootEnd.L5, plus(rootEnd.L5, [-0.009, -0.007, 0.004]), LST[nearest(LST, ala)]], { r0: 0.002, r1: 0.0022, clear: 0.0022, freeEnds: 3 });
 lay('sacral-plexus', [rootEnd.S2, plus(rootEnd.S2, [-0.005, -0.001, 0.005]), SP[nearest(SP, onPiri(px(0.24), 0.5))]], { r0: 0.002, r1: 0.0022, clear: 0.0022 });
 lay('sacral-plexus', [rootEnd.S3, plus(rootEnd.S3, [-0.006, 0, 0.005]), SP[nearest(SP, apex)]], { r0: 0.0016, r1: 0.0018, clear: 0.002 });
 const S4p = lay('sacral-plexus', [rootEnd.S4, plus(rootEnd.S4, [-0.004, 0, 0.004]), onPiri(px(0.3), 0.02), SP.at(-2)], { r0: 0.0012, r1: 0.0012, clear: 0.0018 });
@@ -296,7 +312,8 @@ const between = (y, f) => { const a = Gmin.cut(y), zs = a.map((p) => p[2]), z = 
 const over = topEdge(px(0.42), 0.004), gy = (f) => lerp(Gmin.lo[1], Gmin.hi[1], f);
 const tflIn = motor(TFL, edge(TFL, lerp(TFL.hi[1], TFL.lo[1], 0.36), neg(Z)), 0.006), SG = lay('superior-gluteal', [SP[nearest(SP, onPiri(px(0.2), 0.6))], onPiri(px(0.33), 0.96, 0.004), over, plus(topEdge(px(0.46), 0.006), Z, -0.008), between(gy(0.68), 0.12), between(gy(0.7), 0.38), between(gy(0.66), 0.66), between(gy(0.6), 0.88), tflIn], { r0: 0.0022, r1: 0.001, to: 'Tensor fasciae latae', clear: 0.0024 });
 branch('superior-gluteal', SG, 'Piriformis', closestTo(SG, 'Piriformis', 0.1, 0.35), { lead: 0.008, r: 0.0009, deep: 0.003 });
-branch('superior-gluteal', SG, 'Gluteus medius', atF(SG, 0.55), { lead: 0.02, r: 0.0012 }); branch('superior-gluteal', SG, 'Gluteus minimus', atF(SG, 0.62), { lead: 0.02, r: 0.0012 });
+for (const f of [0.42, 0.58, 0.74]) branch('superior-gluteal', SG, 'Gluteus medius', atF(SG, f), { lead: 0.02, r: 0.0012 }); for (const f of [0.5, 0.68]) branch('superior-gluteal', SG, 'Gluteus minimus', atF(SG, f), { lead: 0.02, r: 0.0012 });
+{ const y = gy(0.9), a = SG[atF(SG, 0.34)], h = between(y, 0.42), e = motor(Gmed, plus(h, X, -0.004), 0.005); lay('superior-gluteal', [a, mix(a, h, 0.5), h, e], { r0: 0.0012, r1: 0.0008, to: 'Gluteus medius', freeEnds: 1 }); } // the upper branch
 
 // sciatic: under piriformis, over the short rotators, midway between sit bone and greater trochanter
 const tuber = (y) => edge(hip, y, neg(X), 0, 1, (p) => p[2] < lerp(hip.lo[2], hip.hi[2], 0.45))[0];
@@ -309,7 +326,7 @@ const split = 0.72; // the sciatic nerve divides above the hollow of the knee
 const popl = (f, side) => { const y = thigh(f), a = edge(BL, y, X)[0], b = edge(SM, y, neg(X))[0], z = edge(femur, y, neg(Z))[2]; return [lerp(a, b, side), y, z - 0.012]; };
 const SC = lay('sciatic', [SP.at(-1), lowEdge(px(0.44), 0.004), ...[yG, qf(-0.15), qf(0.25), qf(0.75)].map((y, i) => deepGmax(i ? sciX(Math.min(y, qf(0.05))) : lerp(px(0.46), sciX(qf(0.1)), 0.35), y)), hamY(0.29), hamY(0.4), hamY(0.52), popl(split, 0.4)], { r0: 0.0045, r1: 0.0038, clear: 0.004 });
 const ham = (m, f, which) => branch('sciatic', SC, m, atY(SC, thigh(f)), { lead: 0.03, r: 0.0014, which });
-ham('Semitendinosus', 0.33); ham('Semimembranosus', 0.48); ham('Biceps femoris', 0.4, /long/); ham('Biceps femoris', 0.62, /short/); ham('Adductor magnus', 0.4);
+ham('Semitendinosus', 0.33); ham('Semitendinosus', 0.5); ham('Semimembranosus', 0.48); ham('Biceps femoris', 0.36, /long/); ham('Biceps femoris', 0.5, /long/); ham('Biceps femoris', 0.62, /short/); ham('Adductor magnus', 0.4);
 
 // inferior gluteal, pudendal and the two small nerves to the rotators
 const IG = lay('inferior-gluteal', [SP.at(-3), lowEdge(px(0.4), 0.004), plus(lowEdge(px(0.4), 0.007), Z, -0.012), motor(Gmax, plus(lowEdge(px(0.42), 0.012), Z, -0.03), 0.007)], { r0: 0.002, r1: 0.0013, to: 'Gluteus maximus', clear: 0.0026 });
@@ -332,7 +349,7 @@ const heelAt = (dy) => { const y = heel.hi[1] - dy; return among([FDL, FHL], y, 
 const deepCalf = (f, parts, a, b, t) => { const y = shin(f); return among(parts, y, mix(mid(a, y), mid(b, y), t), { pull: 0.2 }); };
 const TI = lay('tibial', [SC.at(-1), popl(0.82, 0.5), (() => { const y = thigh(0.92); return [lerp(edge(GL, y, X)[0], edge(GM, y, neg(X))[0], 0.5), y, lerp(mid(GL, y)[2], mid(GM, y)[2], 0.5)]; })(), knee(shin(0.03), 0.004), knee(shin(0.08), 0.004), knee(shin(0.125), 0.003), deepCalf(0.19, [sol, pop, TP], pop, sol, 0.5), deepCalf(0.27, [sol, TP], TP, sol, 0.55), deepCalf(0.36, [sol, TP], TP, sol, 0.45), deepCalf(0.48, [FHL, FDL, TP], FHL, FDL, 0.5), deepCalf(0.63, [FHL, FDL, sol], FHL, FDL, 0.5), deepCalf(0.78, [FHL, FDL], FHL, FDL, 0.5), deepCalf(0.92, [FHL, FDL], FDL, FHL, 0.5), deepCalf(0.985, [FHL, FDL], FDL, FHL, 0.55), heelAt(0.006)], { r0: 0.0033, r1: 0.0024 });
 const calf = (m, y, opt) => branch('tibial', TI, m, atY(TI, y), { lead: 0.025, r: 0.0012, ...opt });
-calf('Gastrocnemius', shin(0.03), { deep: 0.007 }); calf('Plantaris', shin(0.03), { r: 0.0009, deep: 0.003 }); calf('Popliteus', shin(0.1), { r: 0.0009 }); calf('Soleus', shin(0.17)); calf('Tibialis posterior', shin(0.33)); calf('Flexor digitorum longus', shin(0.48)); calf('Flexor hallucis longus', shin(0.5));
+calf('Gastrocnemius', shin(0.03), { deep: 0.007 }); calf('Plantaris', shin(0.03), { r: 0.0009, deep: 0.003 }); calf('Popliteus', shin(0.1), { r: 0.0009 }); calf('Soleus', shin(0.17)); calf('Soleus', shin(0.3)); calf('Tibialis posterior', shin(0.28)); calf('Tibialis posterior', shin(0.42)); calf('Flexor digitorum longus', shin(0.46)); calf('Flexor digitorum longus', shin(0.6)); calf('Flexor hallucis longus', shin(0.44)); calf('Flexor hallucis longus', shin(0.58));
 
 // common fibular: along the tendon of biceps, round the neck of the fibula
 const fibY = (f) => lerp(fibula.hi[1], fibula.lo[1], f), neckY = fibY(0.085), neck = (deg, y, off = 0.0042) => { const c = mid(fibula, y), a = deg * Math.PI / 180, d = unit([-Math.sin(a), 1e-6, -Math.cos(a)]); return plus(plus(c, d, fibula.hits(c, d).at(-1) ?? 0.008), d, off); }; // 0 = back, 90 = outer side, 180 = front
@@ -346,14 +363,14 @@ const EHB = get('Extensor hallucis brevis'), EDB = get('Extensor digitorum brevi
 const tarsus = (z, d) => { const a = mid(EHL, z, 2); let lat; try { lat = mid(EDL, z, 2)[0]; } catch { lat = a[0] - 0.012; } return dorsum(lerp(a[0], lat, 0.4), z, d); };
 const DF = lay('deep-fibular', [CF.at(-1), neck(150, neckY - 0.012), inFront(0.2, EDL, TA), inFront(0.34, EDL, TA), inFront(0.48, EHL, TA), inFront(0.62, EHL, TA), inFront(0.76, EHL, TA), ankle([EHL, EDL, tibia], shin(0.9), 0.4), ankle([EHL, EDL, tibia], shin(0.96), 0.4), tarsus(lerp(talus.lo[2], talus.hi[2], 0.95), 0.009), tarsus(lerp(nav.lo[2], nav.hi[2], 0.8), 0.0085), web(1, 0.3, 0.0065), web(1, 0.65, 0.005), web(1, 1, 0.004)], { r0: 0.0019, r1: 0.001, clear: 0.002, depth: 0.0034 });
 const shinB = (m, f, opt) => branch('deep-fibular', DF, m, atY(DF, shin(f)), { lead: 0.022, r: 0.0011, ...opt });
-shinB('Tibialis anterior', 0.24); shinB('Extensor digitorum longus', 0.28); shinB('Extensor hallucis longus', 0.52); shinB('Fibularis tertius', 0.82, { r: 0.0009, deep: 0.002 });
-for (const m of [EDB, EHB]) { const s = atY(DF, talus.hi[1] - 0.012), z = lerp(m.lo[2], m.hi[2], 0.16), e = motor(m, mid(m, z, 2), 0.003); lay('deep-fibular', [DF[s], mix(DF[s], e, 0.5), e], { r0: 0.0009, r1: 0.0006, to: m.base, clear: 0.0014, depth: 0.0032 }); }
+for (const f of [0.18, 0.3, 0.44]) shinB('Tibialis anterior', f); for (const f of [0.24, 0.4]) shinB('Extensor digitorum longus', f); shinB('Extensor hallucis longus', 0.52); shinB('Fibularis tertius', 0.82, { r: 0.0009, deep: 0.002 });
+for (const m of [...slips('Extensor digitorum brevis', 3), EHB]) { const s = atY(DF, talus.hi[1] - 0.012), z = lerp(m.lo[2], m.hi[2], 0.16), e = motor(m, mid(m, z, 2), 0.003); lay('deep-fibular', [DF[s], mix(DF[s], e, 0.5), e], { r0: 0.0009, r1: 0.0006, to: m.base, clear: 0.0014, depth: 0.0032 }); }
 // superficial fibular: between the fibularis muscles and extensor digitorum, through the fascia in the lower third
 const outer = (f, a, b, t = 0.5) => { const y = shin(f); return among([a, b], y, mix(mid(a, y), mid(b, y), t), { pull: 0.2 }); };
 const latSkin = (f, deg, d) => { const y = shin(f), c = mid(fibula, y), a = deg * Math.PI / 180; const h = hit(cover, c, unit([-Math.sin(a), 1e-6, -Math.cos(a)])); return under(plus(h, unit([-Math.sin(a), 0, -Math.cos(a)]), -d), d); };
 const SF = lay('superficial-fibular', [CF.at(-1), neck(105, neckY - 0.014, 0.003), outer(0.24, FL, EDL), outer(0.36, FL, EDL), outer(0.5, FB, EDL), outer(0.62, FB, EDL), latSkin(0.76, 158, 0.004), latSkin(0.89, 166, 0.004), dorsum(lerp(mid(EDL, talus.hi[2], 2)[0], fibula.hi[0], 0.3), talus.hi[2] - 0.004, 0.004), web(2, 0.05, 0.0035, 3), web(2, 0.45, 0.0035, 3), web(2, 0.9, 0.0035, 3)], { r0: 0.0018, r1: 0.0009, clear: 0.0022, depth: 0.0032 });
 { const i = atY(SF, talus.hi[1] + 0.004); lay('superficial-fibular', [SF[i], dorsum(mid(nav, lerp(nav.lo[2], nav.hi[2], 0.5), 2)[0] - 0.004, nav.hi[2], 0.0035), dorsum(mid(mt1, lerp(mt1.lo[2], mt1.hi[2], 0.5), 2)[0] + 0.003, lerp(mt1.lo[2], mt1.hi[2], 0.5), 0.0035), dorsum(mid(mt1, mt1.hi[2] - 0.004, 2)[0] + 0.004, mt1.hi[2], 0.0035)], { r0: 0.001, r1: 0.0007, clear: 0.0016, depth: 0.003 }); }
-branch('superficial-fibular', SF, 'Fibularis longus', atY(SF, shin(0.27)), { lead: 0.022, r: 0.0011 }); branch('superficial-fibular', SF, 'Fibularis brevis', atY(SF, shin(0.52)), { lead: 0.03, r: 0.0011 });
+for (const f of [0.2, 0.28, 0.36, 0.45]) branch('superficial-fibular', SF, 'Fibularis longus', atY(SF, shin(f)), { lead: 0.018, r: 0.0011 }); for (const f of [0.46, 0.58]) branch('superficial-fibular', SF, 'Fibularis brevis', atY(SF, shin(f)), { lead: 0.022, r: 0.0011 });
 
 // sural: down between the heads of gastrocnemius, along the outer edge of the Achilles tendon, below the outer ankle
 const cleft = (y, d) => { const s = among([GM, GL], y, plus(mix(edge(GL, y, X), edge(GM, y, neg(X)), 0.5), Z, -0.02), { pull: 0.1 }); return d ? under(plus(s, Z, -0.03), d) : plus(s, Z, -0.006); };
@@ -372,23 +389,36 @@ const LPl = lay('lateral-plantar', [TI.at(-1), mix(TI.at(-1), sole(footZ(0.17), 
 const lum4 = get('Fourth lumbrical of foot');
 const superf = lay('lateral-plantar', [LPl.at(-1), sole(lerp(base5, mt5.hi[2], 0.45), [FDMB, lum4], FDMB, lum4, 0.5), (() => { const z = mt5.hi[2], p = mix(mid(mt5, z - 0.004, 2), mid(mt(4), z - 0.004, 2), 0.5), h = hit(cover, [p[0], p[1], z], unit([1e-5, -1, 1e-5]), 0); return [p[0], h[1] + 0.006, z]; })()], { r0: 0.0011, r1: 0.0008, clear: 0.0016, depth: 0.004 });
 const arch = (m, f, d) => { const b = mt(m), z = lerp(b.lo[2], b.hi[2], f); return plus(edge(b, z, neg(Y), d, 2), Z, 0); };
-const deepP = lay('lateral-plantar', [LPl.at(-1), arch(4, 0.42, 0.004), arch(3, 0.36, 0.0035), arch(2, 0.34, 0.0035)], { r0: 0.0012, r1: 0.0008, clear: 0.0018, depth: 0.004 });
+const dorsal = slips('Dorsal interossei of foot', 4), deepP = lay('lateral-plantar', [LPl.at(-1), arch(4, 0.42, 0.004), arch(3, 0.36, 0.0035), arch(2, 0.34, 0.0035), motor(dorsal[0], arch(2, 0.4, 0.0035), 0.0012)], { r0: 0.0012, r1: 0.0008, to: 'Dorsal interossei of foot', clear: 0.0014, depth: 0.004, freeEnds: 1 });
 foot('lateral-plantar', LPl, 'Flexor accessorius', 0.52); foot('lateral-plantar', LPl, 'Abductor digiti minimi of foot', 0.8);
 foot('lateral-plantar', superf, 'Flexor digiti minimi brevis of foot', 0.4); foot('lateral-plantar', superf, 'Opponens digiti minimi of foot', 0.25, { lead: 0.006 }); foot('lateral-plantar', superf, 'Fourth lumbrical of foot', 0.6);
-for (const m of ['Third plantar interosseous of foot', 'Second plantar interosseous of foot', 'First plantar interosseous of foot', 'Dorsal interossei of foot', 'Adductor hallucis', 'Third lumbrical of foot', 'Second lumbrical of foot']) foot('lateral-plantar', deepP, m, closestTo(deepP, m, 0.1, 0.97) / (deepP.length - 1), { lead: 0.006, deep: 0.0012 });
+for (const m of ['Third plantar interosseous of foot', 'Second plantar interosseous of foot', 'First plantar interosseous of foot', 'Adductor hallucis', 'Third lumbrical of foot', 'Second lumbrical of foot']) foot('lateral-plantar', deepP, m, closestTo(deepP, m, 0.1, 0.97) / (deepP.length - 1), { lead: 0.006, deep: 0.0012 });
+
+for (const into of dorsal.slice(1)) foot('lateral-plantar', deepP, 'Dorsal interossei of foot', beside(deepP, into, 0.5, 0.05, 0.97) / (deepP.length - 1), { into, lead: 0.006, deep: 0.0012 });
 
 /* ---------------- dorsal rami ---------------- */
-// every level: from the foramen back round the joint, an inner branch to the muscles by the spines and an outer one to erector spinae
-const INNER = { T1: 'Interspinales thoracis', T2: 'Thoracic rotator', T3: 'Semispinalis thoracis', T4: 'Multifidus', T5: 'Spinalis thoracis', T6: 'Semispinalis thoracis', T7: 'Thoracic rotator', T8: 'Spinalis thoracis', T9: 'Multifidus', T10: 'Thoracic rotator', T11: 'Multifidus', T12: 'Multifidus', L1: 'Interspinales lumborum', L2: 'Multifidus', L3: 'Lumbar rotator', L4: 'Multifidus', L5: 'Multifidus' };
-const OUTER = { T1: 'Iliocostalis thoracis', T2: 'Longissimus thoracis', T3: 'Iliocostalis thoracis', T4: 'Longissimus thoracis', T5: 'Iliocostalis thoracis', T6: 'Longissimus thoracis', T7: 'Iliocostalis thoracis', T8: 'Longissimus thoracis', T9: 'Iliocostalis lumborum', T10: 'Longissimus thoracis', T11: 'Iliocostalis lumborum', T12: 'Longissimus thoracis', L1: 'Iliocostalis lumborum', L2: 'Longissimus thoracis', L3: 'Iliocostalis lumborum', L4: 'Longissimus thoracis', L5: 'Longissimus thoracis' };
-const DR = 'thoracolumbar-dorsal-rami', extra = { T3: 'Levatores costarum breves', T9: 'Levatores costarum longi', L2: 'Medial lumbar intertransversarii', L3: 'Medial lumbar intertransversarii', T6: 'Levatores costarum breves' };
+// every level: from the foramen back round the joint; then a middle branch to longissimus, an outer one to iliocostalis and the levators of the
+// ribs, and an inner one to the muscles by the spines. L5 has no outer branch (nerve-lumbar-dorsal-rami)
+const DR = 'thoracolumbar-dorsal-rami', upto = (k, a, b) => at[k] >= at[a] && at[k] <= at[b];
+const spinesT = slips('Interspinales thoracis', 2), spinesL = slips('Interspinales lumborum', 5), crossT = slips('Medial lumbar intertransversarii', 4), turnL = slips('Lumbar rotator', 3), turnT = slips('Thoracic rotator', 4);
+// the muscles of the inner branch at a level, by the vertebrae their slips join: [name, slip or whole part]
+const INNER = (k) => [
+  ...(upto(k, 'T1', 'T10') ? [['Semispinalis thoracis', get('Semispinalis thoracis')]] : []), ...(upto(k, 'T1', 'L2') ? [['Spinalis thoracis', get('Spinalis thoracis')]] : []),
+  ...(upto(k, 'T1', 'T11') ? [['Thoracic rotator', turnT[upto(k, 'T1', 'T2') ? 0 : upto(k, 'T3', 'T7') ? 1 : k === 'T8' ? 2 : 3]]] : [['Lumbar rotator', turnL[k === 'T12' ? 0 : upto(k, 'L1', 'L3') ? 1 : 2]]]),
+  ...(k === 'T1' || k === 'T2' ? [['Interspinales thoracis', spinesT[at[k]]]] : []), ...(upto(k, 'T11', 'L3') ? [['Interspinales lumborum', spinesL[at[k] - at.T11]]] : []),
+].filter(([n]) => !(n === 'Lumbar rotator' && k === 'L5'));
+const OUTER = (k) => [...(upto(k, 'T1', 'T12') ? [['Iliocostalis thoracis', get('Iliocostalis thoracis')]] : []), ...(upto(k, 'T7', 'L4') ? [['Iliocostalis lumborum', get('Iliocostalis lumborum')]] : [])];
+const SHIFTS = [0, 0.004, -0.004, 0.008, 0.012]; // other places to enter, further out or in, when a bone is in the way
 for (const [k] of [...LEVELS].sort((a, b) => (a[0] === 'L3' ? -1 : b[0] === 'L3' ? 1 : 0))) {
-  const i = at[k], v = spine[i], f = k[0] === 'T' ? T[+k.slice(1)] : k === 'L1' ? LP : null, own = f ? f[nearest(f, FOR[i])] : rootEnd[k], y = own[1] - 0.004, back = v.closest([own[0] - 0.011, y, own[2] - 0.016]).q; // back: beside the joint
-  const inner = B.muscles.find((m) => m.base === INNER[k] && m.side !== 'L'), outerM = get(OUTER[k]);
-  const target = (m, off) => { const right = motor(m, [Math.max(own[0] - off, back[0] - off), y - 0.008, own[2] - 0.028], m === outerM ? 0.004 : 0.0015); return right[0] > -0.0005 ? [-0.0012, right[1], right[2]] : right; };
-  const a = target(outerM, 0.016), gate = thread(own, a, [-0.018, -0.002, -0.013, 0.009, -0.026, 0.001]), l = lay(DR, [own, gate, a], { r0: 0.0011, r1: 0.0007, to: OUTER[k], clear: 0.0015, depth: 0.004 });
-  const s = l[Math.min(l.length - 1, nearest(l, gate) + 1)]; const e = target(inner, -0.002); lay(DR, [s, thread(s, e, [-0.006, 0.008, -0.009, 0.007, -0.013, 0.003]), e], { r0: 0.0009, r1: 0.0006, to: INNER[k], clear: 0.0013, depth: 0.004 });
-  if (extra[k]) branch(DR, l, extra[k], nearest(l, gate), { lead: 0.004, r: 0.0008, deep: 0.001, clear: 0.0012 });
+  const i = at[k], v = spine[i], own = rootEnd[k], y = own[1] - 0.004, back = v.closest([own[0] - 0.011, y, own[2] - 0.016]).q; // back: beside the joint
+  const target = (m, off, deep) => { const right = motor(m, [Math.max(own[0] - off, back[0] - off), y - 0.008, own[2] - 0.028], deep); return right[0] > -0.0005 ? [-0.0012, right[1], right[2]] : right; };
+  const twig = (line, from, name, m, off, deep, box) => { const s = line[from], opt = { r0: 0.0009, r1: 0.0006, clear: 0.0013, depth: 0.004 }; return lay(DR, clearest(SHIFTS.map((d) => () => { const e = target(m, off + d, deep); return [s, thread(s, e, box), e]; }), opt), { ...opt, to: name }); };
+  const main = { r0: 0.0011, r1: 0.0007, clear: 0.0015, depth: 0.004 }, way = clearest(SHIFTS.map((d) => () => { const a = target(get('Longissimus thoracis'), 0.012 + d, 0.004); return [own, thread(own, a, [-0.018, -0.002, -0.013, 0.009, -0.026, 0.001]), a]; }), main), gate = way[1], l = lay(DR, way, { ...main, to: 'Longissimus thoracis' }), g = Math.min(l.length - 2, nearest(l, gate) + 1);
+  for (const [name, m] of OUTER(k)) twig(l, g, name, m, 0.024, 0.003, [-0.014, 0.002, -0.011, 0.006, -0.014, 0.003]);
+  const inner = twig(l, g, 'Multifidus', get('Multifidus'), -0.002, 0.0015, [-0.006, 0.008, -0.009, 0.007, -0.013, 0.003]), h = atF(inner, 0.45);
+  for (const [name, m] of INNER(k)) twig(inner, h, name, m, -0.004, 0.001, [-0.006, 0.01, -0.01, 0.007, -0.013, 0.003]);
+  if (upto(k, 'L1', 'L4')) { const slip = crossT[i - at.L1], b = beside(l, slip, 0.3, 0.05, 1), opt = { r0: 0.0008, r1: 0.0006, clear: 0.0012, depth: 0.0025 }; lay(DR, clearest([0, -3, 3, -6, 6, 9, 12].map((d) => () => { const s = l[Math.max(1, Math.min(l.length - 2, b + d))], e = motor(slip, s, 0.001); return [s, thread(s, e, [-0.012, 0.004, -0.012, 0.004, -0.008, 0.012]), e]; }), opt), { ...opt, to: 'Medial lumbar intertransversarii' }); }
+  if (k[0] === 'T' && i < 11) for (const [name, into] of [['Levatores costarum breves', shortLevators[i + 1]], ['Levatores costarum longi', i < 10 ? longLevators[i + 1] : null]]) if (into) branch(DR, l, name, beside(l, into, 0.5, 0.1, 1), { into, lead: 0.004, r: 0.0008, deep: 0.001, clear: 0.0012 });
 }
 
 /* ---------------- write ---------------- */

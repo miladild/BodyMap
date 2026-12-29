@@ -1,0 +1,36 @@
+/* Area c: the search in the header (src/search/) and the lists of other search fields (.mvpick). */
+.msearch{display:flex;align-items:center;gap:10px}
+.msearch label{color:var(--bright)}
+.msearch input{width:230px}
+/* the panel: "Close search" stays in view, the list under it scrolls. --seen: how far down the page can be seen, above the keyboard of a phone */
+.mspanel{position:fixed;z-index:40;right:var(--side);top:calc(var(--top) - 2px);display:flex;flex-direction:column;width:min(560px,calc(100% - 2*var(--side)));max-height:min(620px,calc(var(--seen,100dvh) - var(--top) - 10px));background:var(--ground);border:1px solid var(--line)}
+.mshead{flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--hair)}
+.mscount{color:var(--quiet);font-size:16px}
+.msclose{min-height:44px;margin-left:auto;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+@media (hover:hover){ .msclose:hover{text-decoration-color:currentColor} }
+.msclose:active{background:var(--hair)}
+.mslist{background:var(--ground);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
+.msearch .mspanel .mslist{flex:0 1 auto;min-height:0;max-height:none;border:0;padding-bottom:8px}
+.msgrp{position:sticky;top:0;padding:10px 14px 2px;background:var(--ground);color:var(--quiet);font-size:16px}
+.mslist [role=group]+[role=group]{margin-top:6px;border-top:1px solid var(--hair)}
+.msnote{padding:10px 14px;color:var(--text)}
+/* a hit: its name, and at the right what it is */
+.msopt{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding:4px 14px;color:var(--bright);line-height:1.25;scroll-margin-top:36px}
+.msopt span{min-width:0;font-weight:400;overflow-wrap:break-word}
+.msopt mark{background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px} /* the typed letters */
+.msopt small{flex:0 1 46%;color:var(--quiet);text-align:right}
+.msopt.on{background:var(--lift)}
+@media (hover:hover){ .msopt:hover{background:var(--lift)} }
+.msopt.on{box-shadow:inset 3px 0 var(--bright)}
+.msopt:active{background:var(--hair)}
+.msopt:active small{color:var(--bright)}
+.msopt.more span{font-weight:400;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.mvpick{margin:8px 0}
+.mvpick .mslist{margin-top:4px;max-height:280px}
+/* phone: all of the page under the field, down to the keyboard, also over the bar of places */
+@media (max-width:699.98px){
+  .mspanel{left:0;right:0;top:var(--top);width:auto;height:calc(var(--seen,100dvh) - var(--top));max-height:none;border-width:1px 0 0}
+  .mshead,.msgrp,.msnote,.msopt{padding-left:var(--side);padding-right:var(--side)}
+  .msopt{min-height:48px}
+  .msearch .mspanel .mslist{flex:1}
+}

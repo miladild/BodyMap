@@ -3,6 +3,13 @@
   <PropertyGroup>
     <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('osx'))">net10.0-windows10.0.19041.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net10.0-maccatalyst</TargetFrameworks>
+    <!--
+      Phones and tablets are opt-in, because each needs a workload that the desktop app does not:
+      -p:BodyMapMobile=android or =ios builds only that one, =true adds both to the desktop app (for an IDE, set it as an environment variable).
+    -->
+    <TargetFrameworks Condition="'$(BodyMapMobile)' == 'android'">net10.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="'$(BodyMapMobile)' == 'ios'">net10.0-ios</TargetFrameworks>
+    <TargetFrameworks Condition="'$(BodyMapMobile)' == 'true'">$(TargetFrameworks);net10.0-android;net10.0-ios</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>BodyMap.Maui</RootNamespace>
     <UseMaui>true</UseMaui>
@@ -42,6 +49,15 @@
     <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <!-- The first Safari with color-mix(), which the page's styles use. -->
+    <SupportedOSPlatformVersion>16.2</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
   <!-- The Windows API projection: precompiling all of it doubles its size (+27 MB) for the few methods that are called. -->
   <ItemGroup>
     <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
@@ -65,6 +81,8 @@
 
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0E1522" />
+    <!-- Android cuts its icons to a circle or another shape, and the figure would lose its head and feet. -->
+    <MauiIcon Update="Resources\AppIcon\appicon.svg" ForegroundScale="0.7" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A0E16" BaseSize="128,128" />
   </ItemGroup>
 

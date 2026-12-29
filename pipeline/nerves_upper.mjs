@@ -58,14 +58,21 @@ function shell(view, a, b, gap = 1.2, deep = 1.5) {
 const drape = (a, b, n, gap) => Array.from({ length: n }, (_, i) => { const q = lerp(a, b, (i + 1) / (n + 1)); return shell('side', q[1], q[2], gap); });
 
 /** A place inside a muscle for the end of a branch: deep in it, and near `ref`. y: allowed heights as fractions of the muscle, 0 top .. 1 bottom. */
-function motor(name, ref, { y = [0, 1], where = () => true, near = 0.12 } = {}) {
+function motor(name, ref, { y = [0, 1], where = () => true, near = 0.12, off: far } = {}) {
+  const p0 = part(name), left = p0.side === 'R' ? M.left.get(p0.name) : p0, twin = (q) => left.inside([-q[0], q[1], q[2]]); // the courses are drawn mirrored on the left, where the muscle is not quite the same
+  for (const both of [twin, undefined]) for (const k of far ? [1, 0.75, 0.5, 0.25, 0] : [0]) { // clear of the nerve it leaves, or as clear as the muscle allows
+    const p = tryMotor(name, ref, { y, where, near, clear: k ? (q) => nearestOnPath(far.path, q).d > far.by * k : undefined, both }); if (p) return p;
+  }
+  throw new Error(`no place inside ${p0.name}`);
+}
+function tryMotor(name, ref, { y, where, near, clear = () => true, both = () => true }) {
   const p = part(name), n = p.idx.length / 3, step = Math.max(1, Math.floor(n / 500)), hi = p.hi[1] - (p.hi[1] - p.lo[1]) * y[0], lo = p.hi[1] - (p.hi[1] - p.lo[1]) * y[1]; let best = null, top = -1e9;
   for (let t = 0; t < n; t += step) {
     const c = mean([0, 1, 2].map((k) => p.v(p.idx[t * 3 + k]))), nr = p.normal(t); if (c[1] < lo || c[1] > hi || !where(c)) continue;
     const reach = -near * dist(c, ref); if (reach + 0.006 < top) continue;
-    for (const k of [0.4, 0.8, 1.5, 3, 5]) { const q = add(c, nr, -k * mm), e = Math.min(p.nearest(q).d, 0.004); if (e < (k - 0.05) * mm * 0.5) break; const s = e - near * dist(q, ref); if (s > top && p.inside(q)) { top = s; best = q; } }
+    for (const k of [0.4, 0.8, 1.5, 3, 5]) { const q = round(add(c, nr, -k * mm)), e = Math.min(p.nearest(q).d, 0.004); if (e < (k - 0.05) * mm * 0.5) break; const s = e - near * dist(q, ref); if (s > top && clear(q) && p.inside(q) && both(q)) { top = s; best = q; } }
   }
-  if (!best) throw new Error(`no place inside ${p.name}`); return best;
+  return best;
 }
 
 /** Shortest way between two points that keeps off the bones (A* on a 1 mm grid). It finds the foramina and notches by itself. */
@@ -132,12 +139,14 @@ function path(id, points, r0, r1, to = '', opt = {}) {
 const at = (pts, y) => pts.reduce((b, p) => (Math.abs(p[1] - y) < Math.abs(b[1] - y) ? p : b)); // point of a path at a height
 const frac = (pts, t) => pts[Math.round((pts.length - 1) * t)];
 const nearest = (pts, p) => pts.reduce((b, q) => (dist(q, p) < dist(b, p) ? q : b));
+/** How far a branch has to come out of its trunk so that it can be seen: 2.5 mm past the surface of the trunk. */
+const visible = (trunk, start) => { let r = 1.2; for (const [id, paths] of Object.entries(done)) paths.forEach((ps, k) => { if (ps.includes(start)) r = Math.max(r, courses[id].paths[k].r0 * 1000); }); return { path: trunk, by: (r + 2.5) * mm }; };
 /** A branch from a trunk into a muscle: it leaves along the trunk and ends deep in the muscle.
     from: where it leaves (a point of the trunk); otherwise a little before the trunk is nearest to the muscle. */
 function branch(id, trunk, name, { from, via = [], r = 0.8, y, where, near, to, lead = 12, through = [], round: around, clear } = {}) {
   const p = P(name); let start = from;
   if (!start) { const c = motor(name, trunk[Math.floor(trunk.length / 2)], { y, where, near: 0.02 }), i = Math.floor(nearestOnPath(trunk, c).i); let k = Math.min(i, trunk.length - 2), gone = 0; while (k > 0 && gone < lead * mm) { gone += dist(trunk[k], trunk[k - 1]); k--; } start = trunk[k]; }
-  const last = via.at(-1) ?? start, end = motor(name, last, { y, where, near }), k = trunk.indexOf(start), L = dist(start, via[0] ?? end);
+  const last = via.at(-1) ?? start, end = motor(name, last, { y, where, near, off: visible(trunk, start) }), k = trunk.indexOf(start), L = dist(start, via[0] ?? end);
   const along = k >= 0 && k < trunk.length - 1 ? unit(sub(trunk[k + 1], start)) : unit(sub(via[0] ?? end, start)), turn = add(lerp(start, via[0] ?? end, 0.3), along, Math.min(0.2 * L, 6 * mm));
   const pts = around ? route(start, end, around === true ? {} : around) : [start, ...(L > 12 * mm ? [turn] : []), ...via, end];
   return path(id, pts, r, r * 0.7, to ?? p.base, { through, clear, step: 4 });
@@ -248,7 +257,7 @@ const radial = path('radial', [fix(midTrunk.at(-1)), ...groove, fix(split), slot
 { const id = 'posterior-interosseous', inSup = (t, d) => core(SUP, fore(t), d, 0.45);
   const main = path(id, [fix(split), inSup(0.08, 'lat ant'), inSup(0.15, 'lat'), inSup(0.23, 'lat post'), slot(fore(0.34), [ED, EDM, SUP], 'ant', 0.05), slot(fore(0.46), [APL, ED, EDM], 'med', 0.03), slot(fore(0.6), [APL, ED, EDM], 'med', 0.03), slot(fore(0.77), [EPL, ED, EDM], 'ant', 0.03), slot(fore(0.9), [EI, ED, RA], 'lat', 0.05), slot(fore(0.985), [EI, ED, 'Scaphoid'], 'ant', 0.1)], 1.4, 0.6, '', { through: [SUP] });
   const b = (n, t, y, o = {}) => branch(id, main, n, { from: at(main, fore(t)), y, r: 0.7, ...o });
-  branch(id, radial, EB, { from: nearest(radial, split), via: [slot(fore(0.03), [EL, SUP, BRD], 'lat', 0.02, { bone: 2 })], y: [0.15, 0.35], r: 0.8, through: [SUP], near: 0.3 }); b(SUP, 0.1, [0.2, 0.7]);
+  branch(id, radial, EB, { from: nearest(radial, split), via: [slot(fore(0.03), [EL, SUP, BRD], 'lat', 0.02, { bone: 2 })], y: [0.15, 0.35], r: 0.8, through: [SUP], near: 0.3 }); b(SUP, 0.06, [0.1, 0.35]); b(SUP, 0.16, [0.4, 0.75]);
   b(ED, 0.3, [0.2, 0.45]); b(EDM, 0.32, [0.25, 0.5]); b(EUh, 0.31, [0.25, 0.5]); b(EUu, 0.42, [0.1, 0.6]); b(APL, 0.45, [0.2, 0.6]); b(EPB, 0.62, [0, 0.5]); b(EPL, 0.55, [0.1, 0.5]); b(EI, 0.75, [0.05, 0.35]); }
 
 /* ---- median ---- */
@@ -316,8 +325,7 @@ const nervePoint = edge(SCM, scmAt(0.46), 'post', 1.5); // where the skin branch
   branch(CP, c3, LS, { from: nearest(c3, exit3), y: [0.1, 0.4], r: 0.7 }); branch(CP, c4, SM, { from: nearest(c4, exit4), y: [0.2, 0.5], r: 0.6 }); branch(CP, c2, LC, { from: nearest(c2, exit2), y: [0.1, 0.6], r: 0.6 }); branch(CP, c3, LCs, { from: nearest(c3, exit3), r: 0.6 });
   branch(CP, c1, RCA, { from: nearest(c1, exit1), r: 0.6 }); branch(CP, c1, RCL, { from: nearest(c1, exit1), r: 0.6 }); branch(CP, c2, SCM, { from: nearest(c2, slot(scmAt(0.3), [SCM, LS], 'post', 0.1)), y: [0.2, 0.4], r: 0.7 });
   path(CP, [nearest(c4, nervePoint), slot(P(TrD).hi[1] - 0.62 * (P(TrD).hi[1] - P(TrD).lo[1]), [TrD, LS], 'ant lat', 0.05), motor(TrD, nervePoint, { y: [0.6, 0.9], near: 0.2 })], 0.8, 0.5, 'Trapezius');
-  branch(CP, c4, 'Anterior cervical intertransversarii', { from: nearest(c4, exit4), r: 0.5, where: (p) => p[0] < -0.01, near: 0.4 });
-  branch(CP, c4, SA, { r: 0.6 }); branch(BP, c6, 'Anterior cervical intertransversarii', { from: c6[Math.floor(c6.length * 0.4)], r: 0.5, where: (p) => p[0] < -0.01, near: 0.4, y: [0, 0.6], clear: 1 });
+  branch(CP, c4, SA, { r: 0.6 });
   Object.assign(rootEnd, { c1, c2, c3, c4 }); }
 const { c1: r1, c2: r2, c3: r3, c4: r4 } = rootEnd;
 
@@ -348,16 +356,18 @@ const hyoidHorn = [HY.lo[0] - 3 * mm, HY.hi[1] + 5 * mm, HY.centre[2]];
 
 /* ---- phrenic ---- */
 { const id = 'phrenic', y = (t) => P(SA).hi[1] + (P(SA).lo[1] - P(SA).hi[1]) * t, D = P('Diaphragm'), chest = (n, bone, tz, dx) => { const v = T(n), yy = v.centre[1], st = P(bone).section(yy), vz = edge(v, yy, 'ant')[2]; return [st.x0 - dx * mm, yy, vz + (st.z0 - vz) * tz]; };
-  const main = path(id, [nearest(r4, exit4), edge(SA, y(0.42), 'ant lat', 1.4), edge(SA, y(0.65), 'ant', 1.4), edge(SA, y(0.88), 'ant med', 1.6), chest('Third', 'Manubrium', 0.55, 8), chest('Fifth', 'Body of sternum', 0.55, 12), chest('Seventh', 'Body of sternum', 0.5, 14), motor(D, chest('Eighth', 'Body of sternum', 0.45, 12), { y: [0, 0.25], near: 0.5 })], 1.3, 0.9, 'Diaphragm');
+  const over = (q, by = 3) => { let y = D.hi[1] + 0.01; while (y > D.lo[1] && D.nearest([q[0], y, q[2]]).d > by * mm) y -= 0.0005; return [q[0], y, q[2]]; }; // just above the dome
+  const hub = over(chest('Eighth', 'Body of sternum', 0.45, 12)); // where it divides. The left dome lies lower, so its branches end where the two sides of the model meet: towards the middle, the back, the side and the front
+  const main = path(id, [nearest(r4, exit4), edge(SA, y(0.42), 'ant lat', 1.4), edge(SA, y(0.65), 'ant', 1.4), edge(SA, y(0.88), 'ant med', 1.6), chest('Third', 'Manubrium', 0.55, 8), chest('Fifth', 'Body of sternum', 0.55, 12), chest('Seventh', 'Body of sternum', 0.5, 14), hub], 1.3, 0.9);
   path(id, [nearest(r3, exit3), off(slot(cy(4), [LC, SM], 'lat', 0.05), 'lat', 1), fix(nearest(main, edge(SA, y(0.42), 'ant lat', 1.4)))], 0.8, 0.8); path(id, [nearest(c5, plexIn[5]), fix(nearest(main, edge(SA, y(0.65), 'ant', 1.4)))], 0.8, 0.8, '', { through: [SA] });
-  const e = main.at(-1), near = frac(main, 0.93); for (const w of [(p) => p[0] < e[0] - 0.03 && p[2] > e[2] - 0.01, (p) => p[2] > e[2] + 0.03 && p[0] < -0.02, (p) => p[2] < e[2] - 0.03 && p[0] < -0.02]) { const t = motor(D, e, { y: [0, 0.45], where: w, near: 0.12 }), up = shell2(D, lerp(e, t, 0.5)); path(id, [near, up, t], 0.8, 0.5, 'Diaphragm'); } }
-function shell2(D, q) { let y = q[1]; while (y < D.hi[1] + 0.01 && D.signed([q[0], y, q[2]], 0.01) < 0.0015) y += 0.001; return [q[0], y, q[2]]; } // lifted onto the upper surface of the diaphragm
+  for (const [r, w] of [[0.9, (p) => p[0] > -0.03 && p[0] < -0.01 && p[2] > 0.085 && p[2] < 0.15], [0.8, (p) => p[0] < -0.03 && p[2] < 0.075], [0.8, (p) => p[0] < -0.09 && p[2] > 0.1], [0.8, (p) => p[0] < -0.02 && p[2] > 0.165]]) {
+    const t = motor(D, hub, { y: [0, 0.45], where: w, near: 0.12 }), n = Math.max(1, Math.round(dist(hub, t) / 0.012) - 1); path(id, [hub, ...Array.from({ length: n }, (_, k) => over(lerp(hub, t, (k + 1) / (n + 1)), 2.5)), t], r, 0.5, 'Diaphragm'); } }
 
 /* ================= face ================= */
 const MD = 'Masseter (deep part)', MS = 'Masseter (superficial part)', TMP = 'Temporalis', LPu = 'Lateral pterygoid (upper head)', LPl = 'Lateral pterygoid (lower head)', MP = 'Medial pterygoid', BUC = 'Buccinator', OO = 'Orbicularis oculi (palpebral part)';
 { const id = 'facial', yS = P(DGp).hi[1] - 7 * mm, out = slot(yS, [SH, DGp], 'lat', 0.03, { bone: 1.6 }), ramY = P(MA).lo[1] + 0.62 * (P(MA).hi[1] - P(MA).lo[1]), par = off(edge(MA, ramY, 'post lat', 3), 'lat', 2); // stylomastoid foramen, then the parotid region behind the jaw
   const parotid = [Math.max(par[0], shell('side', par[1], par[2], 0.5)[0]), par[1], par[2]];
-  const face = (name, o = {}) => { const t = motor(name, o.ref ?? parotid, { near: o.near ?? 0.08, y: o.y, where: o.where ?? ((p) => p[0] < 0) }), a = o.along ? (o.start = part0(o.along, t)) : parotid, n = Math.max(2, Math.round(dist(a, t) / 0.008)); return [...drape(a, t, n, o.gap ?? 1), t]; };
+  const face = (name, o = {}) => { const t = motor(name, o.ref ?? parotid, { near: o.near ?? 0.08, y: o.y, where: o.where ?? ((p) => p[0] < 0), off: o.along && { path: o.along, by: 2.6 * mm } }), a = o.along ? (o.start = part0(o.along, t)) : parotid, n = Math.max(2, Math.round(dist(a, t) / 0.008)); return [...drape(a, t, n, o.gap ?? 1), t]; };
   const part0 = (div, t) => { const i = Math.floor(nearestOnPath(div, t).i), from = div.findIndex((p) => dist(p, parotid) < 0.002); return div[Math.max(from, from + Math.round((i - from) * 0.55))]; }; // where a twig leaves its division
   const start = [out, lerp(out, parotid, 0.5)], trunk = path(id, [...start, fix(parotid), ...face('Orbicularis oris', { where: (p) => p[0] < -0.012 })], 1.4, 0.6, 'Orbicularis oris', { under: 0.8, clear: 0.9 }), root = nearest(trunk, parotid);
   const go = (name, o = {}) => { const pts = o.pts ?? face(name, o); return path(id, [o.start ?? root, ...pts], o.r ?? 0.7, 0.45, P(name).base, { under: 0.7, clear: 1, step: 4, through: ['Masseter', 'Orbicularis', 'Zygomaticus', 'Temporoparietalis', ...(o.through ?? [])] }); };
@@ -367,7 +377,7 @@ const MD = 'Masseter (deep part)', MS = 'Masseter (superficial part)', TMP = 'Te
   { const brow = nearest(temporal, shell('side', P(OO).hi[1] - 2 * mm, P(OO).lo[2] + 4 * mm, 1)), over = (n) => { const t = motor(n, brow, { near: 0.1, where: (p) => p[0] < 0 }), y = Math.max(t[1], P(OO).hi[1] - 1 * mm); return [...[0.35, 0.65, 0.88].map((k) => { const q = lerp(brow, t, k); return shell('front', q[0], brow[1] + (y - brow[1]) * Math.min(1, k * 1.5), 1); }), t]; }; for (const n of ['Corrugator supercilii', 'Procerus']) go(n, { start: brow, pts: over(n) }); }
   go(OO, { along: zygomatic, y: [0.6, 1], where: (p) => p[0] < P(OO).centre[0] }); for (const n of ['Zygomaticus major', 'Zygomaticus minor', 'Levator labii superioris', 'Nasalis']) go(n, { along: zygomatic });
   for (const n of ['Levator anguli oris', 'Depressor septi nasi', 'Risorius']) go(n, { along: trunk }); go(BUC, { along: trunk, where: (p) => p[2] > P(BUC).centre[2] + 0.002, y: [0.25, 0.8] });
-  for (const n of ['Depressor anguli oris', 'Depressor labii inferioris']) go(n, { along: jawBranch });
+  for (const n of ['Depressor anguli oris', 'Depressor labii inferioris']) go(n, { along: jawBranch }); go('Orbicularis oris', { along: jawBranch, y: [0.6, 0.95], where: (p) => p[0] < -0.008 }); // the lower lip
   const oc = P('Occipitalis'), t = motor('Occipitalis', parotid, { near: 0.1 }), behindEar = [0, 0.33, 0.66].map((k) => lerp([0, oc.lo[1] - 14 * mm, P(DGp).lo[2] + 8 * mm], [0, t[1], t[2]], k)).map((p) => shell('side', p[1], p[2], 1)); // posterior auricular nerve
   path(id, [nearest(trunk, start[1]), ...behindEar, t], 0.7, 0.45, 'Occipitalis', { under: 0.7, through: [SCM, 'Splenius', 'Trapezius'] });
   branch(id, trunk, DGp, { from: nearest(trunk, start[1]), r: 0.6, y: [0.2, 0.6], near: 0.3, to: 'Digastric' }); branch(id, trunk, SH, { from: nearest(trunk, start[1]), r: 0.6, y: [0.2, 0.7], near: 0.3 }); }
@@ -387,18 +397,56 @@ const MD = 'Masseter (deep part)', MS = 'Masseter (superficial part)', TMP = 'Te
   path(id, [...route(high, off(edge(MA, condY - 14 * mm, 'post lat', 3), 'med', 1), { box: 14, keep: 0.8 }), ear, shell('side', condY + 22 * mm, ear[2] - 2 * mm, 1), shell('side', condY + 45 * mm, ear[2] - 4 * mm, 1)], 0.8, 0.5, '', { under: 0.7, clear: 0.8, through: ['Temporoparietalis', 'Masseter', LPu, LPl] }); } // auriculotemporal nerve
 
 /* ================= dorsal rami ================= */
+const dorsal = {}; // the back branch of each level
 { const id = 'cervical-dorsal-rami', OCI = 'Obliquus capitis inferior', OCS = 'Obliquus capitis superior', RMj = 'Rectus capitis posterior major', RMn = 'Rectus capitis posterior minor', SPL = 'Splenius capitis', SEV = 'Semispinalis cervicis', MU = 'Multifidus';
   const oci = P(OCI), low = [oci.lo[0] + 0.45 * (oci.hi[0] - oci.lo[0]), oci.lo[1] + 0.35 * (oci.hi[1] - oci.lo[1]) - 5 * mm, 0], loop = [low[0], low[1], oci.centre[2] - 1 * mm], leave = (r, n) => r.reduce((b, p) => (Math.abs(p[0] - tip(n) * 0.72) < Math.abs(b[0] - tip(n) * 0.72) && p[1] > cy(n) - 0.02 ? p : b), r[0]);
   const yy = (k) => oci.hi[1] + k * mm, x0 = loop[0], o = P('Occipitalis');
   const go = path(id, [leave(r2, 2), off(edge('Axis', cy(2) - 5 * mm, 'lat post', 3), 'post', 1), loop, slot(yy(-4), [SEC, RMj], 'lat', 0.03, { from: [x0, 0, P(SEC).section(yy(-4)).c[2] + 0.004] }), core(SEC, yy(8), 'lat', 0.05), shell('back', core(SEC, yy(8), 'lat', 0.05)[0], yy(24), 1), shell('back', o.centre[0] + 5 * mm, o.centre[1], 1.2), shell('back', o.centre[0] + 5 * mm, o.hi[1] + 22 * mm, 1.2)], 1.4, 0.7, '', { through: [SEC, 'Trapezius', RMj], clear: 0.9, under: 0.8 }); // greater occipital nerve
   branch(id, go, SEC, { from: nearest(go, loop), y: [0.1, 0.5], r: 0.6, near: 0.3 }); branch(id, go, OCI, { from: nearest(go, loop), r: 0.6, near: 0.3 }); branch(id, go, SPL, { from: nearest(go, loop), y: [0.1, 0.4], r: 0.6, near: 0.3 });
   const tri = slot(atlas.hi[1] - 1 * mm, [OCS, RMj], 'ant', 0.03), sub1 = path(id, route(cordAt(y1), tri, { box: 12, keep: 0.7, like: 3 }), 0.9, 0.8, '', { clear: 0.8 }); // suboccipital nerve
-  for (const n of [OCS, OCI, RMj, RMn]) path(id, route(sub1.at(-1), motor(n, tri, { near: 0.3 }), { box: 10, keep: 0.7 }), 0.6, 0.4, n, { clear: 0.7, step: 3, through: [RMj, RMn, OCI, OCS] });
-  const levels = [[3, r3, ['Splenius cervicis', MU, 'Longissimus capitis']], [4, r4, [SEV, 'Cervical rotator', 'Interspinales cervicis']], [5, c5, ['Spinalis cervicis', 'Longissimus cervicis', 'Posterior cervical intertransversarii']], [6, c6, [SPL, SEC, MU]], [7, midTrunk, ['Iliocostalis cervicis', 'Longissimus cervicis', SEV]], [8, c8, ['Splenius cervicis', 'Iliocostalis cervicis', 'Spinalis cervicis']]];
-  for (const [n, r, names] of levels) { const v = C[Math.min(n, 7)], y = cy(Math.min(n, 7)) - (n === 8 ? 6 : 3) * mm, hub = slot(y, [SEC, SEV, MU].filter((m) => y > P(m).lo[1] + 1 * mm && y < P(m).hi[1] - 1 * mm).slice(0, 2), 'lat', 0.03, { bone: 2, reach: 10 }), s = leave(r.slice(0, 14), Math.min(n, 7));
+  for (const n of [OCS, OCI, RMj, RMn]) path(id, route(sub1.at(-1), motor(n, tri, { near: 0.3, off: visible(sub1, sub1.at(-1)) }), { box: 10, keep: 0.7 }), 0.6, 0.4, n, { clear: 0.7, step: 3, through: [RMj, RMn, OCI, OCS] });
+  const levels = [[3, r3, ['Splenius cervicis', MU, 'Longissimus capitis']], [4, r4, [SEV, 'Cervical rotator']], [5, c5, ['Spinalis cervicis', 'Longissimus cervicis']], [6, c6, [SPL, SEC, MU]], [7, midTrunk, ['Iliocostalis cervicis', 'Longissimus cervicis', SEV]], [8, c8, ['Splenius cervicis', 'Iliocostalis cervicis', 'Spinalis cervicis']]];
+  for (const [n, r, names] of levels) { const y = cy(Math.min(n, 7)) - (n === 8 ? 6 : 3) * mm, hub = slot(y, [SEC, SEV, MU].filter((m) => y > P(m).lo[1] + 1 * mm && y < P(m).hi[1] - 1 * mm).slice(0, 2), 'lat', 0.03, { bone: 2, reach: 10 }), s = leave(r.slice(0, 14), Math.min(n, 7));
     const st = path(id, route(s, hub, { box: 14, keep: 0.8, like: 3, not: (p) => p[0] > s[0] + 3 * mm && p[2] > hub[2] + 4 * mm }), // round the outside of the joints, not back through the canal
-      0.9, 0.7, '', { clear: 0.8, through: ['Longissimus', 'Splenius', 'Posterior cervical', 'Iliocostalis', 'Levator', 'Cervical rotator', 'Scalenus', 'Semispinalis', MU] });
-    for (const m of names) { const e = motor(m, hub, { near: 0.35, where: (p) => p[0] < -0.0008 }); path(id, dist(hub, e) > 0.006 ? route(st.at(-1), e, { box: 8, keep: 0.6, like: 2 }) : [st.at(-1), lerp(st.at(-1), e, 0.5), e], 0.55, 0.4, P(m).base, { clear: 0.6, step: 3, through: ['Semispinalis', MU, 'Splenius', 'Longissimus', 'Spinalis', 'Interspinales', 'Cervical rotator', 'Iliocostalis'] }); } } }
+      0.9, 0.7, '', { clear: 0.8, through: ['Longissimus', 'Splenius', 'Posterior cervical', 'Iliocostalis', 'Levator', 'Cervical rotator', 'Scalenus', 'Semispinalis', MU] }); dorsal[n] = st;
+    for (const m of names) { const e = motor(m, hub, { near: 0.35, where: (p) => p[0] < -0.0008, off: visible(st, st.at(-1)) }); path(id, dist(hub, e) > 0.006 ? route(st.at(-1), e, { box: 8, keep: 0.6, like: 2 }) : [st.at(-1), lerp(st.at(-1), e, 0.5), e], 0.55, 0.4, P(m).base, { clear: 0.6, step: 3, through: ['Semispinalis', MU, 'Splenius', 'Longissimus', 'Spinalis', 'Interspinales', 'Cervical rotator', 'Iliocostalis'] }); } } }
+
+/* ================= the rest of the network: every head and every slip has its own branch, large muscles have several ================= */
+const inBox = (s) => (p) => p.every((v, a) => v > s.lo[a] - 0.1 * mm && v < s.hi[a] + 0.1 * mm);
+const own = (id, k = 0) => done[id][k], slipsOf = (n) => P(n).slips().filter((s) => (s.lo[0] + s.hi[0]) / 2 < 0); // the model gives these muscles as one part with both sides
+/** A branch into one slip, from the nearest place of a nerve, around the bones. */
+function toSlip(id, trunk, name, slip, { r = 0.5, keep = 0.6, box = 8, clear = 0.6, through = [], skip = 0 } = {}) {
+  const c = mean([slip.lo, slip.hi]), near = trunk.slice(skip), start = nearest(near, c), end = motor(name, start, { where: inBox(slip), near: 0.2, off: visible(trunk, start) });
+  return path(id, dist(start, end) > 0.006 ? route(start, end, { box, keep, like: 2 }) : [start, lerp(start, end, 0.5), end], r, r * 0.75, P(name).base, { clear, step: 3, through });
+}
+{ // the small muscles between the vertebrae: each slip from the nerve of its own level
+  const AI = 'Anterior cervical intertransversarii', PO = 'Posterior cervical intertransversarii', IC = 'Interspinales cervicis', deepNeck = ['Semispinalis', 'Multifidus', 'Splenius', 'Longissimus', 'Spinalis', 'Interspinales', 'Cervical rotator', 'Posterior cervical', 'Scalenus', 'Levator'];
+  const a = slipsOf(AI), p = slipsOf(PO), s = slipsOf(IC); if (a.length !== 5 || p.length !== 6 || s.length !== 6) throw new Error(`slips between the vertebrae: ${a.length}, ${p.length}, ${s.length}`);
+  [[CP, r2], [CP, r3], [CP, r4], [BP, c6], [BP, midTrunk.slice(0, 14)]].forEach(([id, r], i) => toSlip(id, r, AI, a[i], { through: ['Anterior cervical', 'Longus', 'Scalenus'] })); // the third slip of the model joins two levels
+  [own('cervical-dorsal-rami').slice(0, 4), ...[3, 4, 5, 6, 7].map((n) => dorsal[n])].forEach((r, i) => toSlip('cervical-dorsal-rami', r, PO, p[i], { through: deepNeck }));
+  [3, 4, 5, 6, 7, 8].forEach((n, i) => toSlip('cervical-dorsal-rami', dorsal[n].slice(-2), IC, s[i], { r: 0.45, box: 10, through: deepNeck }));
+  for (const n of ['Levatores costarum breves', 'Levatores costarum longi']) toSlip('cervical-dorsal-rami', dorsal[8], n, P(n).slips()[0], { through: [...deepNeck, 'Levatores', 'Iliocostalis'] }); } // the slips that start at C7; the others have their nerves in nerves_lower.mjs
+{ // longus colli, middle part: twigs of the levels it spans; longus capitis and levator scapulae from a second level
+  const LCv = 'Longus colli (vertical intermediate part)', twig = { r: 0.6, clear: 1, round: { keep: 0.8, like: 3, box: 8 } };
+  branch(CP, r4, LCv, { from: nearest(r4, exit4), y: [0, 0.3], ...twig }); branch(BP, c5, LCv, { from: nearest(c5, plexIn[5]), y: [0.2, 0.55], ...twig }); branch(BP, c6, LCv, { from: nearest(c6, plexIn[6]), y: [0.4, 0.8], ...twig });
+  branch(CP, r3, LC, { from: nearest(r3, exit3), y: [0.45, 0.9], r: 0.6 }); branch(CP, r4, LS, { from: nearest(r4, exit4), y: [0.3, 0.6], r: 0.7 }); }
+{ const XII = own('hypoglossal'), a = nearest(r1, exit1), b = nearest(XII, a); // C1 joins the hypoglossal nerve below the skull; its fibres leave again to geniohyoid, thyrohyoid and the ansa
+  path(CP, [a, lerp(a, b, 0.5), fix(b)], 1.0, 0.9, '', { clear: 0.8, step: 3 }); }
+{ const id = 'ansa-cervicalis', loop = own(id), low = nearest(loop, slot(cy(6) - 3 * mm, [SCM, OMO, SA], 'ant', 0.03)); // lower belly of omohyoid, lower half of sternohyoid
+  branch(id, loop, OMO, { from: nearest(loop, core(OMO, P(OMO).lo[1] + 0.3 * (P(OMO).hi[1] - P(OMO).lo[1]))), y: [0.55, 0.95], where: (p) => p[0] < P(OMO).centre[0] - 5 * mm, r: 0.7, near: 0.2 }); branch(id, loop, SHY, { from: low, y: [0.6, 0.9], r: 0.7, near: 0.2 }); }
+{ const id = 'mandibular', deep = own(id, 1), from = deep.at(-1); // the masseteric nerve goes on through the deep part into the superficial part
+  for (const y of [[0.25, 0.5], [0.55, 0.8]]) { const e = motor(MS, from, { y, near: 0.1 }); path(id, [from, lerp(from, e, 0.5), e], 0.6, 0.4, 'Masseter', { clear: 1, step: 3, through: ['Masseter'] }); } }
+{ const id = 'long-thoracic', up = own(id, 1), S = P(SER); branch(id, up, SER, { from: frac(up, 0.8), y: [0.02, 0.14], r: 0.6, near: 0.2, through: [SM, SP, LS] }); } // upper part, mainly C5
+{ const id = 'suprascapular', sup = own(id), inf = own(id, 1), s = P(SS), i = P(IS), at = (p, k) => p.lo[0] + k * (p.hi[0] - p.lo[0]);
+  branch(id, sup, SS, { from: frac(sup, 0.9), where: (p) => p[0] > at(s, 0.75) && p[0] < at(s, 0.95), r: 0.7, near: 0.1, through: [SS] });
+  for (const [y, k] of [[[0.05, 0.35], 0.6], [[0.6, 0.9], 0.5]]) branch(id, inf, IS, { from: frac(inf, 0.85), y, where: (p) => p[0] > at(i, k), r: 0.6, near: 0.08, through: [IS] }); }
+{ const id = 'thoracodorsal', t = own(id); branch(id, t, LD, { from: at(t, arm(0.36)), y: [0.12, 0.3], where: (p) => p[0] > -0.115 && p[0] < -0.075, r: 0.8, near: 0.15, through: [LD, TM] }); } // the branch to the upper, transverse fibres
+{ const id = 'accessory', t = own(id), z = (n, k) => P(n).hi[1] + (P(n).lo[1] - P(n).hi[1]) * k; branch(id, t, TrT, { from: at(t, z(TrT, 0.35)), where: (p) => p[0] > -0.045, r: 0.7, near: 0.15 }); branch(id, t, TrA, { from: at(t, z(TrA, 0.12)), y: [0.1, 0.3], where: (p) => p[0] > -0.06, r: 0.7, near: 0.15 }); }
+branch('radial', radial, BRD, { from: at(radial, arm(0.84)), y: [0.38, 0.52], r: 0.8, near: 0.2 });
+{ const id = 'posterior-interosseous', t = own(id); branch(id, t, ED, { from: at(t, fore(0.36)), y: [0.38, 0.5], r: 0.6, near: 0.2 }); }
+for (const [t, y] of [[0.36, [0.4, 0.5]], [0.55, [0.55, 0.68]]]) branch('median', median, FSh, { from: at(median, fore(t)), y, r: 0.7, near: 0.2 });
+{ const id = 'ulnar', deep = own(id, 4), ends = () => courses[id].paths.map((p) => p.points.at(-1)); // the interossei that no branch has reached yet
+  for (const n of [PI, DI]) for (const s of slipsOf(n)) if (!ends().some((e) => P(n).inside(e) && s.tris.has(P(n).nearest(e).t))) toSlip(id, deep, n, s, { through: ['Palmar interossei', 'Dorsal interossei', 'Adductor', 'Lumbricals', 'Flexor digitorum', 'Opponens digiti'] }); }
 
 export { courses };
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

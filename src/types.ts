@@ -1,4 +1,4 @@
-import type { Data3DTexture, DataTexture, Group, IUniform, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Texture, Vector3, WebGLRenderer } from 'three';
+import type { Data3DTexture, DataTexture, Group, IUniform, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Texture, Vector2, Vector3, WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Keep } from './render/pacing';
 
@@ -15,7 +15,7 @@ export interface PartMeta {
   nv: number; nf: number; i32: boolean;    // vertex count, triangle count, 32-bit indices
   b: Bounds; bf: Bounds; ax: Vec3;         // male bounds, female bounds, principal axis
 }
-export type PartState = 'solid' | 'ghost' | 'hidden' | 'rghost' | 'rhidden';
+export type PartState = 'solid' | 'ghost' | 'hidden' | 'rghost' | 'rhidden' | 'off'; // off: its layer is switched off
 // Part of a merged pack plus what is attached at runtime. Fields are only valid after the step that sets them.
 export interface Part extends PartMeta {
   // loadBody (src/mesh); the arrays are views into the merged ones: read only
@@ -61,6 +61,8 @@ export interface Viewer {
   onLost?: (() => void) | null; onRestored?: (() => void) | null;                // onRestored replaces the request() after a restored context
   slow: boolean;                           // the GPU does not keep up, see render/quality.ts
   request(): void; resize(): void;
+  leave(right: number, bottom: number, ms?: number): void; // px of the canvas that something covers from now on: the camera looks at the middle of the rest
+  free(): { w: number; h: number }; aspect(): number;      // the size of that rest now, and its shape once it has come to rest
   prepare(): void;                         // the environment light: needed before compile(), compiles shaders of its own
   upload(): Promise<void>;                 // sends the big buffers to the GPU one at a time; after compile()
   compile(...idScenes: Scene[]): Promise<unknown>; // all shaders of the scene, the pick scene and other scenes drawn to a target
@@ -71,6 +73,7 @@ export interface SharedUniforms {
   uState: IUniform<DataTexture>; uTint: IUniform<DataTexture>;
   uTime: IUniform<number>; uGhostA: IUniform<number>; uHL: IUniform<number>;
   uFocus: IUniform<number>; // 1 while a muscle is explored: highlighted parts are coloured as a whole
+  uCalm: IUniform<Vector2>; // 0 to 1: how far muscles (x) and bones (y) step back behind the lines or nerves drawn over them
   uMorph: IUniform<number>; // 0 male .. 1 female
   uTissue: IUniform<Data3DTexture>; // cords and cells, see render/tissue-texture.ts
   uContact: IUniform<Texture | null>; uContactAt: IUniform<Vector3>; // shade in narrow places, see render/contact.ts: the picture, its scale and whether it is there

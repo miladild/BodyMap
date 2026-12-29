@@ -101,9 +101,9 @@ export function connections(d: CardData, hooks: PanelHooks): Node[] {
 }
 
 export function lineList(part: Part, rows: LineRow[], hooks: PanelHooks): Node[] {
-  return [section('lines', 'Along its fascial lines', rows.map(r => r.id).join(' · '), [h('ul', 'flines', ...rows.map(r => {
-    const id = h('button', 'ln', r.id); id.type = 'button'; id.dataset.l = r.id; id.style.color = r.color; id.style.borderColor = r.color + '55'; id.setAttribute('aria-label', `Show the line: ${r.name}`); id.addEventListener('click', r.select);
+  return [section('lines', rows.length > 1 ? 'Fascial lines' : 'Fascial line', rows.length > 2 ? String(rows.length) : rows.map(r => r.name).join(', '), [h('ul', 'flines', ...rows.map(r => {
+    const swatch = h('i'), line = h('button', 'ln', swatch, r.name); line.type = 'button'; line.dataset.l = r.id; swatch.style.background = r.color; line.setAttribute('aria-label', `Show the line: ${r.name}`); line.addEventListener('click', r.select);
     const station = (word: string, s?: Station) => s && h('div', 'st', h('span', 'w', word), s.part ? partButton(s.part, part, hooks, 'go', s.name) : h('span', '', s.name));
-    return h('li', '', id, h('div', '', h('b', '', r.name), h('span', 't', r.text), station('Previous', r.prev), station('Next', r.next)));
+    return h('li', '', line, h('span', 't', r.text), station('Previous', r.prev), station('Next', r.next));
   }))])];
 }

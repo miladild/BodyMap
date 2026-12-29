@@ -13,7 +13,7 @@ html,body{margin:0;background:#0a0e16;color:#efe6d6}
 #blazor-error-ui{display:none;position:fixed;left:0;right:0;bottom:0;z-index:100;padding:10px 20px;background:#0f1520;border-top:1px solid rgba(239,230,214,.14);font-size:13.5px}
 </style>
 <script>
-/* The page's side of Platforms/Windows/MainPage.cs. */
+/* The page's side of Platforms/Windows/MainPage.cs and Platforms/Android/MainPage.cs. */
 (() => {
   const report = e => window.chrome?.webview?.postMessage('bodymap-error:' + (e?.stack || e?.message || e));
   addEventListener('error', e => report(e.error || e.message));
@@ -25,6 +25,18 @@ html,body{margin:0;background:#0a0e16;color:#efe6d6}
     Object.defineProperty(document, name, { configurable: true, get: () => hidden ? off : real.call(document) });
   }
   window.setWindowHidden = on => { if (on !== hidden) { hidden = on; document.dispatchEvent(new Event('visibilitychange')); } };
+  // Android's back button. True when the page used it; otherwise the app goes to the background. The app can take it over by
+  // cancelling 'bodymap:back', or say with detail.leave that there is nothing left to go back to. Without either: close an open dialog, then the view
+  // history, which cancels Alt + Left when it has a step to take.
+  const send = e => !document.body.dispatchEvent(e);
+  window.goBack = () => {
+    const asked = new CustomEvent('bodymap:back', { bubbles: true, cancelable: true, detail: { leave: false } });
+    if (send(asked)) return true;
+    if (asked.detail.leave) return false;
+    const dialog = document.querySelector('dialog[open]');
+    if (dialog) { dialog.close(); return true; }
+    return send(new KeyboardEvent('keydown', { key: 'ArrowLeft', code: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true }));
+  };
 })();
 </script>
 <link rel="stylesheet" href="_content/BodyMap.Shared/atlas/fonts.css">

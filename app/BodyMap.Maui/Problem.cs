@@ -15,7 +15,12 @@ internal sealed record Problem(string Title, string Text, string? LinkText = nul
         "The part that draws the page stopped twice in a short time, so it was not started again. An outdated graphics driver is a common cause: update the driver or restart the PC, then choose Try again.");
 
     public static Problem PageFailed(Exception error) => new("The atlas could not start",
-        "A program file may be missing or damaged. Copy the whole program folder again, not only the .exe file, then choose Try again." + Details(error));
+#if ANDROID || IOS
+        "Choose Try again. If that does not help, install the app again."
+#else
+        "A program file may be missing or damaged. Copy the whole program folder again, not only the .exe file, then choose Try again."
+#endif
+        + Details(error));
 
     public static Problem Unexpected(Exception error) => new("Something went wrong",
         "The program hit an unexpected error. You can continue, or start the atlas again." + Details(error), CanContinue: true);

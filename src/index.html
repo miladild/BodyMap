@@ -3,972 +3,148 @@
 <head>
 <meta charset="utf-8">
 <title>Fascia body map</title>
-<meta name="claude:search" content="An interactive 3D anatomy atlas of the body's fascial chains, built on real anatomical meshes. Drag to rotate the figure, zoom and pan, and switch between male and female forms. Select any of the eleven Anatomy Trains lines to see it glow through its muscles, with stations, muscle cards and a play-through. Dark scientific-plate style.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="An interactive 3D anatomy atlas of the body's fascial chains, built on real anatomical meshes. Drag to rotate the figure, zoom and pan, and switch between male and female forms. Select any of the eleven Anatomy Trains lines to see it run through its muscles, with stations, muscle cards and a play-through. Dark scientific-plate style.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --ink:#0a0e16;
-  --stage:#0e1522;
-  --bone:#efe6d6;
-  --muted:#939cab;
-  --rule:rgba(239,230,214,.14);
-  --edge:rgba(239,230,214,.42); /* border of form fields: 3:1 (WCAG 1.4.11) */
-  --gold:#d6b88a;
-  --r:6px;--r-lg:10px; /* corners: controls, panels */
-  --fill:rgba(239,230,214,.05);--hover:rgba(239,230,214,.09);
-  --display:'Cormorant Garamond','Iowan Old Style','Palatino Linotype',Georgia,serif;
-  --body:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif;
-  --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--ink);color:var(--bone);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0;letter-spacing:.01em}
-a{color:var(--gold)}
-button,input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:18px 20px 10px;border-bottom:1px solid var(--rule)}
-header.top h1{font-size:clamp(28px,3.4vw,42px);line-height:1}
-header.top h1 em{font-style:italic;color:var(--gold);font-weight:500}
-.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.aboutbtn{flex:none;min-height:40px;padding:0 12px;border:1px solid var(--rule);border-radius:var(--r);background:transparent;color:var(--muted);font-size:12.5px;white-space:nowrap;cursor:pointer}
-.aboutbtn:hover{color:var(--bone);border-color:var(--gold)}
-dialog.about{width:min(720px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:0;border:1px solid var(--rule);border-radius:var(--r-lg);background:#0f1520;color:var(--bone);box-shadow:0 18px 50px rgba(0,0,0,.5)}
-dialog.about::backdrop{background:rgba(4,7,12,.72)}
-.about-body{position:relative;padding:16px 20px 14px;color:var(--muted);font-size:13px;line-height:1.55}
-.about h2{color:var(--bone);font-size:26px;line-height:1.1;margin:0 44px 8px 0}
-.about h3{font-family:var(--body);font-size:13px;color:var(--gold);margin:14px 0 6px}
-.about p{margin:0 0 8px}
-.about-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:transparent;cursor:pointer;font-size:22px;color:var(--muted)}
-
-main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16px 16px 8px}
-.stage{position:relative;min-width:0;height:calc(100vh - 128px);min-height:640px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;
-  background:
-   radial-gradient(ellipse 55% 60% at 50% 45%,rgba(70,92,128,.34),rgba(14,21,34,0) 70%),
-   radial-gradient(ellipse 90% 40% at 50% 100%,rgba(0,0,0,.5),rgba(0,0,0,0) 70%),
-   linear-gradient(180deg,#111a29,#0a0f19);}
-.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
-  background-image:linear-gradient(rgba(239,230,214,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(239,230,214,.03) 1px,transparent 1px);
-  background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%);-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%)}
-.viewport{position:absolute;inset:0}
-#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
-#gl.dragging{cursor:grabbing}
-#gl:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
-input::placeholder{color:var(--muted);opacity:1}
-.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
-.lb{touch-action:none;position:absolute;left:0;top:0;transform:translate(-50%,-50%);will-change:transform;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;
-  font-family:var(--mono);font-size:11px;color:#f6efe2;white-space:nowrap;transition:opacity .25s}
-.lb .k{min-width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(9,13,21,.82);border:1.5px solid var(--lc);font-weight:500;box-shadow:0 0 12px color-mix(in srgb,var(--lc) 45%,transparent)}
-.lb .t{background:rgba(9,13,21,.72);padding:2px 6px;border-radius:2px;font-family:var(--body);font-size:11.5px;color:#e6ddcd;max-width:230px;overflow:hidden;text-overflow:ellipsis}
-.lb.back{opacity:.32}
-.lb.map .k{border-radius:11px;padding:0 7px}
-.lb.map .t{font-size:12px}
-.lb.on .k{background:var(--lc);color:var(--ink)}
-.lb.hide{opacity:0;pointer-events:none}
-.lb svg.lead{position:absolute;left:50%;top:50%;overflow:visible;pointer-events:none}
-
-.controls{position:absolute;left:0;right:0;top:0;padding:12px 12px 0;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start;z-index:5;pointer-events:none}
-.ctl{pointer-events:auto;display:flex;flex-direction:column;gap:4px}
-.ctl-label{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-left:2px}
-.seg{display:inline-flex;background:rgba(10,14,22,.78);border:1px solid var(--rule);border-radius:3px;padding:3px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.seg button{border:0;background:transparent;min-height:36px;min-width:40px;padding:0 11px;border-radius:2px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.02em;transition:background .2s,color .2s}
-.seg button[aria-pressed="true"]{background:var(--bone);color:var(--ink)}
-.seg button:hover:not([aria-pressed="true"]){color:var(--bone)}
-.seg.sex button{min-width:78px;font-family:var(--display);font-size:17px;font-weight:600}
-.sexnote{font-size:11.5px;color:var(--muted);max-width:250px;line-height:1.35;padding-left:2px}
-.fmap{display:inline-flex;align-items:center;gap:7px}
-.fmap svg{width:17px;height:15px;fill:currentColor;flex:none}
-.fmap path{fill:none;stroke:currentColor;stroke-width:1.5}
-.layers-btn[aria-expanded="true"]{background:var(--bone);color:var(--ink)}
-.lpop{position:absolute;top:100%;margin-top:6px;right:0;width:250px;background:rgba(12,17,27,.96);border:1px solid var(--rule);border-radius:4px;padding:10px 12px;display:none;box-shadow:0 18px 40px rgba(0,0,0,.5);z-index:8}
-.lpop.on{display:block}
-.lpop .row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
-.lpop .row label{font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;flex:1;min-height:32px}
-.lpop input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
-.lpop .sub{font-size:11.5px;color:var(--muted);margin:2px 0 6px}
-.ctl.rel{position:relative}
-.camrow{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.camrow .seg button{min-width:0;padding:0 10px;font-size:12px}
-.hintbar{position:absolute;left:12px;bottom:12px;z-index:4;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--muted);background:rgba(10,14,22,.6);padding:5px 8px;border-radius:2px;pointer-events:none;max-width:52%}
-.caption{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);max-width:min(680px,92%);background:rgba(10,14,22,.88);border:1px solid var(--rule);border-left:3px solid var(--lc,#fff);padding:8px 14px;border-radius:3px;font-size:14px;z-index:6;opacity:0;transition:opacity .25s;pointer-events:none}
-.caption.on{opacity:1}
-.welcome{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 14px;background:rgba(12,17,27,.94);border:1px solid rgba(214,184,138,.45);border-radius:4px;font-size:13px;line-height:1.4;color:#d8d0c1}
-.welcome[hidden]{display:none}
-.welcome p{margin:0;max-width:380px}
-.welcome b{color:var(--bone);font-weight:600}
-.welcome button{flex:none;border:1px solid var(--gold);background:transparent;border-radius:2px;min-height:36px;padding:0 12px;font-size:12.5px;cursor:pointer}
-.viewport:has(.card.on) .welcome,.viewport:has(.caption.on) .welcome{display:none}
-.caption b{font-family:var(--mono);font-weight:500;margin-right:8px;color:var(--lc)}
-
-.tip{position:fixed;z-index:30;pointer-events:none;background:#f3ead9;color:#151820;font-size:13px;font-weight:600;padding:5px 9px;border-radius:2px;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;transform:translate(-50%,-140%);transition:opacity .12s;white-space:nowrap}
-.tip small{font-weight:500;color:#5b5f6a;margin-left:6px;font-family:var(--mono);font-size:10.5px}
-.tip.on{opacity:1}
-.card{position:absolute;left:12px;bottom:46px;width:min(362px,calc(100% - 24px));z-index:7;background:rgba(12,17,27,.95);border:1px solid var(--rule);border-radius:4px;padding:14px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5);display:none}
-.card.on{display:block;scroll-padding:60px 0 8px}
-.card .chead{position:sticky;top:-14px;z-index:3;display:flex;align-items:flex-start;gap:8px;margin:-14px -16px 0;padding:8px 8px 4px 16px;background:#0c111b} /* title and × stay, the text scrolls away under them; -14px: the padding of the card */
-.card .chead h3{flex:1;min-width:0;padding-top:6px;overflow-wrap:break-word}
-.card h3{font-size:24px;line-height:1.1}
-.card .side{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
-.card .act{color:#cdc5b6;font-size:13.5px;margin:6px 0 8px}
-.card .role{font-size:13px;font-weight:600;line-height:1.4;margin:6px 0 0;padding-left:7px;border-left:3px solid var(--gold)}
-.card .role[hidden]{display:none}
-.card ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
-.card li{font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
-.card li button{border:1px solid var(--rule);background:transparent;border-radius:2px;padding:2px 7px;cursor:pointer;font-family:var(--mono);font-size:11.5px;min-height:28px}
-.card .x{flex:none;width:40px;height:40px;border:0;border-radius:2px;background:transparent;cursor:pointer;font-size:22px;color:var(--muted)}
-.card .cback{display:block;max-width:100%;margin:6px 0 2px;min-height:32px;padding:0 9px;border:1px solid var(--rule);border-radius:2px;background:transparent;cursor:pointer;font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card .cback[hidden]{display:none}
-/* layers and connections in the muscle card */
-.card h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0}
-.card details.sec{border-top:1px solid var(--rule);margin-top:6px}
-.card details.sec>summary{display:flex;align-items:center;gap:8px;min-height:34px;cursor:pointer;list-style:none}
-.card details.sec>summary::-webkit-details-marker{display:none}
-.card details.sec>summary::before{content:"▸";flex:none;width:11px;color:var(--gold);font-size:14px;line-height:1}
-.card details.sec[open]>summary::before{content:"▾"}
-.card details.sec>summary small{margin-left:auto;font-size:11px;color:var(--muted);text-align:right}
-.card details.sec>summary:hover h4{color:var(--bone)}
-.card details.sec>ul.flines{margin-top:2px}
-.card h5{font-size:12px;font-weight:500;color:var(--muted);margin:8px 0 4px}
-.card .end{font-size:11.5px;color:var(--muted);margin:3px 0}
-.depth{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px}
-.depth button{display:grid;min-width:0;min-height:44px;padding:4px 9px;text-align:left;border:1px solid var(--rule);border-radius:2px;background:rgba(239,230,214,.04);cursor:pointer;font-size:12.5px;font-weight:600;line-height:1.25}
-.depth button small{font-size:11px;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.depth button[aria-disabled=true]{opacity:.45;cursor:default}
-.layers{display:grid;gap:2px}
-.card ul.stack{gap:2px}
-.card ul.stack:empty{display:none}
-.card ul.stack li,.card ul.chips li{display:block}
-.card li[hidden],.card ul.stack li[hidden],.card ul.chips li[hidden]{display:none}
-.card li button.more{border:0;color:var(--gold);min-height:28px;font-family:var(--body);font-size:12px;background:transparent}
-.card ul.stack li.here,.card li button.go{display:flex;align-items:center;gap:7px;min-height:30px;padding:2px 7px;border:1px solid transparent;border-radius:2px;font-family:var(--body);font-size:12.5px;line-height:1.25;text-align:left}
-.card ul.stack li.here{background:rgba(255,171,20,.18);border-color:#ffab14;font-weight:600}
-.card ul.stack li.here small,.card li button.go small{margin-left:auto;font-weight:400;font-size:11px;color:var(--muted)}
-.card ul.stack button.go{width:100%;background:rgba(239,230,214,.04)}
-.card li button.go:hover,.card li button.go:focus-visible,.depth button:not([aria-disabled]):hover{border-color:#7dff6a}
-.card li .lv{flex:none;padding:0 3px}
-.card ul.chips{display:flex;flex-wrap:wrap;gap:4px}
-.card li button.go.lit{border-color:var(--rule);border-left:3px solid #2fb8ff}
-.card li button.go.lit.bone{border-left-color:#efe6d6}
-.card li button.go.lit:hover,.card li button.go.lit:focus-visible{border-color:#7dff6a}
-.card ul.flines li b{display:block;font-weight:600}
-.card ul.flines .t{color:#b9b2a5}
-.card .fine{opacity:.85;font-size:11px}
-.card .run{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:2px 4px 2px 7px;border:1px solid var(--rule);border-left:3px solid #efe6d6;border-radius:2px;font-size:12.5px}
-.card .run>.n{margin-right:3px}
-.card li .run button.go{min-width:26px;min-height:26px;justify-content:center;padding:0 4px;background:rgba(239,230,214,.05)}
-.card .st{display:flex;align-items:center;gap:6px;margin-top:3px}
-.card .st .w{flex:none;width:54px;font-size:11px;color:var(--muted)}
-.card .st button.go{min-width:0;border-color:var(--rule)}
-.card .cl{margin-top:4px}
-.card .none{font-size:13px;color:var(--muted)}
-
-.loading{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(14,21,34,.6),rgba(10,14,22,.96));transition:opacity .6s}
-.loading.done{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s,visibility 0s .6s}
-.ld{width:min(340px,80%);text-align:center}
-.ld .t{font-family:var(--display);font-style:italic;font-size:26px;color:#e2d8c6}
-.ld .s{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:6px 0 14px}
-.bar{height:2px;background:rgba(239,230,214,.12);border-radius:2px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d6b88a,#3fd5ff);transition:width .25s}
-.ld .err{color:#f0a090;font-size:13.5px;margin-top:12px;line-height:1.45}
-
-aside.panel{min-width:0;height:calc(100vh - 128px);min-height:640px;overflow:auto;border:1px solid var(--rule);border-radius:4px;background:linear-gradient(180deg,#0f1520,#0c111a);scrollbar-width:thin}
-.panel section{padding:14px 16px;border-bottom:1px solid var(--rule)}
-.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.ph h2{font-size:21px}
-.mini{display:flex;gap:6px}
-.mini button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:34px;padding:0 10px;font-size:12px;cursor:pointer;color:var(--bone)}
-.mini button:hover{border-color:var(--gold)}
-.lines{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.lrow{display:grid;grid-template-columns:1fr 40px;align-items:stretch;border-radius:2px}
-.lrow .pick{display:grid;grid-template-columns:34px 48px 1fr auto;align-items:center;gap:8px;text-align:left;border:0;background:transparent;cursor:pointer;min-height:40px;padding:2px 6px;border-radius:2px}
-.lrow .pick:hover{background:rgba(239,230,214,.05)}
-.lrow.sel .pick{background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 18%,transparent),transparent 85%)}
-.lrow.primary .pick{box-shadow:inset 2px 0 0 var(--lc)}
-.sw{width:30px;height:12px;display:block}
-.ab{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--lc)}
-.nm{font-size:13.5px;line-height:1.2}
-.ev{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 5px;border-radius:2px;border:1px solid currentColor;white-space:nowrap}
-.ev.strong{color:#7fe0a8}.ev.partial{color:#e8c46a}.ev.none{color:#f08a7a}.ev.na{color:#8e98a9}
-.lrow .add{border:1px solid transparent;background:transparent;cursor:pointer;border-radius:2px;display:grid;place-items:center;color:var(--muted)}
-.lrow .add:hover{border-color:var(--rule)}
-.lrow .add .bx{width:16px;height:16px;border:1.5px solid var(--muted);border-radius:2px;display:grid;place-items:center;font-size:12px;line-height:1}
-.lrow .add[aria-pressed="true"] .bx{background:var(--lc);border-color:var(--lc);color:var(--ink)}
-.hint{font-size:12px;color:var(--muted);margin:8px 0 0}
-
-.detail .dh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.detail h2{font-size:30px;line-height:1.05}
-.detail .abbr{font-family:var(--mono);color:var(--lc);font-size:13px}
-.detail .sum{font-size:15px;color:#ddd5c6;margin:8px 0 10px}
-.evbox{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--rule);padding:8px 10px;border-radius:3px;font-size:12.5px;color:#cfc8ba;margin-bottom:12px}
-.evbox .ev{flex:none;margin-top:1px}
-.playrow{display:flex;gap:8px;align-items:center;margin:4px 0 10px;flex-wrap:wrap}
-.play{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--lc);background:color-mix(in srgb,var(--lc) 14%,transparent);color:var(--bone);border-radius:2px;min-height:40px;padding:0 16px;cursor:pointer;font-weight:600;font-size:13px;letter-spacing:.04em}
-.play svg{width:12px;height:12px}
-.frame{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:40px;padding:0 12px;cursor:pointer;font-size:12.5px}
-.steps{list-style:none;margin:0 0 12px;padding:0;counter-reset:st;position:relative}
-.steps::before{content:"";position:absolute;left:15px;top:14px;bottom:14px;width:1px;background:linear-gradient(var(--lc),color-mix(in srgb,var(--lc) 20%,transparent))}
-.steps li{position:relative}
-.steps button{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:start;width:100%;text-align:left;background:transparent;border:0;cursor:pointer;padding:5px 4px 5px 0;border-radius:2px;min-height:40px}
-.steps button:hover{background:rgba(239,230,214,.04)}
-.steps .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ink);border:1.5px solid var(--lc);font-family:var(--mono);font-size:11.5px;position:relative;z-index:1;margin-left:1px}
-.steps .t{font-size:13.5px;font-weight:500;line-height:1.25;padding-top:4px}
-.steps .r{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
-.steps li.on .n{background:var(--lc);color:var(--ink)}
-.steps li.on .r{color:#d9d1c2}
-.vw{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--muted);margin-left:6px;text-transform:uppercase}
-.kv h3{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:12px 0 4px}
-.kv p{margin:0;font-size:13.5px;color:#d8d0c1}
-.multi{font-size:12.5px;color:var(--muted);margin-top:10px}
-.search label{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-.search input{width:100%;margin-top:6px;min-height:40px;border:1px solid var(--edge);background:#0a0e16;border-radius:2px;padding:0 12px}
-.results{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.results button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:32px;padding:0 9px;font-size:12.5px;cursor:pointer}
-.results .none{font-size:12.5px;color:var(--muted)}
-footer.foot{padding:10px 20px 22px;color:var(--muted);font-size:12px;line-height:1.55;border-top:1px solid var(--rule);margin:8px 16px 0;display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
-footer.foot p{margin:0 0 6px;max-width:880px}
-footer.foot h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0 0 6px}
-.nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;z-index:25;background:var(--stage)}
-.nogl p{max-width:420px;color:#d8d0c1}
-
-.tabs{position:sticky;top:0;z-index:4;display:flex;gap:4px;align-items:center;padding:10px 12px 0;background:#0f1520;border-bottom:1px solid var(--rule)}
-.tabs [role=tab]{border:0;background:transparent;cursor:pointer;font-family:var(--display);font-size:19px;font-weight:600;color:var(--muted);padding:6px 10px 8px;border-bottom:2px solid transparent;min-height:40px}
-.tabs [role=tab][aria-selected=true]{color:var(--bone);border-bottom-color:var(--gold)}
-.solochip{margin-left:auto;border:1px solid var(--gold);background:rgba(214,184,138,.12);color:var(--bone);border-radius:2px;font-size:11.5px;min-height:30px;padding:0 8px;cursor:pointer}
-.msec input{width:100%;min-height:40px;border:1px solid var(--edge);background:#0a0e16;border-radius:2px;padding:0 12px;margin:2px 0 6px}
-.mkey{font-size:11.5px;color:var(--muted);margin:0 0 6px}
-.mreg{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:14px 0 4px;display:flex;justify-content:space-between}
-.mreg span{color:var(--muted)}
-.mrows,.nim{list-style:none;margin:0;padding:0}
-.nim li{font-size:12.5px;color:var(--muted);padding:3px 0}
-.mrow{display:grid;grid-template-columns:minmax(0,1fr) 28px 38px 32px 32px 32px;align-items:center;gap:3px;border-radius:2px}
-.mrow:hover{background:rgba(239,230,214,.04)}
-.mrow.peeled .mname{color:var(--muted)}
-.mname{border:0;background:transparent;text-align:left;cursor:pointer;font-size:13.5px;min-height:34px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lv{font-family:var(--mono);font-size:10px;text-align:center;border-radius:2px;padding:1px 0;border:1px solid currentColor}
-.lv.l1{color:#ff9d8a}.lv.l2{color:#e8c46a}.lv.l3{color:#8fd0ff}.lv.l4{color:#c3a6ff}
-.mkey .lv{padding:1px 4px}
-.mside{border:1px solid var(--rule);background:transparent;border-radius:2px;font-family:var(--mono);font-size:10.5px;min-height:28px;cursor:pointer;color:var(--bone);padding:0}
-.mside.na{border:0;color:var(--muted);text-align:center;cursor:default;font-size:9.5px;display:grid;place-items:center}
-.mi{border:1px solid transparent;background:transparent;border-radius:2px;min-height:32px;min-width:32px;display:grid;place-items:center;cursor:pointer;color:var(--muted);padding:0}
-.mi svg{width:15px;height:15px}
-.mi:hover{border-color:var(--rule);color:var(--bone)}
-.mi.eye[aria-pressed=false]{color:#f08a7a}
-.mi.solo[aria-pressed=true]{color:var(--ink);background:var(--gold)}
-.mnote{font-size:12.5px;color:var(--muted);margin:6px 0}
-.card .acts{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
-.card .acts button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--rule);background:rgba(239,230,214,.04);border-radius:2px;min-height:30px;padding:0 6px;font-size:11.5px;cursor:pointer}
-.card .acts button:hover{border-color:var(--gold)}
-.card .acts button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
-.card .acts svg{width:13px;height:13px}
-.peel{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:4px}
-.peelrow{display:flex;gap:6px;flex-wrap:wrap}
-.peel .seg button{min-width:0;padding:0 9px;font-size:12px}
-.peel #peel-prev,.peel #peel-next{font-size:18px;padding:0 10px}
-.peel button[aria-disabled=true]{opacity:.35;cursor:default}
-.peel kbd{font-family:var(--mono);font-size:9.5px;border:1px solid var(--rule);border-radius:2px;padding:0 3px;color:var(--muted)}
-.mlabels{position:absolute;inset:0;pointer-events:none;z-index:2;transition:opacity .2s}
-.mlabels.moving{opacity:0}
-.ml{position:absolute;left:0;top:0;font-size:11px;font-weight:500;color:#fff4e6;background:rgba(9,13,21,.62);padding:1px 6px;border-radius:9px;white-space:nowrap;text-shadow:0 1px 2px #000;border:1px solid rgba(239,230,214,.18)}
-.hintbar{left:auto;right:12px;bottom:auto;top:12px;max-width:260px;text-align:right}
-.card{bottom:96px}
-
-/* v4 layout: toolbar and bottom bar outside the 3D viewport so nothing covers the figure */
-.stage{display:flex;flex-direction:column}
-.stage .controls{position:relative;flex:none;padding:10px 12px 10px;border-bottom:1px solid var(--rule);background:rgba(9,13,21,.55);pointer-events:auto;z-index:6;align-items:flex-end}
-.stage .viewport{position:relative;flex:1 1 auto;min-height:0}
-.bottombar{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:8px 12px;flex-wrap:wrap;padding:8px 12px 10px;border-top:1px solid var(--rule);background:rgba(9,13,21,.55);z-index:5}
-.bottombar .peel,.bottombar .camrow{position:static}
-.bottombar .camrow{flex-direction:row;align-items:flex-end;flex-wrap:wrap;justify-content:flex-end}
-.stage .controls .sexnote{display:none}
-.stage .hintbar{font-family:var(--body);font-size:11.5px;letter-spacing:0;line-height:1.4;color:var(--muted);position:static;margin-left:auto;align-self:center;max-width:250px;text-align:right;background:none;padding:0;pointer-events:none}
-.viewport .caption{bottom:14px}
-.viewport .card{bottom:12px}
-/* an open card fills the bottom of the figure: the message moves above it */
-.viewport:has(.card.on) .caption{left:12px;top:12px;bottom:auto;transform:none;z-index:8;max-width:min(680px,calc(100% - 84px))}
-.viewport.mapped:has(.card.on) .caption{max-width:min(680px,calc(100% - 200px))}
-.viewport:has(.card.on):has(.trainbar:not([hidden])) .caption{top:60px}
-@media (min-width:561px){ .viewport:has(.card.on) .caption,.viewport.mapped:has(.card.on) .caption,.viewport:has(.card.on):has(.trainbar:not([hidden])) .caption{left:386px;top:auto;bottom:14px;max-width:calc(100% - 400px)} } /* beside the card, clear of its close button */
-@media (max-width:560px){ .viewport:has(.card.on) .caption{top:52px} }
-@media (max-width:1340px){ .stage .hintbar{display:none} } /* no room beside the buttons */
-@media (prefers-reduced-motion: reduce){ .loading,.lb,.caption{transition:none} }
-@media (max-width:900px){
-  main{grid-template-columns:minmax(0,1fr)}
-  .stage{height:78vh;min-height:520px}
-  aside.panel{height:auto;min-height:0;overflow:visible}
-  footer.foot{grid-template-columns:1fr}
-  .msearch{order:1}
-  .hintbar{display:none}
-}
-@media (max-width:560px){
-  header.top{padding:14px 16px 8px;column-gap:8px}
-  .aboutbtn{padding:0 8px}
-  .aboutbtn span{display:none}
-  main{padding:10px 10px 8px}
-  .stage{height:88vh;min-height:560px}
-  .stage .controls{padding:6px 8px 6px;gap:4px 8px}
-  .seg button{padding:0 8px;min-width:36px;font-size:12px;min-height:34px}
-  .seg.sex button{min-width:62px;font-size:15px}
-  .sexnote{display:none}
-  .ctl-label{font-size:9px}
-  .lrow .pick{grid-template-columns:30px 44px 1fr;}
-  .lrow .pick .ev{display:none}
-
-  .camrow .seg button{padding:0 8px}
-  .viewport .card{left:8px;bottom:8px;width:calc(100% - 16px);max-height:58%;overflow:auto}
-  .bottombar{padding:6px 8px 8px;gap:6px}
-  .peel .ctl-label{display:none}
-  .peel .seg button{padding:0 7px;min-height:32px}
-  .peel #peel-prev,.peel #peel-next{padding:0 7px}
-  .mrow{grid-template-columns:minmax(0,1fr) 26px 34px 30px 30px 30px}
-  .viewport .caption{bottom:8px}
-  .lb .t{display:none}
-}
-
-/* training */
-.tabs,.tablist{flex-wrap:wrap}
-.tablist{display:flex;gap:4px;align-items:center}
-@media (min-width:901px){ aside.panel{scroll-padding-top:64px} }
-.tabs [role=tab]{padding:6px 8px 8px}
-.mini button:disabled{opacity:.4;cursor:default;border-color:var(--rule)}
-.tfil{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
-.tfil select{min-width:0;min-height:40px;border:1px solid var(--edge);background:#0a0e16;color:var(--bone);font:inherit;font-size:13px;border-radius:2px;padding:0 8px;cursor:pointer}
-.tlist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.trow{display:grid;gap:1px;width:100%;min-height:44px;text-align:left;border:0;background:transparent;border-radius:2px;padding:6px 8px;cursor:pointer}
-.trow:hover{background:rgba(239,230,214,.05)}
-.trow[aria-pressed=true]{background:linear-gradient(90deg,rgba(255,106,85,.2),transparent 85%);box-shadow:inset 2px 0 0 #ff6a55}
-.tn{font-size:13.5px;font-weight:500;line-height:1.25}
-.tm,.tw{font-size:12px;line-height:1.35;color:var(--muted);margin:0}
-.tw{color:var(--gold)}
-.tnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
-.tnav button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:34px;padding:0 10px;font-size:12px;cursor:pointer}
-.tnav button:hover,.tbtns button:hover{border-color:var(--gold)}
-.tdetail{--lc:#ff6a55}
-.tdetail h2{font-size:28px;line-height:1.05;margin-bottom:4px}
-.tdetail .playrow{margin:10px 0 4px;gap:8px 12px}
-.thow{margin:0;padding-left:20px;font-size:13.5px;color:#d8d0c1;display:grid;gap:4px}
-.tbtns{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
-.tbtns button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:34px;padding:4px 10px;font-size:12.5px;line-height:1.25;text-align:left;cursor:pointer}
-.tbtns.m button{border-left:3px solid #ff6a55}
-.tbtns.a button{border-left:3px solid #f0dfc0}
-.tbtns small{font-family:var(--mono);font-size:10px;color:var(--muted);margin-left:6px}
-.tbtns .more{color:var(--gold)}
-.tline b{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--lc);margin-right:6px}
-.kv .trefs,.card .guide .trefs{font-size:12px;color:var(--muted);margin:6px 0 0}
-.tkeys{display:flex;gap:4px 12px;flex-wrap:wrap}
-.tk{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#d8d0c1;white-space:nowrap}
-.tk i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-style:normal;font-size:10.5px;font-weight:500;color:var(--ink)}
-.tk .m{background:#ff6a55}.tk .a{background:#f0dfc0}
-.trainbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:4px 12px;width:max-content;max-width:calc(100% - 24px);padding:2px 2px 2px 12px;background:rgba(10,14,22,.86);border:1px solid var(--rule);border-radius:3px}
-.trainbar[hidden]{display:none}
-/* beside an open muscle card, not under it; the card has colours of its own, so the key of the exercise goes */
-.viewport:has(.card.on) .trainbar .tkeys{display:none}
-@media (min-width:561px){ .viewport:has(.card.on) .trainbar{left:386px;transform:none;max-width:calc(100% - 576px)} }
-@media (min-width:561px) and (max-width:820px){ .viewport:has(.card.on) .trainbar{display:none} }
-@media (max-width:820px){ .viewport:has(.trainbar:not([hidden])) .nav-map{margin-top:50px} } /* below the exercise bar, which needs the whole width here */
-.trainbar b{font-family:var(--display);font-size:18px;font-weight:600;line-height:1.1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trainbar .x{border:0;background:transparent;width:40px;height:40px;flex:none;font-size:20px;color:var(--muted);cursor:pointer}
-.trainbar .x:hover{color:var(--bone)}
-.ltrain{border-top:1px solid var(--rule);margin-top:14px;padding-top:12px}
-.detail .ltrain h2{font-size:21px;margin-bottom:4px}
-.tfoot{font-size:12px;color:var(--muted)}
-.tfoot p{margin:0}
-.tfoot summary{cursor:pointer;padding:8px 0;color:var(--bone)}
-.tfoot h3{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:8px 0 4px}
-.tfoot ul{margin:0 0 10px;padding-left:16px;display:grid;gap:6px}
-.card.gopen .guide{border:solid var(--rule);border-width:1px 0;padding:8px 6px 10px 0;margin-bottom:10px}
-.card .guide h3{font-family:var(--mono);font-weight:500;font-size:10.5px;line-height:1.5;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:10px 0 3px}
-.card .guide h3:first-child{margin-top:0}
-.card .guide p{margin:0 0 2px;font-size:13px;color:#d8d0c1}
-.card .guide p b{font-weight:600;color:var(--bone)}
-.card .guide .tacts{display:block;list-style:disc;padding-left:16px}
-.card .guide li{display:list-item;color:#d8d0c1}
-@media (min-width:561px){ .viewport .card{max-height:calc(100% - 24px);overflow:auto} }
-@media (max-width:560px){ .trainbar{padding-left:8px;gap:4px 8px} .trainbar b{font-size:16px} }
-@media (pointer:coarse){ .tbtns button,.tnav button,.tfil select,.trainbar .x,.card li button.go,.card li button.more,.card .cback{min-height:44px} }
-
-/* navigation */
-.nav{position:absolute;top:10px;right:10px;bottom:10px;z-index:5;display:flex;flex-direction:row-reverse;align-items:flex-start;gap:8px;pointer-events:none}
-.nav-btns{display:flex;flex-direction:column;gap:6px}
-.nav-seg{pointer-events:auto;display:flex;flex-direction:column;background:rgba(10,14,22,.78);border:1px solid var(--rule);border-radius:3px}
-.nav-seg button{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:2px;background:transparent;padding:0;color:#b9bfca;cursor:pointer}
-.nav-seg button:hover{color:var(--bone);background:rgba(239,230,214,.07)}
-.nav-seg button[aria-expanded=true]{color:var(--gold)}
-.nav-seg button[aria-disabled=true]{opacity:.35;cursor:default;background:transparent}
-.nav-seg svg,.nav-turn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.nav-map{pointer-events:auto;display:flex;flex-direction:column;width:112px;min-height:0;max-height:100%;background:rgba(10,14,22,.78);border:1px solid var(--rule);border-radius:3px;padding:2px 6px 6px}
-.nav-map[hidden]{display:none}
-.nav-turn{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:32px;border:0;background:transparent;padding:0 2px;cursor:pointer;font-size:12px;font-weight:500;color:var(--bone)}
-.nav-turn svg{color:var(--muted)}
-.nav-turn:hover svg{color:var(--gold)}
-.nav-fig{display:block;flex:0 1 230px;min-height:0;width:100%}
-.nav-r{fill:#5f687a;stroke:#0c111b;stroke-width:2.4;cursor:pointer;outline:none;transition:fill .15s}
-.nav-r:hover{fill:#8c8f94}
-.nav-r[aria-current]{fill:var(--gold)}
-.nav-r:focus-visible{fill:var(--bone);stroke:var(--gold);stroke-width:4}
-.nav-name{flex:none;min-height:30px;margin-top:4px;font-size:11.5px;line-height:15px;text-align:center;color:var(--muted)}
-.nav-name.hint{color:var(--bone)}
-.nav-help{position:absolute;top:10px;right:10px;z-index:9;width:min(450px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:rgba(12,17,27,.97);border:1px solid var(--rule);border-radius:4px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-.nav-help[hidden]{display:none}
-.nav-help h3{font-size:24px;line-height:1.1;margin:0 44px 8px 0}
-.nav-help .x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:transparent;cursor:pointer;font-size:22px;color:var(--muted)}
-.nav-help table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4}
-.nav-help th,.nav-help td{text-align:left;vertical-align:top;font-weight:400;padding:5px 8px 5px 0;border-bottom:1px solid var(--rule)}
-.nav-help thead th{color:var(--gold)}
-.nav-help tbody th{font-weight:500;color:var(--bone)}
-.nav-help td{color:#cfc8ba}
-.nav-help p{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
-.nav-help kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--rule);border-radius:2px;padding:0 4px}
-@media (min-width:901px) and (pointer:fine){ .viewport .caption{max-width:min(680px,calc(100% - 112px))} .viewport .trainbar{max-width:calc(100% - 112px)} }
-@media (min-width:901px) and (max-width:1300px) and (pointer:fine){ .viewport.mapped .trainbar{left:12px;transform:none;max-width:calc(100% - 190px)} }
-@media (max-width:900px),(pointer:coarse){
-  .nav{top:8px;right:8px;bottom:8px;flex-direction:column;align-items:flex-end}
-  .nav-btns,.nav-seg{flex-direction:row;flex:none}
-  .nav-btns{gap:4px}
-  .nav-seg button{width:clamp(38px,11.4vw,44px);height:44px}
-  .nav-map{width:136px;flex:0 1 auto}
-  .nav-fig{flex-basis:264px}
-  .nav-turn{min-height:44px}
-  .viewport .trainbar{top:60px}
-}
-@media (min-width:561px) and (max-width:900px),(min-width:561px) and (pointer:coarse){ .viewport .card{max-height:calc(100% - 76px)} }
-@media (prefers-reduced-motion: reduce){ .nav-r{transition:none} }
-
-/* movement search */
-.msearch{position:relative;flex:1 1 260px;max-width:520px;min-width:0}
-.msfield{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 10px;border:1px solid rgba(214,184,138,.62);border-radius:3px;background:#0e1420}
-.msfield:focus-within{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-.msfield svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--gold);stroke-width:1.5;stroke-linecap:round}
-.msfield input{flex:1;min-width:0;min-height:40px;border:0;background:transparent;outline:none;font-size:15px}
-.msfield kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--rule);border-radius:2px;padding:0 5px;color:var(--muted)}
-.mschips{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--muted);flex-wrap:wrap}
-.mschips button{border:1px solid var(--rule);background:transparent;border-radius:12px;min-height:26px;padding:0 10px;font-size:12px;cursor:pointer}
-.mschips button:hover{border-color:var(--gold)}
-.mslist{position:absolute;left:0;right:0;top:46px;z-index:40;max-height:min(60vh,380px);overflow:auto;background:#0c111b;border:1px solid var(--rule);border-radius:4px;padding:4px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
-.mslist[hidden]{display:none}
-.msgrp{position:sticky;top:-4px;z-index:1;padding:8px 8px 4px;background:#0c111b;color:var(--gold);font-size:12px;font-weight:600}
-.msopt.more{color:var(--gold);min-height:34px;font-size:13px}
-.msfield input:placeholder-shown{text-overflow:ellipsis}
-.msnote{font-size:12.5px;color:var(--muted);padding:6px 8px}
-.msopt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:38px;padding:4px 8px;border-radius:2px;cursor:pointer;font-size:14px}
-.msopt small{font-size:11.5px;color:var(--muted);text-align:right}
-.msopt:hover{background:rgba(239,230,214,.06)}
-.msopt.on{background:rgba(214,184,138,.18);box-shadow:inset 2px 0 0 var(--gold)}
-.mv h2{font-size:28px;line-height:1.05}
-.mv h2:focus:not(:focus-visible){outline:none}
-.mv h3{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:16px 0 6px}
-.mv p{margin:4px 0;font-size:13.5px;color:#d8d0c1}
-.mv .tm{font-size:12px;color:var(--muted)}
-.tstud{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:5px;font-size:12px;line-height:1.4;color:var(--muted)}
-.mv .mvfor,.mv .mvnote,.mv .trefs{font-size:12px;color:var(--muted)}
-.mv .playrow{margin:10px 0 0}
-.mv .play{--lc:#ff6a55}
-.mvalso{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
-.mvalso .tbtns{display:contents}
-.mvalso .tbtns button{min-height:28px;padding:2px 8px;font-size:12px}
-.mv .playrow:has(>[hidden]:only-child){display:none}
-.mvms button small,.mvtouch button small{font-size:11px;color:var(--muted);margin-left:7px}
-.mvtouch,.mvoff ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.mvtouch>li{display:grid;grid-template-columns:minmax(0,124px) auto minmax(0,1fr);align-items:start;gap:4px 7px}
-.mvtouch button,.mvoff button{text-align:left}
-.mvtouch .w{font-size:12px;color:var(--muted);line-height:30px}
-.mvoff ul{gap:4px;margin-top:4px}
-.mv [hidden]{display:none}
-.mvall{border:0;background:transparent;color:var(--gold);min-height:32px;padding:4px 0;font-size:12.5px;cursor:pointer}
-.mvtouch .mvms .n{font-family:var(--mono);font-size:11px;color:var(--muted);align-self:center}
-.mvjoints{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.mvjoints>li{padding:6px 8px;border:1px solid var(--rule);border-radius:2px}
-.mvjoints>li:hover,.mvjoints>li:focus-within{border-color:#7dff6a}
-.mv .mvjoints p{margin:0 0 5px;font-size:13px;line-height:1.35}
-.mvjoints p b{color:var(--bone);font-weight:600}
-.mvjoints p small{margin-left:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-.mvjoints>li.holds{border-style:dashed}
-.mvrole{margin:6px 0}
-.mvrole .w{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
-.mvms{display:flex;flex-wrap:wrap;gap:4px}
-.mv span.mvms{display:inline-flex}
-.mvms button,.mvtouch>li>button,.mvoff li button{border:1px solid var(--rule);border-left:3px solid #ff6a55;background:rgba(239,230,214,.04);border-radius:2px;min-height:30px;padding:2px 8px;font-size:12.5px;cursor:pointer}
-.mvms button.assist,.mvtouch button.assist,.mvoff button.assist{border-left-color:#f0dfc0}
-.mvms button.passes{border-left-color:var(--rule);color:var(--muted)}
-.mvms button:hover,.mvtouch button:hover,.mvoff button:hover,.mvlines button:hover,.mvwalk button:hover,.mvline:hover{border-color:var(--gold)}
-.mv .mvkey{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:11.5px;color:var(--muted);margin-top:8px}
-.mvkey i{width:10px;height:10px;border-radius:50%;margin-left:6px;background:#ff6a55}
-.mvkey i:first-child{margin-left:0}
-.mvkey i.assist{background:#f0dfc0}
-.mvkey i.passes{background:transparent;border:1.5px solid var(--muted)}
-.mvlines{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-.mvlines button{border:1px solid var(--rule);border-bottom:2px solid var(--lc);background:transparent;border-radius:2px;min-height:32px;padding:2px 9px;font-size:12.5px;cursor:pointer}
-.mvlines button[aria-pressed=true]{background:color-mix(in srgb,var(--lc) 22%,transparent)}
-.mvlines{align-items:center}
-.mvlines span{font-size:12px;color:var(--muted);margin:0 2px}
-.mvhead{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.mvhead b{font-family:var(--display);font-size:20px;font-weight:600;border-bottom:2px solid var(--lc);line-height:1.15}
-.mvline{margin-left:auto;border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:36px;padding:0 9px;font-size:12px;cursor:pointer;color:var(--muted)}
-.mv .mvev{font-size:12.5px;color:#cfc8ba}
-.mvwalk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
-.mvwalk button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:36px;padding:0 11px;font-size:12.5px;cursor:pointer}
-.mvwalk button.go{border-color:var(--gold);font-weight:600}
-.mvwalk button[hidden]{display:none}
-.mvwalk button[aria-disabled=true],.trainbar .walk button[aria-disabled=true]{opacity:.35;cursor:default}
-.mvat{font-size:12px;color:var(--muted)}
-.mvchain{list-style:none;margin:0;padding:0}
-.mvchain>li{position:relative;padding:0 0 4px}
-.mvchain>li::before{content:"";position:absolute;left:13px;top:30px;bottom:-4px;border-left:1px dashed var(--rule)}
-.mvchain>li.link::before{border-left:3px solid var(--lc);left:12px}
-.mvchain>li:last-child::before{display:none}
-.mvst{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:34px;border:0;background:transparent;border-radius:2px;padding:2px 4px 2px 0;text-align:left;cursor:pointer}
-.mvst:hover{background:rgba(239,230,214,.05)}
-.mvst .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11px;background:#ff6a55;color:var(--ink);font-weight:500}
-.mvst .t{font-size:13.5px;font-weight:600;line-height:1.25}
-.mvst small{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:right}
-.mvchain li.assist .dot{background:#f0dfc0}
-.mvchain li.passes .dot{background:var(--ink);color:var(--muted);border:1px solid var(--rule);width:22px;height:22px;margin-left:3px}
-.mvchain li.passes .t{font-weight:400;font-size:12.5px;color:var(--muted)}
-.mvchain li.passes small{display:none}
-.mvchain li.on>.mvst{background:rgba(214,184,138,.16);box-shadow:inset 0 0 0 1px var(--gold)}
-.mvchain>li>.mvms{padding:2px 0 2px 36px}
-.mvchain>li.passes:not(.on)>.mvms{display:none}
-.mv .mvjoin{font-size:11.5px;color:var(--muted);padding-left:36px;margin:2px 0}
-.mv .mvoff{font-size:12px;color:var(--muted);margin-top:8px}
-.mvmore{margin-top:6px;font-size:12.5px}
-.mvmore summary{cursor:pointer;padding:6px 0;color:var(--bone);min-height:32px}
-.lb.dim:not(.hide){opacity:.55}
-.lb.dim .t{display:none}
-.lb.dim.on:not(.hide){opacity:1}
-.lb.dim.on .t{display:inline}
-.caption em{color:var(--gold);font-style:normal;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
-.trainbar .walk{display:flex;align-items:center;gap:2px;flex:none}
-.trainbar:has(.walk:not([hidden])) .tkeys{display:none}
-.trainbar .walk[hidden]{display:none}
-.trainbar .walk button{border:1px solid var(--rule);background:transparent;border-radius:2px;width:36px;height:36px;font-size:18px;cursor:pointer}
-.trainbar .walk .n{font-family:var(--mono);font-size:11.5px;min-width:44px;text-align:center}
-@media (max-width:900px){ header.top{flex-wrap:wrap;row-gap:10px} .msearch{flex-basis:100%;max-width:none} }
-@media (max-width:560px){ .msfield kbd{display:none} .msfield input{font-size:16px} }
-@media (min-width:901px){ .tabs .tablist button{font-size:17px;padding-left:5px;padding-right:5px} } /* six tabs on one row of the 410 px panel */
-@media (max-width:460px){ .tablist{gap:0} .tabs .tablist button{font-size:16px;padding-left:5px;padding-right:5px} }
-@media (pointer:coarse){ .mschips button,.mvms button,.mvalso .tbtns button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvline,.mvwalk button,.msopt,.mvst,.trainbar .walk button{min-height:44px} .trainbar .walk button{width:44px;height:44px} }
-/* comparing two movements: A only red, both yellow, B only blue, as on the figure (main.ts CMP_COLORS) */
-.mv{--ca:#ff6a55;--cab:#ffd23f;--cb:#4db0ff;container-type:inline-size}
-.mv .playrow .frame[aria-expanded=true]{border-color:var(--gold)}
-.mvpick{position:relative;margin:6px 0}
-.mvpick .mslist{position:static;margin-top:4px;max-height:260px}
-.tk .ca{background:#ff6a55}.tk .cab{background:#ffd23f}.tk .cb{background:#4db0ff}
-.tk i.cab{width:auto;min-width:22px;border-radius:9px;padding:0 3px}
-.cmpbar[hidden],.viewport:has(.card.on) .cmpbar{display:none} /* the card has colours of its own */
-.mvcmpkey{display:flex;flex-direction:column;gap:3px;margin:8px 0 0}
-.mvcmpkey .tk{white-space:normal;font-size:13px}
-.mvcmpkey .tk i{flex:none}
-.mvcmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}
-.mvcmp>div{border-top:3px solid var(--ca);padding-top:4px;min-width:0}
-.mvcmp>div.cab{border-top-color:var(--cab)}
-.mvcmp>div.cb{border-top-color:var(--cb)}
-.mv .mvcmp h4{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--bone)}
-.mv .mvcmp .none{font-size:12px;color:var(--muted)}
-.mvcmp .mvms{flex-direction:column;align-items:stretch}
-.mv .mvcmp span.mvms{display:flex}
-.mvcmp .mvms button{text-align:left;line-height:1.25;padding:4px 2px 4px 5px;letter-spacing:-.01em;font-size:12px;overflow-wrap:anywhere;hyphens:auto}
-.mvcmp .mvms button.ca{border-left-color:var(--ca)}
-.mvcmp .mvms button.cab{border-left-color:var(--cab)}
-.mvcmp .mvms button.cb{border-left-color:var(--cb)}
-.mvcmp .mvms button small{display:block;margin:0}
-.mvcmpl{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12px;line-height:1.3}
-.mvcmpl li{border-left:3px solid var(--lc);padding-left:5px}
-.mvdiff>li{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;align-items:start}
-.mvdiff>li>p{grid-column:1/-1}
-.mvdiff>li>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 5px;align-content:start}
-.mvdiff>li>div>p{grid-column:2}
-.mv .mvdiff>li>div>p{margin:0;font-size:12.5px}
-.mv .mvdiff p.none{color:var(--muted)}
-.mvdiff i{grid-row:1;font-style:normal;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--ca)}
-.mvdiff .cb i{color:var(--cb)}
-@container (max-width:360px){ .mvcmp .mvms button{font-size:11px;padding-left:4px;padding-right:1px;letter-spacing:-.02em} } /* the longest name, Semimembranosus, on one line */
-@container (max-width:300px){ .mvcmp,.mvdiff>li{grid-template-columns:minmax(0,1fr)} }
-@media (pointer:coarse){ .mv .playrow .frame{min-height:44px} }
-
-/* narrow phones: the figure keeps its room. One row of form and depth, one of peeling and one of views; the last two scroll sideways */
-@media (max-width:560px){
-  .stage .controls{gap:4px 6px;padding:6px}
-  .stage .controls .ctl-label{display:none}
-  .stage .controls .seg button{padding:0 7px;min-width:0}
-  .stage .controls .seg.sex button{min-width:0;font-size:14px}
-  .bottombar{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:5px;padding:6px}
-  .peel .peelrow,.bottombar .camrow{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:1px}
-  .peelrow>.seg,.camrow>.seg{flex:none}
-  .viewport .caption{width:calc(100% - 16px);max-width:none;bottom:6px;padding:5px 10px;font-size:12.5px;line-height:1.35}
-  .viewport .caption.on{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-  .welcome{bottom:6px;width:calc(100% - 16px);gap:8px;padding:6px 6px 6px 10px;font-size:12px}
-}
-
-/* a finger needs 44 px: form, depth, layers and peeling on a narrow or touch screen. Heights only, so the rows are as wide as before */
-@media (max-width:560px),(pointer:coarse){ .stage .controls .seg button,.stage .peel .seg button{min-height:44px} }
-@media (max-width:375px){ .stage .controls .seg button{padding:0 6px} } /* form, depth and layers stay in one row */
-
-/* learn (src/learn) */
-#learn-body .tnav{align-items:center}
-#learn-body .tnav button[aria-disabled=true]{opacity:.4;cursor:default}
-#learn-body h2.lq{font-size:21px;line-height:1.15;margin-bottom:8px}
-#learn-body .tacts{margin:2px 0 6px;padding-left:20px;font-size:13.5px;color:#d8d0c1}
-#learn-body .lcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
-#learn-body .lcol button{display:flex;align-items:baseline}
-#learn-body .lcol small{margin-left:auto;padding-left:8px;flex:none}
-#learn-body h2:focus:not(:focus-visible){outline:none}
-#learn-body .trefs{font-size:12px;color:var(--muted);margin:8px 0 0}
-.lchoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px}
-.lchoices button{border:1px solid var(--rule);background:transparent;border-radius:2px;min-height:44px;padding:4px 8px;font-size:13.5px;line-height:1.25;cursor:pointer;overflow-wrap:anywhere}
-.lchoices button:hover:not([aria-disabled=true]){border-color:var(--gold)}
-.lchoices button[aria-disabled=true]{cursor:default}
-.lchoices button.ok{border:2px solid #7fe0a8}
-.lchoices button.no{border:2px dashed #f08a7a}
-.lchoices small{display:block;font-family:var(--mono);font-size:10px;color:var(--muted)}
-body:has(#tab-learn:not([hidden]) .lq-hide) :is(#tip,#mlabels-layer,#labels){visibility:hidden}
-/* narrow: the figure and the question fit on one screen */
-@media (max-width:900px){
-  body:has(#tab-learn:not([hidden]) .lq-live) .stage{height:52vh;min-height:300px}
-  body:has(#tab-learn:not([hidden]) .lq-live) .stage :is(.controls,.bottombar,.nav,.caption){display:none}
-}
-
-/* design layer: one set of shapes, labels, buttons, chips and surfaces for every screen.
-   It sets no min-height, so the touch sizes above stay; the accessibility rules below still win. */
-
-/* surfaces */
-.stage,aside.panel{border-radius:var(--r-lg)}
-.card,.lpop,.mslist,.nav-help,.welcome{border-radius:var(--r-lg)}
-.caption,.trainbar,.evbox,.seg,.nav-seg,.nav-map,.msfield{border-radius:8px}
-.seg button,.nav-seg button,.msopt,.trow,.mvst,.lrow,.lrow .pick,.lrow .add,.mrow,.mi,.depth button{border-radius:var(--r)}
-.tip,.lb .t,.peel kbd,.msfield kbd{border-radius:4px}
-.search input,.msec input,.tfil select,.mvpick input{border-radius:var(--r)}
-.panel section{padding:16px}
-.panel,.card{scrollbar-width:thin;scrollbar-color:rgba(239,230,214,.18) transparent}
-
-/* section labels: sentence case, no tracking */
-.ctl-label,.card h4,.card .guide h3,.kv h3,.mv h3,.mreg,.tfoot h3,.search label,footer.foot h4{font-family:var(--body);font-weight:600;letter-spacing:.01em;text-transform:none}
-.card h4,.card .guide h3,.kv h3,.mv h3,.mreg,.tfoot h3,.search label,footer.foot h4{font-size:12.5px}
-.ctl-label{font-weight:500}
-.card .side{font-family:var(--body);font-size:12px;letter-spacing:.01em;text-transform:none}
-.kv h3{margin:16px 0 6px}
-.mv h3,.tdetail .kv h3{margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
-
-/* titles: 22 px for a screen, 28 px for the thing it shows */
-.ph h2,#learn-body h2.lq{font-size:22px;line-height:1.15}
-.detail h2,.tdetail h2,.mv h2{font-size:28px;line-height:1.1}
-.detail .ltrain h2{font-size:22px}
-/* focus moved to a heading by the app: an underline, not a box that looks like a field */
-h2[tabindex="-1"]:focus-visible,h3#card-h:focus-visible{outline:none;text-decoration:underline 1px var(--gold);text-underline-offset:6px}
-
-/* buttons */
-.mini button,.tnav button,.tbtns button,.frame,.play,.mvwalk button,.mvline,.results button,.welcome button,.lchoices button,.solochip,
-.card .acts button,.card .cback,.card li button,.mvlines button,.trainbar .walk button{border-radius:var(--r)}
-.mini button,.tnav button,.tbtns button,.frame,.mvwalk button,.results button,.lchoices button{background:var(--fill)}
-button{transition:background-color .15s,border-color .15s,color .15s}
-.mini button:hover:not(:disabled),.tnav button:hover:not([aria-disabled=true]),.tbtns button:hover,.frame:hover,.mvwalk button:hover:not([aria-disabled=true]),
-.results button:hover,.lchoices button:hover:not([aria-disabled=true]),.mschips button:hover,.mvms button:hover,.mvtouch>li>button:hover,.mvoff li button:hover{background:var(--hover)}
-.frame:hover,.results button:hover,.mvline:hover,.welcome button:hover,.card .cback:hover,.solochip:hover{border-color:var(--gold)}
-.seg button:hover:not([aria-pressed=true]):not([aria-disabled=true]):not(.layers-btn[aria-expanded=true]){background:var(--hover)}
-.tabs [role=tab]:hover{color:var(--bone)}
-.play:hover{background:color-mix(in srgb,var(--lc) 26%,transparent)}
-.card .acts button:active,.seg button:active:not([aria-disabled=true]),.mini button:active:not(:disabled),.tbtns button:active,.frame:active,.play:active,.tnav button:active,
-.mvwalk button:active:not([aria-disabled=true]),.mvms button:active,.lchoices button:active:not([aria-disabled=true]),.nav-seg button:active:not([aria-disabled=true]),.trow:active,.mschips button:active{transform:translateY(1px)}
-.card .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
-.card .acts button{justify-content:center}
-.seg.sex button{font-family:var(--body);font-size:13px}
-
-/* muscle chips: a fill and a bar on the left (solid = main, dashed = assisting), no box around them */
-.tbtns.m button,.tbtns.a button,.mvms button,.mvtouch>li>button,.mvoff li button,.card li button.go.lit{border-radius:2px var(--r) var(--r) 2px}
-.tbtns.m button:not(:hover),.tbtns.a button:not(:hover),.mvms button:not(:hover),.mvtouch>li>button:not(:hover),.mvoff li button:not(:hover){border-top-color:transparent;border-right-color:transparent;border-bottom-color:transparent}
-.card li button.go.lit:not(:hover):not(:focus-visible){border-top-color:transparent;border-right-color:transparent;border-bottom-color:transparent}
-.mvalso .tbtns button,.mschips button{border-radius:14px}
-
-/* evidence and depth badges: a soft tint instead of an outline */
-.ev,.lv{border-color:transparent;background:color-mix(in srgb,currentColor 13%,transparent);border-radius:4px}
-.ev{font-family:var(--body);font-weight:500;text-transform:none;padding:2px 7px}
-.ev.na{background:transparent;padding-right:0;padding-left:0}
-.vw{font-family:var(--body);text-transform:none}
-
-/* lists */
-.lines{gap:1px}
-.mside{border-color:transparent;border-radius:var(--r);color:var(--muted)}
-.mside:not(.na):hover{border-color:var(--rule);color:var(--bone)}
-.mvjoints>li{border-color:transparent;background:var(--fill);border-radius:var(--r)}
-.mvjoints>li.holds{border:1px dashed var(--edge)}
-
-/* learn: the four quizzes as tiles, the tours as a plain list */
-#learn-body .tbtns:has(>[data-quiz]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-#learn-body .lcol{gap:0 12px}
-#learn-body .lcol button{border-color:transparent;border-bottom-color:var(--rule);border-radius:0;background:transparent;padding:6px 4px}
-#learn-body .lcol button:hover{background:var(--hover)}
-#learn-body .lcol small{font-family:var(--body);font-size:11.5px}
-
-/* header and toolbar */
-header.top h1{font-size:clamp(26px,2.6vw,34px)}
-.kicker{font-family:var(--body);font-size:12px;letter-spacing:.02em;text-transform:none;margin-bottom:2px}
-.mschips button{border-color:transparent;background:var(--fill)}
-.stage .hintbar{max-width:330px}
-footer.foot{font-size:12px}
-@media (min-width:561px){
-  header.top{align-items:center;padding:10px 20px}
-  .msfield{min-height:40px}
-  .msfield input{min-height:38px}
-  .mslist{top:44px}
-}
-@media (min-width:1201px){ .msearch{max-width:580px} }
-@media (max-width:560px),(min-width:901px) and (max-width:1200px){ .mschips .wide{display:none} } /* the examples stay in one row, or two on a phone */
-@media (min-width:901px) and (max-width:1100px){ .stage .controls{gap:8px} .stage .controls .seg button{min-width:0;padding-left:8px;padding-right:8px} }
-@media (min-width:901px){
-  main{padding-top:12px;gap:12px}
-  .stage,aside.panel{height:calc(100vh - 112px)}
-}
-
-/* My session (src/session) */
-.mschips .sesopen{margin-left:auto;color:var(--bone);box-shadow:inset 0 0 0 1px rgba(214,184,138,.55)}
-.sesadd,.playrow .fav{border:1px solid var(--rule);background:var(--fill);border-radius:var(--r);min-height:40px;padding:0 12px;font-size:12.5px;cursor:pointer}
-.sesadd:hover,.playrow .fav:hover{background:var(--hover);border-color:var(--gold)}
-#ses-found{margin-top:8px}
-#ses-found:empty,#ses-msg:empty{display:none}
-#ses-found small{font-family:var(--body);font-size:11.5px}
-#ses-found button[aria-pressed=true]{border-color:var(--gold)}
-.seslist,.seslines,.sesgap ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.seslist{margin-bottom:10px}
-.seslist li{display:flex;background:var(--fill);border-radius:var(--r)}
-.seslist button{border:1px solid transparent;background:transparent;border-radius:var(--r);min-height:36px;padding:4px 10px;font-size:13px;cursor:pointer}
-.seslist button:hover{background:var(--hover)}
-.seslist .ses-ex{flex:1;min-width:0;text-align:left}
-.seslist .ses-rm{min-width:36px;font-size:16px;color:var(--muted)}
-.seslist .ses-rm:hover{color:var(--bone)}
-.seslist small{font-size:11.5px;color:var(--muted);margin-left:7px}
-.seslines{gap:8px;margin-bottom:8px}
-.seslines li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1px 8px;border-left:3px solid var(--lc);padding-left:9px;font-size:13px}
-.seslines small{flex-basis:100%;font-size:12px;line-height:1.4;color:var(--muted)}
-.seslines li.assist,.seslines li.stretch{border-left-style:dashed}
-.seslines li.none{border-left-color:var(--rule)}
-.seslines li.none b{color:var(--muted);font-weight:500}
-#ses-body .sesrow{margin:6px 0}
-.sesrow .w{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
-#ses-body h4{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 4px;font-size:13px}
-#ses-body h4 span{font-weight:400;font-size:12px;color:var(--muted)}
-.sesgap ul{gap:8px}
-.sesgap button{border:1px solid var(--rule);background:var(--fill);border-radius:var(--r);min-height:34px;padding:4px 10px;font-size:12.5px;text-align:left;cursor:pointer}
-.sesgap button:hover{background:var(--hover);border-color:var(--gold)}
-.sesgap small{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin-top:3px}
-.sesgap .add{color:var(--gold);font-weight:600;margin-right:6px}
-.seslines .sesline{border:0;background:transparent;min-height:32px;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--lc);text-underline-offset:4px}
-.seslines .sesline[aria-pressed=true]{color:var(--gold);text-decoration-thickness:3px}
-.sesoffer{border:1px solid var(--gold);border-radius:var(--r);padding:8px 10px;margin-bottom:10px;font-size:13px}
-.sesoffer p{margin:0 0 6px}
-#ses-msg button{margin-left:8px}
-.sescopy{width:100%;min-height:40px;margin:6px 0;border:1px solid var(--edge);background:#0a0e16;border-radius:var(--r);padding:0 12px;font-size:16px}
-/* history (src/history): Back, Forward and favourites */
-.hist{display:flex;flex:none;gap:4px;margin-left:auto}
-.hist+.msearch{margin-right:auto}
-.hist button{width:40px;height:40px;border:1px solid var(--rule);border-radius:var(--r);background:var(--fill);font-size:20px;line-height:1;cursor:pointer}
-.hist button:hover:not([aria-disabled=true]){background:var(--hover);border-color:var(--gold)}
-.hist button[aria-disabled=true]{opacity:.4;cursor:default;background:transparent}
-button.fav[aria-pressed=true],.sesadd[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-button.fav[hidden]{display:none}
-.sesadd:active,.playrow .fav:active,.sesgap button:active,.seslist button:active,.hist button:active:not([aria-disabled=true]){transform:translateY(1px)}
-@media (min-width:561px){ .hist{align-self:flex-start} }
-@media (max-width:900px){ .hist+.msearch{margin-right:0} }
-@media (pointer:coarse){ .seslist button,.sesgap button,.mschips .sesopen,.sesadd,.playrow .fav,.seslines .sesline,.sesoffer .frame,.sescopy{min-height:44px} .seslist .ses-rm{min-width:44px} .hist button{width:44px;height:44px} }
-
-/* nerves (src/nerve): yellow for a nerve, violet for the muscles it supplies, as on the figure (main.ts NERVE_MUSCLE) */
-:root{--nerve:#ffe08a;--nmus:#b9a0ff}
-.nv .playrow .play{--lc:var(--nerve)}
-.nv .play[aria-pressed=true]{background:color-mix(in srgb,var(--nerve) 30%,transparent)}
-.nv .nvschem{border-left:3px dashed var(--nerve);padding-left:9px;margin:10px 0 0;font-size:12.5px;line-height:1.45;color:#cfc8ba}
-.nvrows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.nvrows>li{display:grid;gap:5px;justify-items:start}
-.nvrows>li>.mvms{margin-left:14px;padding-left:10px;border-left:1px solid color-mix(in srgb,var(--nerve) 45%,transparent)}
-.nvn{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:0 7px;min-height:32px;padding:5px 11px;border:1px solid color-mix(in srgb,var(--nerve) 45%,transparent);border-radius:16px;background:var(--fill);font-size:13px;font-weight:600;line-height:1.3;text-align:left}
-button.nvn{cursor:pointer}
-button.nvn:hover{background:var(--hover);border-color:var(--nerve)}
-.nvn small,.mvms button.nvm small{margin:0;font-size:11px;font-weight:400;color:var(--muted)}
-.mvms button.nvm{border-left-color:var(--nmus)}
-.mvms button.nvm small{margin-left:7px}
-.nvchain{list-style:none;margin:0;padding:0}
-.nvchain>li+li::before{content:"";display:block;width:0;height:12px;margin-left:18px;border-left:2px solid var(--nerve)}
-.nvchain .here .nvn{background:color-mix(in srgb,var(--nerve) 18%,transparent);border-color:var(--nerve)}
-.nvchain .cord .nvn{border-width:2px;border-radius:var(--r)}
-.nvbranches,.nvlevels{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-.nvlevels{font-size:13px}
-.nvl{min-width:40px;min-height:32px;padding:0 6px;border:1px solid var(--rule);border-radius:var(--r);background:var(--fill);font-family:var(--mono);font-size:12px;cursor:pointer}
-.nvl:hover{background:var(--hover);border-color:var(--nerve)}
-.nvdraw{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:9px 0 4px}
-.nvdraw button{min-height:34px;padding:0 11px;border:1px solid var(--rule);border-radius:var(--r);background:var(--fill);font-size:12.5px;cursor:pointer}
-.nvdraw button:hover{background:var(--hover);border-color:var(--nerve)}
-.nvdraw small{font-size:11.5px;color:var(--muted)}
-.nvdraw button[aria-pressed=true],.mini button[data-nv][aria-pressed=true]{background:var(--nerve);border-color:var(--nerve);color:var(--ink)}
-.nvn:active:not(span),.nvl:active,.nvdraw button:active{transform:translateY(1px)}
-.card li button.go.lit.nerve{border-left-color:var(--nerve)}
-.nvbar{border-color:color-mix(in srgb,var(--nerve) 45%,transparent)}
-.nvs{flex:none;font-size:12px;color:var(--nerve);white-space:nowrap}
-/* the bar says that the courses are schematic, so it stays: under the bar of an exercise, and beside or over an open card */
-.viewport:has(.trainbar:not(.nvbar):not([hidden])) .nvbar{top:60px}
-@media (max-width:900px),(pointer:coarse){ .viewport:has(.trainbar:not(.nvbar):not([hidden])) .nvbar{top:108px} }
-@media (min-width:561px) and (max-width:1200px){
-  .viewport:has(.card.on) .nvbar:not([hidden]){display:flex;left:12px;top:10px;transform:none;max-width:min(362px,calc(100% - 60px))}
-  .viewport:has(.card.on):has(.nvbar:not([hidden])) .card{max-height:calc(100% - 76px)}
-}
-@media (min-width:561px) and (max-width:900px){ .viewport:has(.card.on) .nvbar:not([hidden]){max-width:min(362px,calc(100% - 290px))} } /* the navigation buttons are in a row there */
-@media (min-width:901px){ .tablist{gap:1px} .tabs .tablist button{font-size:15.5px;padding-left:4px;padding-right:4px} } /* seven tabs on one row of the 410 px panel */
-@media (pointer:coarse){ .nvn,.nvl,.nvdraw button{min-height:44px} .nvl{min-width:44px} .nvn{align-items:center;border-radius:22px} }
-@media (forced-colors:active){ .nvdraw button[aria-pressed=true],.mini button[data-nv][aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText} .nvchain .here .nvn{outline:2px solid Highlight} }
-
-/* not by colour alone: an unticked box is empty, a hidden muscle has a struck-through eye, assisting is dashed */
-.lrow .add[aria-pressed="false"] .bx{color:transparent}
-.mi.eye[aria-pressed=false]{position:relative}
-.mi.eye[aria-pressed=false]::after{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:2px solid;transform:rotate(-45deg)}
-.tbtns.a button,.mvms button.assist,.mvtouch button.assist,.mvoff button.assist{border-left-style:dashed}
-.mvkey i{width:0;height:13px;border-radius:0;border-left:3px solid #ff6a55;background:none}
-.mvkey i.assist{background:none;border-left:3px dashed #f0dfc0}
-.mvkey i.passes{width:10px;height:10px;border-radius:50%}
-.mvchain li.assist .dot{outline:2px dashed #f0dfc0;outline-offset:1px}
-/* a focus ring inside a row that scrolls sideways is not cut off */
-.peelrow :focus-visible,.camrow :focus-visible{outline-offset:-2px}
-
-/* small print: nothing under 10.5 px */
-.ctl-label,.lv,.ev,.vw,.peel kbd,.mside.na,.tbtns small,.lchoices small,.mvst small,.mvjoints p small{font-size:10.5px}
-.ev,.vw{letter-spacing:.05em}
-@media (max-width:900px),(pointer:coarse){
-  .ctl-label,.lv,.ev,.vw,.tbtns small,.lchoices small,.mvst small,.mvjoints p small{font-size:11px}
-  /* 16 px: phones do not zoom into the field */
-  .search input,.msec input,.tfil select,.mvpick input{font-size:16px}
-}
-
-/* more contrast when the system asks for it */
-@media (prefers-contrast: more){
-  :root{--muted:#c5ccd8;--rule:rgba(239,230,214,.45);--edge:rgba(239,230,214,.7)}
-  .lb.back{opacity:.7}
-  .lb.dim:not(.hide){opacity:.85}
-  .card .fine{opacity:1}
-  .lb .t,.ml,.caption,.welcome{background:var(--ink)}
-}
-
-/* forced colours (Windows contrast themes): states drawn with fills and shadows need another sign */
-@media (forced-colors: active){
-  .seg button[aria-pressed=true],.layers-btn[aria-expanded=true],.mi.solo[aria-pressed=true],.card .acts button[aria-pressed=true],
-  .lrow .add[aria-pressed=true] .bx{forced-color-adjust:none;background:Highlight;color:HighlightText}
-  .lrow .add[aria-pressed=false] .bx{forced-color-adjust:none;color:transparent;border-color:CanvasText} /* else its tick shows */
-  .tabs [role=tab]{border-bottom-color:Canvas}
-  .tabs [role=tab][aria-selected=true]{border-bottom-color:Highlight}
-  .msopt.on,.trow[aria-pressed=true],.mvlines button[aria-pressed=true],.mvchain li.on>.mvst,.steps li.on button,.lrow.sel .pick,
-  .card ul.stack li.here,.nav-r[aria-current]{outline:2px solid Highlight;outline-offset:-2px}
-  .nav-r{fill:Canvas;stroke:CanvasText}
-  .nav-r[aria-current]{fill:Highlight}
-  .nav-r:focus-visible{fill:CanvasText;stroke:Highlight}
-  .msfield:focus-within{outline:2px solid Highlight}
-  .bar i{background:Highlight}
-  .tk i,.lv,.ev{border:1px solid CanvasText}
-  .lb .k{border-color:CanvasText}
-}
+@import "styles/tokens.css";
+@import "styles/base.css";
+@import "styles/shell.css";
+@import "styles/names.css";
+@import "styles/facts.css";
+@import "styles/search.css";
+@import "styles/places.css";
+@import "styles/lines.css";
+@import "styles/muscles.css";
+@import "styles/movements.css";
+@import "styles/nerves.css";
+@import "styles/session.css";
+@import "styles/learn.css";
+@import "styles/view.css";
+@import "styles/rail.css";
+@import "styles/layout.css";
+@import "styles/phone-frame.css";
+@import "styles/phone.css";
+@import "styles/phone-shell.css";
+@import "styles/phone-muscle.css";
+@import "styles/phone-line.css";
+@import "styles/phone-nerve.css";
+@import "styles/phone-search.css";
+@import "styles/phone-layers.css";
+@import "styles/phone-page.css";
+@import "styles/access.css";
 </style>
 </head>
 <body>
+<!-- src/ui/layout.ts moves the focus: the address keeps the name of what is shown -->
+<a class="skip" href="#gl">Skip to the figure</a>
+<a class="skip" href="#facts">Skip to the facts</a>
 <header class="top">
-  <div>
-    <div class="kicker">Plate IV · Myofascial continuity · 3D</div>
-    <h1>Fascia <em>body map</em></h1>
-  </div>
-  <div class="hist" role="group" aria-label="History">
-    <button type="button" id="h-back" aria-label="Back" title="Back (Alt+Left)" aria-disabled="true">‹</button>
-    <button type="button" id="h-fwd" aria-label="Forward" title="Forward (Alt+Right)" aria-disabled="true">›</button>
-  </div>
-  <div class="msearch" role="search">
-    <label class="sr" for="mv-q">Search movements, muscles, nerves, fascial lines, fascia and bones</label>
-    <div class="msfield">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6L14 14"/></svg>
-      <input id="mv-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mv-list" placeholder="Search muscles, nerves, fascia, lines, movements, bones" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
-      <kbd title="Press / to search everything" aria-hidden="true">/</kbd>
+  <h1 class="brand"><button type="button" id="home" title="The whole figure with the fascia map, as at the start">BodyMap</button></h1>
+  <!-- places: src/ui/places.ts. On a phone they wait here, and the card moves the panels it shows (src/phone/controller.ts) -->
+  <nav class="tabs" aria-label="Places">
+    <div class="tablist" id="places" role="tablist" aria-label="Places">
+      <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
+      <button type="button" role="tab" id="t-nerves" data-tab="nerves" aria-selected="false" aria-controls="tab-nerves" tabindex="-1">Nerves</button>
+      <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Lines</button>
+      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train tab-move" tabindex="-1">Movements</button>
+      <button type="button" role="tab" id="t-session" data-tab="session" aria-selected="false" aria-controls="tab-session" tabindex="-1">My session</button>
+      <button type="button" role="tab" id="t-learn" data-tab="learn" aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button>
     </div>
-    <div class="mschips"><span>Try</span><button type="button" data-q="squat">squat</button><button type="button" data-q="soleus">soleus</button><button type="button" data-q="sciatic nerve">sciatic nerve</button><button type="button" data-q="plantar fascia">plantar fascia</button><button type="button" data-q="Spiral Line" class="wide">Spiral Line</button><button type="button" data-q="C6" class="wide">C6</button><button type="button" id="ses-open" class="sesopen">My session</button></div>
-    <div class="mslist" id="mv-list" role="listbox" aria-label="Suggestions" hidden></div>
+    <button type="button" class="morehelp" data-open="help" aria-haspopup="dialog">Help</button><!-- on a tablet: the foot is far down there -->
+  </nav>
+  <div class="hist" role="group" aria-label="History">
+    <button type="button" id="h-back" title="Back to what you looked at before (Alt+Left)" aria-disabled="true">Back</button>
+    <button type="button" id="h-fwd" title="Forward (Alt+Right)" aria-disabled="true">Forward</button>
   </div>
-  <button type="button" class="aboutbtn" id="about-open" aria-haspopup="dialog" aria-controls="about">About<span> &amp; credits</span></button>
+  <!-- search: src/search/ -->
+  <div class="msearch" role="search">
+    <label for="mv-q">Find<span class="sr"> muscles, nerves, lines, movements, bones and root levels</span></label>
+    <input id="mv-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mv-list" placeholder="Muscle, nerve, C6" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-keyshortcuts="/">
+    <div class="mslist" id="mv-list" role="listbox" aria-label="Found in the atlas" hidden></div>
+  </div>
 </header>
 <main>
-  <div class="stage" id="stage">
-    <div class="controls" role="group" aria-label="Figure controls">
-      <div class="ctl">
-        <span class="ctl-label" id="lab-sex">Form</span>
-        <div class="seg sex" role="group" aria-labelledby="lab-sex" title="The myofascial lines are the same in both sexes; only proportions and muscle bulk differ.">
-          <button type="button" data-sex="m" aria-pressed="true">Male</button>
-          <button type="button" data-sex="f" aria-pressed="false">Female</button>
-        </div>
-        <span class="sexnote">The myofascial lines are the same in both sexes; only proportions and muscle bulk differ.</span>
-      </div>
-      <div class="ctl">
-        <span class="ctl-label" id="lab-depth">Depth</span>
-        <div class="seg" role="group" aria-labelledby="lab-depth">
-          <button type="button" data-depth="s" aria-pressed="true">Superficial</button>
-          <button type="button" data-depth="d" aria-pressed="false">Deep</button>
-        </div>
-      </div>
-      <div class="ctl rel">
-        <span class="ctl-label" id="lab-lay">Layers</span>
-        <div class="seg"><button type="button" class="layers-btn" id="layers-btn" aria-label="Layers" aria-expanded="false" aria-controls="lpop">Layers ▾</button></div>
-        <div class="lpop" id="lpop" role="group" aria-label="Layers">
-          <div class="row"><label><input type="checkbox" id="ly-fas" checked> Fascia, tendons &amp; ligaments</label></div>
-          <div class="row"><label><input type="checkbox" id="ly-bone" checked> Skeleton</label></div>
-          <div class="row"><label><input type="checkbox" id="ly-nerve"> Nerves (schematic courses)</label></div>
-          <p class="sub">Use “Peel” below the figure to remove muscle layers one at a time.</p>
-        </div>
-      </div>
-      <div class="ctl">
-        <span class="ctl-label" id="lab-map">Connections</span>
-        <div class="seg"><button type="button" class="fmap" id="fmap" aria-pressed="true" title="Show or hide the fascia connection map: all eleven lines on the figure"><svg viewBox="0 0 18 16" aria-hidden="true"><path d="M3 13C3 7 8 9.5 9 6S14 2.5 15 3"/><circle cx="3" cy="13" r="2"/><circle cx="9" cy="6.5" r="2"/><circle cx="15" cy="3" r="2"/></svg>Fascia map</button></div>
-      </div>
-      <div class="hintbar" id="hintbar"><span>Scroll to zoom where you point · double-click a part to go to it · ? for help</span></div>
-    </div>
+  <div class="stage" id="stage" data-underlay="underlay.json">
     <div class="viewport" id="viewport">
       <canvas id="gl" tabindex="0" aria-label="3D anatomical figure. Drag or use the arrow keys to rotate, Shift and arrows to move, plus and minus to zoom, 0 for the whole body, Backspace for the previous view, question mark for help, Escape to clear the selection." role="application"></canvas>
       <div class="mlabels" id="mlabels-layer" aria-hidden="true"></div>
       <div class="labels" id="labels" aria-hidden="true"></div>
-    <div class="caption" id="caption" aria-hidden="true"></div>
-    <div class="welcome" id="welcome" role="note" hidden><p><b>New here?</b> The coloured lines are the fascial connections; <b>Fascia map</b> above hides and shows them. Search for any muscle, nerve, fascia, line, movement or bone in the box at the top, or click a part of the figure.</p><button type="button">Got it</button></div>
-    <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-h">
-      <div class="chead"><h3 id="card-h" tabindex="-1"></h3><button class="x" type="button" aria-label="Close muscle card">×</button></div>
-      <div class="side"></div>
-      <button class="cback" type="button" hidden></button>
-      <p class="role" hidden></p>
-      <p class="act"></p>
-      <div class="acts"></div>
-      <div class="near"></div>
-      <div class="cl"></div>
-    </div>
-    </div>
-    <div class="bottombar">
-    <div class="peel" id="peel" role="group" aria-label="Peel muscle layers">
-      <span class="ctl-label">Peel layers <kbd>[</kbd> <kbd>]</kbd></span>
-      <div class="peelrow">
-        <div class="seg">
-          <button type="button" id="peel-prev" aria-label="Restore one layer">‹</button>
-          <button type="button" data-peel="0" aria-pressed="true" title="All muscles" aria-label="All muscles">All</button>
-          <button type="button" data-peel="1" aria-pressed="false" title="Remove layer 1" aria-label="−L1: remove layer 1">−L1</button>
-          <button type="button" data-peel="2" aria-pressed="false" title="Remove layers 1–2" aria-label="−L2: remove layers 1–2">−L2</button>
-          <button type="button" data-peel="3" aria-pressed="false" title="Remove layers 1–3" aria-label="−L3: remove layers 1–3">−L3</button>
-          <button type="button" data-peel="4" aria-pressed="false" title="Bones only" aria-label="Bones only">Bones</button>
-          <button type="button" id="peel-next" aria-label="Remove one more layer">›</button>
+      <div class="caption" id="caption" aria-hidden="true"></div>
+      <ul class="legend" id="legend" aria-hidden="true"><li class="col sel">chosen</li><li class="col near">touches it</li><li class="col held">its bones</li></ul>
+      <div class="welcome" id="welcome" role="note" hidden><p>The coloured lines are the fascial connections. <span class="tap">Tap</span><span class="click">Click</span> a part of the figure, or find it by name.</p><button type="button">Got it</button></div>
+      <!-- the layers of the figure: src/ui/rail.ts -->
+      <div class="rail" id="rail" role="group" aria-label="Layers of the figure">
+        <div class="railrows" id="rail-rows">
+          <button type="button" id="fmap" aria-pressed="true" title="The fascial lines"><span>Lines</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-nerve" aria-pressed="false" aria-label="Nerves, schematic" title="The nerves, as schematic courses"><span>Nerves</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-fas" aria-pressed="true" aria-label="Fascia sheets and tendons" title="Fascia sheets and tendons"><span>Fascia</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-bone" aria-pressed="true"><span>Bones</span><i aria-hidden="true"></i></button>
+          <button type="button" id="ly-mus" aria-pressed="true"><span>Muscles</span><i aria-hidden="true"></i></button>
+          <button type="button" class="act" id="deeper" title="Take one layer of muscles off (])"><span>Deeper</span></button>
         </div>
-        <div class="seg">
-          <button type="button" id="ghostrm" aria-pressed="true" title="Keep removed layers as faint ghosts">Ghost</button>
-          <button type="button" id="mlabels" aria-pressed="false" title="Name the muscles on top">Labels</button>
-        </div>
+        <button type="button" class="railfold" id="rail-fold" aria-expanded="false" aria-controls="rail-rows"><span>Layers</span></button>
       </div>
     </div>
+    <!-- how the figure is seen and drawn: src/ui/view-controls.ts -->
     <div class="camrow">
-      <div class="seg" role="group" aria-label="Camera presets">
+      <div class="seg" role="group" aria-label="Side of the figure">
         <button type="button" data-cam="front" aria-pressed="false">Front</button>
-        <button type="button" data-cam="back" aria-pressed="false">Back</button>
+        <button type="button" data-cam="q" aria-pressed="true">Three-quarter</button>
         <button type="button" data-cam="left" aria-pressed="false">Left</button>
+        <button type="button" data-cam="back" aria-pressed="false">Behind</button>
         <button type="button" data-cam="right" aria-pressed="false">Right</button>
-        <button type="button" data-cam="q" aria-pressed="true" aria-label="Three-quarter view" title="Three-quarter view">¾</button>
       </div>
-      <div class="seg"><button type="button" id="smooth" aria-pressed="true" title="Glide to the parts you open. Off: the view jumps there at once">Smooth motion</button><button type="button" id="spin" aria-pressed="false" title="Gentle auto-rotate">Auto-rotate</button></div>
     </div>
-    </div>
+    <button type="button" class="keyopen" id="layers-btn" aria-expanded="false" aria-controls="lpop">Key</button>
+    <section class="key" id="lpop" aria-labelledby="key-h">
+      <h2 id="key-h">Key: what is drawn</h2>
+      <div class="controls">
+        <div class="krow kcol"><span class="ctl-label" id="lab-col">Colours now</span>
+          <ul class="cols" aria-labelledby="lab-col"><!-- src/styles/view.css shows those that apply -->
+            <li class="col sel">the part you chose</li>
+            <li class="col near">touches it</li>
+            <li class="col held">its bones</li>
+            <li class="col rest">everything else</li>
+            <li class="col all">each line has its own: see Lines</li>
+          </ul>
+        </div>
+        <div class="krow"><span class="ctl-label" id="lab-peel">Muscles off</span>
+          <div class="seg" id="peel" role="group" aria-labelledby="lab-peel">
+            <button type="button" id="peel-prev" aria-label="Restore one layer" title="Restore one layer ([)">‹</button>
+            <button type="button" data-peel="0" aria-pressed="true" aria-label="None: all muscles">None</button>
+            <button type="button" data-peel="1" aria-pressed="false" aria-label="1: layer 1 taken off">1</button>
+            <button type="button" data-peel="2" aria-pressed="false" aria-label="1–2: layers 1 to 2 taken off">1–2</button>
+            <button type="button" data-peel="3" aria-pressed="false" aria-label="1–3: layers 1 to 3 taken off">1–3</button>
+            <button type="button" data-peel="4" aria-pressed="false" aria-label="All: bones only">All</button>
+            <button type="button" id="peel-next" aria-label="Remove one more layer" title="Remove one more layer (])">›</button>
+          </div>
+        </div>
+        <div class="krow"><span class="ctl-label" id="lab-ghost">Muscles that are off</span>
+          <div class="seg" role="group" aria-labelledby="lab-ghost"><button type="button" id="ghostrm" aria-pressed="true">Stay faintly visible</button></div>
+        </div>
+        <div class="krow"><span class="ctl-label" id="lab-sex">Figure</span>
+          <div class="seg sex" role="group" aria-labelledby="lab-sex" title="The myofascial lines are the same in both sexes; only proportions and muscle bulk differ.">
+            <button type="button" data-sex="m" aria-pressed="true">Male</button>
+            <button type="button" data-sex="f" aria-pressed="false">Female</button>
+          </div>
+        </div>
+        <div class="krow"><span class="ctl-label" id="lab-names">Names</span>
+          <div class="seg" role="group" aria-labelledby="lab-names"><button type="button" id="mlabels" aria-pressed="false">Written at the muscles</button></div>
+        </div>
+        <div class="krow"><span class="ctl-label" id="lab-motion">Motion</span>
+          <div class="seg" role="group" aria-labelledby="lab-motion">
+            <button type="button" id="smooth" aria-pressed="true" title="Glide to the parts you open. Off: the view jumps there at once">Smooth</button>
+            <button type="button" id="spin" aria-pressed="false" title="The figure turns slowly by itself">Turning</button>
+          </div>
+        </div>
+        <div class="krow"><span class="ctl-label">View</span><div id="nav-here"></div></div><!-- filled by src/nav/index.ts -->
+      </div>
+    </section>
     <div class="loading" id="loading">
       <div class="ld">
         <div class="t">Preparing the figure</div>
@@ -978,16 +154,30 @@ button.nvn:hover{background:var(--hover);border-color:var(--nerve)}
       </div>
     </div>
   </div>
-  <aside class="panel" aria-label="Atlas panel">
-    <div class="tabs"><div class="tablist" role="tablist" aria-label="Panel">
-      <button type="button" role="tab" id="t-lines" data-tab="lines" aria-selected="true" aria-controls="tab-lines">Lines</button>
-      <button type="button" role="tab" id="t-mus" data-tab="mus" aria-selected="false" aria-controls="tab-mus" tabindex="-1">Muscles</button>
-      <button type="button" role="tab" id="t-nerves" data-tab="nerves" aria-selected="false" aria-controls="tab-nerves" tabindex="-1">Nerves</button>
-      <button type="button" role="tab" id="t-train" data-tab="train" aria-selected="false" aria-controls="tab-train" tabindex="-1">Train</button>
-      <button type="button" role="tab" id="t-move" data-tab="move" aria-selected="false" aria-controls="tab-move" tabindex="-1" hidden>Movement</button>
-      <button type="button" role="tab" id="t-learn" data-tab="learn" aria-selected="false" aria-controls="tab-learn" tabindex="-1">Learn</button><button type="button" role="tab" id="t-session" data-tab="session" aria-selected="false" aria-controls="tab-session" tabindex="-1" hidden>Session</button></div>
-      <button type="button" class="solochip" id="solo-chip" hidden>Isolated · clear ×</button>
+  <!-- the column beside the figure: the facts of the selected part (src/ui/facts.ts), or else the open place (src/ui/places.ts) -->
+  <section class="sheet" id="sheet" data-at="low" data-page="menu"><!-- on a phone it is hidden (src/styles/phone-frame.css); its panels are moved into the card -->
+  <div class="shead" id="shead">
+    <button type="button" class="up" id="up" hidden></button>
+    <button type="button" class="grip" id="grip" aria-expanded="false" aria-controls="sheet-in"><span id="grip-t">Menu</span><span class="sr" id="grip-do">: open</span></button>
+    <button type="button" class="findopen" id="find-open" aria-label="Find a muscle, nerve, line or movement"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+    <button type="button" class="sheetx" id="sheet-x" hidden>Close</button>
+  </div>
+  <div class="sheetin" id="sheet-in">
+  <div class="now" id="now"></div>
+  <div class="facts" id="facts" tabindex="-1">
+    <div class="menu" id="menu"></div>
+    <div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="card-h">
+      <div class="chead"><h3 id="card-h" tabindex="-1"></h3><button class="x" type="button" aria-label="Close the facts">Close</button></div>
+      <div class="side"></div>
+      <button class="cback" type="button" hidden></button>
+      <p class="role" hidden></p>
+      <p class="act"></p>
+      <div class="acts"></div>
+      <div class="near"></div>
+      <div class="cl"></div>
     </div>
+  <aside class="panel" aria-label="Places of the atlas">
+    <button type="button" class="solochip" id="solo-chip" hidden>Isolated · clear ×</button>
     <div role="tabpanel" id="tab-lines" aria-labelledby="t-lines">
     <section>
       <div class="ph"><h2>Fascial lines</h2>
@@ -1006,8 +196,8 @@ button.nvn:hover{background:var(--hover);border-color:var(--nerve)}
     <div role="tabpanel" id="tab-mus" aria-labelledby="t-mus" hidden>
       <section class="msec">
         <div class="ph"><h2>Muscles</h2><div class="mini"><button type="button" id="m-all">Show all</button><button type="button" id="m-reset">Reset</button></div></div>
-        <input id="mfind" type="search" placeholder="Search, e.g. sartorius, serratus" autocomplete="off" aria-label="Search muscles">
-        <p class="mkey"><span class="lv l1">L1</span> superficial … <span class="lv l4">L4</span> deepest · eye: show/hide · isolate · focus · L+R switches side</p>
+        <label class="flabel" for="mfind">Find in this list</label>
+        <input id="mfind" type="search" placeholder="e.g. sartorius, serratus" autocomplete="off">
         <div id="mlist" class="mlist"></div>
       </section>
     </div>
@@ -1017,30 +207,33 @@ button.nvn:hover{background:var(--hover);border-color:var(--nerve)}
     </div>
     <div role="tabpanel" id="tab-train" aria-labelledby="t-train" hidden>
       <section class="msec" id="tr-browse">
-        <div class="ph"><h2>Train</h2><div class="mini"><button type="button" id="tr-clear" disabled>Clear</button></div></div>
-        <input id="tr-find" type="search" placeholder="Exercise, muscle or area, e.g. glutes, row" autocomplete="off" aria-label="Search exercises by name, muscle or area">
+        <div class="ph"><h2>Movements</h2><div class="mini"><button type="button" id="tr-clear" disabled>Clear</button></div></div>
+        <label class="flabel" for="tr-find">Find a movement</label>
+        <input id="tr-find" type="search" placeholder="Exercise, muscle or area, e.g. glutes, row" autocomplete="off">
         <div class="tfil">
-          <select id="tr-pat" aria-label="Movement pattern"><option value="">All movements</option></select>
-          <select id="tr-eq" aria-label="Equipment"><option value="">All equipment</option></select>
+          <label class="flabel" for="tr-pat">Kind of movement</label>
+          <select id="tr-pat"><option value="">All movements</option></select>
+          <label class="flabel" for="tr-eq">Equipment</label>
+          <select id="tr-eq"><option value="">All equipment</option></select>
         </div>
         <p class="mkey" id="tr-count" role="status"></p>
         <div id="tr-list"></div>
       </section>
-      <section class="tdetail" id="tr-detail" hidden></section>
       <section class="tfoot">
         <p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p>
         <details id="tr-sources" hidden><summary>Studies, references and further reading</summary></details>
       </section>
     </div>
-    <div role="tabpanel" id="tab-move" aria-labelledby="t-move" hidden>
+    <div role="tabpanel" id="tab-move" aria-labelledby="t-train" hidden>
       <section class="mv" id="mv-body"></section>
       <section class="tfoot"><p>Educational only, not medical advice. Stop if an exercise causes pain and ask a doctor or physiotherapist.</p></section>
     </div>
     <div role="tabpanel" id="tab-session" aria-labelledby="t-session" hidden>
       <section class="msec mv">
         <h2 tabindex="-1">My session</h2>
-        <p class="mvnote">Put movements together and see which muscles and lines they cover. This counts the lists of the atlas’s exercises. It is not a training prescription and does not measure volume or effort.</p>
-        <input id="ses-find" type="search" placeholder="Add a movement, e.g. row" autocomplete="off" aria-label="Search movements to add to the session">
+        <p class="mvnote">Put movements together and see which muscles and lines they cover.</p>
+        <label class="flabel" for="ses-find">Add a movement</label>
+        <input id="ses-find" type="search" placeholder="e.g. row, squat or glutes" autocomplete="off">
         <div class="tbtns" id="ses-found"></div>
         <p id="ses-msg" class="mvnote"></p>
         <div id="ses-body"></div>
@@ -1052,15 +245,23 @@ button.nvn:hover{background:var(--hover);border-color:var(--nerve)}
       <section class="tfoot"><p>Educational only, not medical advice.</p></section>
     </div>
   </aside>
+  </div>
+  </div>
+  </section>
 </main>
+<footer class="foot">
+  <button type="button" id="help-open" aria-haspopup="dialog">Help</button>
+  <button type="button" id="about-open" aria-haspopup="dialog" aria-controls="about">About and credits</button>
+  <p>Educational only, not medical advice.</p>
+</footer>
 <dialog class="about" id="about" aria-labelledby="about-h">
 <div class="about-body">
-  <button type="button" class="about-x" id="about-close" aria-label="Close">×</button>
+  <button type="button" class="about-x" id="about-close">Close</button>
   <h2 id="about-h">About this atlas</h2>
   <p>Muscles, fascia and nerves of the body, how they connect, and what trains them. The 11 fascial lines follow the Anatomy Trains model.</p>
   <div>
     <h3>Read with care</h3>
-    <p>This plate draws the <a href="https://www.anatomytrains.com/" target="_blank" rel="noopener">Anatomy Trains</a> model of myofascial meridians (T. Myers). It is a model, not settled anatomy: some links are well supported by dissection studies and others are not. Evidence badges follow Wilke J, Krause F, Vogt L, Banzer W. <em>What is evidence-based about myofascial chains: a systematic review.</em> Arch Phys Med Rehabil 2016;97(3):454–461 (<a href="https://pubmed.ncbi.nlm.nih.gov/26281953/" target="_blank" rel="noopener">PubMed</a>, <a href="https://doi.org/10.1016/j.apmr.2015.07.023" target="_blank" rel="noopener">doi:10.1016/j.apmr.2015.07.023</a>). The review assessed six lines; the arm lines and the Deep Front Line were not assessed.</p>
+    <p>This plate draws the <a href="https://www.anatomytrains.com/" target="_blank" rel="noopener">Anatomy Trains</a> model of myofascial meridians (T. Myers). It is a model, not settled anatomy: some links are well supported by dissection studies and others are not. The evidence words beside the lines follow Wilke J, Krause F, Vogt L, Banzer W. <em>What is evidence-based about myofascial chains: a systematic review.</em> Arch Phys Med Rehabil 2016;97(3):454–461 (<a href="https://pubmed.ncbi.nlm.nih.gov/26281953/" target="_blank" rel="noopener">PubMed</a>, <a href="https://doi.org/10.1016/j.apmr.2015.07.023" target="_blank" rel="noopener">doi:10.1016/j.apmr.2015.07.023</a>). The review assessed six lines; the arm lines and the Deep Front Line were not assessed.</p>
     <p>The model has no nerves. The nerves shown are <b>schematic</b>: their courses are placed by landmarks on its bones and muscles and drawn thicker than real ones. Which nerve supplies which muscle follows anatomy sources, listed with each nerve; root levels vary between people and between books.</p>
     <p>Educational illustration only, not medical advice. Line paths are drawn over the muscle surfaces and are simplified; fibre direction, tendon ends and tissue colours are estimated by the program, not scanned; the female figure is an anatomically motivated reshaping of the same male dataset, not a separate scan.</p>
   </div>

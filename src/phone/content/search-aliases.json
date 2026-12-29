@@ -1,0 +1,89 @@
+{
+ "hamstring": [
+  "bicepsFem",
+  "semitend",
+  "semimem"
+ ],
+ "calf": [
+  "gastrocnemius",
+  "soleus"
+ ],
+ "abs": [
+  "rectusAbd"
+ ],
+ "belly": [
+  "rectusAbd",
+  "extOblique"
+ ],
+ "glute": [
+  "gluteMax",
+  "gluteMed"
+ ],
+ "buttock": [
+  "gluteMax",
+  "gluteMed"
+ ],
+ "quad": [
+  "rectusFem",
+  "vastLat",
+  "vastMed"
+ ],
+ "thigh": [
+  "rectusFem",
+  "vastLat",
+  "vastMed",
+  "bicepsFem",
+  "semitend",
+  "semimem",
+  "sartorius",
+  "adductorMagnus"
+ ],
+ "lats": [
+  "lat"
+ ],
+ "chest": [
+  "pecMajor"
+ ],
+ "pecs": [
+  "pecMajor"
+ ],
+ "traps": [
+  "trapezius"
+ ],
+ "shoulder": [
+  "deltoid",
+  "infraspinatus",
+  "supraspinatus",
+  "teresMinor"
+ ],
+ "neck": [
+  "scm",
+  "trapezius",
+  "splenius"
+ ],
+ "shin": [
+  "tibAnt"
+ ],
+ "groin": [
+  "adductorLongus",
+  "gracilis"
+ ],
+ "rotator cuff": [
+  "supraspinatus",
+  "infraspinatus",
+  "teresMinor"
+ ],
+ "forearm": [
+  "brachioradialis",
+  "fcr",
+  "fcu",
+  "extDigitorum"
+ ],
+ "low back": [
+  "tlf",
+  "erector"
+ ],
+ "jaw": [
+  "masseter"
+ ]
+}

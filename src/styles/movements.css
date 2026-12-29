@@ -1,0 +1,182 @@
+/* Area d, place "Movements": the list (src/train/), the page of one movement (src/movement/); and the bar over the figure that names what is shown.
+   A name that can be followed is an underlined word, not a box. The underline has the colour of the part on the figure:
+   solid for the main muscles, dashed for those that assist, thin and grey for what is only passed. */
+#mv-body h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
+#mv-body h2.two{font-size:32px;line-height:1.05}
+#mv-body h2+.tm{margin-top:8px}
+#mv-body .fold>.mreg{margin:0} /* the sections under what most readers want first (src/ui/fold.ts) */
+#mv-body .fold>div{padding-top:8px}
+#mv-body>.mvall{margin-top:14px}
+
+/* the fields over the list, each under its label */
+.tfil{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 16px;margin:14px 0 8px}
+.tfil select{min-width:0}
+#tr-browse{--bar:46px} /* the height of .tapplied while it is one row */
+@media (pointer:coarse){ #tr-browse{--bar:52px} }
+/* what is chosen in them stays in view where the page is high enough; on a phone the headings, which stay, say it */
+.tapplied{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:4px 0}
+.tapplied .frame span{margin-left:4px;color:var(--quiet)}
+#tr-list>.mvall{margin-top:4px}
+#tr-list .mreg button>span:last-child{font-size:16px}
+@media (min-width:1080px),(min-width:700px) and (min-height:760px){
+  .tapplied{position:sticky;top:0;z-index:3;background:var(--ground)}
+  #tr-browse:has(.tapplied:not([hidden])) .fold{--stuck:var(--bar)}
+  #tr-browse:has(.tapplied:not([hidden])) .trow{scroll-margin-top:calc(var(--bar) + 54px)}
+}
+@media (min-width:700px) and (max-width:1079.98px) and (min-height:760px){
+  .tapplied{top:calc(var(--top) + var(--fig))}
+  #tr-browse:has(.tapplied:not([hidden])) .fold{--stuck:calc(var(--top) + var(--fig) + var(--bar))}
+}
+.tlist{list-style:none;margin:0;padding:0}
+.trow{display:grid;width:100%;min-height:48px;padding:6px 0;text-align:left;border-bottom:1px solid var(--hair)}
+.trow[aria-pressed=true]{background:var(--lift)}
+@media (hover:hover){ .trow:hover{background:var(--lift)} }
+.trow:active{background:var(--hair)}
+.trow[aria-pressed=true] .tn{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.tn{font-size:18px;font-weight:500;line-height:1.25}
+.tm,.tw{margin:0;color:var(--quiet);font-size:15px}
+.thow{margin:0;padding-left:22px}
+.thow li{padding:0 0 5px 2px}
+.thow li::marker{color:var(--bright);font-weight:700}
+
+/* names in running text */
+.tbtns.words,.mvms{display:flex;flex-wrap:wrap;gap:0 10px;margin-left:-4px}
+.mv span.mvms{display:flex}
+.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button{min-height:32px;padding:3px 4px;border:0;color:var(--bright);font-size:17px;line-height:1.25;text-align:left;text-decoration:underline 1px var(--under);text-underline-offset:5px}
+@media (hover:hover){ :is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):hover{background:var(--lift)} }
+:is(.tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button):active{background:var(--hair)}
+.tbtns.words.m button,:is(.mvms,.mvtouch,.mvoff) button:is(.main,.ca){border:0;text-decoration:underline 2px var(--main)}
+.tbtns.words.a button,:is(.mvms,.mvtouch,.mvoff) button.assist{border:0;text-decoration:underline 2px dashed var(--assist)}
+:is(.mvms,.mvtouch,.mvoff) button.cab{text-decoration:underline 2px var(--both)}
+:is(.mvms,.mvtouch,.mvoff) button.cb{text-decoration:underline 2px var(--other)}
+:is(.mvms,.mvtouch,.mvoff) button.passes{color:var(--quiet)}
+.tbtns.words .tline{text-decoration:underline 2px var(--lc)}
+/* a remark beside a name is not part of the link: inline-block keeps the underline off it */
+:is(.tbtns.words,.mvms,.mvtouch) button small{display:inline-block;margin-left:6px;color:var(--quiet)}
+
+/* what is shown, over the figure */
+.trainbar{position:absolute;z-index:4;right:calc(var(--side) + 60px);top:10px;display:flex;align-items:center;gap:4px 16px;width:max-content;max-width:calc(100% - 24px);padding:0 8px 0 14px;background:var(--veil)}
+.trainbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trainbar .x{flex:none;min-width:44px;height:44px;padding:0 4px;text-align:center;text-decoration:underline 1px var(--under);text-underline-offset:4px}
+@media (hover:hover){ .trainbar .x:hover{text-decoration-color:currentColor} }
+/* its buttons: "Clear" or "Leave", and one that takes nerves off where the bar of the nerves has no room under this one */
+.trainbar .off{display:flex;flex-wrap:wrap;gap:0 16px}
+.trainbar .nvoff{display:none;text-decoration-color:var(--nerve)}
+.trainbar .walk{display:flex;align-items:center;flex:none}
+.trainbar .walk button{width:40px;height:44px;text-align:center;font-size:20px}
+@media (hover:hover){ .trainbar .walk button:hover:not([aria-disabled=true]){background:var(--lift)} }
+.trainbar :is(.x,.walk button):active:not([aria-disabled=true]){background:var(--hair)}
+.trainbar .walk .n{min-width:48px;text-align:center}
+.trainbar:has(.walk:not([hidden])) .tkeys{display:none}
+/* the facts of a part have colours of their own: the key of the exercise goes */
+body:has(.card.on) :is(.trainbar .tkeys,.cmpbar){display:none}
+@media (max-width:1079.98px){ body:has(.card.on) main .viewport:has(.trainbar:not([hidden])) .legend{display:none} } /* they would lie on each other */
+.viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:58px}
+body:has(.card.on) .viewport:has(.cmpbar:not([hidden])) .nvbar{display:flex;top:10px} /* the place of the comparison's bar is free then */
+
+.mvalso{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--quiet)}
+.mvalso .tbtns{display:contents}
+.mv .playrow:has(>[hidden]:only-child){display:none}
+.mvrole{margin:4px 0}
+.mvrole .w{display:flex}
+.mvtouch .w,.mvrole .w,.mvat{color:var(--quiet)}
+.mvtouch,.mvoff ul,.mvjoints{list-style:none;margin:0;padding:0;display:grid}
+.mvtouch>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin-left:-4px;padding:2px 0}
+.mvtouch .mvms{margin:0}
+.mvall{min-height:36px;text-decoration:underline 1px var(--under);text-underline-offset:4px}
+@media (hover:hover){ .mvall:hover{text-decoration-color:currentColor} }
+.mvjoints>li{padding:8px 0;border-bottom:1px solid var(--hair)}
+.mvjoints>li:last-child{border-bottom:0}
+.mvjoints>li:focus-within{background:var(--lift)}
+@media (hover:hover){ .mvjoints>li:hover{background:var(--lift)} }
+.mvjoints p{margin:0}
+.mvjoints p small{margin-left:8px;color:var(--quiet)}
+.mvjoints .mvms{margin-left:0}
+.mvjoints .mvms button{padding-left:0}
+
+/* along the lines: which one, how well it is supported, its stations */
+.mvkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:10px;color:var(--quiet);font-size:16px}
+.mvkey span{display:flex;align-items:center;gap:8px}
+.mvkey i{width:22px;border-top:2px solid var(--main)}
+.mvkey i.assist{border-top:2px dashed var(--assist)}
+.mvkey i.passes{border-top:1px solid var(--under)}
+.mvlines{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-bottom:10px}
+.mvlines button{min-height:34px;padding:2px 0;text-align:left;border-bottom:1px solid var(--lc)}
+@media (hover:hover){ .mvlines button:hover{background:var(--lift)} }
+.mvlines button:active{background:var(--hair)}
+.mvlines button[aria-pressed=true]{border-bottom-width:3px;font-weight:700}
+.mvlines span{color:var(--quiet)}
+.mvhead,.mvwalk{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:8px 0}
+.mvhead b{font-size:20px}
+.mvwalk button.go{border-color:var(--bright);font-weight:700}
+.mvat{flex-basis:100%}
+.mvat:empty{display:none}
+.mvchain{list-style:none;margin:6px 0 0;padding:0}
+.mvst{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:38px;padding:3px 0;text-align:left;line-height:1.25}
+.mvchain li.on>.mvst{background:var(--lift)}
+@media (hover:hover){ .mvst:hover{background:var(--lift)} }
+.mvst:active{background:var(--hair)}
+.mvst .t{font-weight:700}
+.mvst small{color:var(--quiet)}
+.mvst .dot{line-height:26px;text-align:center;font-weight:700;color:var(--main)}
+.mvchain li.assist .dot{color:var(--assist)}
+.mvchain li.passes .dot{color:var(--quiet)}
+/* the station that is walked to: its number is filled, as on the figure */
+.mvchain li.on .dot{background:var(--main);color:var(--ground)}
+.mvchain li.on.assist .dot{background:var(--assist);color:var(--ground)}
+.mvchain li.on.passes .dot{background:var(--bright);color:var(--ground)}
+.mvchain li.passes:not(.on) .t{font-weight:400;color:var(--quiet)}
+.mvchain li.passes small,.mvchain>li.passes:not(.on)>.mvms{display:none}
+.mvchain>li>.mvms{margin-left:0;padding:0 0 4px 32px}
+.mvjoin{padding-left:36px;color:var(--quiet);font-size:16px}
+.mvoff{margin-top:10px;color:var(--quiet)}
+.mvmore summary{min-height:38px;padding-top:7px;color:var(--bright)}
+@media (hover:hover){ .mvmore summary:hover{text-decoration:underline;text-underline-offset:4px} }
+
+/* two movements beside each other: A only, both, B only, in the colours of the figure (main.ts CMP_COLORS) */
+.mv{container-type:inline-size}
+.mvcmpkey{display:grid;gap:4px;margin-top:10px}
+.mvcmpkey .tk{white-space:normal}
+/* no column is narrower than its longest word: where three have no room the last goes under the others */
+.mvcmp{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.mvcmp>div{flex:1 1 0;min-width:min-content;padding-top:4px;border-top:3px solid var(--main)}
+.mvcmp>div.cab{border-top-color:var(--both)}
+.mvcmp>div.cb{border-top-color:var(--other)}
+.mvcmp h4{font-size:16px}
+.mvcmp .mvms{flex-direction:column;align-items:flex-start;margin-left:0}
+.mvcmp .mvms button{padding:3px 0;font-size:16px;overflow-wrap:break-word}
+.mvcmp .mvms button small{display:inline-block;margin:0 0 0 6px}
+.mvcmpl{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:16px}
+.mvcmpl li{text-decoration:underline 2px var(--lc);text-underline-offset:4px}
+.mvdiff>li{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;align-items:start}
+.mvdiff>li>p{grid-column:1/-1}
+.mvdiff>li>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 6px;align-content:start}
+.mvdiff>li>div>p{grid-column:2;margin:0}
+.mvdiff i{grid-row:1;font-style:normal;font-weight:700;color:var(--main)}
+.mvdiff .cb i{color:var(--other)}
+@media (max-width:699.98px){ .bigtext .mvdiff>li{grid-template-columns:minmax(0,1fr)} }
+@container (max-width:330px){ .mvcmp>div{flex-basis:100%} .mvdiff>li{grid-template-columns:minmax(0,1fr)} }
+
+/* it stands beside the figure, not over its head: wide, left of the zoom buttons; under them at the other side of the figure when the page is narrower */
+@media (min-width:1080px){ .trainbar{max-width:calc(100% - var(--side) - var(--col) - var(--side) - 76px)} }
+@media (max-width:1079.98px){ .trainbar{left:var(--side);right:auto;flex-direction:column;align-items:flex-start;gap:0;max-width:calc(50% - 90px);padding:4px 8px 0} .trainbar b{white-space:normal} .trainbar .x{text-align:left;margin-left:-4px} #mv-body h2{font-size:36px} #mv-body h2.two{font-size:30px} }
+/* the whole nerve network over a movement: its bar goes under the other one. Without room for both, one bar has the buttons of both */
+@media (max-width:1079.98px){ .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{top:150px} .bigtext .viewport:has(.trainbar:not(.nvbar,[hidden])) .nvbar{display:none} .bigtext .trainbar .nvoff:not([hidden]){display:block} }
+/* where "Key" has the right corner at the top (layout.css: a tablet held across) the bar stands left of it,
+   narrow, one thing under the other, because the head of the figure begins next to it; while a chain is walked the caption names the station, and the steps take the place of the name */
+@media (min-width:900px) and (max-width:1079.98px) and (orientation:landscape) and (min-height:500.02px){
+  .trainbar{left:8px;top:8px;max-width:140px;font-size:16px;line-height:1.25}
+  .trainbar .tkeys{flex-direction:column;align-items:flex-start;gap:4px;padding-top:4px}
+  .trainbar:has(.walk:not([hidden])) b{display:none}
+  .trainbar:has(.walk:not([hidden])){max-width:156px}
+  .viewport:has(.trainbar .walk:not([hidden])) .nvbar{display:none}
+  .trainbar:has(.walk:not([hidden])) .nvoff:not([hidden]){display:block}
+  .trainbar:has(.nvoff:not([hidden])){max-width:168px;background:none;text-shadow:0 0 2px var(--ground),0 0 3px var(--ground),0 0 4px var(--ground),0 0 6px var(--ground)} /* wider than the names in it: only the buttons have a ground, or it hides the figure */
+  .trainbar .tkeys i{text-shadow:none}
+  .trainbar:has(.nvoff:not([hidden])) :is(.off,.walk){margin-left:-8px;padding-left:8px;background:var(--veil)}
+}
+@media (pointer:coarse),(max-width:699.98px){
+  .tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button,.mvlines button,.mvst,.mvall,.mvmore summary{min-height:44px}
+  .tbtns.words button,.mvms button,.mvtouch>li>button,.mvoff li button{min-width:44px;font-size:18px}
+  .trainbar .walk button{width:44px}
+}

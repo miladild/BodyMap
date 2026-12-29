@@ -1,4 +1,4 @@
-// The movement search as a reader uses it: the real app, Train tab and search on an element tree made from src/index.html.
+// The movement search and the page of a movement as a reader uses them: the real app, the list and the search on an element tree made from src/index.html.
 // Shows that the flow works and says the right things, not how it looks.
 import { bundle, read, need, report } from './lib.mjs';
 import { startApp } from './fake-app.mjs';
@@ -21,13 +21,12 @@ export async function run() {
   const clean = (what, e) => { const m = /undefined|NaN|\[object |\bnull\b/.exec(e.textContent); if (m) bad.push(`${what}: shows "${e.textContent.slice(Math.max(0, m.index - 30), m.index + 30)}"`); };
 
   step('suggestions and keyboard', () => {
-    eq('the Movement tab before a search', $('#t-move').hidden, true);
     key('/', document.body); eq('"/" goes to the search field', document.activeElement === q(), true);
-    eq('an example of every kind for an empty field', [list().hidden, options().map((o) => o.textContent.split('example · ')[1])], [false, ['movement', 'muscle', 'nerve', 'root level', 'fascial line', 'fascia', 'bone']]);
+    eq('an example of every kind for an empty field', [list().hidden, all('.msgrp', list()).map((g) => g.textContent), options().map((o) => all('small', o)[0].textContent)], [false, ['Examples'], ['movement', 'muscle', 'nerve', 'root level', 'fascial line', 'fascia', 'bone']]);
     search('chest press'); eq('expanded', q().getAttribute('aria-expanded'), 'true'); need(options()[0].textContent.startsWith('Bench press'), `first suggestion "${options()[0].textContent}"`);
     key('ArrowDown', q()); key('ArrowDown', q()); key('ArrowUp', q()); eq('arrows', [q().getAttribute('aria-activedescendant'), options().map((o) => o.getAttribute('aria-selected')).indexOf('true')], ['mv-opt-0', 0]);
     key('ArrowUp', q()); eq('up from the first goes to the last', q().getAttribute('aria-activedescendant'), 'mv-opt-' + (options().length - 1)); key('ArrowDown', q());
-    key('Enter', q()); eq('Enter', [list().hidden, $('#tab-move').hidden, $('#t-move').hidden, title()], [true, false, false, 'Bench press']);
+    key('Enter', q()); eq('Enter', [list().hidden, $('#tab-move').hidden, $('#t-train').getAttribute('aria-selected'), title(), q().value], [true, false, 'true', 'Bench press', '']);
   });
   step('result', () => {
     eq('on the figure', [S.train && [...S.train.primary], S.train?.chain?.focus, S.train?.chain?.step, $('.trainbar').hidden], [['pecMajor'], 'SFAL', -1, false]);
@@ -37,6 +36,15 @@ export async function run() {
     eq('touching muscles', all('#mv-body .mvtouch > li').map((x) => all('button', x).map((b) => b.dataset.k)), [['pecMajor', 'deltoid'], ['triceps', 'deltoid']]);
     eq('no button for what is on the figure already', $('#mv-body .play').hidden, true);
     eq('a station for each of the line', all('#mv-body .mvchain > li').length, l.st.length); clean('result', $('#mv-body'));
+  });
+  step('the first things first, the rest in sections', () => {
+    const heads = () => all('#mv-body .fold .mreg button'), names = () => heads().map((b) => $('.fname', b).textContent), open = () => heads().filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => $('.fname', b).textContent), t = $('#mv-body').textContent, e = exercises.find((x) => x.id === 'bench-press');
+    const order = ['How to do it', e.how[0], 'Where to feel it', 'Common mistake', 'Muscles that work', 'What moves', 'Along the fascial lines', 'Muscles that touch', 'Nerves at work', 'Related studies'].map((s) => t.indexOf(s)); need(order.every((x, i) => x > (order[i - 1] ?? -1)), `the order of the page: ${order}`);
+    eq('closed at first', [names(), open()], [['What moves', 'Along the fascial lines', 'Muscles that touch', 'Nerves at work', 'Related studies'], []]); need(heads().every((b) => /\d/.test(b.textContent)), 'a closed section does not say how much is in it');
+    for (const x of all('#mv-body .thow, #mv-body .mvrole')) need(!x.closest('[hidden]'), 'how to do it or its muscles are folded away');
+    need(t.includes('Push · Intermediate ·'), `the level is missing: "${$('#mv-body .tm').textContent}"`);
+    click(heads()[1]); eq('one opens', open(), ['Along the fascial lines']); enter('squat'); eq('and stays open for the next movement', open(), ['Along the fascial lines']); enter('chest press');
+    click($('#mv-body .mvall')); eq('all open', open().length, 5);
   });
   step('what moves, and lighting what touches', () => {
     const lit = () => S.hot.size, pointer = (e, t) => e.dispatchEvent(ui.fakeEvent(t));
@@ -85,7 +93,7 @@ export async function run() {
   });
   step('another line ends it', () => {
     click(all('#mv-body .mvwalk button')[0]); click('#mv-body .mvline'); eq('open this line', [S.primary, S.train, $('#tab-lines').hidden, $('.trainbar .walk').hidden], ['SFAL', null, false, true]);
-    click('#t-move'); click(all('#mv-body .mvwalk button')[0]); eq('walking lights it again', [!!S.train?.chain, S.train?.chain?.step >= 0], [true, true]);
+    click('#t-train'); eq('Movements opens it again', $('#tab-move').hidden, false); click(all('#mv-body .mvwalk button')[0]); eq('walking lights it again', [!!S.train?.chain, S.train?.chain?.step >= 0], [true, true]);
   });
   step('not in the atlas', () => {
     search(absent); need(/not in the atlas/.test(list().textContent), 'the suggestions do not say that it is missing'); eq('closest offered', options().length > 0, true);
@@ -93,7 +101,7 @@ export async function run() {
     click(all('#mv-body .tbtns button')[0]); eq('a closest one', [title(), !!S.train], [exercises.find((e) => e.id === aliases.missing[absent].closest[0]).name, true]);
     enter('xyzzy'); need(title().includes('Nothing matches'), `title "${title()}"`); clean('nothing', $('#mv-body'));
   });
-  step('example chips', () => { for (const [chip, want] of [['squat', 'Barbell back squat']]) { click(`.mschips [data-q="${chip}"]`); eq(`chip ${chip}`, title(), want); } });
+  step('examples in the empty search', () => { for (const [text, want] of [['chest press', 'Bench press']]) { $('#mv-q').focus(); type('#mv-q', ''); click(all('#mv-list .msopt').find((o) => o.textContent.startsWith(text))); eq(`example ${text}`, title(), want); } });
   step('compare two movements', () => {
     const ex = (id) => exercises.find((x) => x.id === id), a = ex('bench-press'), b = ex('push-up'), bar = () => $('.cmpbar'), both = () => [...S.train.both];
     const all_ = (e) => [...e.primary, ...e.secondary], shared = all_(a).filter((k) => all_(b).includes(k));
@@ -114,9 +122,16 @@ export async function run() {
     enter('bench press vs xyzzy'); need(title().includes('Nothing matches'), `title "${title()}"`); eq('nothing lit', [S.train, bar().hidden], [null, true]);
     enter('plank vs plank'); eq('the same twice is one exercise', [title(), S.train?.both], ['Front plank', undefined]);
   });
-  step('from the Train tab and back', () => {
-    click('#t-train'); if ($('#tr-detail').hidden) click('#tr-list [data-ex="bench-press"]'); click('#tr-detail .frame'); eq('How it connects', [$('#tab-move').hidden, title()], [false, $('#tr-detail h2').textContent]);
-    click('#mv-body .playrow .frame:not(.cmpopen)'); eq('Exercise page', [$('#tab-train').hidden, $('#tr-detail h2').textContent], [false, title()]);
+  step('one place for movements', () => {
+    const nav = (t) => all('#mv-body .tnav button').find((b) => b.textContent.includes(t)), list = () => [$('#tab-train').hidden, $('#tr-browse').hidden], row = () => document.activeElement === $('#tr-list [data-ex="bench-press"]');
+    enter('bench press'); click(nav('All movements')); eq('to the list, the figure stays', [...list(), row(), !!S.train], [false, false, true, true]);
+    enter('bench press'); click(nav('Clear')); eq('Clear', [...list(), row(), S.train], [false, false, true, null]);
+    enter('bench press vs push up'); eq('the field is empty after a comparison', q().value, ''); click('#t-train'); eq('the marked name opens the list', list(), [false, false]);
+    enter('xyzzy'); const b = nav('All movements'); need(b, 'no way to the list when nothing matches'); b.focus(); click(b); eq('from there to the list, the focus too', [...list(), document.activeElement.closest('[hidden]')], [false, false, null]);
+  });
+  step('from the list and back', () => {
+    click('#t-train'); if (!$('#tab-move').hidden) click('#t-train'); if ($('#tr-list .mvall').textContent.startsWith('Open')) click('#tr-list .mvall'); click('#tr-list [data-ex="bench-press"]'); eq('one page, from the list too', [$('#tab-move').hidden, title(), S.train?.chain?.focus, document.activeElement === $('#mv-body h2')], [false, 'Bench press', 'SFAL', true]);
+    click('#t-train'); click('#tr-list [data-ex="back-squat"]'); click(all('#mv-body .mvlines button')[1]); const line = S.train.chain.focus; need(line !== 'SFL', 'no other line chosen'); click(all('#mv-body .tnav button')[0]); click('#tr-list [data-ex="back-squat"]'); eq('opened again it is as it was left', S.train?.chain?.focus, line);
   });
   let drawn = 0;
   for (const e of exercises) step(`exercise ${e.id}`, () => {

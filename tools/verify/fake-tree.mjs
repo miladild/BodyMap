@@ -63,6 +63,7 @@ export function makeTree(html, { window, width = 900, height = 700, canvasContex
       return travel(e, this, up);
     }
     click() { if (!this.disabled) this.dispatchEvent(fakeEvent('click', { detail: 1 })); }
+    select() {}
     focus() { if (!this.isConnected || this.closest('[hidden]') || this.disabled) return; const was = document.activeElement; if (was === this) return; document.activeElement = this; if (was !== root) was?.dispatchEvent(fakeEvent('blur')); this.dispatchEvent(fakeEvent('focus')); }
     blur() { if (document.activeElement === this) document.activeElement = root; }
     getBoundingClientRect() { // the figure fills the page; everything else is a small box in the corner
@@ -127,7 +128,7 @@ export function makeTree(html, { window, width = 900, height = 700, canvasContex
   }
 
   let root; const document = Object.assign(doc, { nodeType: 9, hidden: false, visibilityState: 'visible', baseURI: 'http://local/', parentNode: null, isConnected: true, hasFocus: () => true,
-    createElement: (t) => new Element(t), createElementNS: (_, t) => new Element(t), createTextNode: (s) => new Text(s),
+    createElement: (t) => new Element(t), createElementNS: (_, t) => new Element(t), createTextNode: (s) => new Text(s), createComment: () => Object.assign(new Text(''), { nodeType: 8, replaceWith(...n) { const p = this.parentNode; p.put(p.childNodes.indexOf(this), n); this.remove(); } }),
     querySelector: (s) => document.querySelectorAll(s)[0] ?? null, querySelectorAll: (s) => (root.matches(s) ? [root] : []).concat(root.querySelectorAll(s)), getElementById: (id) => root.querySelectorAll('[id]').find((e) => e.id === id) ?? null, contains: (n) => root.contains(n),
     dispatchEvent: (e) => travel(e, document, [doc, win]) });
   root = new Element('body'); Object.assign(document, { body: root, activeElement: root, documentElement: new Element('html') });

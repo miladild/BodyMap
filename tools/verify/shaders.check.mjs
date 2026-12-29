@@ -27,8 +27,11 @@ const run1 = (exe, args) => new Promise((resolve) => execFile(exe, args, { maxBu
 /* ---- the materials: this list, plus every call with other arguments found in src/ ---- */
 const DEFAULTS = {
   bodyMaterial: [`'muscle', 0, shared`, `'bone', 0, shared`, `'muscle', 1, shared`, `'bone', 1, shared`],
-  stationMaterial: ['shared, line.color'], idMaterial: ['shared', 'shared, true'], ghostDepthMaterial: ['shared, 1.0', 'shared, 0.5'],
+  underlayMaterial: ['shared'], stationMaterial: ['shared, line.color'], idMaterial: ['shared', 'shared, true'], ghostDepthMaterial: ['shared, 1.0', 'shared, 0.5'],
   lineMaterial: ['line.color, line.dash, 0', 'line.color, line.dash, 1', 'line.color, line.dash, 2'],
+  nerveMaterial: ['shared, 0, null', 'shared, 1, null'], idNerveMaterial: ['shared, null'], // the texture of what is lit
+  plasterMaterial: ['shared, false', 'shared, true'], // the phone view's look (src/phone/look.ts)
+  glassDepthMaterial: ['shared'], glassMaterial: ['shared'], litRedrawMaterial: ['shared'], // the phone view's glass body and lit redraw (src/phone/glass.ts, scene.ts)
 };
 // loop variables that such a call may use, with every value they take
 const LOOPS = { pass: [0, 1, 2], k: ['muscle', 'bone'], kind: ['muscle', 'bone'] };
@@ -55,6 +58,7 @@ async function collect() {
   // one triangle through the app's own mesh code, so that the attributes are the real ones
   const buf = new ArrayBuffer(52); new Uint16Array(buf, 0, 18).set([0, 0, 0, 65535, 0, 0, 0, 65535, 0, 0, 0, 0, 65535, 0, 0, 0, 65535, 0]); new Uint16Array(buf, 44, 3).set([0, 1, 2]);
   const b = [-0.1, 0.9, -0.1, 0.1, 1.1, 0.1], body = app.bodyGeometry(app.makeDrawn('bones', app.mergePack({ meta: [{ n: 'x', k: 'x', s: 'C', l: 'sup', d: 0, nv: 3, nf: 1, i32: false, b, bf: b, ax: [0, 1, 0] }], buf, base: 0 }, 0)));
+  const nerve = body.clone(); nerve.setAttribute('aPath', new THREE.BufferAttribute(new Uint16Array(body.attributes.position.count * 2), 2)); // the nerves have this one more; nerve-render.check.mjs holds it against their own geometry
   const tube = new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0)), 4, 0.01, 8, false);
   tube.morphAttributes.position = [tube.attributes.position]; tube.morphAttributes.normal = [tube.attributes.normal];
   const ball = new THREE.SphereGeometry(0.01, 6, 4), tex = () => new THREE.DataTexture(new Uint8Array(1024 * 2 * 4), 1024, 2);
@@ -79,7 +83,7 @@ async function collect() {
       let values; try { values = new Function('shared', 'line', 'THREE', ...Object.keys(LOOPS), `return [${args}]`)(shared, line, THREE, ...Object.keys(LOOPS).map((v) => vars[v])); }
       catch { if (DEFAULTS[f]) { notes.push(`${f}(${args})`); continue; } need(false, `${file}: this check cannot work out the call ${f}(${args}); add ${f} to DEFAULTS in tools/verify/shaders.check.mjs`); }
       const key = JSON.stringify(values.map((v) => (v === shared ? 'shared' : v))); if (tried.has(key)) continue; tried.add(key);
-      const label = `${f}(${values.map((v) => (v === shared ? 'shared' : JSON.stringify(v))).join(', ')})`, geometry = /line|tube/i.test(f) ? tube : body;
+      const label = `${f}(${values.map((v) => (v === shared ? 'shared' : JSON.stringify(v))).join(', ')})`, geometry = /nerve/i.test(f) ? nerve : /line|tube/i.test(f) ? tube : body;
       if (/^id/.test(f)) show(label, make(...values), geometry, V.pickScene, target); else show(label, make(...values), geometry); // IDs go to a small target, without lights
     }
     need(tried.size, `${file} exports ${f}, but nothing calls it and this check has no example; add it to DEFAULTS in tools/verify/shaders.check.mjs`);

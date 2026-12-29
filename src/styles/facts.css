@@ -1,0 +1,78 @@
+/* Area b: the facts of the selected part (#card; src/ui/facts.ts, src/muscle/panel.ts, the nerves by src/nerve/panel.ts, the guide by src/train).
+   Order: name, what it does, how to train it, where it is, what the figure can show of it, nerves and lines, then the layers and what it touches. */
+.card{display:none}
+.card.on{display:block}
+.chead{display:flex;align-items:flex-start;gap:12px}
+.chead h3{flex:1;min-width:0;font-size:42px;font-weight:300;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word;padding-bottom:4px}
+.card .x{flex:none;min-height:44px;min-width:44px;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.card .x:focus-visible{outline-offset:-2px} /* the edge of the column cuts off what stands out */
+@media (hover:hover){ .card .x:hover{text-decoration-color:currentColor} }
+.card .act{margin:10px 0 8px;color:var(--bright);font-size:19px;line-height:1.36;text-wrap:pretty}
+.card .side{margin-bottom:14px;color:var(--quiet)}
+.card .role{margin:0 0 14px;color:var(--bright);font-weight:700}
+/* words that do something: underlined, without a border. The negative margin keeps them in line with the text */
+.acts{display:flex;flex-wrap:wrap;gap:0 4px;padding:8px 0 10px;margin:0 -6px}
+.card .cback,.acts button{min-height:32px;padding:4px 6px;border:0;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.card .cback{display:block;max-width:calc(100% + 12px);margin:0 -6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts button{color:var(--text)}
+/* what most readers want next stands first, with a border; the tools of the figure are words under a heading of their own */
+.acts.first{gap:8px;margin:0;padding:4px 0 12px}
+.acts.first button{min-height:38px;padding:4px 12px;border:1px solid var(--line);color:var(--bright);text-decoration:none}
+@media (hover:hover){ .acts.first button:hover{border-color:var(--bright)} }
+.acts.first button[aria-expanded=true]{border-color:var(--bright)}
+.figacts{padding-top:9px;border-top:1px solid var(--hair)}
+.figacts .acts{padding:0 0 6px}
+@media (hover:hover){ .card .cback:hover,.acts button:hover{color:var(--bright);text-decoration-color:currentColor} }
+.acts button[aria-pressed=true]{color:var(--bright);text-decoration-line:none;box-shadow:inset 0 -2px var(--bright)}
+.card ul{list-style:none;margin:0;padding:0}
+.card h4{font-size:17px;color:var(--text)}
+.card h5{font-size:16px;font-weight:500;color:var(--text);margin:10px 0 2px}
+.card .end,.card .fine{color:var(--quiet);font-size:16px}
+.sec,.cl>p{border-top:1px solid var(--hair)}
+.sec{padding:2px 0 8px}
+.cl>p{margin:0;padding:9px 0}
+.sec>summary{display:flex;align-items:baseline;gap:10px;min-height:40px;padding-top:9px}
+.sec>summary h4{flex:none}
+.sec>summary small{margin-left:auto;color:var(--quiet);text-align:right}
+.sec>summary::after{flex:none;width:12px;text-align:center;color:var(--quiet);content:"+";content:"+" / ""}
+.sec[open]>summary::after{content:"\2212";content:"\2212" / ""}
+@media (hover:hover){ .sec>summary:hover::after{color:var(--bright)} }
+.depth{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 -8px 6px}
+.depth button{display:grid;align-content:center;min-width:0;min-height:48px;padding:4px 8px;text-align:left;line-height:1.25}
+.depth button span{font-size:16px;color:var(--quiet)}
+.depth button small{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.depth button[aria-disabled=true] small{color:var(--quiet);text-decoration:none}
+@media (hover:hover){ .depth button:hover:not([aria-disabled=true]){background:var(--lift)} }
+@media (hover:hover){ .depth button:hover small{text-decoration-color:currentColor} }
+/* entries: a name that can be followed. The colour bar is the colour the part has on the figure */
+.card li button.go,.stack li.here{display:flex;align-items:baseline;gap:8px;min-height:32px;padding:4px 8px;text-align:left;line-height:1.25;color:var(--bright)}
+.card li button.go .n,.card li button.nerve,.card .ln{text-decoration:underline;text-decoration-color:var(--under);text-underline-offset:4px}
+.card li button.go:focus-visible{background:var(--lift);text-decoration-color:currentColor}
+@media (hover:hover){ .card li button.go:hover{background:var(--lift);text-decoration-color:currentColor} }
+.card li button.go:focus-visible .n{text-decoration-color:currentColor}
+@media (hover:hover){ .card li button.go:hover .n,.card .ln:hover{text-decoration-color:currentColor} }
+.stack button.go{width:100%}
+.stack li.here{font-weight:700;border-left:3px solid var(--chosen)}
+.card :is(.here,.go) small{margin-left:auto;font-weight:400;color:var(--quiet)}
+.card .lv{flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:2px 6px}
+.card li button.go.lit{border-left:3px solid var(--touches)}
+.card li button.go.lit.bone{border-left-color:var(--bone)}
+.card li button.go.lit.nerve{border-left-color:var(--nerve)}
+.card li button.more{min-height:36px;color:var(--quiet);text-decoration:underline;text-underline-offset:4px}
+/* a line: its colour on the figure, its name, the station the part stands at */
+.flines>li{padding:2px 0 8px}
+.card .ln{display:flex;align-items:center;gap:8px;min-height:32px;text-align:left;line-height:1.25;font-weight:500}
+.ln i{flex:none;width:16px;height:4px}
+.flines .t{display:block;color:var(--quiet);font-size:16px}
+.run,.st{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
+.st .w{flex:none;width:70px;color:var(--quiet);font-size:16px}
+/* how to train it, opened from the first button */
+.guide{padding:0 0 12px}
+.guide h3{font-size:17px;color:var(--text);margin:10px 0 2px}
+.guide h3:first-child{margin-top:0}
+.card .guide .tacts{list-style:disc;padding-left:18px}
+@media (max-width:1079.98px){ .chead h3{font-size:36px} }
+@media (pointer:coarse),(max-width:699.98px){
+  .card li button.go,.card li button.more,.card .ln,.card .cback,.acts button,.acts.first button,.stack li.here,.sec>summary{min-height:44px;align-items:center}
+}

@@ -1,0 +1,799 @@
+{
+ "abductorDigMin": [
+  "footIntrinsic",
+  "shortToeFlexors",
+  "fdl",
+  "fibularis",
+  "abductorHallucis"
+ ],
+ "abductorHallucis": [
+  "footIntrinsic",
+  "shortToeFlexors",
+  "fdl",
+  "fhl",
+  "tibPost",
+  "abductorDigMin"
+ ],
+ "adductorBrevis": [
+  "adductorMagnus",
+  "adductorLongus",
+  "pectineus",
+  "vastMed",
+  "gracilis",
+  "vastInt"
+ ],
+ "adductorLongus": [
+  "vastMed",
+  "adductorMagnus",
+  "adductorBrevis",
+  "sartorius",
+  "gracilis",
+  "pectineus"
+ ],
+ "adductorMagnus": [
+  "semimem",
+  "gracilis",
+  "adductorBrevis",
+  "bicepsFem",
+  "adductorLongus",
+  "vastMed"
+ ],
+ "anconeus": [
+  "wristExtensors",
+  "fcu",
+  "extDigitorum",
+  "triceps"
+ ],
+ "biceps": [
+  "brachialis",
+  "coracobrachialis",
+  "deltoid",
+  "lat",
+  "pecMajor",
+  "pronatorTeres"
+ ],
+ "bicepsFem": [
+  "vastLat",
+  "adductorMagnus",
+  "semitend",
+  "semimem",
+  "gastrocnemius",
+  "popliteus"
+ ],
+ "brachialis": [
+  "biceps",
+  "triceps",
+  "brachioradialis",
+  "pronatorTeres",
+  "deltoid",
+  "fdp"
+ ],
+ "brachioradialis": [
+  "wristExtensors",
+  "pronatorTeres",
+  "brachialis",
+  "supinator",
+  "fpl",
+  "triceps"
+ ],
+ "coracobrachialis": [
+  "biceps",
+  "lat",
+  "triceps",
+  "teresMajor",
+  "pecMajor",
+  "brachialis"
+ ],
+ "deepRotators": [
+  "pelvicFloor",
+  "obtExt",
+  "piriformis",
+  "quadFemoris"
+ ],
+ "deltoid": [
+  "infraspinatus",
+  "biceps",
+  "triceps",
+  "pecMajor",
+  "supraspinatus",
+  "teresMinor"
+ ],
+ "diaphragm": [
+  "intercostals",
+  "transAbd",
+  "intOblique",
+  "psoas",
+  "extOblique",
+  "lat"
+ ],
+ "ehl": [
+  "extDigLong",
+  "tibAnt",
+  "fhl",
+  "tibPost",
+  "fibularis",
+  "extDigBrevis"
+ ],
+ "erector": [
+  "intercostals",
+  "serratusPost",
+  "multifidus",
+  "lat",
+  "quadLumb",
+  "splenius"
+ ],
+ "extDigBrevis": [
+  "extDigLong",
+  "footIntrinsic",
+  "ehl",
+  "fdl",
+  "shortToeFlexors",
+  "fibularis"
+ ],
+ "extDigLong": [
+  "ehl",
+  "tibAnt",
+  "fibularis",
+  "extDigBrevis",
+  "tibPost",
+  "footIntrinsic"
+ ],
+ "extDigitorum": [
+  "wristExtensors",
+  "thumbExt",
+  "handIntrinsic",
+  "supinator",
+  "anconeus",
+  "fdp"
+ ],
+ "extOblique": [
+  "intOblique",
+  "rectusAbd",
+  "transAbd",
+  "intercostals",
+  "pecMajor",
+  "serratus"
+ ],
+ "facial": [
+  "zygomaticus",
+  "orbOris",
+  "orbOculi",
+  "masseter",
+  "frontalis",
+  "mentalis"
+ ],
+ "fcr": [
+  "fds",
+  "palmaris",
+  "fdp",
+  "pronatorTeres",
+  "fpl",
+  "pronatorQuad"
+ ],
+ "fcu": [
+  "fds",
+  "fdp",
+  "wristExtensors",
+  "pronatorQuad",
+  "anconeus",
+  "palmaris"
+ ],
+ "fdl": [
+  "tibPost",
+  "soleus",
+  "shortToeFlexors",
+  "footIntrinsic",
+  "fhl",
+  "abductorHallucis"
+ ],
+ "fdp": [
+  "fds",
+  "palmaris",
+  "handIntrinsic",
+  "fcu",
+  "fcr",
+  "thumbExt"
+ ],
+ "fds": [
+  "fdp",
+  "fcr",
+  "palmaris",
+  "fcu",
+  "fpl",
+  "pronatorQuad"
+ ],
+ "fhl": [
+  "tibPost",
+  "soleus",
+  "fibularis",
+  "fdl",
+  "ehl",
+  "footIntrinsic"
+ ],
+ "fibularis": [
+  "soleus",
+  "fhl",
+  "extDigLong",
+  "ehl",
+  "gastrocnemius",
+  "footIntrinsic"
+ ],
+ "footIntrinsic": [
+  "shortToeFlexors",
+  "fdl",
+  "abductorHallucis",
+  "extDigBrevis",
+  "fhl",
+  "extDigLong"
+ ],
+ "fpl": [
+  "fds",
+  "fdp",
+  "brachioradialis",
+  "pronatorQuad",
+  "thumbExt",
+  "wristExtensors"
+ ],
+ "frontalis": [
+  "facial",
+  "orbOculi",
+  "temporalis",
+  "temporoparietalis"
+ ],
+ "gastrocnemius": [
+  "soleus",
+  "plantaris",
+  "popliteus",
+  "bicepsFem",
+  "semimem",
+  "semitend"
+ ],
+ "gluteMax": [
+  "gluteMed",
+  "vastLat",
+  "bicepsFem",
+  "erector",
+  "pelvicFloor",
+  "multifidus"
+ ],
+ "gluteMed": [
+  "gluteMin",
+  "gluteMax",
+  "piriformis",
+  "iliacus",
+  "transAbd",
+  "tfl"
+ ],
+ "gluteMin": [
+  "gluteMed",
+  "piriformis",
+  "iliacus",
+  "rectusFem",
+  "tfl"
+ ],
+ "gracilis": [
+  "adductorMagnus",
+  "semimem",
+  "sartorius",
+  "adductorLongus",
+  "semitend",
+  "adductorBrevis"
+ ],
+ "handIntrinsic": [
+  "fdp",
+  "fds",
+  "extDigitorum",
+  "thenar",
+  "palmaris",
+  "hypothenar"
+ ],
+ "hyoid": [
+  "scm",
+  "serratus",
+  "intercostals",
+  "trapezius",
+  "scalenes",
+  "splenius"
+ ],
+ "hypothenar": [
+  "fds",
+  "fdp",
+  "palmaris",
+  "handIntrinsic",
+  "fcu",
+  "extDigitorum"
+ ],
+ "iliacus": [
+  "psoas",
+  "rectusFem",
+  "transAbd",
+  "gluteMin",
+  "pectineus",
+  "sartorius"
+ ],
+ "infraspinatus": [
+  "subscapularis",
+  "deltoid",
+  "serratus",
+  "teresMinor",
+  "trapezius",
+  "erector"
+ ],
+ "intOblique": [
+  "extOblique",
+  "rectusAbd",
+  "transAbd",
+  "diaphragm",
+  "pyramidalis",
+  "lat"
+ ],
+ "intercostals": [
+  "diaphragm",
+  "transAbd",
+  "serratus",
+  "extOblique",
+  "erector",
+  "pecMajor"
+ ],
+ "lat": [
+  "serratusPost",
+  "erector",
+  "teresMajor",
+  "trapezius",
+  "serratus",
+  "extOblique"
+ ],
+ "levator": [
+  "trapezius",
+  "erector",
+  "splenius",
+  "serratusPost",
+  "scalenes",
+  "serratus"
+ ],
+ "longusCapitis": [
+  "longusColli",
+  "multifidus",
+  "scalenes",
+  "hyoid",
+  "suboccipitals",
+  "levator"
+ ],
+ "longusColli": [
+  "longusCapitis",
+  "multifidus",
+  "scalenes",
+  "levator",
+  "erector",
+  "splenius"
+ ],
+ "masseter": [
+  "facial",
+  "temporalis",
+  "zygomaticus",
+  "pterygoids"
+ ],
+ "mentalis": [
+  "facial",
+  "orbOris"
+ ],
+ "multifidus": [
+  "semispinalis",
+  "erector",
+  "quadLumb",
+  "splenius",
+  "psoas",
+  "serratusPost"
+ ],
+ "obtExt": [
+  "deepRotators",
+  "quadFemoris",
+  "pelvicFloor",
+  "adductorMagnus"
+ ],
+ "occipitalis": [
+  "temporoparietalis"
+ ],
+ "orbOculi": [
+  "facial",
+  "frontalis",
+  "zygomaticus",
+  "temporalis"
+ ],
+ "orbOris": [
+  "facial",
+  "zygomaticus",
+  "mentalis"
+ ],
+ "palmaris": [
+  "fds",
+  "fcr",
+  "fdp",
+  "handIntrinsic",
+  "fcu",
+  "hypothenar"
+ ],
+ "pecMajor": [
+  "intercostals",
+  "extOblique",
+  "pecMinor",
+  "rectusAbd",
+  "deltoid",
+  "biceps"
+ ],
+ "pecMinor": [
+  "pecMajor",
+  "intercostals",
+  "serratus",
+  "deltoid",
+  "extOblique",
+  "coracobrachialis"
+ ],
+ "pectineus": [
+  "adductorBrevis",
+  "adductorLongus",
+  "adductorMagnus",
+  "vastMed",
+  "rectusFem",
+  "iliacus"
+ ],
+ "pelvicFloor": [
+  "deepRotators",
+  "gluteMax",
+  "obtExt"
+ ],
+ "piriformis": [
+  "gluteMin",
+  "deepRotators",
+  "gluteMed",
+  "gluteMax",
+  "erector"
+ ],
+ "plantaris": [
+  "gastrocnemius",
+  "soleus",
+  "popliteus",
+  "bicepsFem",
+  "vastLat",
+  "vastInt"
+ ],
+ "popliteus": [
+  "gastrocnemius",
+  "soleus",
+  "plantaris",
+  "bicepsFem",
+  "semitend"
+ ],
+ "pronatorQuad": [
+  "fdp",
+  "fpl",
+  "fds",
+  "fcu",
+  "thumbExt",
+  "brachioradialis"
+ ],
+ "pronatorTeres": [
+  "brachioradialis",
+  "fds",
+  "supinator",
+  "brachialis",
+  "biceps",
+  "fcr"
+ ],
+ "psoas": [
+  "iliacus",
+  "diaphragm",
+  "multifidus",
+  "pectineus",
+  "adductorMagnus",
+  "quadFemoris"
+ ],
+ "pterygoids": [
+  "hyoid",
+  "masseter",
+  "facial"
+ ],
+ "pyramidalis": [
+  "rectusAbd",
+  "transAbd",
+  "intOblique",
+  "extOblique",
+  "pectineus"
+ ],
+ "quadFemoris": [
+  "obtExt",
+  "psoas",
+  "adductorMagnus",
+  "deepRotators",
+  "semitend",
+  "semimem"
+ ],
+ "quadLumb": [
+  "erector",
+  "multifidus",
+  "transAbd",
+  "lat",
+  "diaphragm",
+  "gluteMax"
+ ],
+ "rectusAbd": [
+  "intOblique",
+  "extOblique",
+  "transAbd",
+  "pecMajor",
+  "intercostals",
+  "pyramidalis"
+ ],
+ "rectusFem": [
+  "vastInt",
+  "vastLat",
+  "vastMed",
+  "sartorius",
+  "iliacus",
+  "tfl"
+ ],
+ "rhomboids": [
+  "trapezius",
+  "splenius",
+  "erector",
+  "serratusPost",
+  "semispinalis",
+  "serratus"
+ ],
+ "sartorius": [
+  "gracilis",
+  "vastMed",
+  "adductorLongus",
+  "adductorMagnus",
+  "rectusFem",
+  "tfl"
+ ],
+ "scalenes": [
+  "erector",
+  "multifidus",
+  "levator",
+  "longusCapitis",
+  "trapezius",
+  "longusColli"
+ ],
+ "scm": [
+  "hyoid",
+  "splenius",
+  "erector",
+  "scalenes",
+  "pecMajor",
+  "levator"
+ ],
+ "semimem": [
+  "semitend",
+  "adductorMagnus",
+  "gracilis",
+  "bicepsFem",
+  "gastrocnemius",
+  "sartorius"
+ ],
+ "semispinalis": [
+  "multifidus",
+  "erector",
+  "splenius",
+  "trapezius",
+  "suboccipitals",
+  "rhomboids"
+ ],
+ "semitend": [
+  "semimem",
+  "bicepsFem",
+  "gastrocnemius",
+  "gracilis",
+  "popliteus",
+  "sartorius"
+ ],
+ "serratus": [
+  "intercostals",
+  "subscapularis",
+  "erector",
+  "lat",
+  "extOblique",
+  "serratusPost"
+ ],
+ "serratusPost": [
+  "erector",
+  "lat",
+  "intercostals",
+  "splenius",
+  "serratus",
+  "trapezius"
+ ],
+ "shortToeFlexors": [
+  "footIntrinsic",
+  "fdl",
+  "abductorDigMin",
+  "abductorHallucis",
+  "extDigLong",
+  "extDigBrevis"
+ ],
+ "soleus": [
+  "gastrocnemius",
+  "fibularis",
+  "fdl",
+  "plantaris",
+  "fhl",
+  "tibPost"
+ ],
+ "splenius": [
+  "erector",
+  "semispinalis",
+  "trapezius",
+  "rhomboids",
+  "multifidus",
+  "serratusPost"
+ ],
+ "subclavius": [
+  "pecMajor",
+  "intercostals",
+  "deltoid",
+  "serratus"
+ ],
+ "suboccipitals": [
+  "semispinalis",
+  "trapezius",
+  "splenius",
+  "multifidus",
+  "erector",
+  "longusCapitis"
+ ],
+ "subscapularis": [
+  "serratus",
+  "infraspinatus",
+  "erector",
+  "intercostals",
+  "serratusPost",
+  "teresMinor"
+ ],
+ "supinator": [
+  "wristExtensors",
+  "extDigitorum",
+  "pronatorTeres",
+  "brachioradialis",
+  "thumbExt",
+  "fds"
+ ],
+ "supraspinatus": [
+  "trapezius",
+  "deltoid",
+  "infraspinatus",
+  "serratus",
+  "subscapularis",
+  "biceps"
+ ],
+ "temporalis": [
+  "temporoparietalis",
+  "frontalis",
+  "masseter",
+  "orbOculi",
+  "zygomaticus"
+ ],
+ "temporoparietalis": [
+  "temporalis",
+  "occipitalis",
+  "frontalis"
+ ],
+ "teresMajor": [
+  "lat",
+  "triceps",
+  "serratus",
+  "teresMinor",
+  "coracobrachialis",
+  "infraspinatus"
+ ],
+ "teresMinor": [
+  "infraspinatus",
+  "deltoid",
+  "teresMajor",
+  "triceps",
+  "subscapularis",
+  "serratus"
+ ],
+ "tfl": [
+  "rectusFem",
+  "sartorius",
+  "iliacus",
+  "gluteMed",
+  "transAbd"
+ ],
+ "thenar": [
+  "fpl",
+  "handIntrinsic",
+  "fdp",
+  "fds",
+  "fcr",
+  "palmaris"
+ ],
+ "thumbExt": [
+  "wristExtensors",
+  "extDigitorum",
+  "fdp",
+  "fpl",
+  "pronatorQuad",
+  "supinator"
+ ],
+ "tibAnt": [
+  "extDigLong",
+  "ehl",
+  "tibPost",
+  "fhl",
+  "footIntrinsic",
+  "fibularis"
+ ],
+ "tibPost": [
+  "fdl",
+  "fhl",
+  "tibAnt",
+  "extDigLong",
+  "soleus",
+  "ehl"
+ ],
+ "transAbd": [
+  "intOblique",
+  "diaphragm",
+  "rectusAbd",
+  "intercostals",
+  "extOblique",
+  "pyramidalis"
+ ],
+ "trapezius": [
+  "rhomboids",
+  "lat",
+  "splenius",
+  "semispinalis",
+  "serratusPost",
+  "levator"
+ ],
+ "triceps": [
+  "deltoid",
+  "brachialis",
+  "lat",
+  "teresMajor",
+  "brachioradialis",
+  "coracobrachialis"
+ ],
+ "vastInt": [
+  "vastLat",
+  "rectusFem",
+  "vastMed",
+  "adductorLongus",
+  "pectineus",
+  "plantaris"
+ ],
+ "vastLat": [
+  "vastInt",
+  "rectusFem",
+  "bicepsFem",
+  "gluteMax",
+  "adductorMagnus",
+  "vastMed"
+ ],
+ "vastMed": [
+  "vastInt",
+  "rectusFem",
+  "adductorLongus",
+  "adductorMagnus",
+  "sartorius",
+  "adductorBrevis"
+ ],
+ "wristExtensors": [
+  "extDigitorum",
+  "thumbExt",
+  "supinator",
+  "brachioradialis",
+  "fcu",
+  "anconeus"
+ ],
+ "zygomaticus": [
+  "facial",
+  "orbOculi",
+  "masseter",
+  "orbOris",
+  "temporalis"
+ ]
+}

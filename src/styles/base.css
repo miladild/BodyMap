@@ -1,0 +1,51 @@
+/* Elements, and the few shapes that every place uses: .box (a button with a border), words as buttons, fields, headings. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding:calc(var(--top) + var(--fig) + 8px) 0 8px} /* what gets the focus stops under the figure, not behind it (WCAG 2.4.11) */
+html,body{margin:0;background:var(--ground);color:var(--text)}
+body{font:400 17px/1.4 var(--font);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5{margin:0;color:var(--bright);font-weight:700;text-wrap:balance}
+p{margin:0 0 8px}
+a{color:var(--bright);text-decoration-color:var(--under);text-underline-offset:4px}
+@media (hover:hover){ a:hover{text-decoration-color:currentColor} }
+button,input,select{font:inherit;color:inherit;border-radius:0}
+button{border:0;background:transparent;padding:0;color:var(--bright)}
+b{color:var(--bright)}
+button,summary,a,label,select,input,[role=option]{touch-action:manipulation} /* pressing + twice is not a double tap that enlarges the page; two fingers still do */
+a[href],button,select,summary,label[for],label:has(input),[role=option],[role=tab],input[type=checkbox]{cursor:pointer}
+button:disabled,button[aria-disabled=true]{cursor:not-allowed;color:var(--line)}
+:focus-visible{outline:2px solid var(--bright);outline-offset:3px}
+/* the app moved the focus to a heading: an underline, not a box that looks like a field */
+:is(h2,h3)[tabindex="-1"]:focus-visible{outline:none;text-decoration:underline 2px;text-underline-offset:7px}
+:is(h2,h3)[tabindex="-1"]:focus:not(:focus-visible),#facts:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:8px;top:0;transform:translateY(-101%);z-index:60;padding:10px 14px;background:var(--bright);color:var(--ground)}
+.skip:focus{top:8px;transform:none}
+.probe{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;font-size:100px;line-height:1}.probe::before{content:"x"} /* as high as the system draws 100 px of text (ui/layout.ts) */
+kbd{font:inherit;font-weight:700;color:var(--bright)}
+small{font-size:15px}
+
+/* a button with a border */
+.frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip{
+  min-height:38px;padding:4px 12px;border:1px solid var(--line);background:transparent;color:var(--bright);font-size:16px;line-height:1.25;text-align:left}
+@media (hover:hover){ :is(.frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip):hover:not(:disabled,[aria-disabled=true]){background:var(--lift);border-color:var(--bright)} }
+:is(.frame,.play,.mini button,.tnav button,.tbtns button,.lchoices button,.sesadd,.fav,.acts button,.mvwalk button,.nvdraw button,.sesgap button):active:not(:disabled,[aria-disabled=true]){background:var(--hair)}
+:is(.frame,.play,.mini button,.tbtns button,.sesadd,.fav,.acts button,.nvdraw button)[aria-pressed=true]{border-color:var(--bright);box-shadow:inset 0 -3px var(--bright)}
+:is(.mini button,.tnav button,.mvwalk button):is(:disabled,[aria-disabled=true]){border-color:var(--hair);color:var(--line)}
+.play{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.play svg{width:12px;height:12px}
+
+/* fields */
+input[type=search],select,.sescopy{width:100%;min-height:44px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--bright);font-size:17px;padding:0 2px}
+@media (hover:hover){ input[type=search]:hover,select:hover{border-bottom-color:var(--bright)} }
+select{background:var(--ground)}
+input::placeholder{color:var(--quiet);opacity:1}
+input[type=search]:placeholder-shown{text-overflow:ellipsis}
+input[type=checkbox]{width:calc(18px*var(--ts));height:calc(18px*var(--ts));flex:none;margin:0;accent-color:var(--bright)}
+.flabel,.search label{display:block;font-weight:700;color:var(--bright)}
+
+.none,.hint,.mnote,.mvnote,.trefs,.tm{color:var(--quiet);font-size:16px}
+@media (pointer:coarse),(max-width:699.98px){
+  .frame,.play,.mini button,.tnav button,.tbtns button,.welcome button,.lchoices button,.sesadd,.playrow .fav,.acts button,.cback,.mvwalk button,.mvline,.results button,.nvdraw button,.nvl,.sesgap button,.solochip{min-height:44px;min-width:44px}
+}
+.still *,.still ::before,.still ::after{transition:none!important} /* while the figure does not glide either (reduceMotion in viewer.ts, set by main.ts) */

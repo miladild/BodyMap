@@ -1,0 +1,83 @@
+/* Area f: where things stand on a wide page and a middle one, upright or held across. The phone is in phone-frame.css and phone-shell.css, which come after this file and takes back what is
+   said here for every narrow page. The widths are those of src/ui/layout.ts: change both.
+   A device may draw the text up to twice as large. That changes no width and no em, so --ts tells how much, and .bigtext stands on <html> from 1.25 on. */
+
+/* wide: the figure fills the page under the header; the facts, the key and the foot lie over it */
+@media (min-width:1080px){
+  html,body{height:100%;overflow:hidden}
+  main{position:absolute;inset:var(--top) 0 0 0}
+  .stage{position:absolute;inset:0}
+  .viewport{bottom:58px} /* the words for the views stand under the feet */
+  /* the text stands on the ground, not on the figure: close up the figure ends beside the column and above the views, faded so that it does not look cut off */
+  .viewport::before,.viewport::after{content:"";position:absolute;z-index:1}
+  .viewport::before{inset:0 auto 0 0;width:calc(var(--side) + var(--col) + 52px);background:linear-gradient(to right,var(--ground) calc(100% - 40px),transparent)}
+  .viewport::after{inset:auto 0 0;height:36px;background:linear-gradient(transparent,var(--ground));pointer-events:none}
+  .facts{position:absolute;z-index:6;left:var(--side);top:20px;bottom:76px;width:var(--col);pointer-events:none}
+  .facts>*{position:absolute;left:-12px;right:0;top:0;max-height:100%;overflow:auto;padding:0 12px 12px;pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--under) transparent}
+  .card.on~.panel{visibility:hidden} /* it keeps its place in the list */
+  .nogl,.loading:has(.err:not([hidden])){left:calc(var(--side) + var(--col) + 40px)} /* no figure: the texts still work, so their column stays free */
+  .chead{position:sticky;top:0;z-index:2;background:var(--ground)}
+  .foot{position:fixed;z-index:6;left:var(--side);bottom:12px;width:330px}
+  .key{position:absolute;right:40px;bottom:12px;width:352px;max-height:calc(100% - 354px);padding:12px} /* under the zoom buttons and the layers */
+  .keyopen{position:absolute;right:var(--side);bottom:12px}
+}
+@media (min-width:1320px) and (min-height:760px) and (pointer:coarse){ .key{max-height:calc(100% - 426px)} } /* the layers are higher there */
+@media (min-width:1320px) and (min-height:760px){ .keyopen{display:none} }
+@media (max-width:1319.98px),(max-height:759.98px){
+  .key{display:none;border:1px solid var(--line);background:var(--ground)}
+  .key.on{display:block}
+  .key.on{bottom:62px;max-height:calc(100% - 74px)} /* a low page: over the zoom buttons, until it is closed */
+}
+@media (min-width:1080px) and (max-width:1319.98px){ :root{--col:340px;--side:28px} .top{gap:22px} .tablist{gap:16px} .msearch input{width:170px} .camrow{margin-left:40px} }
+
+/* middle: the figure stays at the top, the facts scroll under it. The words for the views stand below the picture, not over the feet */
+@media (max-width:1079.98px){
+  .top{position:sticky;top:0;z-index:20}
+  .stage{position:sticky;top:var(--top);z-index:10;height:var(--fig);border-bottom:1px solid var(--hair)}
+  .viewport{bottom:48px}
+  .camrow{left:var(--side);transform:none;bottom:2px;padding:0}
+  .camrow .seg{padding:0}
+  .facts{padding:20px var(--side) 32px;scroll-margin-top:calc(var(--top) + var(--fig))}
+  .panel{scroll-margin-top:calc(var(--top) + var(--fig) + 20px)}
+  .card.on~.panel{display:none}
+  .keyopen{position:absolute;right:var(--side);bottom:2px}
+  .key{position:fixed;z-index:30;right:var(--side);width:min(400px,calc(100% - 2*var(--side)));padding:14px 16px;overscroll-behavior:contain}
+  .caption{bottom:8px}
+  .foot{padding:16px var(--side) 28px;border-top:1px solid var(--hair)}
+}
+@media (min-width:700px) and (max-width:1079.98px) and (min-height:500.02px){
+  .top{flex-wrap:wrap;gap:0 24px;align-content:center}
+  .tabs{order:4;flex-basis:100%;display:flex;justify-content:space-between}
+  :root{--top:calc(60px + 44px*var(--rows))} /* 104px with one row of places */
+  .tablist{flex-wrap:wrap;gap:0 22px}
+  .morehelp{display:block}
+  /* large text: "Key" goes up to the zoom buttons, because the row of views needs the width */
+  .bigtext .keyopen{top:12px;bottom:auto;padding:3px 10px;line-height:1.1}
+  .bigtext{--zoom:calc(28px + 39px*var(--ts))}
+  .bigtext :is(.camrow,.tabs) button{line-height:1.1}
+  .bigtext .top{gap:0 16px}
+  .bigtext .hist{gap:10px}
+  .bigtext .msearch{flex:1 1 0;min-width:0}
+  .bigtext .msearch input{width:100%;min-width:0;text-overflow:ellipsis}
+  .bigtext .controls{display:flex}
+  .bigtext .key #peel{gap:0 14px}
+  .bigtext :is(.mrow,.mcols){grid-template-columns:minmax(0,1fr) repeat(4,calc(10px + 40px*var(--ts)))}
+  .bigtext .lb.map .t{max-width:calc(84px*var(--ts))}
+  .card.on{max-width:760px}
+}
+
+/* a tablet held across: the figure stays at the left, the page scrolls beside it */
+@media (min-width:900px) and (max-width:1079.98px) and (orientation:landscape){
+  :root{--fig:0px;--half:50%}
+  .stage{position:fixed;left:0;bottom:0;width:var(--half);height:auto;border-bottom:0;border-right:1px solid var(--hair)}
+  .facts,.foot{margin-left:var(--half)}
+  .keyopen{top:8px;bottom:auto;right:8px}
+  :root:not(.bigtext){--zoom:calc(25px + 39px*var(--ts))}
+  .zoom{right:8px}
+  .stage .key.on{left:var(--half);top:var(--top);bottom:0;border-width:0} /* over the facts, beside the figure that it changes */
+  .controls{display:flex}
+  /* a phone held across (500 px high or less) is the phone view (PHONE in layout.ts): the stage and facts are the phone's, not the half-width tablet page */
+  @media (max-height:500px){ :root{--fig:max(300px,48vh)} .stage{position:sticky;top:var(--top);left:auto;bottom:auto;width:auto;height:var(--fig);border-right:0;border-bottom:1px solid var(--hair)} .facts,.foot{margin-left:0} }
+}
+/* a question and the figure on one screen */
+@media (max-width:1079.98px){ body:has(#tab-learn:not([hidden]) .lq-live) :is(.camrow,.keyopen){display:none} body:has(#tab-learn:not([hidden]) .lq-live) .viewport{bottom:0} }

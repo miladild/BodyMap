@@ -1,0 +1,86 @@
+/* phone view: the muscle card (src/phone/cards/muscle.ts; screens/5-muscle.png). Every selector sits under .ph, so nothing leaks to desktop.
+   The shell (phone-shell.css) owns the card box and its scroll; the name, quiet text and chip base come from there too. */
+.ph .ph-m-head{display:flex;align-items:flex-start;gap:8px;margin-top:8px}
+.ph .ph-m-title{flex:0 1 auto;min-width:0;margin:0;overflow-wrap:anywhere}
+.ph .ph-m-head>:not(.ph-m-title){flex:none;margin-top:2px}
+.ph .ph-m-latin{margin:2px 0 0;font-size:15px;line-height:20px;overflow-wrap:anywhere}
+.ph .ph-m-what{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet);text-wrap:balance}
+.ph .ph-m-h{margin:14px 0 0;font-size:15px;line-height:20px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-near .ph-m-h{margin-top:10px}
+
+/* Connects to: a row of 54 px, a hairline between rows, the chevron at the right */
+.ph .ph-m-row{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ph-ink);font-family:var(--ph-font);text-align:left;cursor:pointer}
+.ph .ph-m-rowb{border-top:1px solid var(--ph-hair)}
+.ph .ph-m-row svg{flex:none;display:block}
+.ph .ph-m-rtext{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.ph .ph-m-rname{font-size:17px;line-height:22px;font-weight:500;font-stretch:84%;overflow-wrap:anywhere}
+.ph .ph-m-rsub{font-size:15px;line-height:20px;color:var(--ph-quiet);overflow-wrap:anywhere}
+
+/* Nearby: chips in one row that scrolls sideways; the row runs to the card's edge, so a cut chip shows that there is more */
+.ph .ph-m-chips{display:flex;gap:6px;margin:8px -20px 0 0;padding-bottom:2px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.ph .ph-m-chips::-webkit-scrollbar{display:none}
+.ph .ph-chip{flex:none;display:flex;align-items:center;box-sizing:border-box;height:44px;margin:0;padding:0 14px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}
+.ph .ph-row:focus-visible,.ph .ph-chip:focus-visible,.ph .ph-m-row:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+
+/* the app's own blocks (view.more), restyled for the light card: they stand under a hairline, and read in the same type as the rest */
+.ph .ph-m-more{margin-top:0;padding-top:18px;border-top:1px solid var(--ph-hair);color:var(--ph-ink);font-family:var(--ph-font)}
+.ph .ph-m-more h3,.ph .ph-m-more h4{margin:14px 0 4px;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-more h3:first-child,.ph .ph-m-more h4:first-child{margin-top:8px}
+.ph .ph-m-more h5{margin:10px 0 2px;font-size:15px;line-height:20px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-more p{margin:0 0 8px;padding:0;font-size:16px;line-height:22px;color:var(--ph-quiet)}
+.ph .ph-m-more ul,.ph .ph-m-more ol{margin:0;padding:0;list-style:none}
+.ph .ph-m-more .tacts{list-style:disc;padding:0 0 0 18px;color:var(--ph-ink)}
+.ph .ph-m-more .tacts li{margin:0 0 4px}
+.ph .ph-m-more li{margin:0}
+.ph .ph-m-more .end,.ph .ph-m-more .fine{font-size:15px;line-height:20px;color:var(--ph-quiet)}
+
+/* folding sections: a 44 px summary with a plus or minus at its right */
+.ph .ph-m-more .sec{padding:0;border-top:1px solid var(--ph-hair)}
+.ph .ph-m-more .sec>summary{display:flex;align-items:baseline;gap:10px;min-height:44px;padding:10px 0;cursor:pointer;list-style:none}
+.ph .ph-m-more .sec>summary::-webkit-details-marker{display:none}
+.ph .ph-m-more .sec>summary h4{margin:0;flex:none;font-size:17px;line-height:22px}
+.ph .ph-m-more .sec>summary small{margin-left:auto;font-size:15px;line-height:20px;color:var(--ph-quiet);text-align:right}
+.ph .ph-m-more .sec>summary::after{flex:none;width:12px;text-align:center;color:var(--ph-quiet);content:"+"}
+.ph .ph-m-more .sec[open]>summary::after{content:"\2212"}
+.ph .ph-m-more .sec[open]{padding-bottom:8px}
+
+/* buttons in the blocks: pills like the chips; the pressed one is black, never blue */
+.ph .ph-m-more button{display:inline-flex;align-items:center;min-height:44px;margin:0 6px 6px 0;padding:0 14px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font-family:var(--ph-font);font-size:15px;line-height:20px;font-weight:500;text-align:left;cursor:pointer}
+.ph .ph-m-more button[aria-pressed=true]{background:var(--ph-ink);color:#FFFFFF}
+.ph .ph-m-more button[aria-disabled=true]{color:var(--ph-quiet)}
+.ph .ph-m-more button:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+.ph .ph-m-more .depth{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
+.ph .ph-m-more .depth button{display:grid;min-height:48px;margin:0;padding:6px 12px;border-radius:14px}
+.ph .ph-m-more .depth button span{font-size:15px;color:var(--ph-quiet)}
+.ph .ph-m-more .depth button small{font-size:16px;font-weight:600;color:var(--ph-ink)}
+
+/* the stack of layers and the lines through a muscle: a bold row for the one picked, a thick edge in black */
+.ph .ph-m-more .stack{margin:0 0 6px}
+.ph .ph-m-more .stack li{margin:0 0 2px}
+.ph .ph-m-more .stack li.here{padding:4px 0 4px 8px;border-left:3px solid var(--ph-ink);font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-more .lv{display:inline-block;min-width:24px;font-size:13px;line-height:20px;color:var(--ph-quiet)}
+.ph .ph-m-more .st{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;padding:2px 0}
+.ph .ph-m-more .st .w{flex:none;width:70px;font-size:15px;color:var(--ph-quiet)}
+.ph .ph-m-more .ln{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--ph-ink);font-weight:500;text-align:left}
+.ph .ph-m-more .ln i{flex:none;width:16px;height:4px}
+.ph .ph-m-more .flines>li{padding:2px 0 8px}
+.ph .ph-m-more .flines .t{display:block;font-size:15px;line-height:20px;color:var(--ph-quiet)}
+
+/* the app's facts card, moved into the muscle card (#card; src/ui/facts.ts): its title, what it does, close, back trail and the figure's own
+   buttons are the card's job now (the name, the line and the camera), so they are not shown here. Where, role, the train guide, layers and lines stay. */
+.ph .ph-m-more .card{display:block;position:static;margin:0;padding:0;background:none;border:0;box-shadow:none;max-width:none;overflow:visible}
+.ph .ph-m-more .chead,.ph .ph-m-more .act,.ph .ph-m-more .cback,.ph .ph-m-more .x,.ph .ph-m-more .figacts{display:none!important}
+.ph .ph-m-more .side{margin:0 0 6px;font-size:15px;line-height:20px;color:var(--ph-quiet)}
+.ph .ph-m-more .role{margin:0 0 8px;font-size:16px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-more .first{display:flex;flex-wrap:wrap;gap:0;margin:0 0 4px}
+.ph .ph-m-more .first:empty{display:none}
+
+/* the favourite button beside the name: small, in the card's ink, a pressed one filled */
+.ph .ph-m-head .fav{flex:none;height:32px;min-height:32px;margin:0;padding:0 12px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font-size:15px;line-height:20px;font-weight:500;white-space:nowrap}
+.ph .ph-m-head .fav[aria-pressed=true]{background:var(--ph-ink);color:#FFFFFF}
+.ph .ph-m-head .fav[hidden]{display:none}
+
+/* the card's own inset: the text and the rows stand 20 px in from the card's edge (the chips run on to the edge), and the chips stand
+   8 px above the dock, so that a card with the example's content is 480 px tall (screens/5-muscle.png) */
+.ph .ph-m-head,.ph .ph-m-latin,.ph .ph-m-what,.ph .ph-m-sec,.ph .ph-m-more{margin-left:20px;margin-right:20px}
+.ph .ph-m-near{margin-bottom:6px} /* 6 + the chips row's own 2 px = 8 */

@@ -343,8 +343,8 @@
     "Masseter": {
       "nerves": ["mandibular"],
       "roots": ["CN V3"],
-      "note": "Masseteric nerve.",
-      "sources": ["nerve-masseter", "nerve-mandibular"]
+      "note": "Masseteric nerve. It enters the deep part first; two to four of its branches go on into the superficial part.",
+      "sources": ["nerve-masseter", "nerve-mandibular", "nerve-masseter-branches"]
     },
     "Temporalis": {
       "nerves": ["mandibular"],
@@ -397,7 +397,8 @@
     "Sternohyoid": {
       "nerves": ["ansa-cervicalis"],
       "roots": ["C1", "C2", "C3"],
-      "sources": ["nerve-ansa", "nerve-ansa-fibres"]
+      "note": "Usually two branches, one to the upper and one to the lower part.",
+      "sources": ["nerve-ansa", "nerve-ansa-fibres", "nerve-infrahyoid"]
     },
     "Sternothyroid": {
       "nerves": ["ansa-cervicalis"],
@@ -420,7 +421,7 @@
       "nerves": ["accessory", "cervical-plexus"],
       "roots": ["CN XI", "C3", "C4"],
       "note": "The accessory nerve is the main motor nerve. C3 and C4 carry feeling, and in many people studied during surgery they also gave some motor fibres.",
-      "sources": ["nerve-accessory", "nerve-trapezius", "nerve-trapezius-stimulation"]
+      "sources": ["nerve-accessory", "nerve-trapezius", "nerve-trapezius-stimulation", "nerve-trapezius-branches"]
     },
     "Scalenus anterior": {
       "nerves": ["cervical-plexus", "brachial-plexus"],
@@ -593,7 +594,8 @@
     "Serratus anterior": {
       "nerves": ["long-thoracic"],
       "roots": ["C5", "C6", "C7"],
-      "sources": ["nerve-long-thoracic"]
+      "note": "The upper part has its own branches, mainly from C5. The middle and lower parts have C6 and C7.",
+      "sources": ["nerve-long-thoracic", "nerve-serratus-parts"]
     },
     "Subclavius": {
       "nerves": ["subclavian-nerve"],
@@ -615,18 +617,20 @@
     "Latissimus dorsi": {
       "nerves": ["thoracodorsal"],
       "roots": ["C6", "C7", "C8"],
-      "sources": ["nerve-thoracodorsal"]
+      "note": "The nerve divides into one branch for the inner part of the muscle and one for the outer part.",
+      "sources": ["nerve-thoracodorsal", "nerve-thoracodorsal-branches"]
     },
     "Supraspinatus": {
       "nerves": ["suprascapular"],
       "roots": ["C5", "C6"],
-      "sources": ["nerve-suprascapular", "nerve-shoulder-muscles", "nerve-myotome-plexus"]
+      "note": "One or two branches in most shoulders.",
+      "sources": ["nerve-suprascapular", "nerve-shoulder-muscles", "nerve-myotome-plexus", "nerve-suprascapular-branches"]
     },
     "Infraspinatus": {
       "nerves": ["suprascapular"],
       "roots": ["C5", "C6"],
-      "note": "Mainly C5.",
-      "sources": ["nerve-suprascapular", "nerve-shoulder-muscles", "nerve-myotome-c5c7"]
+      "note": "Mainly C5. About half of the shoulders in one study had three or four branches of the same size.",
+      "sources": ["nerve-suprascapular", "nerve-shoulder-muscles", "nerve-myotome-c5c7", "nerve-suprascapular-branches"]
     },
     "Subscapularis": {
       "nerves": ["upper-subscapular", "lower-subscapular"],
@@ -683,8 +687,8 @@
     "Brachioradialis": {
       "nerves": ["radial"],
       "roots": ["C5", "C6"],
-      "note": "Nerve tests point mainly to C5.",
-      "sources": ["nerve-radial-elbow", "nerve-radial-forearm", "nerve-myotome-c5c7"]
+      "note": "Usually two branches. Nerve tests point mainly to C5.",
+      "sources": ["nerve-radial-elbow", "nerve-radial-forearm", "nerve-myotome-c5c7", "nerve-radial-elbow-branches"]
     },
     "Extensor carpi radialis longus": {
       "nerves": ["radial"],
@@ -695,8 +699,8 @@
     "Extensor carpi radialis brevis": {
       "nerves": ["posterior-interosseous", "radial"],
       "roots": ["C6", "C7"],
-      "note": "The branch may leave the deep branch, the skin branch or the radial nerve itself. Nerve tests point mainly to C6; older charts give C7 and C8.",
-      "sources": ["nerve-radial-elbow", "nerve-myotome-c5c7", "nerve-myotome-update"]
+      "note": "One branch. It may leave the deep branch, as drawn here, the skin branch or the radial nerve itself. Nerve tests point mainly to C6; older charts give C7 and C8.",
+      "sources": ["nerve-radial-elbow", "nerve-myotome-c5c7", "nerve-myotome-update", "nerve-radial-elbow-branches"]
     },
     "Supinator": {
       "nerves": ["posterior-interosseous"],
@@ -765,8 +769,8 @@
     "Flexor digitorum superficialis": {
       "nerves": ["median"],
       "roots": ["C7", "C8", "T1"],
-      "note": "Nerve tests point mainly to T1.",
-      "sources": ["nerve-median", "nerve-hand-review", "nerve-myotome-c8t1", "nerve-myotome-plexus"]
+      "note": "Two to four branches. Nerve tests point mainly to T1.",
+      "sources": ["nerve-median", "nerve-hand-review", "nerve-myotome-c8t1", "nerve-myotome-plexus", "nerve-median-branches"]
     },
     "Flexor digitorum profundus": {
       "nerves": ["anterior-interosseous", "ulnar"],
@@ -889,6 +893,11 @@
       "ref": "Banneheka S. Anat Sci Int 2008;83(2):61-7. doi:10.1111/j.1447-073X.2007.00202.x",
       "url": "https://pubmed.ncbi.nlm.nih.gov/18507614/"
     },
+    "nerve-infrahyoid": {
+      "title": "An anatomical study of the arterial and nerve supply of the infrahyoid muscles",
+      "ref": "Meguid EA, Agawany AE. Folia Morphol (Warsz) 2009;68(4):233-43.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19950073/"
+    },
     "nerve-phrenic": {
       "title": "Anatomy, Thorax, Phrenic Nerves",
       "ref": "Oliver KA, Ashurst JV. In: StatPearls. StatPearls Publishing; 2023. NBK513325.",
@@ -1009,10 +1018,20 @@
       "ref": "Lung K, Lui F. In: StatPearls. StatPearls Publishing; 2023. NBK535396.",
       "url": "https://pubmed.ncbi.nlm.nih.gov/30571017/"
     },
+    "nerve-serratus-parts": {
+      "title": "A cadaveric study of the serratus anterior muscle and the long thoracic nerve",
+      "ref": "Hamada J, Igarashi E, Akita K, Mochizuki T. J Shoulder Elbow Surg 2008;17(5):790-4. doi:10.1016/j.jse.2008.02.009",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/18586531/"
+    },
     "nerve-suprascapular": {
       "title": "Anatomy, Shoulder and Upper Limb, Suprascapular Nerve",
       "ref": "Basta M, Sanganeria T, Varacallo MA. In: StatPearls. StatPearls Publishing; 2022. NBK557880.",
       "url": "https://pubmed.ncbi.nlm.nih.gov/32491803/"
+    },
+    "nerve-suprascapular-branches": {
+      "title": "Anatomy and relationships of the suprascapular nerve: anatomical constraints to mobilization of the supraspinatus and infraspinatus muscles in the management of massive rotator-cuff tears",
+      "ref": "Warner JP, Krushell RJ, Masquelet A, Gerber C. J Bone Joint Surg Am 1992;74(1):36-45.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/1734012/"
     },
     "nerve-suprascapular-lateral-pectoral": {
       "title": "Anatomic sites of origin of the suprascapular and lateral pectoral nerves within the brachial plexus",
@@ -1059,6 +1078,11 @@
       "ref": "Chu B, Bordoni B. In: StatPearls. StatPearls Publishing; 2023. NBK539761.",
       "url": "https://pubmed.ncbi.nlm.nih.gov/30969583/"
     },
+    "nerve-thoracodorsal-branches": {
+      "title": "An anatomical study of the length of the neural pedicle after the bifurcation of the thoracodorsal nerve: implications for innervated free partial latissimus dorsi flaps",
+      "ref": "Theeuwes HP, Gosselink MP, Bruynzeel H, et al. Plast Reconstr Surg 2011;127(1):210-214. doi:10.1097/PRS.0b013e3181f95a8e",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21200213/"
+    },
     "nerve-musculocutaneous": {
       "title": "Anatomy, Shoulder and Upper Limb, Musculocutaneous Nerve",
       "ref": "Desai SS, Arbor TC, Varacallo MA. In: StatPearls. StatPearls Publishing; 2023. NBK534199.",
@@ -1099,6 +1123,11 @@
       "ref": "Caetano EB, Vieira LA, Sabongi Neto JJ, et al. Rev Bras Ortop (Sao Paulo) 2020;55(6):764-770. doi:10.1055/s-0040-1713403",
       "url": "https://pubmed.ncbi.nlm.nih.gov/33364657/"
     },
+    "nerve-radial-elbow-branches": {
+      "title": "Targeting the radial nerve in upper limb spasticity: a surgical anatomy guide",
+      "ref": "De Lepeleere B, et al. Surg Radiol Anat 2026;48(1). doi:10.1007/s00276-026-03926-7",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42298235/"
+    },
     "nerve-triceps": {
       "title": "Innervation of the Long Head of the Triceps Brachii in Humans-A Fresh Look",
       "ref": "Wade MD, McDowell AR, Ziermann JM. Anat Rec (Hoboken) 2018;301(3):473-483. doi:10.1002/ar.23741",
@@ -1133,6 +1162,11 @@
       "title": "Anatomy, Shoulder and Upper Limb, Median Nerve",
       "ref": "Murphy KA, Ryan N, Fakoya AO. In: StatPearls. StatPearls Publishing; 2025. NBK448084.",
       "url": "https://pubmed.ncbi.nlm.nih.gov/28846302/"
+    },
+    "nerve-median-branches": {
+      "title": "Anatomical study of the motor branches of the median nerve to the forearm and guidelines for selective neurectomy",
+      "ref": "Parot C, Leclercq C. Surg Radiol Anat 2016;38(5):597-604. doi:10.1007/s00276-015-1593-6",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26650049/"
     },
     "nerve-anterior-interosseous": {
       "title": "Anatomy, Shoulder and Upper Limb, Forearm Anterior Interosseous Nerve",
@@ -1304,6 +1338,11 @@
       "ref": "Tubbs RS, Shoja MM, Loukas M, et al. J Neurosurg Spine 2011;14(5):626-9. doi:10.3171/2011.1.SPINE10717",
       "url": "https://pubmed.ncbi.nlm.nih.gov/21388290/"
     },
+    "nerve-trapezius-branches": {
+      "title": "Anatomy and clinical application of suprascapular nerve to accessory nerve transfer",
+      "ref": "Wang JW, Zhang WB, Li F, et al. World J Clin Cases 2022;10(27):9628-9640. doi:10.12998/wjcc.v10.i27.9628",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36186183/"
+    },
     "nerve-trapezius-stimulation": {
       "title": "Motor innervation of the trapezius muscle: Intraoperative motor conduction study during neck dissection",
       "ref": "Kim JH, Choi KY, Lee KH, et al. ORL J Otorhinolaryngol Relat Spec 2014;76(1):8-12. doi:10.1159/000358923",
@@ -1323,6 +1362,11 @@
       "title": "Anatomy, Head and Neck, Masseter Muscle",
       "ref": "Corcoran NM, Goldman EM. In: StatPearls. StatPearls Publishing; 2023. NBK539869.",
       "url": "https://pubmed.ncbi.nlm.nih.gov/30969691/"
+    },
+    "nerve-masseter-branches": {
+      "title": "Intramuscular nerve distribution of the masseter muscle as a basis for botulinum toxin injection",
+      "ref": "Kim DH, Hong HS, Won SY, et al. J Craniofac Surg 2010;21(2):588-91. doi:10.1097/SCS.0b013e3181d08bb3",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20489458/"
     },
     "nerve-medial-pterygoid": {
       "title": "Anatomy, Head and Neck, Medial (Internal) Pterygoid Nerve",

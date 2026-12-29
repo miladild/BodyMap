@@ -30,13 +30,14 @@ const usual = (s: string) => words(s).map(w => w.replace(/^peroneus$/, 'fibulari
 const plain = (s: string) => usual(s).map(one);
 const typed = (q: string) => { const all = usual(q).map(raw => ({ w: one(raw), raw })), kept = all.filter(x => !FILLER.has(x.w)); return kept.length ? kept : all; };
 
+const slip = (t: string, w: string, raw: string, full: string) => Math.min(distance(t, w), distance(raw, full)); // "soleos" is no plural
 /** How well a name fits what was typed, 0 to 100. Every typed word must be in it; with at least half of them it is a close one. */
 export function fit(q: string, name: string): { rank: number; close: boolean } {
   const ts = typed(q), ws = plain(name), full = usual(name); let slips = 0, whole = 0, missed = 0; if (!ts.length || ts.map(t => t.w).join('').length < 2) return { rank: 0, close: false };
   const used = new Set<number>();
   for (const { w: t, raw } of ts) {
     let best = 9, at = -1; // the start of a word counts too, but "lats" is not the start of "lateral"
-    ws.forEach((w, i) => { if (used.has(i)) return; const c = t === w || t === w + 's' ? 0 : w.startsWith(t) ? raw === t || full[i].startsWith(raw) ? 0.5 : 9 : t[0] === w[0] && t.length > 3 && distance(t, w) <= (t.length > 10 ? 3 : t.length > 7 ? 2 : 1) ? distance(t, w) : 9; if (c < best) { best = c; at = i; } });
+    ws.forEach((w, i) => { if (used.has(i)) return; const c = t === w || t === w + 's' ? 0 : w.startsWith(t) ? raw === t || full[i].startsWith(raw) ? 0.5 : 9 : t[0] === w[0] && t.length > 3 && slip(t, w, raw, full[i]) <= (t.length > 10 ? 3 : t.length > 7 ? 2 : 1) ? slip(t, w, raw, full[i]) : 9; if (c < best) { best = c; at = i; } });
     if (at < 0) { missed++; continue; }
     used.add(at); if (best >= 1) slips += best; if (best !== 0.5) whole++;
   }
@@ -44,6 +45,25 @@ export function fit(q: string, name: string): { rank: number; close: boolean } {
   if (missed) return missed > ts.length / 2 ? { rank: 0, close: false } : { rank: 38 - Math.min(rest, 5) * 0.5, close: true };
   const rank = (rest ? used.has(0) ? 86 : 80 : 100) - 2 * Math.min(rest, 5) - (whole < ts.length ? 15 + 2 * (ts.length - whole) : 0) - 14 * slips; // a word typed in full counts more than the start of one
   return { rank: Math.max(1, rank), close: slips > 0 };
+}
+/** Where the typed letters stand in a name, to be marked there: pieces [from, to). Nothing when only another name of it fits. weak: found in the middle of a word. */
+export function marks(q: string, name: string, weak = false): [from: number, to: number][] {
+  const ws: { w: string; at: number[] }[] = []; let inWord = false; // the words of the name, and where each of their letters stands
+  for (let i = 0; i < name.length; i++) {
+    if (/['’]/.test(name[i])) continue; const c = words(name[i])[0]; if (!c) { inWord = false; continue; }
+    if (!inWord) ws.push({ w: '', at: [] }); inWord = true; const x = ws[ws.length - 1]; x.w += c; x.at.push(i);
+  }
+  const ts = words(q), whole = ts.join(''), out: [number, number][] = [], cuts = (all: string[]) => { let n = 0; return all.map(w => (n += w.length)); }; if (whole.length < 2) return [];
+  ws.forEach((_, k) => { // all of it in one piece, also written apart or together: "pullup" in "Pull-up", but not "legs" in "Leg squat"
+    const rest = ws.slice(k), to = rest.flatMap(x => x.at)[whole.length - 1], ends = cuts(rest.map(x => x.w)), breaks = (l: number[]) => l.filter(n => n < whole.length).join();
+    if (rest.map(x => x.w).join('').startsWith(whole) && (ends.includes(whole.length) || breaks(ends) === breaks(cuts(ts)))) out.push([rest[0].at[0], to + 1]);
+  });
+  if (!out.length) for (const t of [...ts].sort((a, b) => +FILLER.has(a) - +FILLER.has(b))) for (const { w, at } of ws) {
+    const small = FILLER.has(t) && !ts.every(x => FILLER.has(x)); if (small && !out.length) continue; // "nerve" by itself is not why
+    const from = !small && weak && t.length > 2 ? Math.max(0, w.indexOf(t)) : 0;
+    const n = small ? w === t ? t.length : 0 : w.startsWith(t, from) ? t.length : one(t) === one(w) || t === w + 's' ? w.length : 0; if (n) out.push([at[from], at[from + n - 1] + 1]);
+  }
+  return out.sort((a, b) => a[0] - b[0] || b[1] - a[1]).filter(([a, b], i, all) => !all.slice(0, i).some(([c, d]) => a < d && b > c));
 }
 const better = <T extends { rank: number }>(a: T, b: T) => b.rank > a.rank ? b : a;
 
@@ -70,14 +90,14 @@ const FASCIA_WORDS: Record<string, [word: string, note?: string][]> = {
 const tissue = (name: string) => /tendon|ligament|membrane|retinaculum|aponeurosis/i.exec(name)?.[0].toLowerCase() ?? 'fascia';
 export const isFascia = (r: Row) => r.parts.every(p => p.d === 1);
 
-const ORDER = ['Movements', 'Muscles', 'Nerves', 'Fascial lines', 'Fascia and stations of the lines', 'Bones'];
+const ORDER = ['Movements', 'Muscles', 'Root levels', 'Nerves', 'Fascial lines', 'Fascia', 'Stations of the lines', 'Bones'];
 
 /** Words that say which kind is meant: the place of that kind in ORDER. */
-const SAID: [RegExp, number][] = [[/^muscles?$/, 1], [/^nerves?$/, 2], [/^lines?$/, 3], [/^bones?$/, 5]];
+const SAID: [RegExp, number][] = [[/^muscles?$/, 1], [/^nerves?$/, 3], [/^lines?$/, 4], [/^bones?$/, 7]];
 
 /** Everything that fits, a group for each kind. The group with the best hit comes first, in it the best hit. Closest names only when nothing fits as typed. */
 export function findAll(q: string, atlas: Atlas): FoundGroup[] {
-  const groups: Found[][] = ORDER.map(() => []), [moves, muscles, nerves, lines, fascia, bones] = groups; if (typed(q).map(t => t.w).join('').length < 2) return [];
+  const groups: Found[][] = ORDER.map(() => []), [moves, muscles, levels, nerves, lines, fascia, stations, bones] = groups; if (typed(q).map(t => t.w).join('').length < 2) return [];
 
   const said = SAID.flatMap(([re, i]) => words(q).some(w => re.test(w)) ? [i] : []), all1 = said.length === 1 && words(q).length === 1 ? said[0] : -1, any = { rank: 60, close: false }; // "nerves" alone: all of them
   for (const m of atlas.movements(q)) moves.push({ target: { kind: 'movement', id: m.id }, text: m.name, sub: m.sub, rank: m.typo ? 0.8 * m.score : m.score, close: m.typo });
@@ -99,9 +119,9 @@ export function findAll(q: string, atlas: Atlas): FoundGroup[] {
   const about = new Map(rows.map(r => [r.name, { key: r.key as never, group: atlas.nameOf(r.key) }])), n = searchNerves(q, m => about.get(m));
   const nerve = (id: string, sub: string, rank: number, close: boolean) => { if (!nerves.some(x => x.target.kind === 'nerve' && x.target.id === id)) nerves.push({ target: { kind: 'nerve', id }, text: nerveOf(id)!.name, sub, rank, close }); };
   const roots = (id: string) => rootsText(nerveOf(id)!.roots);
-  if (all1 === 2) nerveIds().forEach(id => nerve(id, roots(id), any.rank, false));
+  if (all1 === 3) nerveIds().forEach(id => nerve(id, roots(id), any.rank, false));
   if (n.levels.length) {
-    if (n.rows.length) nerves.push({ target: { kind: 'level', id: q }, text: levelName(q)!, sub: `${n.rows.length} nerve${n.rows.length > 1 ? 's' : ''} and their muscles`, rank: 100, close: false });
+    if (n.rows.length) levels.push({ target: { kind: 'level', id: q }, text: levelName(q)!, sub: `${n.rows.length} nerve${n.rows.length > 1 ? 's' : ''} and their muscles`, rank: 100, close: false });
     n.rows.forEach((r, i) => nerve(r.id, roots(r.id), 98 - i * 0.1, false));
   } else {
     for (const id of nerveIds()) { const f = better(fit(q, nerveOf(id)!.name), fit(q, ALSO[id] ?? '')); if (f.rank && (f.close || n.nerves.includes(id))) nerve(id, roots(id), f.rank, f.close); }
@@ -114,11 +134,11 @@ export function findAll(q: string, atlas: Atlas): FoundGroup[] {
   for (const l of atlas.lines) {
     const own = words(q).join('') === l.id.toLowerCase() ? { rank: 100, close: false } : fit(q, l.name), f = better(own, { ...all, rank: Math.min(all.rank - 10, 70) });
     if (f.rank > 0) lines.push({ target: { kind: 'line', id: l.id }, text: l.name, sub: `${l.id} · ${l.st.length} stations`, ...f });
-    l.st.forEach(([name], at) => { const s = fit(q, name); if (s.rank) fascia.push({ target: { kind: 'station', id: l.id, at }, text: name, sub: `station ${at + 1} · ${l.name}`, rank: s.close ? s.rank - 1 : s.rank - 9, close: s.close }); });
+    l.st.forEach(([name], at) => { const s = fit(q, name); if (s.rank) stations.push({ target: { kind: 'station', id: l.id, at }, text: name, sub: `station ${at + 1} · ${l.name}`, rank: s.close ? s.rank - 1 : s.rank - 9, close: s.close }); });
   }
 
   for (const n of [...new Set(atlas.parts.filter(p => p.grp === 'b').map(p => p.n))].sort((a, b) => down(a) - down(b))) {
-    let f = all1 === 5 ? any : fit(q, n); for (const w of boneWords(n)) { const x = fit(q, w); f = better(f, { ...x, rank: x.rank - 5 }); }
+    let f = all1 === 7 ? any : fit(q, n); for (const w of boneWords(n)) { const x = fit(q, w); f = better(f, { ...x, rank: x.rank - 5 }); }
     const soft = /disk|cartilage/i.exec(n)?.[0].toLowerCase(); if (soft && f.rank < 100) f = { ...f, rank: f.rank - 8 };
     if (f.rank > 0) bones.push({ target: { kind: 'bone', part: leftPart(atlas.parts.filter(p => p.grp === 'b' && p.n === n)) }, text: n, sub: soft ?? 'bone', ...f });
   }

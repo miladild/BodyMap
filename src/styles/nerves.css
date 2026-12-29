@@ -1,0 +1,41 @@
+/* Area d, place "Nerves" (src/nerve/panel.ts): yellow for a nerve, violet for the muscles it supplies, as on the figure (main.ts NERVE_MUSCLE).
+   Names are underlined words, as in movements.css. */
+.nvpage h2{font-size:42px;line-height:.98;letter-spacing:-.01em;overflow-wrap:break-word}
+.nvsay{margin:10px 0 12px;color:var(--bright);font-size:19px;line-height:1.36}
+.nvschem{margin:12px 0 0;color:var(--quiet);font-size:16px}
+/* what the marks on the figure mean */
+.nvkey{list-style:none;margin:10px 0 12px;padding:0;color:var(--quiet);font-size:16px}
+.nvkey li{display:flex;align-items:center;gap:10px;padding:2px 0}
+.nvkey i{flex:none;width:28px;height:6px;background:var(--nerve)}
+.nvkey .branch{height:2px}
+.nvkey .way{background:repeating-linear-gradient(to right,var(--nway) 0 9px,transparent 9px 13px)}
+.nvkey .muscle{height:14px;background:var(--nmus)}
+.nvkey .enters{height:2px;position:relative}
+.nvkey .enters::after{content:"";position:absolute;right:0;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--nmus)}
+.nvrows,.nvchain{list-style:none;margin:0;padding:0}
+.nvrows>li{padding:6px 0;border-bottom:1px solid var(--hair)}
+.nvrows>li:last-child{border-bottom:0}
+.nvrows .mvms{margin-left:0;gap:0 14px}
+.nvrows .mvms button{padding-left:0;padding-right:0}
+.nvn{display:inline-block;min-height:32px;padding:4px 0;color:var(--bright);font-weight:700;line-height:1.25;text-align:left}
+button.nvn{text-decoration:underline 2px var(--nerve);text-underline-offset:5px}
+@media (hover:hover){ button.nvn:hover{background:var(--lift)} }
+button.nvn:active{background:var(--hair)}
+.nvn small{display:inline-block;margin-left:8px;font-weight:400;color:var(--quiet)}
+.mvms button.nvm{text-decoration:underline 2px var(--nmus)}
+.mvms button.nvm small{font-weight:400}
+
+/* its way to the spinal cord: one line with a point for every nerve on it */
+.nvchain>li{position:relative;padding-left:22px}
+.nvchain>li::before{content:"";position:absolute;left:5px;top:0;bottom:0;border-left:2px solid var(--nerve)}
+.nvchain>li:first-child::before{top:50%}
+.nvchain>li:last-child::before{bottom:50%}
+.nvchain>li::after{content:"";position:absolute;left:2px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--nerve)}
+
+.nvbranches,.nvlevels{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px}
+.nvl{min-width:30px;min-height:32px;padding:3px 0;border:0;font-size:17px;text-align:left;text-decoration:underline 1px var(--under);text-underline-offset:5px}
+.nvdraw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0}
+.nvdraw small{color:var(--quiet)}
+.nvs{flex:none;color:var(--nerve);white-space:nowrap}
+@media (max-width:1079.98px){ .nvpage h2{font-size:36px} }
+@media (pointer:coarse),(max-width:699.98px){ .nvn,.nvl{min-height:44px;min-width:44px} span.nvn{padding-top:11px} .nvn,.nvl{font-size:18px} }

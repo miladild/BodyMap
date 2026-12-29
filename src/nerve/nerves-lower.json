@@ -235,15 +235,15 @@
       "sources": ["nerve-intercostal"]
     },
     "Levatores costarum breves": {
-      "nerves": ["thoracolumbar-dorsal-rami", "intercostal"],
-      "roots": ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"],
-      "note": "Sources disagree on whether the back branches, the intercostal nerves or both supply it. The slip to the first rib also has C8.",
+      "nerves": ["thoracolumbar-dorsal-rami", "cervical-dorsal-rami", "intercostal"],
+      "roots": ["C8", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"],
+      "note": "Sources disagree on whether the back branches, the intercostal nerves or both supply it. The slip to the first rib starts at C7 and has C8.",
       "sources": ["nerve-levatores-costarum", "nerve-intercostal"]
     },
     "Levatores costarum longi": {
-      "nerves": ["thoracolumbar-dorsal-rami", "intercostal"],
-      "roots": ["T8", "T9", "T10", "T11"],
-      "note": "Sources disagree on whether the back branches, the intercostal nerves or both supply it. The levels are approximate.",
+      "nerves": ["thoracolumbar-dorsal-rami", "cervical-dorsal-rami", "intercostal"],
+      "roots": ["C8", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10"],
+      "note": "Sources disagree on whether the back branches, the intercostal nerves or both supply it. The levels follow the slips of the model and are approximate.",
       "sources": ["nerve-levatores-costarum", "nerve-intercostal"]
     },
     "Serratus posterior superior": {
@@ -258,9 +258,9 @@
     },
     "Iliocostalis lumborum": {
       "nerves": ["thoracolumbar-dorsal-rami"],
-      "roots": ["T6", "T7", "T8", "T9", "T10", "T11", "T12", "L1", "L2", "L3", "L4"],
+      "roots": ["T7", "T8", "T9", "T10", "T11", "T12", "L1", "L2", "L3", "L4"],
       "note": "In the low back by the outer branches of L1 to L4. Its upper slips have the thoracic nerves at their own level, so the range is approximate.",
-      "sources": ["nerve-lumbar-dorsal-rami", "nerve-lumbar-innervation", "nerve-back-muscles"]
+      "sources": ["nerve-lumbar-dorsal-rami", "nerve-dorsal-rami-branches", "nerve-lumbar-innervation", "nerve-back-muscles"]
     },
     "Iliocostalis thoracis": {
       "nerves": ["thoracolumbar-dorsal-rami"],
@@ -300,8 +300,8 @@
     },
     "Lumbar rotator": {
       "nerves": ["thoracolumbar-dorsal-rami"],
-      "roots": ["L1", "L2", "L3", "L4", "L5"],
-      "note": "Each slip has the nerve of its own level.",
+      "roots": ["T12", "L1", "L2", "L3", "L4", "L5"],
+      "note": "Each slip has the nerve of its own level. The top slip of the model reaches up to T11 and has T12.",
       "sources": ["nerve-back-muscles", "nerve-lumbar-spine"]
     },
     "Interspinales thoracis": {
@@ -312,8 +312,8 @@
     },
     "Interspinales lumborum": {
       "nerves": ["thoracolumbar-dorsal-rami"],
-      "roots": ["L1", "L2", "L3", "L4", "L5"],
-      "note": "By the inner branches, each slip at its own level.",
+      "roots": ["T11", "T12", "L1", "L2", "L3", "L4", "L5"],
+      "note": "By the inner branches, each slip at its own level. The two top slips of the model lie above L1 and have T11 and T12.",
       "sources": ["nerve-lumbar-innervation"]
     },
     "Medial lumbar intertransversarii": {
@@ -409,12 +409,12 @@
     "Gluteus medius": {
       "nerves": ["superior-gluteal"],
       "roots": ["L4", "L5", "S1"],
-      "sources": ["nerve-superior-gluteal", "nerve-root-stimulation"]
+      "sources": ["nerve-superior-gluteal", "nerve-superior-gluteal-branches", "nerve-root-stimulation"]
     },
     "Gluteus minimus": {
       "nerves": ["superior-gluteal"],
       "roots": ["L4", "L5", "S1"],
-      "sources": ["nerve-superior-gluteal"]
+      "sources": ["nerve-superior-gluteal", "nerve-superior-gluteal-branches"]
     },
     "Tensor fasciae latae": {
       "nerves": ["superior-gluteal"],
@@ -462,28 +462,28 @@
       "nerves": ["femoral"],
       "roots": ["L2", "L3"],
       "note": "Some texts add L4.",
-      "sources": ["nerve-sartorius", "nerve-femoral"]
+      "sources": ["nerve-sartorius", "nerve-femoral-branches", "nerve-femoral"]
     },
     "Rectus femoris": {
       "nerves": ["femoral"],
       "roots": ["L2", "L3", "L4"],
-      "sources": ["nerve-femoral", "nerve-thigh", "nerve-femoral-muscles"]
+      "sources": ["nerve-femoral", "nerve-femoral-branches", "nerve-thigh", "nerve-femoral-muscles"]
     },
     "Vastus medialis": {
       "nerves": ["femoral"],
       "roots": ["L2", "L3", "L4"],
-      "sources": ["nerve-femoral", "nerve-thigh", "nerve-femoral-muscles"]
+      "sources": ["nerve-femoral", "nerve-femoral-branches", "nerve-thigh", "nerve-femoral-muscles"]
     },
     "Vastus intermedius": {
       "nerves": ["femoral"],
       "roots": ["L2", "L3", "L4"],
-      "sources": ["nerve-femoral", "nerve-thigh", "nerve-femoral-muscles"]
+      "sources": ["nerve-femoral", "nerve-femoral-branches", "nerve-thigh", "nerve-femoral-muscles"]
     },
     "Vastus lateralis": {
       "nerves": ["femoral"],
       "roots": ["L2", "L3", "L4"],
       "note": "Mainly L3.",
-      "sources": ["nerve-vastus-lateralis", "nerve-femoral", "nerve-root-mapping"]
+      "sources": ["nerve-vastus-lateralis", "nerve-vastus-lateralis-branches", "nerve-femoral", "nerve-root-mapping"]
     },
     "Pectineus": {
       "nerves": ["femoral"],
@@ -524,13 +524,13 @@
     "Semitendinosus": {
       "nerves": ["sciatic"],
       "roots": ["L5", "S1", "S2"],
-      "note": "By its tibial part, high in the thigh, before the nerve divides.",
+      "note": "By its tibial part, before the nerve divides. In a study of 35 thighs it always had two branches, an upper and a lower one.",
       "sources": ["nerve-hamstring-branches", "nerve-hamstrings", "nerve-femoral-muscles"]
     },
     "Semimembranosus": {
       "nerves": ["sciatic"],
       "roots": ["L5", "S1", "S2"],
-      "note": "By its tibial part, high in the thigh, before the nerve divides.",
+      "note": "By its tibial part, before the nerve divides. In a study of 35 thighs it usually had one branch.",
       "sources": ["nerve-hamstring-branches", "nerve-hamstrings", "nerve-femoral-muscles"]
     },
     "Biceps femoris": {
@@ -543,7 +543,7 @@
       "nerves": ["deep-fibular"],
       "roots": ["L4", "L5"],
       "note": "Mainly L4 when the roots were stimulated in children during surgery.",
-      "sources": ["nerve-leg-anterior", "nerve-root-mapping", "nerve-lumbar-spine"]
+      "sources": ["nerve-leg-anterior", "nerve-leg-entry-points", "nerve-root-mapping", "nerve-lumbar-spine"]
     },
     "Extensor hallucis longus": {
       "nerves": ["deep-fibular"],
@@ -553,7 +553,7 @@
     "Extensor digitorum longus": {
       "nerves": ["deep-fibular"],
       "roots": ["L5", "S1"],
-      "sources": ["nerve-leg-anterior", "nerve-deep-fibular", "nerve-lumbar-spine"]
+      "sources": ["nerve-leg-anterior", "nerve-leg-entry-points", "nerve-deep-fibular", "nerve-lumbar-spine"]
     },
     "Fibularis tertius": {
       "nerves": ["deep-fibular"],
@@ -575,13 +575,14 @@
     "Fibularis longus": {
       "nerves": ["superficial-fibular"],
       "roots": ["L5", "S1", "S2"],
-      "note": "Mainly L5 when the roots were stimulated in children during surgery.",
-      "sources": ["nerve-fibularis-longus", "nerve-root-mapping"]
+      "note": "Four main branches in a study of 43 legs. Mainly L5 when the roots were stimulated in children during surgery.",
+      "sources": ["nerve-fibularis-longus", "nerve-fibularis-branches", "nerve-root-mapping"]
     },
     "Fibularis brevis": {
       "nerves": ["superficial-fibular"],
       "roots": ["L5", "S1", "S2"],
-      "sources": ["nerve-fibularis-brevis", "nerve-fibularis-longus"]
+      "note": "Two main branches in most of 43 legs studied.",
+      "sources": ["nerve-fibularis-brevis", "nerve-fibularis-branches", "nerve-fibularis-longus"]
     },
     "Gastrocnemius": {
       "nerves": ["tibial"],
@@ -609,13 +610,14 @@
     "Tibialis posterior": {
       "nerves": ["tibial"],
       "roots": ["L4", "L5"],
+      "note": "It had an upper and a lower branch in every leg of one dissection study.",
       "sources": ["nerve-popliteus", "nerve-deep-calf-branches", "nerve-tibial-branches"]
     },
     "Flexor digitorum longus": {
       "nerves": ["tibial"],
       "roots": ["S1", "S2"],
       "note": "Texts differ: some give S2 and S3, and L5 is also named.",
-      "sources": ["nerve-popliteus", "nerve-deep-calf-branches", "nerve-lumbar-spine"]
+      "sources": ["nerve-popliteus", "nerve-leg-entry-points", "nerve-deep-calf-branches", "nerve-lumbar-spine"]
     },
     "Flexor hallucis longus": {
       "nerves": ["tibial"],
@@ -1205,6 +1207,36 @@
       "title": "An Anatomic and Clinical Study of the Innervation of the Dorsal Midfoot Capsule",
       "ref": "Shi GG, Williams MA, Whalen JL, et al. Foot Ankle Int 2019;40(10):1209-1213. doi:10.1177/1071100719858143",
       "url": "https://pubmed.ncbi.nlm.nih.gov/31331190/"
+    },
+    "nerve-dorsal-rami-branches": {
+      "title": "Anatomy of the human thoracolumbar Rami dorsales nervi spinalis",
+      "ref": "Steinke H, Saito T, Miyaki T, et al. Ann Anat 2009;191(4):408-16. doi:10.1016/j.aanat.2009.04.002",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19570665/"
+    },
+    "nerve-superior-gluteal-branches": {
+      "title": "Morphology of the superior gluteal nerve: a study in adult human cadavers",
+      "ref": "Ray B, D'Souza AS, Saxena A, et al. Bratisl Lek Listy 2013;114(7):409-12. doi:10.4149/bll_2013_087",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/23822627/"
+    },
+    "nerve-femoral-branches": {
+      "title": "Anatomical presentation of the nerve to vastus medialis within the adductor canal and femoral nerve branch insertions into thigh muscles: a cadaveric study",
+      "ref": "Saena S, Sukhonthamarn K, Kosuwon W, et al. Surg Radiol Anat 2025;47(1):250. doi:10.1007/s00276-025-03763-0",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41174247/"
+    },
+    "nerve-vastus-lateralis-branches": {
+      "title": "Anatomic and histomorphometric study of the nerve to the vastus lateralis in cadaver for its clinical application in facial reanimation",
+      "ref": "Lasso JM, Ibarra G, Rivera A, et al. Microsurgery 2023;43(4):365-372. doi:10.1002/micr.31005",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36645336/"
+    },
+    "nerve-leg-entry-points": {
+      "title": "Targeted Muscle Reinnervation in the Lower Leg: An Anatomical Study",
+      "ref": "Fracol ME, Janes LE, Ko JH, Dumanian GA. Plast Reconstr Surg 2018;142(4):541e-550e. doi:10.1097/PRS.0000000000004773",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30020229/"
+    },
+    "nerve-fibularis-branches": {
+      "title": "Gross anatomic evidence of partitioning in the human fibularis longus and brevis muscles",
+      "ref": "Bakkum BW, Russell K, Adamcryck T, Keyes M. Clin Anat 1996;9(6):381-5. doi:10.1002/(SICI)1098-2353(1996)9:6<381::AID-CA4>3.0.CO;2-E",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8915617/"
     }
   }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The page's ink colour, as in MainPage.xaml. -->
+<resources>
+    <color name="colorPrimary">#0A0E16</color>
+    <color name="colorPrimaryDark">#0A0E16</color>
+    <color name="colorAccent">#EFE6D6</color>
+</resources>

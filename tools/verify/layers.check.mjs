@@ -12,7 +12,7 @@ export async function run() {
   globalThis.fetch = async (url) => { const b = readFileSync(join(root, 'dist', String(url).split('/').pop())); return new Response(b, { headers: { 'content-length': String(b.length) } }); };
   const load = async (k, base) => N.attachViews(N.mergePack(await N.fetchPack(k + '.json', () => {}), base)).parts;
   const muscles = await load('muscles', 0), bones = await load('bones', 512);
-  for (const p of muscles) { const n = p.n.toLowerCase(); p.depth = (N.DEPTH_BY_NAME.find(([k]) => n.includes(k)) ?? [0, N.DEPTH[p.k] || 2])[1]; p.row = N.rowName(p.n); } // as initDissect in main.ts
+  for (const p of muscles) { const n = p.n.toLowerCase(); p.depth = (N.DEPTH_BY_NAME.find(([k]) => n.includes(k)) ?? [0, N.DEPTH[p.k] || 2])[1]; p.row = N.rowName(p.n); } // as makeRows in src/muscle/rows.ts
   for (const p of bones) { p.depth = 5; p.row = p.n; }
 
   const bad = [], pick = (row, side) => muscles.filter((p) => p.row === row && (side === 'B' || p.s === side));

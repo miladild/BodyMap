@@ -12,7 +12,7 @@ function element(base, tag) {
     classList: { add: (...c) => c.forEach((x) => classes.add(x)), remove: (...c) => c.forEach((x) => classes.delete(x)), contains: (c) => classes.has(c), toggle: (c, on = !classes.has(c)) => (on ? classes.add(c) : classes.delete(c), on) },
     style: { setProperty() {}, removeProperty() {} }, dataset: {}, setAttribute(k, v) { e.attributes[k] = v; }, getAttribute: (k) => e.attributes[k] ?? null,
     querySelector: (s) => children.get(s) ?? children.set(s, e.make()).get(s), querySelectorAll: () => [], contains: () => false, closest: () => null, matches: () => false,
-    append() {}, prepend() {}, remove() {}, replaceChildren() {}, insertBefore() {}, insertAdjacentElement() {}, insertAdjacentHTML() {}, click() { e.dispatchEvent({ type: 'click', target: e, currentTarget: e, preventDefault() {}, stopPropagation() {} }); }, blur() {}, scrollIntoView() {} });
+    append() {}, prepend() {}, before() {}, after() {}, remove() {}, replaceChildren() {}, insertBefore() {}, insertAdjacentElement() {}, insertAdjacentHTML() {}, click() { e.dispatchEvent({ type: 'click', target: e, currentTarget: e, preventDefault() {}, stopPropagation() {} }); }, blur() {}, scrollIntoView() {} });
   return e;
 }
 
