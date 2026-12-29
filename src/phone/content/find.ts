@@ -2,6 +2,7 @@
 // search-aliases.json added. Pure: no DOM. The controller calls findHits with the typed text and maps each hit to a row or a view.
 import { findAll, isFascia, type Atlas, type Found, type Target } from '../../search/find';
 import aliases from './search-aliases.json';
+import { lineInfo } from './lines';
 
 export type HitKind = 'muscle' | 'fascia' | 'line' | 'station' | 'nerve' | 'movement' | 'bone' | 'level';
 /** name: the app's own name. latin: the quiet second line the atlas gives it (its region, roots, the lines it belongs to); not always Latin. */
@@ -21,7 +22,8 @@ function hitOf(label: string, f: Found): Hit {
     case 'muscle': return { kind: label === 'Fascia' ? 'fascia' : 'muscle', id: t.id, name: f.text, latin: f.sub };
     case 'map': return { kind: 'line', id: 'map', name: f.text, latin: f.sub };
     case 'line': return { kind: 'line', id: t.id, name: f.text, latin: f.sub };
-    case 'station': return { kind: 'station', id: `${t.id}:${t.at}`, name: f.text, latin: f.sub };
+    // a stop is listed as its line (DESIGN.md section 8: a search of a stop's name finds the line it is on, and the line lists its stops)
+    case 'station': { const info = lineInfo(t.id); return { kind: 'line', id: t.id, name: info.name, latin: info.fromTo }; }
     case 'nerve': return { kind: 'nerve', id: t.id, name: f.text, latin: f.sub };
     case 'movement': return { kind: 'movement', id: t.id, name: f.text, latin: f.sub };
     case 'bone': return { kind: 'bone', id: String(t.part.gid), name: f.text, latin: f.sub };

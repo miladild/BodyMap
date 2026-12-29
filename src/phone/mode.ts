@@ -81,10 +81,12 @@ export interface ModeCtx {
   trail: {
     push(label: string, restore: () => void): void;        // one step back: the pill shows label; a tap runs restore
     top(): string | null;
+    pop(): void;                                           // drops the top step without running it (a mode that closes its own step, such as the stops list by a swipe)
   };
   /* lifetime and frames */
   onLeave(fn: () => void): void;                           // runs when this mode is left
   render(): void;                                          // rebuild the card now (after a change of what it shows)
+  search(on: boolean, q?: string): void;                   // the search opens with q in its field, or closes to where the person was (a pick from it, its back trail)
   request(): void;                                         // draw a frame
 }
 

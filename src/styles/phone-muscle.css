@@ -23,7 +23,7 @@
 .ph .ph-row:focus-visible,.ph .ph-chip:focus-visible,.ph .ph-m-row:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
 
 /* the app's own blocks (view.more), restyled for the light card: they stand under a hairline, and read in the same type as the rest */
-.ph .ph-m-more{margin-top:14px;padding-top:4px;border-top:1px solid var(--ph-hair);color:var(--ph-ink);font-family:var(--ph-font)}
+.ph .ph-m-more{margin-top:0;padding-top:18px;border-top:1px solid var(--ph-hair);color:var(--ph-ink);font-family:var(--ph-font)}
 .ph .ph-m-more h3,.ph .ph-m-more h4{margin:14px 0 4px;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
 .ph .ph-m-more h3:first-child,.ph .ph-m-more h4:first-child{margin-top:8px}
 .ph .ph-m-more h5{margin:10px 0 2px;font-size:15px;line-height:20px;font-weight:600;color:var(--ph-ink)}
@@ -65,3 +65,22 @@
 .ph .ph-m-more .ln i{flex:none;width:16px;height:4px}
 .ph .ph-m-more .flines>li{padding:2px 0 8px}
 .ph .ph-m-more .flines .t{display:block;font-size:15px;line-height:20px;color:var(--ph-quiet)}
+
+/* the app's facts card, moved into the muscle card (#card; src/ui/facts.ts): its title, what it does, close, back trail and the figure's own
+   buttons are the card's job now (the name, the line and the camera), so they are not shown here. Where, role, the train guide, layers and lines stay. */
+.ph .ph-m-more .card{display:block;position:static;margin:0;padding:0;background:none;border:0;box-shadow:none;max-width:none;overflow:visible}
+.ph .ph-m-more .chead,.ph .ph-m-more .act,.ph .ph-m-more .cback,.ph .ph-m-more .x,.ph .ph-m-more .figacts{display:none!important}
+.ph .ph-m-more .side{margin:0 0 6px;font-size:15px;line-height:20px;color:var(--ph-quiet)}
+.ph .ph-m-more .role{margin:0 0 8px;font-size:16px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-more .first{display:flex;flex-wrap:wrap;gap:0;margin:0 0 4px}
+.ph .ph-m-more .first:empty{display:none}
+
+/* the favourite button beside the name: small, in the card's ink, a pressed one filled */
+.ph .ph-m-head .fav{flex:none;height:32px;min-height:32px;margin:0;padding:0 12px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font-size:15px;line-height:20px;font-weight:500;white-space:nowrap}
+.ph .ph-m-head .fav[aria-pressed=true]{background:var(--ph-ink);color:#FFFFFF}
+.ph .ph-m-head .fav[hidden]{display:none}
+
+/* the card's own inset: the text and the rows stand 20 px in from the card's edge (the chips run on to the edge), and the chips stand
+   8 px above the dock, so that a card with the example's content is 480 px tall (screens/5-muscle.png) */
+.ph .ph-m-head,.ph .ph-m-latin,.ph .ph-m-what,.ph .ph-m-sec,.ph .ph-m-more{margin-left:20px;margin-right:20px}
+.ph .ph-m-near{margin-bottom:6px} /* 6 + the chips row's own 2 px = 8 */

@@ -8,5 +8,5 @@ export function nerveCard(view: NerveView): HTMLElement[] {
   if (view.fromTo) kids.push(h('p', 'ph-nv-from', view.fromTo));
   if (view.chips.length) kids.push(h('div', 'ph-nv-chips', ...view.chips.map(c => btn('ph-nv-chip', () => c.go(), c.label))));
   if (view.more?.length) kids.push(h('div', 'ph-nv-more', ...view.more));
-  return kids;
+  return [h('div', 'ph-nv', ...kids)]; // the card body has no padding of its own: the nerve card sets its inset
 }

@@ -27,7 +27,7 @@ export interface PhoneSceneDeps {
 /** What to show. Everything not named is hidden. */
 export interface SceneSpec {
   blueLine?: { id: string; station: number | null } | null; // the picked line: a blue ribbon with dots behind the body; white beads on `station` (its si)
-  blueNerve?: string | null;                                // the picked nerve: blue, tapered, drawn on top
+  blueNerve?: string | readonly string[] | null;            // the picked nerve (and its branches, when a list): blue, tapered, drawn on top
   lines?: { ids: readonly string[] | 'all'; style: 'black' | 'grey' } | null; // added lines: black 2.5 px with dots behind, or grey #8A9099 1.5 px
   nerves?: { ids: readonly string[] | 'all'; style: 'black' | 'grey' } | null; // added nerves: grey 1 px, or black (trunk 1.75 px, branches 1.1 px)
   glass?: boolean;                                          // the glass body: its muscles are glass, so the lit muscle is not drawn again
@@ -127,7 +127,8 @@ export function createPhoneScene(deps: PhoneSceneDeps) {
   function setSpec(next: SceneSpec) {
     const want = new Set<string>();
     const show = (key: string, mk: () => Piece) => { want.add(key); let p = pieces.get(key); if (!p) { p = mk(); pieces.set(key, p); } p.ribbon.object.visible = true; };
-    const picked = (kind: 'line' | 'nerve', id: string) => (kind === 'line' ? next.blueLine?.id : next.blueNerve) === id; // the picked thing is never drawn twice
+    const blueNerves: readonly string[] = next.blueNerve == null ? [] : typeof next.blueNerve === 'string' ? [next.blueNerve] : next.blueNerve;
+    const picked = (kind: 'line' | 'nerve', id: string) => (kind === 'line' ? next.blueLine?.id === id : blueNerves.includes(id)); // the picked thing is never drawn twice
     if (next.lines) for (const id of ids(next.lines.ids, deps.lineIds)) if (!picked('line', id)) deps.lineCopies(id).forEach((c, k) => {
       const [o, order, pk] = style('line', next.lines!.style); show(`${next.lines!.style}|line|${id}|${k}`, () => make('line', id, c.male, c.female, o, order, pk, false));
     });
@@ -137,12 +138,12 @@ export function createPhoneScene(deps: PhoneSceneDeps) {
     if (next.blueLine) { const { id } = next.blueLine; deps.lineCopies(id).forEach((c, k) => {
       const [o, order, pk] = style('line', 'blue'); show(`blue|line|${id}|${k}`, () => make('line', id, c.male, c.female, o, order, pk, false));
     }); }
-    if (next.blueNerve) { const id = next.blueNerve; deps.nervePaths(id).forEach((p, k) => {
-      const [o, order, pk] = style('nerve', 'blue', p.trunk); show(`blue|nerve|${id}|${k}`, () => make('nerve', id, p.male, p.female, o, order, pk, false));
+    for (const id of blueNerves) { deps.nervePaths(id).forEach((p, k) => {
+      const [o, order, pk] = style('nerve', 'blue', p.trunk); show(`blue|nerve|${id}|${k}`, () => make('nerve', id, p.male, p.female, o, order, pk, true)); // lies inside the body: drawn on top, as the grey ones
     }); }
     for (const [key, p] of pieces) if (!want.has(key)) p.ribbon.object.visible = false;
     setStation(next.blueLine && next.blueLine.station != null ? { id: next.blueLine.id, si: next.blueLine.station } : null);
-    const drawn = !!(next.blueLine || next.blueNerve || next.lines || next.nerves);
+    const drawn = !!(next.blueLine || blueNerves.length || next.lines || next.nerves);
     setRedraw(drawn && !next.glass);
     V.request();
   }

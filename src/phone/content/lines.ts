@@ -16,8 +16,6 @@ export interface LineInfo {
   stops: LineStop[];          // list order: from the upper end, which is listFrom
   tight: string; cue: string; // the app's texts: "When it's tight", "Try this"
 }
-/** Anchor points on the body per line and view: [x, y, visible] per station, in the app's order (window.ATLAS.anchors). */
-export type Anchors = Partial<Record<string, Partial<Record<View, ReadonlyArray<readonly [number, number, boolean] | null | undefined>>>>>;
 
 interface RawLine {
   id: LineId; shortName: string; name: string; fromTo: string; does: string; bestView: View; evidence: Evidence;
@@ -56,17 +54,14 @@ export function gridStep(id: LineId, dir: 1 | -1): LineId {
   return GRID[(GRID.indexOf(id) + dir + GRID.length) % GRID.length];
 }
 
-/** The app's station the list opens on: the one nearest the middle of the screen (y 422) among those in view.
-    Port of defaultStop in prototype/logic.js. Returns the app's station index, not a list position. */
-export function defaultStop(id: LineId, effView: 'front' | 'back', anchors: Anchors): number {
+/** The station the list opens on: the one nearest the middle of the screen among those in view. Port of defaultStop in prototype/logic.js.
+    `at` gives a station's height on the screen (0 top, 1 bottom) and whether it faces the person, or null when it is not drawn. Returns the app's station index. */
+export function nearestStop(id: LineId, at: (station: number) => { y: number; visible: boolean } | null): number {
   const raw = byId.get(id); if (!raw) return 0;
-  const per = anchors[id] ?? {};
-  const key: View = per[effView] ? effView : raw.bestView;
-  const list = per[key] ?? [];
   let best = 0, bestD = Infinity;
   raw.stops.forEach((_, i) => {
-    const a = list[i]; if (!a || !a[2]) return;
-    const d = Math.abs(a[1] - 422);
+    const a = at(i); if (!a || !a.visible) return;
+    const d = Math.abs(a.y - 0.5);
     if (d < bestD) { bestD = d; best = i; }
   });
   return best;

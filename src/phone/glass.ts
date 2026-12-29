@@ -83,7 +83,7 @@ const swapped = new Map<PartMesh, Swap>();
 export function applyGlass(scene: THREE.Scene, on: boolean, shared: SharedUniforms): void {
   if (on) {
     const { depth, colour } = materialsFor(shared);
-    for (const o of scene.children) {
+    for (const o of [...scene.children]) { // a snapshot: the shells added below are solid muscles too, and must not be given shells of their own
       if (!(o instanceof PartMesh) || o.pass !== PASS.solid || isBone(o.material) || swapped.has(o)) continue;
       const shell = new PartMesh(o.pack, depth, PASS.solid);
       shell.renderOrder = 1; scene.add(shell);

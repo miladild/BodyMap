@@ -11,10 +11,10 @@ import { createPhoneCamera, type PhoneCamera } from './camera';
 import { createShell } from './shell';
 import { createPhoneScene, type PhoneScene } from './scene';
 import { applyGlass } from './glass';
-import { setLookSource } from './index';
+import { refreshLook, setLookSource } from './index';
 import { boxOf, lineCopies, LINE_IDS, nervePaths, NERVE_IDS } from './geometry';
 import { muscleMode } from './modes/muscle';
-import { fasciaMode } from './modes/fascia';
+import { fasciaMode, type FasciaArg, type FasciaMode } from './modes/fascia';
 import { nerveMode } from './modes/nerve';
 import { searchMode } from './modes/search';
 import { NO_LOOK, type ModeCtx, type ModeName, type PhoneMode, type Swipe } from './mode';
@@ -54,9 +54,12 @@ export interface PhoneApp {
   peel(): number; setPeel(n: number): void;
   sex(): 'm' | 'f'; setSex(s: 'm' | 'f'): void;
   about(): void;
+  lineSections(id: LineId): HTMLElement[];             // the app's own blocks for a line, under its stops: Training this line, the nerves of its muscles
   layersAdded(tab: Tab): Tab[];                        // the layers added to a main layer (drawn by the later steps)
   setLayerAdded(main: Tab, add: Tab, on: boolean): void;
   covered(bottom: number): void;                       // px of the screen the card covers from the bottom (the camera keeps the picture above it)
+  repaint(): void;                                     // paints the body's look again (main.ts: the phone's fix())
+  recentViews(): { text: string; sub: string; view: { kind: string }; run(): void }[]; // favourites, then recent views (src/history): the search before anything is typed
 }
 
 const TITLE: Record<string, string> = { lines: 'Fascial lines', nerves: 'Nerves', move: 'Movements', session: 'My session', learn: 'Learn', help: 'Help' };
@@ -87,10 +90,13 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     scene?.clear();
   }
   /** Called before every card is built: a change of tab or of search switches the mode, and the old one puts its things back first. */
+  // armed: what the next mode is entered with, set by a link (a nerve to show) or the tab (null: afresh). Undefined: nothing.
+  let armed: unknown = undefined;
   function syncMode() {
-    const next = nameNow(); if (next === cur) return;
-    if (cur) modes[cur].leave?.();
-    endMode(); cur = next; modes[next].enter?.();
+    const next = nameNow(), a = armed; armed = undefined;
+    if (next === cur && a === undefined) return;
+    if (next !== cur) { if (cur) modes[cur].leave?.(); endMode(); cur = next; }
+    modes[next].enter?.(a);
   }
   const ctx: ModeCtx = {
     parts: () => app.parts(),
@@ -122,20 +128,28 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     trail: {
       push(label, restore) { trail.push({ label, restore }); paint(); },
       top: () => trail.at(-1)?.label ?? null,
+      pop() { trail.pop(); paint(); },
     },
     onLeave(fn) { leaveFns.push(fn); },
     render: () => render(),
+    search(on, q) { // the search opens with q in its field, or closes to the mode it was opened from (a pick from search, its back trail)
+      if (on) { if (!searching) beforeSearch = mode; searching = true; query = q ?? ''; }
+      else { searching = false; query = ''; mode = beforeSearch; }
+      render();
+    },
     request: () => app.V?.request(),
   };
-  const modes: Record<ModeName, PhoneMode> = { muscle: muscleMode(ctx), fascia: fasciaMode(ctx), nerve: nerveMode(ctx), search: searchMode(ctx) };
+  const fascia: FasciaMode = fasciaMode(ctx);
+  const modes: Record<ModeName, PhoneMode> = { muscle: muscleMode(ctx), fascia, nerve: nerveMode(ctx), search: searchMode(ctx) };
   setLookSource(() => current()?.look?.() ?? NO_LOOK);
 
   /* ---- what the card shows ---- */
   const deps = (): PhoneDeps => ({
     atlas: app.atlas(), nameOf: app.nameOf, what: app.what, group: app.group, linesOf: app.linesOf, shown: app.shown,
     regions: [], recent: () => [],
-    openMuscle: app.openMuscle, openLine: app.openLine, openStop: app.openStop, closeStops: () => show('fas'), defaultStop: app.defaultStop,
-    openNerve: app.openNerve, openOther: app.openOther,
+    openMuscle: app.openMuscle, openLine: id => fasciaTo({ line: id }), openStop: (id, st) => fasciaTo({ line: id, station: st }),
+    closeStops: () => show('fas'), defaultStop: id => fascia.defaultStop(id),
+    openNerve: id => nerveTo(id), openOther: app.openOther,
     layers: {
       main: () => tabNow, added: t => app.layersAdded(tabNow).includes(t), setAdded: (t, v) => { app.setLayerAdded(tabNow, t, v); render(); },
       inMuscles: () => tabNow === 'mus', depth: app.peel, setDepth: n => app.setPeel(n), sex: app.sex, setSex: s => app.setSex(s),
@@ -163,23 +177,30 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
   function paint() {
     if (!shell) return;
     shell.dock(tabNow, app.layersAdded(tabNow));
-    const custom = app.layersAdded(tabNow).length > 0 || app.peel() > 0 || app.sex() === 'f';
+    const custom = app.layersAdded(tabNow).length > 0 || (tabNow === 'mus' && app.peel() > 0) || app.sex() === 'f'; // Depth is Muscles' own: the fascia mode's depth does not count
     shell.layersOn(custom);
-    const b = trail.at(-1)?.label ?? (!searching && mode !== 'rest' ? app.before() : null); // the modes' trail first, then the app's own
+    const ownMuscle = cur === 'muscle' && !!app.S.mus; // a muscle card walks its own trail; the app's facts history is not its back step
+    const b = trail.at(-1)?.label ?? (!searching && mode !== 'rest' && mode !== 'grid' && !ownMuscle ? app.before() : null); // the modes' trail first, then the app's own (none on the fascia grid)
     shell.back(b);
   }
   function render() {
     if (!shell) return;
     syncMode();
+    refreshLook(); // the mode's lit parts (its look) are written to the body again
     unpark();
     const view = viewOf();
     shell.show(view);
     paint();
+    app.repaint();                                     // the body's colours follow the mode that is shown now (the search lights its matches)
     app.covered(shell.height());
     lastKey = keyNow();
     guard();
   }
-  function show(t: Tab) { tabNow = t; mode = t === 'fas' ? 'grid' : t === 'nerve' ? 'page:nerves' : 'rest'; render(); }
+  function show(t: Tab) { tabNow = t; mode = t === 'fas' ? 'grid' : 'rest'; render(); }
+  /** A link to a nerve (the card of a muscle, a chip, a search row): the Nerves tab opens on it. The app's own nerve page is not used on the phone. */
+  function nerveTo(id: string) { armed = id; searching = false; tabNow = 'nerve'; mode = 'rest'; render(); }
+  /** A line or one of its stops (a search hit, a muscle's link, a line's own list): the Fascia mode opens on it. */
+  function fasciaTo(arg: FasciaArg) { armed = arg; searching = false; tabNow = 'fas'; mode = 'grid'; render(); }
 
   /* ---- the camera: the rest view, and which side faces the person ---- */
   function restCamera(animate: boolean) { cam?.rest(animate); }
@@ -190,8 +211,8 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
       if (t === 'search') { if (!searching) beforeSearch = mode; searching = true; query = ''; render(); return; }
       searching = false;
       if (t === 'mus') { app.rest(); restCamera(!reduceMotion); }
-      else if (t === 'fas') app.rest();
-      else app.openPlace('nerves');
+      else if (t === 'fas') { armed = null; trail = []; app.rest(); } // the Fascia tab: afresh, the grid, no trail of the last line
+      else { armed = null; app.rest(); } // the Nerves tab: afresh, nothing chosen, the app's own nerve page stays shut
       show(t);
     },
     hold(t: Tab) { // a held tab adds its layer; no card opens (the drawing of the layers is step 6)
@@ -221,7 +242,7 @@ export function createPhoneSheet(app: PhoneApp): Sheet {
     beside() {
       if (!on) return false;
       const now = performance.now(), double = now - lastTap < DOUBLE_MS; lastTap = now;
-      if (mode !== 'rest' || searching || double) { if (searching) hooks.closeSearch(); app.rest(); mode = 'rest'; render(); restCamera(!reduceMotion); return true; }
+      if (mode !== 'rest' || searching || double || app.S.mus) { if (searching) hooks.closeSearch(); app.rest(); mode = 'rest'; render(); restCamera(!reduceMotion); return true; } // a picked muscle is a card too: ground closes it
       return false;
     },
     quiet(f) { f(); },

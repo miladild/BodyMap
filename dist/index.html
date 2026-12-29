@@ -1146,7 +1146,7 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-row:focus-visible,.ph .ph-chip:focus-visible,.ph .ph-m-row:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
 
 /* the app's own blocks (view.more), restyled for the light card: they stand under a hairline, and read in the same type as the rest */
-.ph .ph-m-more{margin-top:14px;padding-top:4px;border-top:1px solid var(--ph-hair);color:var(--ph-ink);font-family:var(--ph-font)}
+.ph .ph-m-more{margin-top:0;padding-top:18px;border-top:1px solid var(--ph-hair);color:var(--ph-ink);font-family:var(--ph-font)}
 .ph .ph-m-more h3,.ph .ph-m-more h4{margin:14px 0 4px;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
 .ph .ph-m-more h3:first-child,.ph .ph-m-more h4:first-child{margin-top:8px}
 .ph .ph-m-more h5{margin:10px 0 2px;font-size:15px;line-height:20px;font-weight:600;color:var(--ph-ink)}
@@ -1189,6 +1189,25 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-m-more .flines>li{padding:2px 0 8px}
 .ph .ph-m-more .flines .t{display:block;font-size:15px;line-height:20px;color:var(--ph-quiet)}
 
+/* the app's facts card, moved into the muscle card (#card; src/ui/facts.ts): its title, what it does, close, back trail and the figure's own
+   buttons are the card's job now (the name, the line and the camera), so they are not shown here. Where, role, the train guide, layers and lines stay. */
+.ph .ph-m-more .card{display:block;position:static;margin:0;padding:0;background:none;border:0;box-shadow:none;max-width:none;overflow:visible}
+.ph .ph-m-more .chead,.ph .ph-m-more .act,.ph .ph-m-more .cback,.ph .ph-m-more .x,.ph .ph-m-more .figacts{display:none!important}
+.ph .ph-m-more .side{margin:0 0 6px;font-size:15px;line-height:20px;color:var(--ph-quiet)}
+.ph .ph-m-more .role{margin:0 0 8px;font-size:16px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-m-more .first{display:flex;flex-wrap:wrap;gap:0;margin:0 0 4px}
+.ph .ph-m-more .first:empty{display:none}
+
+/* the favourite button beside the name: small, in the card's ink, a pressed one filled */
+.ph .ph-m-head .fav{flex:none;height:32px;min-height:32px;margin:0;padding:0 12px;border:0;border-radius:22px;background:var(--ph-fill);color:var(--ph-ink);font-size:15px;line-height:20px;font-weight:500;white-space:nowrap}
+.ph .ph-m-head .fav[aria-pressed=true]{background:var(--ph-ink);color:#FFFFFF}
+.ph .ph-m-head .fav[hidden]{display:none}
+
+/* the card's own inset: the text and the rows stand 20 px in from the card's edge (the chips run on to the edge), and the chips stand
+   8 px above the dock, so that a card with the example's content is 480 px tall (screens/5-muscle.png) */
+.ph .ph-m-head,.ph .ph-m-latin,.ph .ph-m-what,.ph .ph-m-sec,.ph .ph-m-more{margin-left:20px;margin-right:20px}
+.ph .ph-m-near{margin-bottom:6px} /* 6 + the chips row's own 2 px = 8 */
+
 /* ==== src/styles/phone-line.css ==== */
 /* Phone view, fascia: the grid of 11 figures, one line card (240) and its stops card (522). Every rule sits under .ph.
    Values from screens-source/fascia.html, line.html, stops.html; evidence capsules as DESIGN.md section 4 says. Colours from tokens.css. */
@@ -1214,7 +1233,7 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-line-count{min-width:52px;text-align:center;font-size:14px;line-height:19px;color:var(--ph-quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* ---- stops (522): the card box is the shell's; the header stays, the list scrolls ---- */
-.ph .ph-line-stopsbody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.ph .ph-line-stopsbody{height:100%;min-height:0;display:flex;flex-direction:column} /* fills the card body, so the list below is what scrolls */
 .ph .ph-line-shead{flex:none;padding:0 20px}
 .ph .ph-line-does{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet);text-wrap:balance}
 .ph .ph-line-ev{margin-top:10px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:19px;color:var(--ph-quiet)}
@@ -1224,7 +1243,7 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-line-caps.wide .ph-line-cap{width:7px}
 .ph .ph-line-cap.on{border-color:var(--ph-ink);background:var(--ph-ink)}
 .ph .ph-line-evtext{min-width:0}
-.ph .ph-line-scroll{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:14px;padding-bottom:12px;border-top:1px solid var(--ph-hair);-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+.ph .ph-line-scroll{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;margin-top:14px;padding-bottom:12px;border-top:1px solid var(--ph-hair);-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
 .ph .ph-line-track{position:relative}
 /* the ribbon carried on into the card: a blue strip down the left, the dots sit on it */
 .ph .ph-line-strip{position:absolute;left:24px;top:0;bottom:0;width:12px;background:var(--ph-signal)}
@@ -1244,6 +1263,15 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-line-sec{margin-top:20px;padding:0 20px}
 .ph .ph-line-h{margin:0;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
 .ph .ph-line-p{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet)}
+
+/* the app's own blocks under the stops ("Training this line", "Nerves along this line"): their words in the phone's ink and quiet grey, one hairline, no other colour */
+.ph .ph-line-more{padding:0 20px 12px;font-family:var(--ph-font);font-size:16px;line-height:22px;color:var(--ph-ink)}
+.ph .ph-line-more .ltrain{margin-top:20px;padding-top:14px;border-top:1px solid var(--ph-hair)}
+.ph .ph-line-more h2{margin:0;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-line-more h3{margin:14px 0 4px;font-size:16px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-line-more p,.ph .ph-line-more small,.ph .ph-line-more .mvnote{margin:6px 0 0;font-size:15px;line-height:20px;color:var(--ph-quiet)}
+.ph .ph-line-more a,.ph .ph-line-more button{color:var(--ph-ink);text-decoration:underline;text-decoration-color:var(--ph-faint);text-underline-offset:3px;background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer}
+.ph .ph-line-more *{border-color:var(--ph-hair);text-shadow:none;box-shadow:none}
 
 .ph .ph-line-fig:focus-visible,.ph .ph-line-step:focus-visible,.ph .ph-line-follow:focus-visible,.ph .ph-line-row:focus-visible,.ph .ph-line-chip:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
 
@@ -1270,6 +1298,13 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-nv-more .nvs,.ph .ph-nv-more .nvdraw small{color:var(--ph-quiet)}
 .ph .ph-nv-more .nvkey{color:var(--ph-quiet)}
 .ph .ph-nv-more .nvkey i{background:var(--ph-faint)}
+/* the nerves with nothing chosen: the app's groups as quiet headings over rows (the shell's .ph-row) */
+.ph .ph-nv-list{padding-bottom:20px}
+.ph .ph-nv-group{margin:16px 0 4px;font-size:14px;line-height:19px}
+.ph .ph-nv-row{display:block;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:1px solid var(--ph-hair);background:none;text-align:left;color:var(--ph-ink);cursor:pointer}
+.ph .ph-nv-row:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+/* the card's text sits 20 px in from the card edge, as the other cards; the chips run to the edge and scroll */
+.ph .ph-nv{padding:0 20px}
 
 /* ==== src/styles/phone-search.css ==== */
 /* Phone, the search card (src/phone/cards/search.ts; screens/7-search.png). Under .ph only. The field and its close button are the shell's. */
@@ -1284,6 +1319,12 @@ html.phone3d, html.phone3d body, html.phone3d .stage { background: var(--phone-g
 .ph .ph-se-head{margin:14px 0 4px;padding:0 20px;font:500 14px/19px var(--ph-font);color:var(--ph-quiet)}
 .ph .ph-se-head:first-child{margin-top:0}
 .ph .ph-se-none{margin:12px 0 0;padding:0 20px;font:400 16px/22px var(--ph-font);color:var(--ph-quiet)}
+/* The results sit 12 px under the top of the card and 16 px above the field (370 px for five results, screens/7-search.png). */
+.ph .ph-se{padding:12px 0 16px}
+.ph .ph-se-back{display:flex;align-items:center;gap:6px;height:44px;margin:0;padding:0 20px;border:0;background:none;color:var(--ph-ink);font:500 15px/20px var(--ph-font);cursor:pointer}
+.ph .ph-se-back:focus-visible{outline:2px solid var(--ph-ink);outline-offset:-2px}
+/* The field has no ring of its own in the screen (screens/7-search.png): the caret shows that it has focus. */
+.ph .ph-qbox:focus-within{outline:none}
 
 /* ==== src/styles/phone-layers.css ==== */
 /* phone view: the layers card (src/phone/cards/layers.ts) and the About and help dialogs on the phone.

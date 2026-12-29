@@ -978,10 +978,11 @@ const phoneAtlas = { get rows() { return ROWS.values(); }, get parts() { return 
 function setSex(s: 'm' | 'f') { S.sex = s; const x = S.mus; if (x && V) for (const p of [x.view, V.flying() ? null : x.dest]) if (p) { const y = p.target.y * ((1 - 0.045 * (s === 'f' ? 1 : 0)) / (1 - 0.045 * S.m) - 1); p.target.y += y; p.pos.y += y; } if (V) morphTo(s === 'f' ? 1 : 0); announce((s === 'f' ? 'Female figure' : 'Male figure') + '. The myofascial lines are the same in both sexes.'); }
 sheet = createPhoneSheet({
   V, S, shared, parts: () => ALLP, stage: $('#stage'), atlas: () => phoneAtlas, nameOf, what: k => (MUS[k] || ['', ''])[1], group: k => nameOf(k), linesOf: k => linesThrough(k).map(l => l.id as PhoneLineId), shown: () => true,
-  openMuscle(k, side) { const r = ROWS.get(k); if (r) openRow(r, side, null as unknown as HTMLElement); },
+  openMuscle(k, side) { const r = ROWS.get(k) ?? [...ROWS.values()].find(x => x.key === k); if (r) openRow(r, side, null as unknown as HTMLElement); }, // k: a muscle key (the nearby and search lists) or a row id
   openLine(id) { selectOnly(id); }, // the card shows the line's page; the figure shows the line from its own view
   openStop(id, station) { if (S.primary !== id || S.sel.length !== 1) selectOnly(id); focusStation(station); },
-  defaultStop: () => 0, // TODO step 4: defaultStop of src/phone/content/lines.ts, with the anchors
+  lineSections: id => { const l = LINES.find(x => x.id === id); return l ? [trainUI?.lineSection(id), ...(ROWS.size ? nerveUI?.lineSection(l) ?? [] : [])].filter((x): x is HTMLElement => !!x) : []; }, // the app's line blocks, under the stops (phone)
+  defaultStop: () => 0, // the phone's own default stop is in src/phone/modes/fascia.ts (defaultStop of the fascia mode); this one is the app's, unused on the phone
   openNerve: id => nerveUI?.open(id),
   openOther(hit: PhoneHit) { if (hit.kind === 'movement') openPlace('train'); else if (hit.kind === 'level') nerveUI?.level(hit.id); else { const part = partByGid.get(Number(hit.id)); if (part) openFound({ kind: 'bone', id: hit.id, part } as never); } },
   rest() { if (facts.isOpen()) { closeCard(); views?.closed(); } restFigure(); atStart(); }, // the camera is the card's (src/phone/camera.ts)
@@ -992,6 +993,8 @@ sheet = createPhoneSheet({
   peel: () => S.peel, setPeel: n => peelTo(n), sex: () => S.sex, setSex, about: () => $('#about-open').click(),
   layersAdded: t => phoneAdded[t], setLayerAdded(main, add, on) { const a = phoneAdded[main].filter(x => x !== add); phoneAdded[main] = on ? [...a, add] : a; },
   covered(bottom) { setCovered(0, bottom); covers.renew(); V?.request(); },
+  repaint: () => phone?.fix(), // the phone's card changed what the body shows (search, a mode)
+  recentViews: () => views?.mine() ?? [],
 });
 $('#find-open').addEventListener('click', () => { const f = $<HTMLInputElement>('#mv-q'); f.focus({ preventScroll: true }); f.select(); }); // the search of the page header (the phone has its own card)
 linesUI.list(); linesUI.page();

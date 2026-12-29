@@ -14,6 +14,9 @@ import { NO_LOOK, type BodyLook } from './mode';
 /** What the body shows: the active mode's look (set by the controller, which knows the modes). Nothing is lit until a mode says so. */
 let lookSource: () => BodyLook | null = () => null;
 export function setLookSource(f: () => BodyLook | null) { lookSource = f; }
+let fixNow: (() => void) | null = null;
+/** The controller calls it after a change of what a mode shows: the lit, pale and hidden parts are written to the body. */
+export function refreshLook() { fixNow?.(); }
 const lookNow = (): BodyLook => lookSource() ?? NO_LOOK;
 
 const FOV = 16, FOV_DESK = 28;                     // long lens on the phone (degrees); the desktop lens is restored when phone mode ends
@@ -100,5 +103,6 @@ export function createPhone(h: PhoneHooks) {
   mq.addEventListener('change', change);
   window.addEventListener('resize', () => { if (on && !S.mus) placeRest(); });
   if (isPhone()) enter();
+  fixNow = fix;
   return { fix, placeRest, get on() { return on; } };
 }

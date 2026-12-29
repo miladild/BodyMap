@@ -96,7 +96,8 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
   /** The height the card wants for what is in it: measured with the height released, then put back so the next change animates from here. */
   function natural(): number {
     card.style.height = 'auto'; body.style.flex = 'none';
-    const n = grab.offsetHeight + body.offsetHeight + foot.offsetHeight;
+    const more = body.querySelector<HTMLElement>('.ph-m-more'); // a muscle's extras (the app's own blocks) scroll below the card's content: they do not set its height
+    const n = grab.offsetHeight + body.offsetHeight - (more ? more.offsetHeight + parseFloat(getComputedStyle(more).marginTop) : 0) + foot.offsetHeight;
     body.style.flex = ''; card.style.height = ''; void card.offsetHeight;
     return n;
   }
@@ -105,7 +106,7 @@ export function createShell(root: HTMLElement, hooks: ShellHooks): Shell {
     let want: number;
     switch (kind) {
       case 'rest': case 'grid': want = REST_H; break;
-      case 'line': want = LINE_H; break;
+      case 'line': case 'nerve': want = LINE_H; break; // the nerve's facts scroll inside the card
       case 'stops': want = STOPS_H; break;
       default: want = natural();
     }

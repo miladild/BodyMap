@@ -55,13 +55,19 @@ export function muscleView(d: PhoneDeps, key: string): MuscleView {
     const st = info.stops.find(s => s.muscles.includes(key));
     connects.push({ label: info.name, note: st ? `Stop ${st.station + 1} of ${info.stops.length}` : `${info.stops.length} stops`, go: () => d.openStop(id, st ? st.station : d.defaultStop(id)) });
   }
-  for (const nid of supplyOf(key)?.nerves ?? []) {
+  const supply = supplyOf(d.nameOf(key)); // the app's nerve data is keyed by the muscle's name (as the nerve panel uses it)
+  for (const nid of supply?.nerves ?? []) {
     const n = nerveOf(nid); if (!n) continue;
-    connects.push({ label: n.name, note: feelsOnly(key) ? 'Feels it' : 'Makes it contract', go: () => d.openNerve(nid) });
+    connects.push({ label: n.name, note: feelsOnly(d.nameOf(key)) ? 'Feels it' : 'Makes it contract', go: () => d.openNerve(nid) });
   }
   const nearby: Link[] = ((NEARBY as Record<string, string[]>)[key] ?? []).filter(k => d.shown(k)).slice(0, 6)
     .map(k => ({ label: d.plainName?.(k) ?? d.nameOf(k), latin: d.plainName?.(k) ? d.nameOf(k) : undefined, go: () => d.openMuscle(k, 'B') }));
   return { kind: 'muscle', name: plain ?? d.nameOf(key), latin: plain ? d.nameOf(key) : '', what: d.what(key), connects, nearby };
+}
+
+/** A bone or a fascia part: its name and one line; nothing to follow from it, so no lines, nerves or chips. */
+export function partView(name: string, what: string): MuscleView {
+  return { kind: 'muscle', name, latin: '', what, connects: [], nearby: [] };
 }
 
 /** The figure grid: the eleven lines in the grid's order, each named by its short name ("Front", "Deep back arm"...). */
@@ -96,9 +102,15 @@ export function nerveView(d: PhoneDeps, id: string): NerveView {
   const fromTo = [fromName && `From the ${fromName.toLowerCase()}`, n.roots.length && `roots ${rootsText(n.roots)}`].filter(Boolean).join(' · ');
   const chips: Link[] = [
     ...branchesOf(id).map(b => ({ label: nerveOf(b)?.name ?? b, note: 'Branch', go: () => d.openNerve(b) })),
-    ...musclesOf(id).map(k => ({ label: d.plainName?.(k) ?? d.nameOf(k), latin: d.plainName?.(k) ? d.nameOf(k) : undefined, go: () => d.openMuscle(k, 'B') })),
+    ...musclesOf(id).map(muscleLink(d)),
   ];
   return { kind: 'nerve', name: n.name, fromTo, chips };
+}
+/** The supply lists name muscles as the atlas rows do ("Biceps femoris"); the card opens them by key. */
+export function muscleLink(d: PhoneDeps): (name: string) => Link {
+  const keyOf = new Map<string, string>();
+  for (const r of d.atlas.rows) keyOf.set(r.name, r.key);
+  return name => { const k = keyOf.get(name) ?? name; return { label: d.plainName?.(k) ?? name, latin: undefined, go: () => d.openMuscle(k, 'B') }; };
 }
 
 /** Search: the typed text's hits in the phone's order (findHits), or before anything is typed the regions and recent picks. */

@@ -10,3 +10,9 @@
 .ph .ph-se-head{margin:14px 0 4px;padding:0 20px;font:500 14px/19px var(--ph-font);color:var(--ph-quiet)}
 .ph .ph-se-head:first-child{margin-top:0}
 .ph .ph-se-none{margin:12px 0 0;padding:0 20px;font:400 16px/22px var(--ph-font);color:var(--ph-quiet)}
+/* The results sit 12 px under the top of the card and 16 px above the field (370 px for five results, screens/7-search.png). */
+.ph .ph-se{padding:12px 0 16px}
+.ph .ph-se-back{display:flex;align-items:center;gap:6px;height:44px;margin:0;padding:0 20px;border:0;background:none;color:var(--ph-ink);font:500 15px/20px var(--ph-font);cursor:pointer}
+.ph .ph-se-back:focus-visible{outline:2px solid var(--ph-ink);outline-offset:-2px}
+/* The field has no ring of its own in the screen (screens/7-search.png): the caret shows that it has focus. */
+.ph .ph-qbox:focus-within{outline:none}

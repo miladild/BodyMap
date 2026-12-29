@@ -90,17 +90,23 @@ function stopItem(s: Stop): HTMLElement {
   return li;
 }
 
-/** Name, what it does, evidence, then the stops in list order with the blue strip, then "When it's tight" and "Try this". Card 522, the list scrolls. */
-export function stopsCard(view: StopsView): HTMLElement[] {
+/** The stops view with the app's own sections for the line ("Training this line", the nerves), put after "Try this". A view of types.ts that carries them. */
+export type StopsWithMore = StopsView & { more?: HTMLElement[] };
+
+/** Name, what it does, evidence, then the stops in list order with the blue strip, then "When it's tight", "Try this" and view.more. Card 522, the list scrolls. */
+export function stopsCard(view: StopsWithMore): HTMLElement[] {
   const head = h('div', 'ph-line-shead',
     h('h1', 'ph-name ph-line-title', view.name),
     h('p', 'ph-line-does', view.does),
     evidence(view.evidence));
-  const track = h('div', 'ph-line-track', h('span', 'ph-line-strip'), h('ol', 'ph-line-stops', ...view.stops.map(stopItem)));
+  const items = view.stops.map(stopItem), current = items[view.stops.findIndex(s => s.current)];
+  const track = h('div', 'ph-line-track', h('span', 'ph-line-strip'), h('ol', 'ph-line-stops', ...items));
   const tail: (HTMLElement | null)[] = [
     view.tight ? h('section', 'ph-line-sec', h('h2', 'ph-line-h', "When it's tight"), h('p', 'ph-line-p', view.tight)) : null,
     view.cue ? h('section', 'ph-line-sec', h('h2', 'ph-line-h', 'Try this'), h('p', 'ph-line-p', view.cue)) : null,
   ];
-  const scroll = h('div', 'ph-line-scroll', track, ...tail.filter((t): t is HTMLElement => !!t));
+  const scroll = h('div', 'ph-line-scroll', track, ...tail.filter((t): t is HTMLElement => !!t), ...(view.more?.length ? [h('div', 'ph-line-more', ...view.more)] : []));
+  // the current stop sits in the middle of the list when it opens (the prototype's scrollStopIntoView). After the card has grown (600 ms, phone-shell.css): the list is only as tall as the card then
+  setTimeout(() => { if (current) scroll.scrollTop = Math.max(0, current.offsetTop + current.offsetHeight / 2 - scroll.clientHeight / 2); }, 650);
   return [h('div', 'ph-line-stopsbody', head, scroll)];
 }

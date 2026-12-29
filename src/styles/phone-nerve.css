@@ -20,3 +20,10 @@
 .ph .ph-nv-more .nvs,.ph .ph-nv-more .nvdraw small{color:var(--ph-quiet)}
 .ph .ph-nv-more .nvkey{color:var(--ph-quiet)}
 .ph .ph-nv-more .nvkey i{background:var(--ph-faint)}
+/* the nerves with nothing chosen: the app's groups as quiet headings over rows (the shell's .ph-row) */
+.ph .ph-nv-list{padding-bottom:20px}
+.ph .ph-nv-group{margin:16px 0 4px;font-size:14px;line-height:19px}
+.ph .ph-nv-row{display:block;width:100%;min-height:44px;padding:8px 0;border:0;border-bottom:1px solid var(--ph-hair);background:none;text-align:left;color:var(--ph-ink);cursor:pointer}
+.ph .ph-nv-row:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}
+/* the card's text sits 20 px in from the card edge, as the other cards; the chips run to the edge and scroll */
+.ph .ph-nv{padding:0 20px}

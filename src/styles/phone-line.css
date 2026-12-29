@@ -22,7 +22,7 @@
 .ph .ph-line-count{min-width:52px;text-align:center;font-size:14px;line-height:19px;color:var(--ph-quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* ---- stops (522): the card box is the shell's; the header stays, the list scrolls ---- */
-.ph .ph-line-stopsbody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.ph .ph-line-stopsbody{height:100%;min-height:0;display:flex;flex-direction:column} /* fills the card body, so the list below is what scrolls */
 .ph .ph-line-shead{flex:none;padding:0 20px}
 .ph .ph-line-does{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet);text-wrap:balance}
 .ph .ph-line-ev{margin-top:10px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:19px;color:var(--ph-quiet)}
@@ -32,7 +32,7 @@
 .ph .ph-line-caps.wide .ph-line-cap{width:7px}
 .ph .ph-line-cap.on{border-color:var(--ph-ink);background:var(--ph-ink)}
 .ph .ph-line-evtext{min-width:0}
-.ph .ph-line-scroll{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:14px;padding-bottom:12px;border-top:1px solid var(--ph-hair);-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+.ph .ph-line-scroll{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;margin-top:14px;padding-bottom:12px;border-top:1px solid var(--ph-hair);-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
 .ph .ph-line-track{position:relative}
 /* the ribbon carried on into the card: a blue strip down the left, the dots sit on it */
 .ph .ph-line-strip{position:absolute;left:24px;top:0;bottom:0;width:12px;background:var(--ph-signal)}
@@ -52,5 +52,14 @@
 .ph .ph-line-sec{margin-top:20px;padding:0 20px}
 .ph .ph-line-h{margin:0;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
 .ph .ph-line-p{margin:4px 0 0;font-size:16px;line-height:22px;color:var(--ph-quiet)}
+
+/* the app's own blocks under the stops ("Training this line", "Nerves along this line"): their words in the phone's ink and quiet grey, one hairline, no other colour */
+.ph .ph-line-more{padding:0 20px 12px;font-family:var(--ph-font);font-size:16px;line-height:22px;color:var(--ph-ink)}
+.ph .ph-line-more .ltrain{margin-top:20px;padding-top:14px;border-top:1px solid var(--ph-hair)}
+.ph .ph-line-more h2{margin:0;font-size:17px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-line-more h3{margin:14px 0 4px;font-size:16px;line-height:22px;font-weight:600;color:var(--ph-ink)}
+.ph .ph-line-more p,.ph .ph-line-more small,.ph .ph-line-more .mvnote{margin:6px 0 0;font-size:15px;line-height:20px;color:var(--ph-quiet)}
+.ph .ph-line-more a,.ph .ph-line-more button{color:var(--ph-ink);text-decoration:underline;text-decoration-color:var(--ph-faint);text-underline-offset:3px;background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer}
+.ph .ph-line-more *{border-color:var(--ph-hair);text-shadow:none;box-shadow:none}
 
 .ph .ph-line-fig:focus-visible,.ph .ph-line-step:focus-visible,.ph .ph-line-follow:focus-visible,.ph .ph-line-row:focus-visible,.ph .ph-line-chip:focus-visible{outline:2px solid var(--ph-ink);outline-offset:2px}

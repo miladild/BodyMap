@@ -6,6 +6,7 @@ import type { NerveLayer } from '../nerve/render';
 import type { Nav } from '../nav';
 import { $ } from '../dom';
 import { sideWord } from '../ui/facts';
+import { isPhone } from '../ui/layout';
 import type { Hit } from '../ui/names';
 import type { Sheet } from '../phone/types';
 import type { Part, Viewer } from '../types';
@@ -61,9 +62,15 @@ export function createPointer(o: Pointer) {
     const sheet = o.sheet(), hit = nameDown; nameDown = null; if (sheet?.state().at === 'full' && sheet.beside()) return;
     if (quizzing()) { announce('Answer the question first: names on the figure are hidden until then.'); return; }
     if (hit) { o.named(hit); return; }
-    const gid = doPick(e), n = o.nerveLayer()?.nerveAt(gid); if (n) { o.openNerve(n.id); return; }
+    let gid = doPick(e); if (gid < 0 && isPhone() && o.loaded()) gid = nearestId(e); // a phone tap that misses by a few px takes the nearest part within 10 px (DESIGN.md section 7)
+    const n = o.nerveLayer()?.nerveAt(gid); if (n) { o.openNerve(n.id); return; }
     if (gid < 0 && !second && !rail.shut()) sheet?.beside();
     o.nav().tap(o.part(gid), e, p => { if (sheet) sheet.quiet(() => openCard(p)); else openCard(p); }, second); // a second tap at the same place flies there
+  }
+  /** The part nearest the tap, looked for on rings of 3, 6 and 10 px around it (the first ring with a part wins). */
+  function nearestId(e: PointerEvent): number {
+    for (const r of [3, 6, 10]) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, id = V.pick(e.clientX + r * Math.cos(a), e.clientY + r * Math.sin(a)); if (id >= 0) return id; }
+    return -1;
   }
   function endFlight() { if (V.flying()) { V.cancelFlight(); V.request(); } } // the names wait for the end of a flight: one more frame brings them back
   let flightsSeen = 0;

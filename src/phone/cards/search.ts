@@ -1,7 +1,12 @@
 // The search card (screens/7-search.png, screens-source/search.html). The field and its close button belong to the shell. Before anything is
-// typed: the eight body regions, then favourites and what was opened before. Typed: the results stacked above the field, a row each.
+// typed: the eight body regions, then favourites and what was opened before. A region open: its muscles, with a way back to the regions.
+// Typed: the results stacked above the field, a row each.
 import { h, btn } from '../../dom';
 import type { Link, SearchRow, SearchView } from '../types';
+
+/** A body region opened from the list before typing: its muscles, and back to the regions. Set by modes/search.ts on the view. */
+export interface SearchRegion { title: string; rows: SearchRow[]; back(): void }
+export type SearchCardView = SearchView & { region?: SearchRegion };
 
 const KIND: Record<string, string> = { muscle: 'Muscle', fascia: 'Fascia', line: 'Fascial line', map: 'Fascial lines', station: 'Station', nerve: 'Nerve', movement: 'Movement', bone: 'Bone', level: 'Root level', region: 'Body region' };
 const kindWord = (k: string) => KIND[k] ?? k;
@@ -19,8 +24,10 @@ const ICON: Record<string, string> = {
   movement: SVG('<path d="M5 12h12m-4.5-4.5L17 12l-4.5 4.5" stroke="#000" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'),
   bone: SVG('<path d="M8 7.5c-1.6-1.6-4.2.6-2.9 2.5L12 16.5l6.9-6.5c1.3-1.9-1.3-4.1-2.9-2.5L12 13.5 8 7.5Z" fill="#000"/>'),
   level: SVG('<path d="M12 3v18" stroke="#000" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="2" fill="#000"/><circle cx="12" cy="12" r="2" fill="#000"/><circle cx="12" cy="17" r="2" fill="#000"/>'),
+  region: SVG('<path d="M4 6.5h16M4 12h16M4 17.5h10" stroke="#000" stroke-width="2.25" stroke-linecap="round"/>'),
 };
 const CHEVRON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex:none;display:block"><path d="M9.5 5.5 16 12l-6.5 6.5" stroke="#8A9099" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BACK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex:none;display:block"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="#8A9099" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const icon = (kind: string) => { const s = h('span', 'ph-se-ico'); s.innerHTML = ICON[kind] ?? ''; return s; };
 const chevron = () => { const s = h('span', 'ph-se-go'); s.innerHTML = CHEVRON; return s; };
@@ -30,14 +37,22 @@ function rowOf(kind: string, name: string, sub: string | undefined, go: () => vo
   return btn('ph-se-row', go, icon(kind), h('span', 'ph-se-text', h('span', 'ph-se-name', name), sub ? h('span', 'ph-se-sub', sub) : null), chevron());
 }
 const listOf = (cls: string, rows: HTMLElement[]) => h('ul', cls, ...rows.map(r => h('li', '', r)));
+const rowsOf = (rows: SearchRow[]) => rows.map(r => rowOf(r.kind, r.name, r.latin ?? kindWord(r.kind), r.go));
 
-export function searchCard(view: SearchView): HTMLElement[] {
+export function searchCard(view: SearchCardView): HTMLElement[] {
+  const wrap = (...kids: Node[]) => [h('div', 'ph-se', ...kids)];
   if (view.query.trim()) {
-    if (!view.rows.length) return [h('p', 'ph-se-none', NONE.replace('%', view.query.trim()))];
-    return [listOf('ph-se-list', view.rows.map((r: SearchRow) => rowOf(r.kind, r.name, r.latin ?? kindWord(r.kind), r.go)))];
+    if (!view.rows.length) return wrap(h('p', 'ph-se-none', NONE.replace('%', view.query.trim())));
+    return wrap(listOf('ph-se-list', rowsOf(view.rows)));
+  }
+  if (view.region) { // a region's muscles: a way back to the regions, then the list
+    const mark = h('span', 'ph-se-ico'); mark.innerHTML = BACK;
+    const back = btn('ph-se-back', () => view.region?.back(), mark, h('span', 'ph-se-backtext', 'Body regions'));
+    return wrap(back, h('h3', 'ph-se-head', view.region.title), listOf('ph-se-list', rowsOf(view.region.rows)));
   }
   // nothing typed: the eight regions, then what the person kept or opened
-  const out: HTMLElement[] = view.regions.length ? [h('h3', 'ph-se-head', 'Body regions'), listOf('ph-se-list', view.regions.map((r: Link) => rowOf('region', r.label, r.latin, r.go)))] : []; // the regions come with step 5
-  if (view.recent.length) out.push(h('h3', 'ph-se-head', 'Favourites and recent'), listOf('ph-se-list', view.recent.map(r => rowOf(r.kind, r.name, r.latin ?? kindWord(r.kind), r.go))));
-  return out;
+  const out: Node[] = [];
+  if (view.regions.length) out.push(h('h3', 'ph-se-head', 'Body regions'), listOf('ph-se-list', view.regions.map((r: Link) => rowOf('region', r.label, r.latin, r.go))));
+  if (view.recent.length) out.push(h('h3', 'ph-se-head', 'Favourites and recent'), listOf('ph-se-list', rowsOf(view.recent)));
+  return wrap(...out);
 }
